@@ -1,0 +1,115 @@
+@testable import NetGuardCore
+import Testing
+
+struct MatchCase: Sendable, CustomTestStringConvertible {
+    let rule: String
+    let host: String
+    let expected: Bool
+    var testDescription: String {
+        "\(rule) vs \(host)"
+    }
+}
+
+private let table: [MatchCase] = [
+    .init(rule: "domain:google.com", host: "google.com", expected: true),
+    .init(rule: "domain:google.com", host: "a.b.google.com", expected: true),
+    .init(rule: "domain:google.com", host: "notgoogle.com", expected: false),
+    .init(rule: "full:cp.cloudflare.com", host: "cp.cloudflare.com", expected: true),
+    .init(rule: "full:cp.cloudflare.com", host: "x.cp.cloudflare.com", expected: false),
+    .init(rule: "keyword:cloudflare", host: "cp.cloudflare.com", expected: true),
+    .init(rule: #"regexp:^api\d+\.example\.com$"#, host: "api12.example.com", expected: true),
+    .init(rule: "example", host: "my.example.org", expected: true),
+    .init(rule: "domain:Example.COM.", host: "example.com", expected: true),
+    .init(rule: "\"domain:a.com\",", host: "b.a.com", expected: true),
+    .init(rule: "geosite:google", host: "google.com", expected: false),
+]
+
+@Test(arguments: table)
+func matcherTable(_ matchCase: MatchCase) {
+    let (rules, _) = RuleSet.parse(matchCase.rule)
+    #expect((rules.match(matchCase.host) != nil) == matchCase.expected)
+}
+
+@Test func geositeProducesWarning() {
+    let (rules, issues) = RuleSet.parse("geosite:google")
+    #expect(rules.isEmpty)
+    #expect(issues == [RuleIssue(line: 1, kind: .unsupported("geosite"))])
+}
+
+@Test func matchReturnsNormalizedRule() {
+    let (rules, _) = RuleSet.parse("domain:Example.COM.")
+    #expect(rules.match("a.example.com") == "domain:example.com")
+}
+
+@Test func issuesHaveLineNumbers() {
+    let (rules, issues) = RuleSet.parse("domain:a.com\nfoo:bar\nregexp:(\ngeosite:google\ndomain:")
+    #expect(issues == [
+        RuleIssue(line: 2, kind: .unknownPrefix("foo")),
+        RuleIssue(line: 3, kind: .invalidRegex),
+        RuleIssue(line: 4, kind: .unsupported("geosite")),
+        RuleIssue(line: 5, kind: .emptyValue),
+    ])
+    #expect(rules.count == 1)
+}
+
+@Test func commentsAndBlanksIgnored() {
+    let (rules, issues) = RuleSet.parse("# x\n// y\n\n  \nfull:a.com")
+    #expect(rules.count == 1)
+    #expect(issues.isEmpty)
+}
+
+@Test func messyWhitespace() {
+    let (rules, issues) = RuleSet.parse("\u{FEFF}  domain:a.com \r\n\tfull:b.com\u{00A0}\r\n")
+    #expect(rules.match("x.a.com") == "domain:a.com")
+    #expect(rules.match("b.com") == "full:b.com")
+    #expect(issues.isEmpty)
+}
+
+@Test func idnHost() {
+    let (rules, issues) = RuleSet.parse("domain:пример.рф")
+    #expect(issues.isEmpty)
+    #expect(rules.match("xn--e1afmkfd.xn--p1ai") != nil)
+    #expect(rules.match("www.ПРИМЕР.рф.") != nil)
+}
+
+@Test func regexpCaseKept() {
+    let (rules, _) = RuleSet.parse(#"regexp:^API\d+$"#)
+    #expect(rules.match("api1") == nil)
+    #expect(rules.match("API1") == nil)
+}
+
+@Test func hostNormalizer() {
+    #expect(HostNormalizer.normalize("Example.COM.") == "example.com")
+    #expect(HostNormalizer.normalize("") == nil)
+    #expect(HostNormalizer.normalize(".") == nil)
+    #expect(HostNormalizer.normalize("пример.рф") == "xn--e1afmkfd.xn--p1ai")
+    #expect(HostNormalizer.normalize("bücher.de") == "xn--bcher-kva.de")
+}
+
+@Test func xrayImport() {
+    #expect(XrayImport.lines(from: "[\"domain:a.com\", \"full:b.com\"]") == "domain:a.com\nfull:b.com")
+    #expect(XrayImport.lines(from: #"{"domain": ["keyword:x"]}"#) == "keyword:x")
+}
+
+@Test func xrayImportIgnoresNonDomainKeys() {
+    let json = #"{"type":"field","domain":["a.com"],"outboundTag":"proxy"}"#
+    #expect(XrayImport.lines(from: json) == "a.com")
+    let routing = #"{"routing":{"rules":[{"type":"field","domain":["a.com"],"outboundTag":"p"}]}}"#
+    #expect(XrayImport.lines(from: routing) == "a.com")
+}
+
+@Test func xrayImportTrailingCommaFragment() {
+    #expect(XrayImport.lines(from: #""domain": ["a.com", "full:b.com"],"#) == "a.com\nfull:b.com")
+}
+
+@Test func xrayImportMultilineTrailingComma() {
+    let text = "\"domain\": [\n  \"domain:a.com\",\n  \"full:b.com\",\n],\n"
+    #expect(XrayImport.lines(from: text) == "domain:a.com\nfull:b.com")
+    let trailingCommaLines = "\"domain:x.com\",\n\"full:y.com\","
+    #expect(XrayImport.lines(from: trailingCommaLines) == "domain:x.com\nfull:y.com")
+}
+
+@Test func xrayImportKeepsCommasInsideStrings() {
+    #expect(XrayImport.lines(from: #"["regexp:^a.{2,}$", "regexp:[a-z,]x"]"#) == "regexp:^a.{2,}$\nregexp:[a-z,]x")
+    #expect(XrayImport.lines(from: #""domain": ["regexp:^a.{2,}$",],"#) == "regexp:^a.{2,}$")
+}

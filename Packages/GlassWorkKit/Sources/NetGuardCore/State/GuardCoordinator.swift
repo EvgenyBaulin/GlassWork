@@ -1,0 +1,280 @@
+import Foundation
+import Observation
+
+/// Determines the current country. The app passes a `GeoChecker` wrapper (or a debug override).
+public protocol CountryChecking: Sendable {
+    func check() async -> CountryResult
+}
+
+/// Receives every new snapshot, in revision order.
+public protocol SnapshotSink: Sendable {
+    func send(_ snapshot: GuardSnapshot) async
+}
+
+public struct CheckMark: Equatable, Sendable {
+    public let checkedAt: Date
+    public let good: Bool
+
+    public init(checkedAt: Date, good: Bool) {
+        self.checkedAt = checkedAt
+        self.good = good
+    }
+}
+
+/// Runs `GuardStateMachine`: executes its effects (checks, timers) and publishes snapshots.
+///
+/// - At most one country check runs at a time; plain `checkNow()` calls join it.
+/// - Events that invalidate the network context (`started`, `networkChanged`, `didWake`, `tunnelLost`,
+///   `proxyDown`) bump the check generation and cancel the in-flight check; a result from an older
+///   generation is discarded, never fed to the machine.
+/// - No snapshot is published before `.started`. After that, every change of the snapshot content
+///   (state, settings, last good check) is sent with the next revision, starting at 1.
+@MainActor @Observable
+public final class GuardCoordinator {
+    public static let historyLimit = 30
+
+    public private(set) var state: GuardState
+    public private(set) var settings: GuardSettings
+    public private(set) var lastResult: CountryResult?
+    public private(set) var history: [CheckMark] = []
+    public private(set) var lastCheckAt: Date?
+    public private(set) var blockedSince: Date?
+    /// The last snapshot handed to the sink.
+    public private(set) var lastSnapshot: GuardSnapshot?
+
+    /// Called after a check result was applied (not for discarded stale results).
+    @ObservationIgnored public var onCheckApplied: ((CheckMark) -> Void)?
+
+    /// Number of stale results thrown away (for tests and diagnostics).
+    @ObservationIgnored public private(set) var discardedResults = 0
+
+    @ObservationIgnored private var machine: GuardStateMachine
+    @ObservationIgnored private let checker: any CountryChecking
+    @ObservationIgnored private let sink: any SnapshotSink
+    @ObservationIgnored private let clock: any Clock<Duration>
+    @ObservationIgnored private let now: @Sendable () -> Date
+
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var inFlight: (generation: Int, task: Task<Bool, Never>)?
+    @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private var sendChain: Task<Void, Never>?
+
+    public init(
+        settings: GuardSettings,
+        checker: any CountryChecking,
+        sink: any SnapshotSink,
+        clock: any Clock<Duration>,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        machine = GuardStateMachine(settings: settings)
+        state = machine.state
+        self.settings = settings
+        self.checker = checker
+        self.sink = sink
+        self.clock = clock
+        self.now = now
+    }
+
+    // MARK: Public API
+
+    public func handle(_ event: GuardEvent) {
+        if !started {
+            switch event {
+            case .started:
+                started = true
+            case let .settingsChanged(new):
+                // Before start the machine stays off; it just adopts the settings.
+                machine = GuardStateMachine(settings: new)
+                syncObserved()
+                return
+            default:
+                return
+            }
+        }
+        switch event {
+        case .started, .networkChanged, .didWake, .tunnelLost, .proxyDown:
+            invalidateInFlightCheck()
+        case let .settingsChanged(new):
+            let turnsOff = !(new.protectionEnabled && !new.allowedCountries.isEmpty)
+            if turnsOff || new.sources != machine.settings.sources {
+                invalidateInFlightCheck()
+            }
+            if turnsOff {
+                cancelTimer()
+            }
+        case .checkCompleted, .proxyRecovered:
+            break
+        }
+        apply(event)
+        ensureProgress()
+    }
+
+    /// Runs a check, or joins the one in flight. Returns true once a result was applied to the machine.
+    /// If the joined check is superseded by a newer generation, waits for the newer check instead.
+    @discardableResult
+    public func checkNow() async -> Bool {
+        while true {
+            guard started, machine.state != .off else { return false }
+            let flight = startOrJoinCheck()
+            if await flight.task.value {
+                return true
+            }
+            // Not superseded: the result simply was not applied (e.g. protection turned off).
+            if flight.generation == generation {
+                return false
+            }
+        }
+    }
+
+    /// Waits until every snapshot handed out so far has been delivered to the sink.
+    /// While the machine is enabled there is always an in-flight check or an armed timer.
+    /// Checked after every event in debug builds; exposed for tests.
+    var progressInvariantHolds: Bool {
+        machine.state == .off || inFlight != nil || timer != nil
+    }
+
+    public func settle() async {
+        await sendChain?.value
+    }
+
+    // MARK: Checks
+
+    private func invalidateInFlightCheck() {
+        generation += 1
+        inFlight?.task.cancel()
+        inFlight = nil
+    }
+
+    private func startOrJoinCheck() -> (generation: Int, task: Task<Bool, Never>) {
+        if let inFlight {
+            return inFlight
+        }
+        cancelTimer()
+        let gen = generation
+        let checker = checker
+        let task = Task { [weak self] () -> Bool in
+            // Superseded before it started: do not hit the network at all.
+            guard !Task.isCancelled else { return false }
+            let result = await checker.check()
+            guard let self else { return false }
+            return complete(result, generation: gen)
+        }
+        let flight = (generation: gen, task: task)
+        inFlight = flight
+        return flight
+    }
+
+    private func complete(_ result: CountryResult, generation gen: Int) -> Bool {
+        if inFlight?.generation == gen {
+            inFlight = nil
+        }
+        guard gen == generation, started, machine.state != .off else {
+            discardedResults += 1
+            return false
+        }
+        let checkedAt = now()
+        let mark = CheckMark(checkedAt: checkedAt, good: isAllowed(result.country))
+        lastResult = result
+        lastCheckAt = checkedAt
+        history.append(mark)
+        if history.count > Self.historyLimit {
+            history.removeFirst(history.count - Self.historyLimit)
+        }
+        apply(.checkCompleted(country: result.country))
+        ensureProgress()
+        onCheckApplied?(mark)
+        return true
+    }
+
+    private func isAllowed(_ country: String?) -> Bool {
+        guard let countryCode = country?.trimmingCharacters(in: .whitespaces).uppercased() else { return false }
+        return machine.settings.allowedCountries.contains {
+            $0.trimmingCharacters(in: .whitespaces).uppercased() == countryCode
+        }
+    }
+
+    // MARK: Machine and effects
+
+    private func apply(_ event: GuardEvent) {
+        let effects = machine.handle(event, now: now())
+        syncObserved()
+        publishIfChanged()
+        for effect in effects {
+            switch effect {
+            case .checkNow:
+                _ = startOrJoinCheck()
+            case let .scheduleCheck(delay):
+                schedule(after: delay)
+            }
+        }
+    }
+
+    /// Some events invalidate the in-flight check without the machine asking for a new one (e.g. a
+    /// sources-only settings change). Without a follow-up, nothing would run until the next network
+    /// or wake event, and strict mode would stay blocked in `.checking`.
+    private func ensureProgress() {
+        if machine.state != .off, inFlight == nil, timer == nil {
+            _ = startOrJoinCheck()
+        }
+        assert(progressInvariantHolds, "enabled machine with neither a check in flight nor a timer")
+    }
+
+    private func schedule(after delay: Duration) {
+        cancelTimer()
+        let clock = clock
+        timer = Task { [weak self] in
+            do { try await clock.sleep(for: delay) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            await checkNow()
+        }
+    }
+
+    private func cancelTimer() {
+        timer?.cancel()
+        timer = nil
+    }
+
+    private func syncObserved() {
+        let newState = machine.state
+        if case .blocked = newState {
+            if blockedSince == nil {
+                blockedSince = now()
+            }
+        } else if blockedSince != nil {
+            blockedSince = nil
+        }
+        if state != newState {
+            state = newState
+        }
+        if settings != machine.settings {
+            settings = machine.settings
+        }
+    }
+
+    // MARK: Snapshots
+
+    /// Hosts of the enabled sources, lowercased, without duplicates, in source order.
+    private var exemptHosts: [String] {
+        var seen = Set<String>()
+        return machine.settings.sources.filter(\.enabled).compactMap { $0.url.host()?.lowercased() }
+            .filter { seen.insert($0).inserted }
+    }
+
+    private func publishIfChanged() {
+        guard started else { return }
+        var next = machine.snapshot(revision: revision, exemptHosts: exemptHosts)
+        if let last = lastSnapshot, last == next {
+            return
+        }
+        revision += 1
+        next.revision = revision
+        lastSnapshot = next
+        let sink = sink, previous = sendChain
+        sendChain = Task {
+            await previous?.value
+            await sink.send(next)
+        }
+    }
+}

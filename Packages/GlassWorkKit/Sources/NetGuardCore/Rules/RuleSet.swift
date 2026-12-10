@@ -1,0 +1,130 @@
+import Foundation
+
+public struct RuleIssue: Equatable, Sendable {
+    public let line: Int
+    public let kind: Kind
+
+    public enum Kind: Equatable, Sendable {
+        case unknownPrefix(String)
+        case emptyValue
+        case invalidRegex
+        case unsupported(String)
+    }
+
+    public init(line: Int, kind: Kind) {
+        self.line = line
+        self.kind = kind
+    }
+}
+
+/// Immutable compiled rule list (Xray-style). Safe to share across threads.
+public struct RuleSet: Sendable {
+    /// NSRegularExpression is not Sendable; it is never mutated after compilation
+    /// and `firstMatch` is thread-safe, so sharing it read-only is sound.
+    private struct CompiledRegex: @unchecked Sendable {
+        let rule: String
+        let regex: NSRegularExpression
+    }
+
+    private var full: [String: String] = [:]
+    private var domain: [String: String] = [:]
+    private var keywords: [(value: String, rule: String)] = []
+    private var regexes: [CompiledRegex] = []
+
+    public var isEmpty: Bool {
+        full.isEmpty && domain.isEmpty && keywords.isEmpty && regexes.isEmpty
+    }
+
+    public var count: Int {
+        full.count + domain.count + keywords.count + regexes.count
+    }
+
+    private static let unsupportedPrefixes: Set<String> = ["geosite", "geoip", "ext"]
+    private static let junk = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}\u{00A0}"))
+
+    public static func parse(_ text: String) -> (rules: RuleSet, issues: [RuleIssue]) {
+        var set = RuleSet()
+        var issues: [RuleIssue] = []
+        let lines = text.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .components(separatedBy: "\n")
+        for (idx, raw) in lines.enumerated() {
+            let lineNo = idx + 1
+            let line = clean(raw)
+            if line.isEmpty || line.hasPrefix("#") || line.hasPrefix("//") {
+                continue
+            }
+            func fail(_ kind: RuleIssue.Kind) {
+                issues.append(RuleIssue(line: lineNo, kind: kind))
+            }
+
+            var prefix = "keyword"
+            var value = line
+            if let colon = line.firstIndex(of: ":") {
+                prefix = line[..<colon].lowercased()
+                value = String(line[line.index(after: colon)...])
+            }
+            switch prefix {
+            case "geosite", "geoip", "ext":
+                fail(.unsupported(prefix))
+            case "domain", "full":
+                guard let host = HostNormalizer.normalize(value) else { fail(.emptyValue); continue }
+                let rule = "\(prefix):\(host)"
+                if prefix == "full" {
+                    set.full[host] = rule
+                } else {
+                    set.domain[host] = rule
+                }
+            case "keyword":
+                let keyword = value.trimmingCharacters(in: junk).lowercased()
+                guard !keyword.isEmpty else { fail(.emptyValue); continue }
+                set.keywords.append((keyword, "keyword:\(keyword)"))
+            case "regexp":
+                let pattern = value.trimmingCharacters(in: junk)
+                guard !pattern.isEmpty else { fail(.emptyValue); continue }
+                guard let regex = try? NSRegularExpression(pattern: pattern) else { fail(.invalidRegex); continue }
+                set.regexes.append(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
+            default:
+                fail(.unknownPrefix(prefix))
+            }
+        }
+        return (set, issues)
+    }
+
+    private static func clean(_ raw: String) -> String {
+        var text = raw.trimmingCharacters(in: junk)
+        if text.hasSuffix(",") {
+            text.removeLast(); text = text.trimmingCharacters(in: junk)
+        }
+        if text.count >= 2, let quote = text.first, quote == "\"" || quote == "'", text.last == quote {
+            text = String(text.dropFirst().dropLast()).trimmingCharacters(in: junk)
+        }
+        return text
+    }
+
+    /// Returns the normalized rule that matched, or nil. Order: full, domain, keyword, regexp.
+    public func match(_ host: String) -> String? {
+        guard let normalizedHost = HostNormalizer.normalize(host) else { return nil }
+        if let matchedRule = full[normalizedHost] {
+            return matchedRule
+        }
+        if !domain.isEmpty {
+            var candidate = Substring(normalizedHost)
+            while true {
+                if let matchedRule = domain[String(candidate)] {
+                    return matchedRule
+                }
+                guard let dot = candidate.firstIndex(of: ".") else { break }
+                candidate = candidate[candidate.index(after: dot)...]
+            }
+        }
+        for keyword in keywords where normalizedHost.contains(keyword.value) {
+            return keyword.rule
+        }
+        let range = NSRange(normalizedHost.startIndex..., in: normalizedHost)
+        for matchedRule in regexes where matchedRule.regex.firstMatch(in: normalizedHost, range: range) != nil {
+            return matchedRule.rule
+        }
+        return nil
+    }
+}
