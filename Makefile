@@ -12,7 +12,7 @@ ICONSET := App/Resources/Assets.xcassets/AppIcon.appiconset
 BUILD_NUMBER := $(shell git rev-list --count HEAD)
 XCB := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(DERIVED) -destination 'generic/platform=macOS' CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 
-.PHONY: help generate build build-unsigned test test-core snapshots lint format install run clean app-icon auto-update-on auto-update-off auto-update-status
+.PHONY: help generate build build-unsigned test test-core snapshots lint format install release run clean app-icon auto-update-on auto-update-off auto-update-status
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -49,6 +49,9 @@ install: generate ## Release build, copy to /Applications and relaunch
 	cp -R $(APP) /Applications/
 	-pkill -x GlassWorkWidgets # the old process cannot draw from a replaced bundle
 	open /Applications/GlassWork.app
+
+release: ## Developer ID build, notarized, in build/Release/GlassWork.dmg (paid team only)
+	scripts/release.sh
 
 run: build ## Debug build and launch
 	-pkill -x GlassWork
