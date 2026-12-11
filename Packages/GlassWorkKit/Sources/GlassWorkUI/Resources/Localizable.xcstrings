@@ -24036,6 +24036,56 @@
           }
         }
       }
+    },
+    "Resumed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снято"
+          }
+        }
+      }
+    },
+    "Traffic resumed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик возобновлён"
+          }
+        }
+      }
+    },
+    "IP in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP в стране: %@"
+          }
+        }
+      }
+    },
+    "Country unknown": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Страна неизвестна"
+          }
+        }
+      }
+    },
+    "The country is allowed again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Страна снова разрешена"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

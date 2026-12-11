@@ -137,7 +137,7 @@ struct LiveNetGuardSection: View {
 }
 
 /// Texts of network protection, shared by the panel, the menu bar and Settings.
-enum NetGuardText {
+public enum NetGuardText {
     static func symbol(_ display: NetGuardDisplay) -> String {
         switch display {
         case .allowed: "checkmark.shield"
@@ -218,7 +218,7 @@ enum NetGuardText {
         }))
     }
 
-    static func countryName(_ code: String) -> String {
+    public static func countryName(_ code: String) -> String {
         Locale.current.localizedString(forRegionCode: code.uppercased()) ?? code.uppercased()
     }
 }

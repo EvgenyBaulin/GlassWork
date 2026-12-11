@@ -14,6 +14,9 @@ public enum IslandNetworkDetail: Sendable, Equatable {
     case wifiLost(WiFiReading)
     case vpnOff(VPNReading)
     case pingRecovered(PingOutcome)
+    /// Network protection paused traffic; the country of the public IP when known.
+    case trafficPaused(country: String?)
+    case trafficResumed
 }
 
 public enum IslandDeveloperDetail: Sendable, Equatable {

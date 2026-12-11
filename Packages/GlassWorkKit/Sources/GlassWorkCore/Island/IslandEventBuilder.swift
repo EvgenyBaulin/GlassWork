@@ -101,6 +101,12 @@ public enum IslandEventBuilder {
         if previous.vpn?.isConnected == true, let vpn = current.vpn, !vpn.isConnected {
             result.append(IslandEvent(id: "vpn", kind: .network, since: now, detail: .network(.vpnOff(vpn))))
         }
+        if !previous.isTrafficPaused, current.isTrafficPaused {
+            let detail = IslandNetworkDetail.trafficPaused(country: current.publicCountry)
+            result.append(IslandEvent(id: "netguard", kind: .network, since: now, detail: .network(detail)))
+        } else if previous.isTrafficPaused, !current.isTrafficPaused {
+            result.append(transient(id: "netguard", kind: .network, detail: .network(.trafficResumed), now: now))
+        }
         if let old = previous.ping, let ping = current.ping, isBadPing(old), !isBadPing(ping) {
             result.append(transient(id: "ping", kind: .network, detail: .network(.pingRecovered(ping)), now: now))
         }

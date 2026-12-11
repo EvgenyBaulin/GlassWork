@@ -73,6 +73,8 @@ struct IslandPresentation {
         case .network(.wifiLost): loc("Wi-Fi")
         case .network(.vpnOff): loc("VPN")
         case .network(.pingRecovered): loc("Ping")
+        case .network(.trafficPaused): loc("Paused")
+        case .network(.trafficResumed): loc("Resumed")
         case let .build(reading): buildName(reading) ?? loc("Build")
         case let .devServers(.containerExited(container)): container.name
         case let .devServers(.serverAppeared(server)): server.tool ?? server.process
@@ -99,6 +101,8 @@ struct IslandPresentation {
         case .network(.wifiLost): loc("Wi-Fi lost")
         case .network(.vpnOff): loc("VPN disconnected")
         case .network(.pingRecovered): loc("Ping back to normal")
+        case .network(.trafficPaused): loc("Traffic paused")
+        case .network(.trafficResumed): loc("Traffic resumed")
         case let .build(reading): buildTitle(reading)
         case let .devServers(.containerExited(container)): containerTitle(container)
         case let .devServers(.serverAppeared(server)): loc("\(server.tool ?? server.process) server is up")
@@ -130,6 +134,8 @@ struct IslandPresentation {
         case .network(.wifiLost): loc("lost")
         case .network(.vpnOff): loc("off")
         case let .network(.pingRecovered(outcome)): pingValue(outcome)
+        case let .network(.trafficPaused(country)): country.map(NetGuardText.flag) ?? ""
+        case .network(.trafficResumed): ""
         case let .build(reading): buildValue(reading)
         case let .devServers(.containerExited(container)): container.status
         case let .devServers(.serverAppeared(server)): ":\(server.port)"
@@ -180,6 +186,9 @@ struct IslandPresentation {
         case .network(.wifiLost): loc("Reconnecting…")
         case let .network(.vpnOff(vpn)): vpn.services.first?.name ?? ""
         case let .network(.pingRecovered(outcome)): pingValue(outcome)
+        case let .network(.trafficPaused(country)):
+            country.map { loc("IP in \(NetGuardText.countryName($0))") } ?? loc("Country unknown")
+        case .network(.trafficResumed): loc("The country is allowed again")
         case let .build(reading): buildSubtitle(reading)
         case let .devServers(.containerExited(container)):
             [container.image, event.context.dockerContext].compactMap(\.self).joined(separator: " · ")

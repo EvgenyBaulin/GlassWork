@@ -11,6 +11,7 @@ private enum IslandSample: String, CaseIterable {
     case levels, headphones
     case downloads, buildRunning, buildFailed, buildSucceeded, rain
     case focusOn, focusOff
+    case trafficPaused
 }
 
 @MainActor
@@ -67,6 +68,9 @@ private enum IslandSamples {
             input.ping = .reply(milliseconds: 18)
             input.previousPing = .reply(milliseconds: 640)
             input.pingHost = "1.1.1.1"
+        case .trafficPaused:
+            input.isTrafficPaused = true
+            input.publicCountry = "RU"
         case .devServers:
             input.docker = .containers([container(running: false)], context: "pocket-api")
             input.devServers = .servers([
@@ -266,6 +270,7 @@ private enum IslandSamples {
                 widthCode: 3,
                 phyCode: 6
             ))
+        case .trafficPaused: previous.isTrafficPaused = false
         case .devServers: previous.docker = .containers([container(running: true)], context: "pocket-api")
         case .levels: previous.levels?.volume = 0.5
         case .downloads: previous.downloads = previous.downloads
