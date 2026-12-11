@@ -37,6 +37,7 @@ public final class NetGuardController {
     /// Default route at the last good check; the tunnel rule compares against it.
     @ObservationIgnored private var tunnelBaseline: DefaultRoute?
     @ObservationIgnored private var currentRoute: DefaultRoute?
+    @ObservationIgnored private var currentGateways: [String] = []
     @ObservationIgnored private var proxyTask: Task<Void, Never>?
     @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
     @ObservationIgnored private var proxyReportedDown = false
@@ -89,7 +90,7 @@ public final class NetGuardController {
         coordinator.handle(.started)
         link.start()
 
-        pathWatcher.onChange = { [weak self] route in self?.routeChanged(route) }
+        pathWatcher.onChange = { [weak self] route, gateways in self?.routeChanged(route, gateways: gateways) }
         pathWatcher.start()
         reconfigureProxyWatch()
         observeWake()
@@ -202,12 +203,20 @@ public final class NetGuardController {
 
     // MARK: Network path
 
-    private func routeChanged(_ route: DefaultRoute) {
+    private func routeChanged(_ route: DefaultRoute, gateways: [String]) {
         let previous = currentRoute
+        let previousGateways = currentGateways
         currentRoute = route
+        currentGateways = gateways
         // NWPathMonitor also fires for unrelated path attributes; an identical route is not a change
-        // (and a repeated `.tunnelLost` would keep resetting the unblock counters).
-        guard previous != route else { return }
+        // (and a repeated `.tunnelLost` would keep resetting the unblock counters). Another network on
+        // the same interface keeps the route but brings other gateways: check again right away.
+        guard previous != route else {
+            if previous != nil, gateways != previousGateways, !gateways.isEmpty {
+                coordinator.handle(.networkChanged)
+            }
+            return
+        }
         if store.settings.tunnelWatch, TunnelRule.isLost(baseline: tunnelBaseline, current: route) {
             log.info("netguard: tunnel lost")
             coordinator.handle(.tunnelLost)

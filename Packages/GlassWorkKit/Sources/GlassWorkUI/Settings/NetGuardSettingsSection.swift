@@ -96,8 +96,18 @@ public struct NetGuardSettingsSection: View {
             TextEditor(text: $rulesDraft)
                 .font(.system(size: 12, design: .monospaced))
                 .frame(minHeight: 120)
-                .onChange(of: rulesDraft) { _, text in
-                    controller.updateSettings { $0.rulesText = text }
+                // Saved after a short pause in typing: every save sends a new snapshot to the filter.
+                .task(id: rulesDraft) {
+                    guard rulesDraft != controller.settings.rulesText else { return }
+                    try? await Task.sleep(for: .milliseconds(700))
+                    guard !Task.isCancelled else { return }
+                    controller.updateSettings { $0.rulesText = rulesDraft }
+                }
+                .onDisappear {
+                    // Closing Settings within the pause must not lose the last edit.
+                    if rulesDraft != controller.settings.rulesText {
+                        controller.updateSettings { $0.rulesText = rulesDraft }
+                    }
                 }
             ForEach(Array(RuleSet.parse(rulesDraft).issues.prefix(5).enumerated()), id: \.offset) { _, issue in
                 Text(Self.issueText(issue))

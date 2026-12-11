@@ -6,7 +6,9 @@ import Network
 /// Restartable: each `start()` creates a fresh `NWPathMonitor` (a cancelled monitor cannot be restarted).
 @MainActor
 final class PathWatcher {
-    var onChange: (DefaultRoute) -> Void = { _ in }
+    /// The default route and the gateways of the path: a new Wi-Fi network on the same interface keeps
+    /// the route but changes the gateways.
+    var onChange: (DefaultRoute, [String]) -> Void = { _, _ in }
 
     private var monitor: NWPathMonitor?
     private let queue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.netguard.path")
@@ -27,12 +29,13 @@ final class PathWatcher {
         self.monitor = monitor
         monitor.pathUpdateHandler = { @Sendable [weak self, weak monitor] path in
             let route = PathWatcher.route(for: path)
+            let gateways = path.gateways.map(\.debugDescription)
             // A serial queue hop keeps updates in order (a Task per update would not).
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     // Drop updates still queued from a monitor that was stopped meanwhile.
                     guard let self, let monitor, self.monitor === monitor else { return }
-                    self.onChange(route)
+                    self.onChange(route, gateways)
                 }
             }
         }
