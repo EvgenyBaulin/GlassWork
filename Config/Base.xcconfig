@@ -5,4 +5,15 @@ CURRENT_PROJECT_VERSION = 1
 BUNDLE_ID_PREFIX = io.github.evgenybaulin
 APP_GROUP_ID = $(TeamIdentifierPrefix)$(BUNDLE_ID_PREFIX).glasswork
 
+// Network protection (system network filter) needs restricted Network Extension entitlements,
+// which only a paid Apple Developer team can sign. Put GW_NETGUARD = YES into Config/Local.xcconfig
+// to build with them; with NO the app and the filter are signed without them and the feature is hidden.
+GW_NETGUARD = NO
+GW_APP_ENTITLEMENTS_NO = App/Entitlements/GlassWork.entitlements
+GW_APP_ENTITLEMENTS_YES = App/Entitlements/GlassWork-NetGuard.entitlements
+GW_FILTER_ENTITLEMENTS_NO = NetGuardFilter/Entitlements/NetGuardFilter.entitlements
+GW_FILTER_ENTITLEMENTS_YES = NetGuardFilter/Entitlements/NetGuardFilter-NetGuard.entitlements
+// Development profiles grant only this value; a Developer ID build needs content-filter-provider-systemextension.
+GW_CONTENT_FILTER = content-filter-provider
+
 #include? "Local.xcconfig"

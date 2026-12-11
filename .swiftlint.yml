@@ -2,6 +2,7 @@ included:
   - App
   - Helper
   - Widgets
+  - NetGuardFilter
   - Packages/GlassWorkKit/Sources
   - Packages/GlassWorkKit/Tests
 excluded:
