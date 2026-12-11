@@ -48,12 +48,10 @@ private enum IslandSamples {
                 id: "review", title: "Design review", start: islandNow.addingTimeInterval(240),
                 end: islandNow.addingTimeInterval(2040), location: "Zoom", callURL: URL(string: "https://zoom.us/j/123")
             )]
-        case .inProgress:
-            input = calendarInput()
+        case .inProgress: input = calendarInput()
         case .timers:
             input.timers = timers
-        case .copied:
-            input = clipboardInput()
+        case .copied: input = clipboardInput()
         case .charging:
             input.battery = BatterySample(
                 charge: 0.82,
@@ -75,8 +73,7 @@ private enum IslandSamples {
             input.ping = .reply(milliseconds: 18)
             input.previousPing = .reply(milliseconds: 640)
             input.pingHost = "1.1.1.1"
-        case .trafficPaused:
-            input = pausedInput()
+        case .trafficPaused: input = pausedInput()
         case .devServers:
             input.docker = .containers([container(running: false)], context: "pocket-api")
             input.devServers = .servers([
