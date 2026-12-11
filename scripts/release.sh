@@ -8,6 +8,8 @@
 # certificate in the login keychain and, for notarization, a notarytool keychain profile:
 #   xcrun notarytool store-credentials glasswork-notary --apple-id <id> --team-id <team>
 # The profile name can be changed with GW_NOTARY_PROFILE.
+# Network protection is left out for now: a Developer ID network filter needs the
+# content-filter-provider-systemextension entitlement and Developer ID profiles made by hand.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -47,6 +49,7 @@ echo "release: archiving"
 xcodebuild -project GlassWork.xcodeproj -scheme GlassWork -configuration Release \
     -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" \
     CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+    GW_NETGUARD=NO \
     -allowProvisioningUpdates -quiet archive
 
 cat > "$OUT/ExportOptions.plist" <<PLIST

@@ -40,6 +40,10 @@ make help         # all commands
 
 `make build-unsigned` builds without signing; widgets need a signed build to appear in the widget gallery.
 
+Network protection (a system network filter that pauses traffic when your public IP is in a country you did not
+allow) needs a paid Apple Developer team, which can sign the Network Extension entitlements. Add
+`GW_NETGUARD = YES` to `Config/Local.xcconfig` to build with it; without it the feature is left out.
+
 ## Project layout
 
 | Path | What |
@@ -47,7 +51,8 @@ make help         # all commands
 | `App/` | The GlassWork app: menu bar items, settings, Dock |
 | `Widgets/` | WidgetKit extension (sandboxed, reads shared snapshots) |
 | `Helper/` | Optional privileged daemon that changes fan speed |
-| `Packages/GlassWorkKit/` | `GlassWorkCore` (collectors, models, storage) and `GlassWorkUI` (shared views) |
+| `NetGuardFilter/` | Network filter system extension for network protection (needs `GW_NETGUARD = YES`) |
+| `Packages/GlassWorkKit/` | `GlassWorkCore` (collectors, models, storage), `GlassWorkUI` (shared views) and `NetGuardCore` (network protection logic shared with the filter) |
 | `Config/` | Build settings; `Local.xcconfig` holds your signing team and is not committed |
 | `scripts/` | Helper scripts, including the optional background auto-update |
 
