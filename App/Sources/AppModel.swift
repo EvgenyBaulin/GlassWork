@@ -100,6 +100,7 @@ final class AppModel {
             self?.rememberDevices()
         }
         monitor.start()
+        monitor.netGuard?.start()
         observeWidgetCommands()
         writeHeartbeat()
         scheduleHeartbeat()

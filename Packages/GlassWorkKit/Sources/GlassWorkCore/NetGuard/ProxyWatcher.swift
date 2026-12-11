@@ -1,0 +1,85 @@
+import Foundation
+import NetGuardCore
+import Network
+
+/// Probes a local proxy with a TCP connect once a second and reports when it goes down or comes back.
+actor ProxyWatcher {
+    private let endpoint: ProxyEndpoint
+    private let interval: Duration
+    private let timeout: Duration
+
+    init(endpoint: ProxyEndpoint, interval: Duration = .seconds(1), timeout: Duration = .milliseconds(500)) {
+        self.endpoint = endpoint
+        self.interval = interval
+        self.timeout = timeout
+    }
+
+    func events() -> AsyncStream<ProxyEvent> {
+        let endpoint = endpoint, interval = interval, timeout = timeout
+        return AsyncStream { continuation in
+            let task = Task {
+                var health = ProxyHealth()
+                while !Task.isCancelled {
+                    let reachable = await Self.probe(endpoint: endpoint, timeout: timeout)
+                    if Task.isCancelled {
+                        break
+                    }
+                    if let event = health.record(success: reachable) {
+                        continuation.yield(event)
+                    }
+                    try? await Task.sleep(for: interval)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    // @unchecked: `done` is guarded by `lock`; the other properties are immutable.
+    /// Finishes a probe exactly once, whichever of the connection state and the timeout comes first.
+    private final class ProbeState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var done = false
+        let connection: NWConnection
+        let continuation: CheckedContinuation<Bool, Never>
+
+        init(connection: NWConnection, continuation: CheckedContinuation<Bool, Never>) {
+            self.connection = connection
+            self.continuation = continuation
+        }
+
+        func finish(_ result: Bool) {
+            let first = lock.withLock {
+                defer { done = true }
+                return !done
+            }
+            guard first else { return }
+            connection.stateUpdateHandler = nil
+            connection.cancel()
+            continuation.resume(returning: result)
+        }
+    }
+
+    private static func probe(endpoint: ProxyEndpoint, timeout: Duration) async -> Bool {
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: endpoint.port)) else { return false }
+        let connection = NWConnection(host: NWEndpoint.Host(endpoint.host), port: port, using: .tcp)
+        let queue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.netguard.proxyprobe")
+        let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                let state = ProbeState(connection: connection, continuation: continuation)
+                connection.stateUpdateHandler = { newState in
+                    switch newState {
+                    case .ready: state.finish(true)
+                    case .failed, .cancelled: state.finish(false)
+                    default: break
+                    }
+                }
+                connection.start(queue: queue)
+                queue.asyncAfter(deadline: .now() + seconds) { state.finish(false) }
+            }
+        } onCancel: {
+            connection.cancel()
+        }
+    }
+}

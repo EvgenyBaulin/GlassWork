@@ -135,6 +135,7 @@ public struct ItemContent {
         case .keepAwake: ItemContent(figure: monitor.everyday.isKeepingAwake ? loc("On") : loc("Off"), template: "Off")
         case .notes: notes(monitor.everyday.data.note)
         case .colours: colours(monitor.everyday)
+        case .vpn: vpn(monitor.developer.vpn, options: options, netGuard: monitor.netGuard?.display)
         case _ where ModuleID.developerCollected.contains(module):
             developer(module, monitor.developer, options: options)
         case .weather: weather(monitor.weather)

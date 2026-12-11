@@ -388,6 +388,9 @@ struct ModulePane: View {
             if module == .fans {
                 FansMenuBarSection(showsEachFan: showsEachFan)
             }
+            if module == .vpn, let netGuard = monitor.netGuard {
+                NetGuardSettingsSection(controller: netGuard)
+            }
         }
         .formStyle(.grouped)
     }

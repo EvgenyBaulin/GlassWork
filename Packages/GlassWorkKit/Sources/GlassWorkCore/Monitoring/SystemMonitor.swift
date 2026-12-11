@@ -123,6 +123,8 @@ public final class SystemMonitor {
     public let developer = DeveloperStore()
     /// Calendar events and reminders.
     public let agenda = AgendaStore()
+    /// Network protection; nil in builds without the network filter (`GW_NETGUARD`).
+    public let netGuard = NetGuardController.makeIfAvailable()
     /// Screen time, commands, endpoints and GitHub.
     public let activity = ActivityStore()
     /// What each app uses, and its history.

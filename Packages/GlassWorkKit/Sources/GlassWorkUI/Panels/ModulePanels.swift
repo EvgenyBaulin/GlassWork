@@ -35,6 +35,8 @@ public struct ModulePanel: View {
         case .sunMoon: SunMoonPanel(monitor: monitor)
         case .colours: ColoursPanel(monitor: monitor)
         case .eject: EjectPanel(monitor: monitor)
+        case .vpn:
+            VPNPanel(reading: monitor.developer.vpn, since: monitor.developer.vpnSince, netGuard: monitor.netGuard)
         case _ where ModuleID.developerCollected.contains(module):
             DeveloperPanel(module: module, store: monitor.developer)
         case .weather: WeatherPanel(store: monitor.weather)

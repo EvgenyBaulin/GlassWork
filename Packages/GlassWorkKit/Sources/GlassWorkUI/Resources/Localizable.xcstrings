@@ -23506,6 +23506,536 @@
           }
         }
       }
+    },
+    "Network Protection": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита сети"
+          }
+        }
+      }
+    },
+    "Country": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Страна"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешены"
+          }
+        }
+      }
+    },
+    "Paused for": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На паузе"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить сейчас"
+          }
+        }
+      }
+    },
+    "Protected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защищено"
+          }
+        }
+      }
+    },
+    "Traffic paused": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик приостановлен"
+          }
+        }
+      }
+    },
+    "Checking": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка"
+          }
+        }
+      }
+    },
+    "Protection off": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита выключена"
+          }
+        }
+      }
+    },
+    "Filter not installed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтр не установлен"
+          }
+        }
+      }
+    },
+    "Filter error": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка фильтра"
+          }
+        }
+      }
+    },
+    "Filter not responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтр не отвечает"
+          }
+        }
+      }
+    },
+    "Traffic flows as usual": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик идёт как обычно"
+          }
+        }
+      }
+    },
+    "Checking the country…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем страну…"
+          }
+        }
+      }
+    },
+    "Add allowed countries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте разрешённые страны"
+          }
+        }
+      }
+    },
+    "Traffic is not checked": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик не проверяется"
+          }
+        }
+      }
+    },
+    "Traffic is not protected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик не защищён"
+          }
+        }
+      }
+    },
+    "The VPN seems to be down": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN, похоже, отвалился"
+          }
+        }
+      }
+    },
+    "Couldn’t find out the country": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось определить страну"
+          }
+        }
+      }
+    },
+    "The VPN tunnel is gone": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Туннель VPN пропал"
+          }
+        }
+      }
+    },
+    "The proxy is not responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси не отвечает"
+          }
+        }
+      }
+    },
+    "Proxy %@ is not responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси %@ не отвечает"
+          }
+        }
+      }
+    },
+    "Network changed, checking…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеть сменилась, проверяем…"
+          }
+        }
+      }
+    },
+    "Install the network filter to pause traffic.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы приостанавливать трафик, установите сетевой фильтр."
+          }
+        }
+      }
+    },
+    "Allow the filter in System Settings → General → Login Items & Extensions.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите фильтр в Системных настройках → Основные → Объекты входа и расширения."
+          }
+        }
+      }
+    },
+    "The filter could not be installed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось установить фильтр."
+          }
+        }
+      }
+    },
+    "GlassWork can’t reach the filter.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlassWork не может связаться с фильтром."
+          }
+        }
+      }
+    },
+    "Install…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установить…"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не проверено"
+          }
+        }
+      }
+    },
+    "Checked %lld s ago": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено %lld с назад"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено %@"
+          }
+        }
+      }
+    },
+    "Checks the country of your public IP address and pauses traffic when it is not one you allowed, for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed traffic after 30 seconds.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через 30 секунд приостанавливает трафик из списка."
+          }
+        }
+      }
+    },
+    "Allowed Countries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешённые страны"
+          }
+        }
+      }
+    },
+    "Add Country": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить страну"
+          }
+        }
+      }
+    },
+    "What to Pause": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что приостанавливать"
+          }
+        }
+      }
+    },
+    "When the country is wrong": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда страна не та"
+          }
+        }
+      }
+    },
+    "Only the listed sites": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только сайты из списка"
+          }
+        }
+      }
+    },
+    "Everything except the listed sites": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё, кроме сайтов из списка"
+          }
+        }
+      }
+    },
+    "Pause Sooner": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приостанавливать раньше"
+          }
+        }
+      }
+    },
+    "Pause until the first check after a network change or wake": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До первой проверки после смены сети или пробуждения"
+          }
+        }
+      }
+    },
+    "Pause when the country can’t be found out": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда страну не удалось определить"
+          }
+        }
+      }
+    },
+    "Pause when the VPN tunnel disappears": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда пропал туннель VPN"
+          }
+        }
+      }
+    },
+    "Hide the IP address": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать IP-адрес"
+          }
+        }
+      }
+    },
+    "Network filter installed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сетевой фильтр установлен"
+          }
+        }
+      }
+    },
+    "One rule per line: domain:, full:, keyword:, regexp:, as in Xray.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно правило в строке: domain:, full:, keyword:, regexp: — как в Xray."
+          }
+        }
+      }
+    },
+    "Paste from Xray": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставить из Xray"
+          }
+        }
+      }
+    },
+    "Line %lld: unknown prefix “%@”": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка %1$lld: неизвестный префикс «%2$@»"
+          }
+        }
+      }
+    },
+    "Line %lld: empty value": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка %lld: пустое значение"
+          }
+        }
+      }
+    },
+    "Line %lld: invalid regular expression": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка %lld: некорректное регулярное выражение"
+          }
+        }
+      }
+    },
+    "Line %lld: “%@” is not supported": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка %1$lld: «%2$@» не поддерживается"
+          }
+        }
+      }
+    },
+    "Pause when the local proxy stops answering": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда локальный прокси перестал отвечать"
+          }
+        }
+      }
+    },
+    "Watching %@:%@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слежу за %1$@:%2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
