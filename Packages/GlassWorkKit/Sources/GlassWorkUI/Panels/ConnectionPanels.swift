@@ -5,6 +5,8 @@ struct VPNPanel: View {
     let reading: VPNReading?
     let since: Date?
     var now = Date()
+    /// Network protection, in builds that have it.
+    var netGuard: NetGuardController?
     @Environment(\.panelActions) private var actions
 
     private static let settings = URL(
@@ -39,6 +41,10 @@ struct VPNPanel: View {
                     title: loc("No VPN"),
                     detail: loc("No VPN is set up on this Mac.")
                 )
+            }
+            if let netGuard {
+                Divider()
+                LiveNetGuardSection(controller: netGuard)
             }
         }
     }

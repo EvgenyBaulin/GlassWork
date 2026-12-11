@@ -1,0 +1,286 @@
+import AppKit
+import Foundation
+import NetGuardCore
+import Observation
+import os
+
+/// Network protection: checks the country of the public IP and tells the network filter extension what
+/// to block. Glues `GuardCoordinator` to the system: network path, local proxy, wake, the filter (XPC),
+/// its installation and the settings file.
+///
+/// Exists only in builds signed for it (`GWNetGuard` = YES and a team in Info.plist); see `make`.
+@MainActor @Observable
+public final class NetGuardController {
+    /// Info.plist key set from the `GW_NETGUARD` build setting.
+    public static let infoKey = "GWNetGuard"
+
+    /// How long the filter link may stay down (counted from when the filter is known to be installed,
+    /// so also right after launch) before the UI says so.
+    static let linkGrace: Duration = .seconds(15)
+
+    public let store: NetGuardSettingsStore
+    public let coordinator: GuardCoordinator
+    let link: FilterLink
+    let installer: ExtensionInstaller
+    let checker: OverridableCountryChecker
+
+    public var settings: GuardSettings {
+        store.settings
+    }
+
+    /// True once the filter link has been disconnected for longer than `linkGrace`.
+    public private(set) var linkStale = false
+
+    @ObservationIgnored private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "netguard")
+    @ObservationIgnored private let pathWatcher = PathWatcher()
+    @ObservationIgnored private var started = false
+    /// Default route at the last good check; the tunnel rule compares against it.
+    @ObservationIgnored private var tunnelBaseline: DefaultRoute?
+    @ObservationIgnored private var currentRoute: DefaultRoute?
+    @ObservationIgnored private var currentGateways: [String] = []
+    @ObservationIgnored private var proxyTask: Task<Void, Never>?
+    @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
+    @ObservationIgnored private var proxyReportedDown = false
+    @ObservationIgnored private var wakeTask: Task<Void, Never>?
+    @ObservationIgnored private var linkHealthTask: Task<Void, Never>?
+    @ObservationIgnored private var linkStaleTask: Task<Void, Never>?
+
+    /// The controller of this build, or nil when the build cannot run the network filter.
+    public static func makeIfAvailable(bundle: Bundle = .main) -> NetGuardController? {
+        guard (bundle.object(forInfoDictionaryKey: infoKey) as? String)?.uppercased() == "YES",
+              let names = XPCNames.current
+        else { return nil }
+        return NetGuardController(names: names)
+    }
+
+    init(names: XPCNames, store: NetGuardSettingsStore = NetGuardSettingsStore()) {
+        self.store = store
+        let checker = OverridableCountryChecker(sources: store.settings.sources)
+        self.checker = checker
+        let link = FilterLink(names: names)
+        self.link = link
+        coordinator = GuardCoordinator(
+            settings: store.settings,
+            checker: checker,
+            sink: link,
+            clock: ContinuousClock()
+        )
+        installer = ExtensionInstaller(filterIdentifier: names.filterIdentifier)
+    }
+
+    /// Starts at app launch, not when a panel opens: protection must run without any UI.
+    public func start() {
+        guard !started else { return }
+        started = true
+
+        coordinator.onCheckApplied = { [weak self] mark in
+            guard let self, mark.good else { return }
+            tunnelBaseline = currentRoute
+        }
+        link.checkNowHandler = { [weak self] in
+            await self?.coordinator.checkNow() ?? false
+        }
+        #if DEBUG
+            // `-NetGuardCountryOverride RU` on the command line fakes the country from the first check on.
+            if let code = UserDefaults.standard.string(forKey: "NetGuardCountryOverride"), !code.isEmpty {
+                checker.setOverride(code)
+            }
+        #endif
+        // `.started` reaches the state machine before any snapshot is published.
+        coordinator.handle(.started)
+        link.start()
+
+        pathWatcher.onChange = { [weak self] route, gateways in self?.routeChanged(route, gateways: gateways) }
+        pathWatcher.start()
+        reconfigureProxyWatch()
+        observeWake()
+        observeLinkHealth()
+        Task { await installer.refreshStatus() }
+        log.info("netguard: started")
+    }
+
+    /// The single entry point for settings changes from the UI.
+    public func updateSettings(_ edit: (inout GuardSettings) -> Void) {
+        let old = store.settings
+        let new = store.update(edit)
+        guard new != old else { return }
+        checker.setSources(new.sources)
+        coordinator.handle(.settingsChanged(new))
+        if !new.tunnelWatch {
+            tunnelBaseline = nil
+        }
+        reconfigureProxyWatch()
+    }
+
+    public func checkNow() async {
+        await coordinator.checkNow()
+    }
+
+    /// The local proxy macOS uses now, offered when the user turns on proxy watching.
+    public func systemProxy() -> ProxyEndpoint? {
+        SystemProxyDetector.current()
+    }
+
+    // MARK: Filter health
+
+    /// Why the filter does not protect traffic, or nil when it does (installed, and the link is up or has
+    /// been down for less than `linkGrace`).
+    public var filterIssue: NetGuardFilterIssue? {
+        switch installer.status {
+        case .unknown: nil
+        case .notInstalled: .notInstalled
+        case .awaitingApproval: .awaitingApproval
+        case .failed: .failed
+        case .installed: linkStale ? .notResponding : nil
+        }
+    }
+
+    public var display: NetGuardDisplay {
+        NetGuardDisplay(state: coordinator.state, filterIssue: filterIssue)
+    }
+
+    /// The error text of a failed installation, for the panel.
+    public var installError: String? {
+        if case let .failed(message) = installer.status {
+            message
+        } else {
+            nil
+        }
+    }
+
+    /// "Fix": approval happens in System Settings; otherwise the activation request is sent again.
+    public func fixFilter() {
+        if installer.status == .awaitingApproval,
+           let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
+        {
+            NSWorkspace.shared.open(url)
+        } else {
+            installer.install()
+        }
+    }
+
+    private struct LinkHealth: Equatable {
+        var installed: Bool
+        var connected: Bool
+    }
+
+    private func observeLinkHealth() {
+        let link = link
+        let installer = installer
+        linkHealthTask = Task { [weak self] in
+            let health = Observations {
+                LinkHealth(installed: installer.status == .installed, connected: link.status == .connected)
+            }
+            for await value in health {
+                guard let self else { return }
+                linkHealthChanged(value)
+            }
+        }
+    }
+
+    /// The grace starts when the filter is known to be installed and the link is down; it is reset
+    /// whenever the filter is not (known to be) installed or the link comes up.
+    private func linkHealthChanged(_ health: LinkHealth) {
+        guard health.installed, !health.connected else {
+            linkStaleTask?.cancel()
+            linkStaleTask = nil
+            if linkStale {
+                linkStale = false
+            }
+            return
+        }
+        // Already counting (or already stale): a repeated value does not restart the grace.
+        guard linkStaleTask == nil, !linkStale else { return }
+        linkStaleTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.linkGrace)
+            guard !Task.isCancelled, let self else { return }
+            linkStaleTask = nil
+            if installer.status == .installed, link.status == .disconnected {
+                linkStale = true
+            }
+        }
+    }
+
+    // MARK: Network path
+
+    private func routeChanged(_ route: DefaultRoute, gateways: [String]) {
+        let previous = currentRoute
+        let previousGateways = currentGateways
+        currentRoute = route
+        currentGateways = gateways
+        // NWPathMonitor also fires for unrelated path attributes; an identical route is not a change
+        // (and a repeated `.tunnelLost` would keep resetting the unblock counters). Another network on
+        // the same interface keeps the route but brings other gateways: check again right away.
+        guard previous != route else {
+            if previous != nil, gateways != previousGateways, !gateways.isEmpty {
+                coordinator.handle(.networkChanged)
+            }
+            return
+        }
+        if store.settings.tunnelWatch, TunnelRule.isLost(baseline: tunnelBaseline, current: route) {
+            log.info("netguard: tunnel lost")
+            coordinator.handle(.tunnelLost)
+        }
+        // The first update only establishes the route; `.started` already asked for a check. If a good
+        // check finished before it arrived, its baseline was nil: seed it with this route.
+        guard previous != nil else {
+            if tunnelBaseline == nil, coordinator.state == .allowed,
+               coordinator.lastSnapshot?.lastGoodCheckAt != nil
+            {
+                tunnelBaseline = route
+            }
+            return
+        }
+        coordinator.handle(.networkChanged)
+    }
+
+    // MARK: Local proxy
+
+    private func reconfigureProxyWatch() {
+        let current = store.settings
+        let wanted = current.protectionEnabled ? current.proxyWatch : nil
+        guard wanted != proxyEndpoint || (wanted != nil && proxyTask == nil) else { return }
+        proxyTask?.cancel()
+        proxyTask = nil
+        proxyEndpoint = wanted
+        if proxyReportedDown {
+            // The watched endpoint is gone or changed: the old "down" no longer applies.
+            proxyReportedDown = false
+            coordinator.handle(.proxyRecovered)
+        }
+        guard let endpoint = wanted else { return }
+        let watcher = ProxyWatcher(endpoint: endpoint)
+        proxyTask = Task { [weak self] in
+            for await event in await watcher.events() {
+                guard !Task.isCancelled, let self else { return }
+                proxyEvent(event)
+            }
+        }
+    }
+
+    private func proxyEvent(_ event: ProxyEvent) {
+        switch event {
+        case .down:
+            log.info("netguard: proxy down")
+            proxyReportedDown = true
+            coordinator.handle(.proxyDown)
+        case .recovered:
+            log.info("netguard: proxy recovered")
+            proxyReportedDown = false
+            coordinator.handle(.proxyRecovered)
+        }
+    }
+
+    // MARK: Wake
+
+    private func observeWake() {
+        wakeTask = Task { [weak self] in
+            let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
+            for await _ in wakes {
+                guard let self else { return }
+                log.info("netguard: did wake")
+                coordinator.handle(.didWake)
+            }
+        }
+    }
+}

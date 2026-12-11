@@ -98,7 +98,28 @@ extension ItemContent {
         return item
     }
 
-    static func vpn(_ reading: VPNReading?, options: [String: String] = [:]) -> ItemContent {
+    static func vpn(
+        _ reading: VPNReading?,
+        options: [String: String] = [:],
+        netGuard: NetGuardDisplay? = nil
+    ) -> ItemContent {
+        // Paused traffic or an unprotected filter outranks the VPN state: it is what needs attention.
+        switch netGuard {
+        case .blocked:
+            var item = ItemContent(figure: loc("Paused"), alert: Palette.red, template: "Off")
+            item.symbol = "xmark.shield.fill"
+            item.glyph = .symbol
+            item.detail = loc("Traffic paused")
+            return item
+        case .unprotected:
+            var item = ItemContent(figure: loc("Off"), alert: Palette.orange, template: "Off")
+            item.symbol = "exclamationmark.shield"
+            item.glyph = .symbol
+            item.detail = loc("Traffic is not protected")
+            return item
+        default:
+            break
+        }
         let isConnected = reading?.isConnected == true
         let isGreen = options.flag(ItemOption.greenWhenConnected, default: true)
         var item = ItemContent(

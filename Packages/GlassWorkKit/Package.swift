@@ -14,10 +14,14 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
     ],
     targets: [
-        .target(name: "GlassWorkCore"),
+        .target(name: "GlassWorkCore", dependencies: ["NetGuardCore"]),
         // Network protection: shared by the app and its network filter extension, so it has no dependencies.
         .target(name: "NetGuardCore"),
-        .target(name: "GlassWorkUI", dependencies: ["GlassWorkCore"], resources: [.process("Resources")]),
+        .target(
+            name: "GlassWorkUI",
+            dependencies: ["GlassWorkCore", "NetGuardCore"],
+            resources: [.process("Resources")]
+        ),
         .testTarget(
             name: "GlassWorkCoreTests",
             dependencies: ["GlassWorkCore"],
