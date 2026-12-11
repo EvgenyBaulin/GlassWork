@@ -151,8 +151,10 @@ public struct IslandView: View {
         .onTapGesture { store.lifecycle.clicked() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(loc("GlassWork Island, \(left?.title ?? "")"))
-        .accessibilityValue([left?.compactValue, right?.title, right?.compactValue].compactMap(\.self)
-            .joined(separator: ", "))
+        .accessibilityValue(
+            [left?.compactValue, right?.title, right?.compactValue].compactMap(\.self)
+                .joined(separator: ", ")
+        )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { store.lifecycle.clicked() }
     }

@@ -46,11 +46,13 @@ private struct AppearanceOptions: View {
                 }
             ))
             .disabled(!hasPlace)
-            Text(hasPlace
-                ? loc("Switches to dark after sunset and to light after sunrise.")
-                : loc("Add a city in Weather or turn on current location to follow the sun."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                hasPlace
+                    ? loc("Switches to dark after sunset and to light after sunrise.")
+                    : loc("Add a city in Weather or turn on current location to follow the sun.")
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 }

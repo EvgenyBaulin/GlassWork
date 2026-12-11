@@ -32,8 +32,10 @@ struct ClockPlace: Identifiable {
     /// The time without AM or PM: "3:47", or "15:47" where the Mac shows 24 hours.
     func digits(at date: Date) -> String {
         date
-            .formatted(Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
-                .regional)
+            .formatted(
+                Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
+                    .regional
+            )
     }
 
     func hourText(at date: Date) -> String {

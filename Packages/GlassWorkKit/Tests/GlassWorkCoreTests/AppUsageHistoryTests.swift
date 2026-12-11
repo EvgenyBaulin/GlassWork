@@ -153,8 +153,10 @@ struct AppUsageHistoryTests {
 
 struct AppUsageLogTests {
     private func temporaryLog() -> AppUsageLog {
-        AppUsageLog(url: FileManager.default.temporaryDirectory
-            .appending(path: "glasswork-apps-\(UUID().uuidString)/AppUsage.jsonl"))
+        AppUsageLog(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "glasswork-apps-\(UUID().uuidString)/AppUsage.jsonl")
+        )
     }
 
     @Test

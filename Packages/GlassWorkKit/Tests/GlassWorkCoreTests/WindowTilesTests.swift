@@ -550,8 +550,10 @@ struct WindowTilesSettingsTests {
     }
 
     @Test func roundTripsThroughTheFile() throws {
-        let file = SettingsFile(url: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkTiles-\(UUID().uuidString)/settings.json"))
+        let file = SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkTiles-\(UUID().uuidString)/settings.json")
+        )
         var settings = AppSettings()
         settings.windowTiles.isEnabled = true
         settings.windowTiles.showsPreview = false

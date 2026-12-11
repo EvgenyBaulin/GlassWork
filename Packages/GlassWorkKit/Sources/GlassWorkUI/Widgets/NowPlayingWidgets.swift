@@ -336,10 +336,12 @@ struct LyricsWidget: View {
                     currentSize: 19
                 )
                 Spacer(minLength: 0)
-                Text(data.session.lyricStarts
-                    .isEmpty ? loc("Line follows playback (estimated)") : loc("Line follows playback"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                Text(
+                    data.session.lyricStarts
+                        .isEmpty ? loc("Line follows playback (estimated)") : loc("Line follows playback")
+                )
+                .font(.system(size: 11))
+                .foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

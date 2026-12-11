@@ -14,9 +14,11 @@ struct IslandNowPlaying: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Text(presentation.subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                    Text([session.sourceName, presentation.event.context.outputDevice]
-                        .compactMap(\.self).joined(separator: " · "))
-                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(
+                        [session.sourceName, presentation.event.context.outputDevice]
+                            .compactMap(\.self).joined(separator: " · ")
+                    )
+                    .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if session.isPlaying {

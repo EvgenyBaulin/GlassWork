@@ -465,12 +465,14 @@ struct FlipClockWidget: View {
                     } else {
                         Text(place.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(verbatim: [place.caption(at: now), place.dayPeriod(at: now)]
-                            .compactMap(\.self)
-                            .joined(separator: " · "))
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        Text(
+                            verbatim: [place.caption(at: now), place.dayPeriod(at: now)]
+                                .compactMap(\.self)
+                                .joined(separator: " · ")
+                        )
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     }
                 }
             }

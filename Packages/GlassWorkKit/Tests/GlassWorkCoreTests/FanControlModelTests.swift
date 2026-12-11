@@ -88,8 +88,10 @@ struct FanControlModelTests {
     }
 
     private func makeStore(_ change: (inout AppSettings) -> Void = { _ in }) -> SettingsStore {
-        let file = SettingsFile(url: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkFanModel-\(UUID().uuidString)/settings.json"))
+        let file = SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkFanModel-\(UUID().uuidString)/settings.json")
+        )
         let store = SettingsStore(file: file)
         store.update(change)
         return store

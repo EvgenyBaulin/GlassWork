@@ -93,9 +93,13 @@ struct HeatMap: View {
         ) {
             ForEach(days, id: \.date) { day in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Palette.green
-                        .opacity(day
-                            .contributions == 0 ? 0.12 : 0.3 + 0.7 * Double(day.contributions) / Double(peak)))
+                    .fill(
+                        Palette.green
+                            .opacity(
+                                day
+                                    .contributions == 0 ? 0.12 : 0.3 + 0.7 * Double(day.contributions) / Double(peak)
+                            )
+                    )
                     .frame(width: Self.cell, height: Self.cell)
             }
         }
