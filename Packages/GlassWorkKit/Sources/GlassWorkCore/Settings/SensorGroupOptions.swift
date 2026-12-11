@@ -9,9 +9,11 @@ public struct SensorGroupOptions: Sendable, Equatable {
     }
 
     public init(options: [String: String]) {
-        var names = Set((options[ItemOption.hiddenSensorGroups] ?? "")
-            .split(separator: ",")
-            .compactMap { SensorGroup(rawValue: String($0)) })
+        var names = Set(
+            (options[ItemOption.hiddenSensorGroups] ?? "")
+                .split(separator: ",")
+                .compactMap { SensorGroup(rawValue: String($0)) }
+        )
         // The older "include unknown sensors" switch keeps hiding Other.
         if !options.flag(ItemOption.showsUnknownSensors, default: true) {
             names.insert(.other)

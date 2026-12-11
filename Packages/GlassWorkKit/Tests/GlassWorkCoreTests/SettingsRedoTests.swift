@@ -5,8 +5,10 @@ import Testing
 @MainActor
 struct SettingsRedoTests {
     private func store() -> SettingsStore {
-        SettingsStore(file: SettingsFile(url: FileManager.default.temporaryDirectory
-                .appending(path: "GlassWorkRedo-\(UUID().uuidString)/settings.json")))
+        SettingsStore(file: SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkRedo-\(UUID().uuidString)/settings.json")
+        ))
     }
 
     @Test func redoBringsBackWhatUndoTookAway() {

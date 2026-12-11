@@ -130,9 +130,11 @@ struct EndsInWidget: View {
         VStack(alignment: .leading, spacing: 8) {
             WidgetHeader(title: loc("Ends In"), symbol: "timer.circle", tint: Palette.red)
             if state.current.isEmpty {
-                Text(state.next.map { loc("Free until \($0.start.timeText)") }
-                    ?? loc("Free all day"))
-                    .font(.system(size: 15, weight: .semibold))
+                Text(
+                    state.next.map { loc("Free until \($0.start.timeText)") }
+                        ?? loc("Free all day")
+                )
+                .font(.system(size: 15, weight: .semibold))
             }
             ForEach(state.current.prefix(limit)) { event in
                 HStack {

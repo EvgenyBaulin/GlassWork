@@ -418,8 +418,10 @@ struct FanSettingsTests {
     }
 
     @Test func aClearedDraftStaysClearedThroughTheFile() throws {
-        let file = SettingsFile(url: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkFans-\(UUID().uuidString)/settings.json"))
+        let file = SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkFans-\(UUID().uuidString)/settings.json")
+        )
         var settings = AppSettings()
         settings.fans.applyEdit(FanPreset.silent.curve)
         try file.save(settings)

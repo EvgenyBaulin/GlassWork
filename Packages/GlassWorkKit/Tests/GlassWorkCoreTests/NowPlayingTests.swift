@@ -260,8 +260,10 @@ struct ArtworkImageTests {
 
 struct NowPlayingSnapshotsTests {
     private func store() -> SnapshotStore {
-        SnapshotStore(directory: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkTests-\(UUID().uuidString)", directoryHint: .isDirectory))
+        SnapshotStore(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        )
     }
 
     private var session: NowPlayingSession {

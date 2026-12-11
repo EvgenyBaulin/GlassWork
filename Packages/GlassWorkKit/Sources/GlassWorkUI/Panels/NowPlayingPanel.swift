@@ -73,12 +73,14 @@ struct NowPlayingPanel: View {
                     .foregroundStyle(.tertiary)
                 Text(store.isUnavailable ? loc("macOS did not answer") : loc("Nothing playing"))
                     .font(.system(size: 14, weight: .semibold))
-                Text(store.isUnavailable
-                    ? loc("This version of macOS does not let GlassWork see what is playing.")
-                    : loc("Start music or a podcast in any app."))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                Text(
+                    store.isUnavailable
+                        ? loc("This version of macOS does not let GlassWork see what is playing.")
+                        : loc("Start music or a podcast in any app.")
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)

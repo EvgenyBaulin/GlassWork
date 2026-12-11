@@ -5,8 +5,10 @@ import Testing
 @MainActor
 struct SettingsTests {
     private func temporaryFile() -> SettingsFile {
-        SettingsFile(url: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkSettings-\(UUID().uuidString)/settings.json"))
+        SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkSettings-\(UUID().uuidString)/settings.json")
+        )
     }
 
     @Test func islandDefaultsInOldAndPartialSettings() throws {
@@ -173,8 +175,10 @@ struct ThresholdTests {
 @MainActor
 struct UndoAndBackupTests {
     private func store() -> SettingsStore {
-        SettingsStore(file: SettingsFile(url: FileManager.default.temporaryDirectory
-                .appending(path: "GlassWorkUndo-\(UUID().uuidString)/settings.json")))
+        SettingsStore(file: SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkUndo-\(UUID().uuidString)/settings.json")
+        ))
     }
 
     @Test func undoRestoresThePreviousSettings() {
@@ -195,8 +199,10 @@ struct UndoAndBackupTests {
     }
 
     @Test func keepsOnlyTheLastTenBackups() {
-        let backups = SettingsBackups(directory: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkBackups-\(UUID().uuidString)"))
+        let backups = SettingsBackups(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkBackups-\(UUID().uuidString)")
+        )
         for index in 0 ..< 13 {
             backups.create(from: AppSettings(), at: Date(timeIntervalSince1970: Double(index) * 60))
         }

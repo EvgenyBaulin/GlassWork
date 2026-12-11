@@ -6,8 +6,10 @@ struct WidgetCommandTests {
     private let date = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeInbox() -> WidgetCommandInbox {
-        WidgetCommandInbox(directory: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkCommands-\(UUID().uuidString)", directoryHint: .isDirectory))
+        WidgetCommandInbox(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkCommands-\(UUID().uuidString)", directoryHint: .isDirectory)
+        )
     }
 
     @Test func aFreshCommandComesThroughOnce() throws {
@@ -149,8 +151,10 @@ struct WidgetDemandTests {
 
     /// Takes a snapshot from before these widgets, which the extension may read until the next refresh.
     @Test func olderSnapshotStillDecodes() throws {
-        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkOld-\(UUID().uuidString)", directoryHint: .isDirectory))
+        let store = SnapshotStore(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkOld-\(UUID().uuidString)", directoryHint: .isDirectory)
+        )
         var snapshot = WidgetSnapshot(date: Date(timeIntervalSince1970: 1_800_000_000))
         snapshot.fans = nil
         try store.write(snapshot, for: WidgetSnapshot.key)
@@ -162,8 +166,10 @@ struct WidgetDemandTests {
     }
 
     @Test func readingsSurviveTheSharedStore() throws {
-        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkReadings-\(UUID().uuidString)", directoryHint: .isDirectory))
+        let store = SnapshotStore(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkReadings-\(UUID().uuidString)", directoryHint: .isDirectory)
+        )
         var snapshot = WidgetSnapshot(date: Date(timeIntervalSince1970: 1_800_000_000))
         var status = GitStatus()
         status.branch = "main"

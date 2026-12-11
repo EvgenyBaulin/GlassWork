@@ -50,11 +50,13 @@ enum SystemDockGuard {
 
     /// A small label at the top of the screen that goes by itself.
     private static func showRestoredToast() {
-        let hosting = NSHostingView(rootView: Text(loc("The system Dock was restored after an unexpected quit"))
-            .font(.system(size: 13, weight: .medium))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .glassEffect(.regular, in: .capsule))
+        let hosting = NSHostingView(
+            rootView: Text(loc("The system Dock was restored after an unexpected quit"))
+                .font(.system(size: 13, weight: .medium))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassEffect(.regular, in: .capsule)
+        )
         let size = hosting.fittingSize
         let panel = NSPanel(
             contentRect: .zero,

@@ -293,8 +293,10 @@ final class AppModel {
         updateIsland()
         monitor.temperatureSource = .shown(by: store.settings.module(.sensors)?.options ?? [:])
         monitor
-            .trackedSensorGroups = Set(SensorGroupOptions(options: store.settings.module(.sensors)?.options ?? [:])
-                .shownGroups)
+            .trackedSensorGroups = Set(
+                SensorGroupOptions(options: store.settings.module(.sensors)?.options ?? [:])
+                    .shownGroups
+            )
         applyPolling()
         diagnostics.apply(keepsLog: store.settings.keepsDiagnosticLog, hasSettingsProblem: store.lastError != nil)
         updateDemand()

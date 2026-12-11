@@ -94,8 +94,10 @@ struct ScreenTrackingTests {
     private let date = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeStore() -> ActivityStore {
-        ActivityStore(store: SnapshotStore(directory: FileManager.default.temporaryDirectory
-                .appending(path: "GlassWorkActivity-\(UUID().uuidString)", directoryHint: .isDirectory)))
+        ActivityStore(store: SnapshotStore(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkActivity-\(UUID().uuidString)", directoryHint: .isDirectory)
+        ))
     }
 
     @Test func aLockedScreenIsNotCountedAsAppTime() {

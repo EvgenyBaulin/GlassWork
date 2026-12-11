@@ -45,8 +45,10 @@ struct SensorGroupsSnapshotTests {
 
     @Test(arguments: [ColorScheme.dark, .light])
     func waitingForApprovalOffersCancel(scheme: ColorScheme) {
-        let file = SettingsFile(url: FileManager.default.temporaryDirectory
-            .appending(path: "GlassWorkSensorGroups-\(UUID().uuidString)/settings.json"))
+        let file = SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkSensorGroups-\(UUID().uuidString)/settings.json")
+        )
         let control = FanControlModel(
             store: SettingsStore(file: file),
             installer: WaitingInstaller(),

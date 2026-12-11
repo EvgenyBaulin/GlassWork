@@ -191,8 +191,10 @@ extension AppSettings {
     /// Missing keys fall back to defaults so hand-edited files keep working.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try self.init(modules: container.decodeIfPresent([LossyModule].self, forKey: .modules)?
-            .compactMap(\.value) ?? AppSettings.defaultModules)
+        try self.init(
+            modules: container.decodeIfPresent([LossyModule].self, forKey: .modules)?
+                .compactMap(\.value) ?? AppSettings.defaultModules
+        )
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
         numberStyle = try container.decodeIfPresent(NumberStyle.self, forKey: .numberStyle) ?? .compact
         hiding = try container.decodeIfPresent(HidingSettings.self, forKey: .hiding) ?? HidingSettings()

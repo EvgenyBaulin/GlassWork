@@ -58,8 +58,10 @@ public struct OnboardingSetPicker: View {
                     }
                     .padding(10)
                     .background(isOn ? Color.accentColor.opacity(0.12) : .clear, in: .rect(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10)
-                        .stroke(isOn ? Color.accentColor : .secondary.opacity(0.3)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(isOn ? Color.accentColor : .secondary.opacity(0.3))
+                    )
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -116,14 +118,16 @@ public struct OnboardingSummaryView: View {
     public var body: some View {
         VStack(spacing: 12) {
             Text(loc("All set")).font(.title.weight(.semibold))
-            Text(sets.isEmpty
-                ? loc("Overview, CPU and Memory are in the menu bar. Everything else waits in the Hub.")
-                :
-                loc(
-                    "Switched on: \(sets.map(\.title).joined(separator: ", ")). They wait in the Hub, and the main ones are in the menu bar."
-                ))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+            Text(
+                sets.isEmpty
+                    ? loc("Overview, CPU and Memory are in the menu bar. Everything else waits in the Hub.")
+                    :
+                    loc(
+                        "Switched on: \(sets.map(\.title).joined(separator: ", ")). They wait in the Hub, and the main ones are in the menu bar."
+                    )
+            )
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
             Toggle(loc("Launch at login"), isOn: $launchAtLogin).toggleStyle(.checkbox)
             HStack {
                 Button(loc("Open Settings"), action: openSettings)

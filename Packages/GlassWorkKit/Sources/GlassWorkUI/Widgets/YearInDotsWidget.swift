@@ -13,8 +13,10 @@ struct YearInDotsWidget: View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(5), spacing: 3), count: 20), spacing: 3) {
             ForEach(1 ... days, id: \.self) { day in
                 Circle()
-                    .fill(day < today ? Color.primary.opacity(0.75) : day == today ? Palette.orange : Color.primary
-                        .opacity(0.15))
+                    .fill(
+                        day < today ? Color.primary.opacity(0.75) : day == today ? Palette.orange : Color.primary
+                            .opacity(0.15)
+                    )
                     .frame(width: 5, height: 5)
                     // The 8 pt hover area of a dot is the pitch of the grid, so the areas tile without gaps.
                     .hoverReadout(initialHover: day == initialHoverDay ? CGPoint(x: 4, y: 4) : nil) { _, _ in
