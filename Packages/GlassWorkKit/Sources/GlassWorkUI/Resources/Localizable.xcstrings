@@ -24086,6 +24086,46 @@
           }
         }
       }
+    },
+    "More": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё"
+          }
+        }
+      }
+    },
+    "Add from File…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить из файла…"
+          }
+        }
+      }
+    },
+    "Save to File…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить в файл…"
+          }
+        }
+      }
+    },
+    "Network protection rules": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила защиты сети"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
