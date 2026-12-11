@@ -12,6 +12,10 @@ public struct IslandInput: Sendable, Equatable {
     public var lowSpaceBytes: UInt64 = 10_000_000_000
     public var wifi: WiFiReading?
     public var vpn: VPNReading?
+    /// Network protection has paused traffic.
+    public var isTrafficPaused = false
+    /// The country of the public IP at the last protection check.
+    public var publicCountry: String?
     public var ping: PingOutcome?
     public var previousPing: PingOutcome?
     public var pingHost: String?
@@ -60,6 +64,8 @@ public struct IslandInput: Sendable, Equatable {
         self.alerts = alerts
         wifi = monitor.developer.wifi
         vpn = monitor.developer.vpn
+        isTrafficPaused = monitor.netGuard?.display.isBlocked == true
+        publicCountry = monitor.netGuard?.coordinator.lastResult?.country
         ping = monitor.developer.ping.latest?.outcome
         previousPing = monitor.developer.ping.samples.dropLast().last?.outcome
         pingHost = monitor.developer.options.pingHost

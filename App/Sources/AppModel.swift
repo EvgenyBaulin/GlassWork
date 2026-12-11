@@ -60,6 +60,7 @@ final class AppModel {
     var thresholds = ThresholdTracker()
     var usageAlerts = AIUsageAlertTracker()
     var pingOutages = PingOutageTracker()
+    var wasTrafficPaused = false
     /// Widgets in the system's desktop layer, as WidgetKit last reported them.
     private var systemWidgetKinds: Set<WidgetKind> = []
 
@@ -96,6 +97,7 @@ final class AppModel {
             self?.statusBar.refreshItems()
             self?.checkAlerts()
             self?.checkUsageAndPing()
+            self?.checkTrafficPause()
             self?.updateIsland()
             self?.rememberDevices()
         }

@@ -143,6 +143,25 @@ struct IslandEventBuilderTests {
         #expect(build(IslandInput(), previous: previous).isEmpty)
     }
 
+    @Test func pausedTrafficStaysUntilResumedWhichIsTransient() {
+        var previous = IslandInput()
+        var current = previous
+        current.isTrafficPaused = true
+        current.publicCountry = "RU"
+
+        let paused = build(current, previous: previous)
+        #expect(paused.map(\.id) == ["netguard"])
+        #expect(paused.first?.detail == .network(.trafficPaused(country: "RU")))
+        #expect(paused.first?.expires == nil)
+        #expect(build(current, previous: current).isEmpty)
+
+        previous = current
+        current.isTrafficPaused = false
+        let resumed = build(current, previous: previous)
+        #expect(resumed.first?.detail == .network(.trafficResumed))
+        #expect(resumed.first?.expires != nil)
+    }
+
     @Test(arguments: [PingOutcome.timeout, .offline, .unresolved, .reply(milliseconds: 300.001)])
     func pingRecoveryIsTransient(bad: PingOutcome) {
         var previous = IslandInput()

@@ -34,6 +34,19 @@ extension AppModel {
         }
     }
 
+    /// Network protection pausing or resuming traffic, when the user did not see it happen.
+    func checkTrafficPause() {
+        guard let netGuard = monitor.netGuard else { return }
+        let isPaused = netGuard.display.isBlocked
+        guard isPaused != wasTrafficPaused else { return }
+        wasTrafficPaused = isPaused
+        let title = isPaused ? loc("Traffic paused") : loc("Traffic resumed")
+        let body = isPaused
+            ? netGuard.coordinator.lastResult?.country.map { loc("IP in \(NetGuardText.countryName($0))") } ?? ""
+            : loc("The country is allowed again")
+        Task { await Self.notifyIfAllowed(title: title, body: body, identifier: "netguard") }
+    }
+
     func checkAlerts() {
         let settings = store.settings.alerts
         guard settings.isEnabled else { return }
