@@ -2,6 +2,7 @@ import AppKit
 import GlassWorkCore
 import NetGuardCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Network protection on the VPN page in Settings: allowed countries, what to pause, the rule list
 /// and the watches that pause traffic before the next country check.
@@ -119,13 +120,44 @@ public struct NetGuardSettingsSection: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button(loc("Paste from Xray")) {
-                    guard let text = NSPasteboard.general.string(forType: .string) else { return }
-                    let lines = XrayImport.lines(from: text)
-                    rulesDraft = rulesDraft.isEmpty ? lines : rulesDraft + "\n" + lines
+                Menu(loc("More")) {
+                    Button(loc("Paste from Xray")) {
+                        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+                        append(XrayImport.lines(from: text))
+                    }
+                    Button(loc("Add from File…")) { importRules() }
+                    Button(loc("Save to File…")) { exportRules() }
+                        .disabled(rulesDraft.isEmpty)
                 }
+                .fixedSize()
             }
         }
+    }
+
+    /// Added below the current rules, so nothing typed before is lost.
+    private func append(_ lines: String) {
+        let trimmed = lines.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        rulesDraft = rulesDraft.isEmpty ? trimmed : rulesDraft + "\n" + trimmed
+    }
+
+    private func importRules() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url,
+              let text = try? String(contentsOf: url, encoding: .utf8)
+        else { return }
+        // A saved rule file is one rule per line already; quotes and commas are cleaned per line by RuleSet.
+        append(text)
+    }
+
+    private func exportRules() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.nameFieldStringValue = loc("Network protection rules") + ".txt"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? (rulesDraft + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
     static func issueText(_ issue: RuleIssue) -> String {
