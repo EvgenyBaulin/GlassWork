@@ -33,6 +33,13 @@ private enum IslandSamples {
             .representation(using: .png, properties: [:])
     }
 
+    static func pausedInput() -> IslandInput {
+        var input = IslandInput()
+        input.isTrafficPaused = true
+        input.publicCountry = "RU"
+        return input
+    }
+
     static func input(_ sample: IslandSample) -> IslandInput {
         var input = IslandInput()
         switch sample {
@@ -69,8 +76,7 @@ private enum IslandSamples {
             input.previousPing = .reply(milliseconds: 640)
             input.pingHost = "1.1.1.1"
         case .trafficPaused:
-            input.isTrafficPaused = true
-            input.publicCountry = "RU"
+            input = pausedInput()
         case .devServers:
             input.docker = .containers([container(running: false)], context: "pocket-api")
             input.devServers = .servers([
