@@ -1,0 +1,203 @@
+import GlassWorkCore
+import SwiftUI
+
+/// The Widgets section of the main window: how to add a widget, then every widget with its sizes, and the choices
+/// of the one that is selected. Previews are the real widget views, scaled down.
+public struct WidgetsSetupSection<Options: View>: View {
+    private let store: SettingsStore
+    private let kinds: [WidgetKind]
+    private let snapshot: () -> WidgetSnapshot
+    private let now: Date?
+    private let loadDesktopCounts: (() async -> [WidgetKind: Int])?
+    private let options: () -> Options
+    @State private var category = WidgetCategory.all
+    @State private var selection: WidgetKind?
+    @State private var sizes: [WidgetKind: WidgetSize]
+    @State private var galleryHeight: CGFloat?
+    @State private var desktopCounts: [WidgetKind: Int]
+    @State private var showsOptions = false
+
+    /// - Parameters:
+    ///   - snapshot: The data the previews show. Read while drawing, so live data keeps them current.
+    ///   - loadDesktopCounts: How many of each widget are on the desktop. Asked when the section opens.
+    ///   - options: The older widget settings, shown in a sheet.
+    public init(
+        store: SettingsStore,
+        kinds: [WidgetKind]? = nil,
+        snapshot: @escaping () -> WidgetSnapshot,
+        now: Date? = nil,
+        desktopCounts: [WidgetKind: Int] = [:],
+        loadDesktopCounts: (() async -> [WidgetKind: Int])? = nil,
+        selection: WidgetKind? = nil,
+        sizes: [WidgetKind: WidgetSize] = [:],
+        @ViewBuilder options: @escaping () -> Options
+    ) {
+        self.store = store
+        self.kinds = kinds ?? WidgetKind.galleryOrder
+        self.snapshot = snapshot
+        self.now = now
+        self.loadDesktopCounts = loadDesktopCounts
+        self.options = options
+        _desktopCounts = State(initialValue: desktopCounts)
+        _selection = State(initialValue: selection)
+        _sizes = State(initialValue: sizes)
+    }
+
+    private var shown: [WidgetKind] {
+        category == .all ? kinds : kinds.filter { $0.galleryCategory == category }
+    }
+
+    public var body: some View {
+        let data = snapshot()
+        let date = now ?? .now
+        VStack(alignment: .leading, spacing: 10) {
+            howToAdd
+            categories
+            if let selected = selection.flatMap({ kind in kinds.contains(kind) ? kind : nil }) {
+                HStack(alignment: .top, spacing: 12) {
+                    gallery(columns: 2, style: .narrow, height: 184, snapshot: data, now: date)
+                    ScrollView {
+                        WidgetDetailPanel(
+                            store: store,
+                            kind: selected,
+                            size: size(of: selected),
+                            snapshot: data,
+                            now: date,
+                            onDesktop: desktopCounts[selected] ?? 0,
+                            chooseSize: { sizes[selected] = $0 },
+                            openOptions: { showsOptions = true }
+                        )
+                    }
+                    .frame(width: 292)
+                }
+            } else {
+                gallery(columns: 3, style: .wide, height: 202, snapshot: data, now: date)
+                Text(loc("The gallery scrolls for the rest of the widgets."))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(SetupStyle.note)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(loc("Widget Options…")) { showsOptions = true }
+            }
+        }
+        .sheet(isPresented: $showsOptions) {
+            VStack(spacing: 0) {
+                options()
+                HStack {
+                    Spacer()
+                    Button(loc("Done")) { showsOptions = false }.keyboardShortcut(.defaultAction)
+                }
+                .padding(12)
+            }
+            .frame(width: 560, height: 560)
+        }
+        .task {
+            if let loadDesktopCounts { desktopCounts = await loadDesktopCounts() }
+        }
+    }
+
+    private func size(of kind: WidgetKind) -> WidgetSize {
+        sizes[kind] ?? kind.galleryDefaultSize
+    }
+
+    private var howToAdd: some View {
+        HStack(spacing: 10) {
+            step(1, loc("Right-click desktop"))
+            step(2, loc("Edit Widgets…"))
+            step(3, loc("Drag a widget out"))
+            Spacer(minLength: 0)
+            // macOS has no call that opens its widget gallery, so the button waits until there is one.
+            Button {} label: {
+                Text(loc("Open widget gallery"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .background(SetupStyle.selection, in: .rect(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .disabled(true)
+            .opacity(0.5)
+            .help(loc("Not available yet"))
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 12)
+        .frame(height: 52)
+        .setupCard()
+    }
+
+    private func step(_ number: Int, _ title: String) -> some View {
+        HStack(spacing: 6) {
+            Text("\(number)")
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 18, height: 18)
+                .background(Palette.blue, in: .circle)
+            Text(title).font(.system(size: 11.5, weight: .medium)).fixedSize()
+        }
+    }
+
+    private var categories: some View {
+        HStack(spacing: 6) {
+            ForEach(WidgetCategory.allCases) { item in
+                let isOn = item == category
+                Button {
+                    category = item
+                } label: {
+                    Text(item.title)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.8))
+                        .padding(.horizontal, 11)
+                        .frame(height: 26)
+                        .background(isOn ? SetupStyle.selection : SetupStyle.field, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func gallery(
+        columns: Int,
+        style: WidgetPreviewStyle,
+        height: CGFloat,
+        snapshot data: WidgetSnapshot,
+        now date: Date
+    ) -> some View {
+        let grid = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns)
+        return ScrollView {
+            LazyVGrid(columns: grid, spacing: 12) {
+                ForEach(shown) { kind in
+                    WidgetGalleryCard(
+                        kind: kind,
+                        size: size(of: kind),
+                        snapshot: data,
+                        now: date,
+                        style: style,
+                        height: height,
+                        onDesktop: desktopCounts[kind] ?? 0,
+                        isSelected: kind == selection,
+                        chooseSize: { sizes[kind] = $0 }
+                    )
+                    .onTapGesture { selection = selection == kind ? nil : kind }
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { galleryHeight = $0 }
+        }
+        // Only as tall as the cards, so the note under a short gallery sits right below it.
+        .frame(maxWidth: .infinity, maxHeight: galleryHeight ?? .infinity, alignment: .top)
+    }
+}
+
+extension WidgetKind {
+    /// The order of the gallery: the widgets of the design first, then the rest as they are listed.
+    static let galleryOrder = galleryHighlights + allCases.filter { !galleryHighlights.contains($0) }
+}

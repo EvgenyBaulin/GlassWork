@@ -2,6 +2,7 @@ import AppKit
 import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
+import WidgetKit
 
 /// The regular window behind the Dock icon. Closing it leaves the app running in the menu bar.
 @MainActor
@@ -98,7 +99,13 @@ private struct MainWindowContent: View {
                 ModulePanel(module: .clipboard, monitor: model.monitor).frame(maxWidth: .infinity)
             }
         case .widgets:
-            WidgetsPane(store: model.store, personal: model.monitor.personal, activity: model.monitor.activity)
+            WidgetsSetupSection(
+                store: model.store,
+                snapshot: { model.monitor.widgetSnapshot(for: Set(WidgetKind.allCases)) },
+                loadDesktopCounts: Self.desktopWidgetCounts
+            ) {
+                WidgetsPane(store: model.store, personal: model.monitor.personal, activity: model.monitor.activity)
+            }
         case .dock: DockPane(store: model.store)
         case .unlock:
             SectionPlaceholder(
@@ -121,6 +128,14 @@ private struct MainWindowContent: View {
                 openSection: { navigation.go(to: MainRoute(section: $0)) }
             )
             .id(route.section)
+        }
+    }
+
+    /// How many of each widget are on the desktop now.
+    private static func desktopWidgetCounts() async -> [WidgetKind: Int] {
+        guard let widgets = try? await WidgetCenter.shared.currentConfigurations() else { return [:] }
+        return widgets.reduce(into: [:]) { counts, widget in
+            if let kind = WidgetKind(rawValue: widget.kind) { counts[kind, default: 0] += 1 }
         }
     }
 

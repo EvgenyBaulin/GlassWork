@@ -46,7 +46,7 @@ public struct MenuBarOptionsView: View {
                 Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold))
                 VStack(spacing: 0) {
                     row(loc("Open with")) {
-                        MenuBarChip(title: hiding.wrappedValue.showsOnHover ? loc("Hover") : loc("Click")) {
+                        SetupChip(title: hiding.wrappedValue.showsOnHover ? loc("Hover") : loc("Click")) {
                             Button(loc("Click")) { hiding.wrappedValue.showsOnHover = false }
                             Button(loc("Hover")) { hiding.wrappedValue.showsOnHover = true }
                         }
@@ -65,7 +65,7 @@ public struct MenuBarOptionsView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 3)
-                .menuBarCard()
+                .setupCard()
                 Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold))
                 VStack(spacing: 0) {
                     row(loc("Battery"), note: loc("When unplugged")) { unavailable() }
@@ -75,7 +75,7 @@ public struct MenuBarOptionsView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 3)
-                .menuBarCard()
+                .setupCard()
                 Button(action: openMore) {
                     Text(loc("Hiding and Hub settings…"))
                         .font(.system(size: 12, weight: .medium))
@@ -92,7 +92,7 @@ public struct MenuBarOptionsView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 12.5, weight: .medium))
                 if let note {
-                    Text(note).font(.system(size: 11)).foregroundStyle(MenuBarSetupStyle.note)
+                    Text(note).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
                 }
             }
             Spacer(minLength: 0)
@@ -108,7 +108,7 @@ public struct MenuBarOptionsView: View {
                 .font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 9)
                 .frame(height: 24)
-                .background(MenuBarSetupStyle.control, in: .rect(cornerRadius: 6))
+                .background(SetupStyle.control, in: .rect(cornerRadius: 6))
                 .contentShape(.rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
@@ -126,7 +126,7 @@ public struct MenuBarOptionsView: View {
                 .font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 9)
                 .frame(height: 24)
-                .background(MenuBarSetupStyle.control, in: .rect(cornerRadius: 6))
+                .background(SetupStyle.control, in: .rect(cornerRadius: 6))
                 .contentShape(.rect(cornerRadius: 6))
         }
         .menuStyle(.button)
@@ -138,7 +138,7 @@ public struct MenuBarOptionsView: View {
     /// A switch for something the settings file has no field for yet: shown as designed, and off limits.
     /// Options the app does not have yet stay off, so the switch never promises what does not happen.
     private func unavailable() -> some View {
-        MenuBarSwitch(isOn: .constant(false))
+        SetupSwitch(isOn: .constant(false))
             .disabled(true)
             .help(loc("Not available yet"))
     }
