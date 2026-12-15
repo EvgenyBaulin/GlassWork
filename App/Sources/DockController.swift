@@ -15,27 +15,27 @@ private final class DockPanel: NSPanel {
 /// Nothing here runs until the owner turns the Dock on in Settings.
 @MainActor
 final class DockController {
-    private unowned let model: AppModel
-    private let state = DockLiveState()
-    private var window: NSPanel?
+    unowned let model: AppModel
+    let state = DockLiveState()
+    var window: NSPanel?
     private var screens: NSObjectProtocol?
     private var workspace: [NSObjectProtocol] = []
     private var tracker = DockLaunchTracker()
     private var expiry: Task<Void, Never>?
     private var bundleIDs: [String: String] = [:]
     /// What the view asked for.
-    private var requested = DockSpace.rest
+    var requested = DockSpace.rest
     /// What the window is sized for.
     private var space = DockSpace.rest
     private var shrink: Task<Void, Never>?
     /// False while a Dock that hides itself is out of sight.
-    private var isRevealed = true
+    var isRevealed = true
     /// The front app is in full screen on the Dock's screen: the Dock then hides as if auto-hide were on, and the
     /// pointer at the edge still brings it back, as the system Dock does.
-    private var isFullScreenFront = false
+    var isFullScreenFront = false
     private lazy var fullScreen = DockFullScreenWatcher { [weak self] in self?.fullScreenChanged($0) }
-    private lazy var pointerWatcher = DockPointerWatcher { [weak self] in self?.updateReveal() }
-    private var hiding: Task<Void, Never>?
+    lazy var pointerWatcher = DockPointerWatcher { [weak self] in self?.updateReveal() }
+    var hiding: Task<Void, Never>?
     private let tooltip = DockTooltip()
     private let newWindowProbe = DockNewWindowProbe()
     private lazy var scheduler = DockPresetScheduler { [weak self] in self?.applyScheduled($0) }
@@ -400,11 +400,11 @@ final class DockController {
 
     /// Always the screen with the menu bar: the "main" screen follows the keyboard focus and would make
     /// the Dock hop between displays.
-    private var screen: NSScreen? {
+    var screen: NSScreen? {
         NSScreen.screens.first
     }
 
-    private func frame(for space: DockSpace, on screen: NSScreen, isRevealed: Bool = true) -> CGRect {
+    func frame(for space: DockSpace, on screen: NSScreen, isRevealed: Bool = true) -> CGRect {
         let settings = state.fittedSettings
         let count = state.arrangement.slots.count
         return DockBarLayout.windowFrame(
@@ -417,7 +417,7 @@ final class DockController {
     }
 
     /// A hidden Dock leaves the screen list as well: the frame alone could land on a neighbouring display.
-    private func place(sliding: Bool = false) {
+    func place(sliding: Bool = false) {
         guard let window, let screen else { return }
         measureRoom(on: screen)
         let target = frame(for: space, on: screen, isRevealed: isRevealed)
@@ -457,72 +457,6 @@ final class DockController {
             // Only after the slide finishes. Persistent choices live in `state`, outside the view tree.
             if state.openCard == nil {
                 window?.contentView = nil
-            }
-        }
-    }
-}
-
-/// Showing and hiding: auto-hide and an app in full screen.
-extension DockController {
-    private func fullScreenChanged(_ covered: Bool) {
-        guard covered != isFullScreenFront else { return }
-        isFullScreenFront = covered
-        watchPointer(state.settings.autoHides || covered)
-        if covered {
-            hiding?.cancel()
-            hiding = nil
-            isRevealed = false
-            place()
-        } else {
-            updateReveal()
-            place()
-        }
-    }
-
-    private func watchPointer(_ wanted: Bool) {
-        guard wanted != pointerWatcher.isWatching else { return }
-        guard wanted else {
-            pointerWatcher.stop()
-            hiding?.cancel()
-            hiding = nil
-            isRevealed = true
-            return
-        }
-        pointerWatcher.start()
-    }
-
-    /// Slides in at once. Slides out late, so a pointer crossing the gap does not chase the bar.
-    private func updateReveal() {
-        guard let window, let screen else { return }
-        let settings = state.settings
-        let point = NSEvent.mouseLocation
-        let wanted = DockAutoHide.isRevealed(
-            autoHides: settings.autoHides || isFullScreenFront,
-            wasRevealed: isRevealed,
-            isOverDock: DockAutoHide.isOver(point, frame: window.frame),
-            touchesEdge: DockAutoHide.touchesEdge(
-                point,
-                barFrame: frame(for: .rest, on: screen),
-                position: settings.position,
-                screen: screen.frame
-            ),
-            isHeld: pointerWatcher.isMenuOpen || requested == .folder || !state.launching.isEmpty
-                || model.hasCard(from: window)
-        )
-        if wanted {
-            hiding?.cancel()
-            hiding = nil
-            if !isRevealed {
-                isRevealed = true
-                place(sliding: true)
-            }
-        } else if isRevealed, hiding == nil {
-            hiding = Task { [weak self] in
-                try? await Task.sleep(for: DockAutoHide.hideDelay)
-                guard let self, !Task.isCancelled else { return }
-                hiding = nil
-                isRevealed = false
-                place(sliding: true)
             }
         }
     }
