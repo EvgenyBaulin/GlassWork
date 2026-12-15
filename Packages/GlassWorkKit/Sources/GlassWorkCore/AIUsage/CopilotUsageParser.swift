@@ -14,14 +14,30 @@ struct CopilotSpendEntry: Sendable, Equatable {
     let models: [AIModelSpend]
 }
 
-/// Decoding the envelope never decodes message or tool payloads.
+/// Only accounting payloads are decoded; malformed payloads do not invalidate the envelope.
 private struct CopilotEnvelope: Decodable {
     let type: String
     let timestamp: String?
-}
+    let start: CopilotStart?
+    let call: CopilotCall?
+    let snapshot: CopilotSnapshot?
 
-private struct CopilotEvent<Payload: Decodable>: Decodable {
-    let data: Payload
+    private enum CodingKeys: String, CodingKey {
+        case type, timestamp, data
+    }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        type = try fields.decode(String.self, forKey: .type)
+        timestamp = try fields.decodeIfPresent(String.self, forKey: .timestamp)
+        start = type == "session.start" ? (try? fields.decode(CopilotStart.self, forKey: .data)) : nil
+        call = type == "session.usage_record" ? (try? fields.decode(CopilotRecord.self, forKey: .data).usage) : nil
+        if type == "session.usage_checkpoint" || type == "session.shutdown" {
+            snapshot = try? fields.decode(CopilotAccounting.self, forKey: .data).accountingSnapshot
+        } else {
+            snapshot = nil
+        }
+    }
 }
 
 private struct CopilotStart: Decodable {
@@ -110,21 +126,42 @@ public enum CopilotUsageParser {
     /// Snapshots replace all preceding calls; calls after the last snapshot are still included.
     /// Cumulative snapshots are attributed to their event date because their per-call billing may differ.
     public static func parse(_ text: String, modifiedAt: Date) -> CopilotSessionUsage? {
-        let decoder = JSONDecoder()
-        var start: Date?
-        var names: [String: String] = [:]
-        var entries: [CopilotSpendEntry] = []
+        var lines = Lines(modifiedAt: modifiedAt)
         for line in text.split(whereSeparator: \.isNewline) {
-            let bytes = Data(line.utf8)
-            guard let envelope = try? decoder.decode(CopilotEnvelope.self, from: bytes) else { continue }
-            let timestamp = envelope.timestamp.flatMap(date)
+            autoreleasepool { lines.consume(line) }
+        }
+        return lines.result()
+    }
+
+    static func parse(
+        file: URL,
+        modifiedAt: Date,
+        chunkSize: Int = 256 * 1024
+    ) throws -> CopilotSessionUsage? {
+        var lines = Lines(modifiedAt: modifiedAt)
+        try UsageLogLines.read(file, chunkSize: chunkSize) { lines.consume($0) }
+        return lines.result()
+    }
+
+    private struct Lines {
+        let modifiedAt: Date
+        private let decoder = JSONDecoder()
+        private var start: Date?
+        private var names: [String: String] = [:]
+        private var entries: [CopilotSpendEntry] = []
+
+        init(modifiedAt: Date) {
+            self.modifiedAt = modifiedAt
+        }
+
+        mutating func consume(_ line: Substring) {
+            guard let envelope = try? decoder.decode(CopilotEnvelope.self, from: Data(line.utf8)) else { return }
+            let timestamp = envelope.timestamp.flatMap(CopilotUsageParser.date)
             switch envelope.type {
             case "session.start":
-                let payload = try? decoder.decode(CopilotEvent<CopilotStart>.self, from: bytes).data
-                start = payload?.startTime.flatMap(date) ?? timestamp ?? start
+                start = envelope.start?.startTime.flatMap(CopilotUsageParser.date) ?? timestamp ?? start
             case "session.usage_record":
-                guard let call = try? decoder.decode(CopilotEvent<CopilotRecord>.self, from: bytes).data.usage
-                else { continue }
+                guard let call = envelope.call else { return }
                 names[call.model] = call.modelDisplayName ?? call.model
                 let model = AIModelSpend(
                     model: call.model, displayName: names[call.model] ?? call.model, totals: call.totals
@@ -133,26 +170,27 @@ public enum CopilotUsageParser {
                     date: timestamp ?? start ?? modifiedAt, totals: call.totals, models: [model]
                 ))
             case "session.usage_checkpoint", "session.shutdown":
-                guard let snapshot = try? decoder.decode(
-                    CopilotEvent<CopilotAccounting>.self, from: bytes
-                ).data.accountingSnapshot else { continue }
-                start = start ?? snapshot.sessionStartTime.flatMap(date)
+                guard let snapshot = envelope.snapshot else { return }
+                start = start ?? snapshot.sessionStartTime.flatMap(CopilotUsageParser.date)
                 entries = [snapshot.entry(at: timestamp ?? start ?? modifiedAt, names: names)]
-            default: continue
+            default: break
             }
         }
-        guard !entries.isEmpty else { return nil }
-        var totals = AISpendTotals()
-        for entry in entries {
-            totals.add(entry.totals)
+
+        func result() -> CopilotSessionUsage? {
+            guard !entries.isEmpty else { return nil }
+            var totals = AISpendTotals()
+            for entry in entries {
+                totals.add(entry.totals)
+            }
+            return CopilotSessionUsage(
+                startDate: start ?? entries.first?.date ?? modifiedAt,
+                updatedAt: entries.map(\.date).max() ?? modifiedAt,
+                totals: totals,
+                models: CopilotUsageParser.mergedModels(entries),
+                entries: entries
+            )
         }
-        return CopilotSessionUsage(
-            startDate: start ?? entries.first?.date ?? modifiedAt,
-            updatedAt: entries.map(\.date).max() ?? modifiedAt,
-            totals: totals,
-            models: mergedModels(entries),
-            entries: entries
-        )
     }
 
     static func mergedModels(_ entries: [CopilotSpendEntry]) -> [AIModelSpend] {

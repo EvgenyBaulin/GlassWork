@@ -26,7 +26,8 @@ public struct AIUsageCollector: Sendable {
 
     /// Session logs tried before giving up on finding limits.
     private static let logsToScan = 5
-    /// Logs larger than this are skipped, because they are read whole.
+    private static let codexCache = UsageFileCache<AIToolUsage>()
+    /// Keep the existing size bound for both plain and compressed logs.
     private static let largestLog = 16 * 1024 * 1024
 
     public init(
@@ -105,31 +106,40 @@ public struct AIUsageCollector: Sendable {
         return usage
     }
 
-    private func codexUsage() async -> AIToolUsage {
+    func codexUsage(cache: UsageFileCache<AIToolUsage> = AIUsageCollector.codexCache) async -> AIToolUsage {
+        let logs = Self.newestLogs(in: home.appending(path: ".codex/sessions"), limit: Self.logsToScan)
+        let files = logs.compactMap { UsageFile(url: $0) }
+        cache.retain(files)
         var isUnreadable = false
-        for log in Self.newestLogs(in: home.appending(path: ".codex/sessions"), limit: Self.logsToScan) {
-            guard let text = await text(of: log) else {
-                isUnreadable = true
+        for log in logs {
+            let file = files.first { $0.url == log }
+            if let file, let cached = cache.cached(file) {
+                if let usage = cached.value { return usage }
                 continue
             }
-            if let usage = CodexUsageParser.usage(in: text) {
-                return usage
+            do {
+                let usage = try await readCodexLog(log)
+                if let file, UsageFile(url: log) == file { cache.store(usage, for: file) }
+                if let usage { return usage }
+            } catch {
+                isUnreadable = true
             }
         }
         return AIToolUsage(tool: .codex, isUnreadable: isUnreadable)
     }
 
-    private func text(of log: URL) async -> String? {
+    private func readCodexLog(_ log: URL) async throws -> AIToolUsage? {
         let size = (try? log.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size <= Self.largestLog else { return nil }
+        guard size <= Self.largestLog else { throw UsageLogLines.ReadError.tooLarge }
         guard log.pathExtension == "zst" else {
-            return (try? Data(contentsOf: log)).map { String(decoding: $0, as: UTF8.self) }
+            return try autoreleasepool { try CodexUsageParser.usage(file: log) }
         }
         // The system has no zstd decoder; the logs stay unread on a Mac without the command.
-        guard let zstd = locate("zstd") else { return nil }
+        guard let zstd = locate("zstd") else { throw ProcessRunnerError.notFound("zstd") }
         let arguments = ["-dc", "--", log.path(percentEncoded: false)]
-        let output = try? await runner.run(zstd, arguments: arguments, timeout: 10)
-        return output?.status == 0 ? output?.stdout : nil
+        let output = try await runner.run(zstd, arguments: arguments, timeout: 10)
+        guard output.status == 0 else { throw ProcessRunnerError.endedWithoutAnswer(zstd) }
+        return autoreleasepool { CodexUsageParser.usage(in: output.stdout) }
     }
 
     /// Logs live in `YYYY/MM/DD` folders and their names start with the time, so names sort by age.

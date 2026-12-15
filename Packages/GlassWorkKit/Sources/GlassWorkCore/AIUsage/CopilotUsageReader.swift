@@ -4,21 +4,37 @@ import Foundation
 enum CopilotUsageReader {
     private static let largestFile = 16 * 1024 * 1024
 
-    static func read(home: URL, at now: Date, calendar: Calendar) -> AIToolUsage {
+    private static let sharedCache = UsageFileCache<CopilotSessionUsage>()
+
+    static func read(
+        home: URL,
+        at now: Date,
+        calendar: Calendar,
+        cache: UsageFileCache<CopilotSessionUsage> = CopilotUsageReader.sharedCache,
+        readFile: (UsageFile) throws -> CopilotSessionUsage? = {
+            try CopilotUsageParser.parse(file: $0.url, modifiedAt: $0.modifiedAt)
+        }
+    ) -> AIToolUsage {
         let root = home.appending(path: ".copilot/session-state")
         let cutoff = calendar.date(byAdding: .day, value: -31, to: now) ?? now
         var sessions: [CopilotSessionUsage] = []
         var unreadable = false
-        for file in files(in: root, since: cutoff) {
-            guard let data = try? Data(contentsOf: file.url), data.count <= largestFile else {
-                unreadable = true
-                continue
-            }
-            if let session = CopilotUsageParser.parse(
-                String(decoding: data, as: UTF8.self),
-                modifiedAt: file.modifiedAt
-            ) {
-                sessions.append(session)
+        let listed = files(in: root, since: cutoff)
+        cache.retain(listed)
+        for file in listed {
+            autoreleasepool {
+                if let cached = cache.cached(file) {
+                    if let session = cached.value { sessions.append(session) }
+                    return
+                }
+                do {
+                    let session = try readFile(file)
+                    // A file that grew during the read is retried next pass, rather than cached under old metadata.
+                    if UsageFile(url: file.url) == file { cache.store(session, for: file) }
+                    if let session { sessions.append(session) }
+                } catch {
+                    unreadable = true
+                }
             }
         }
         return AIToolUsage(
@@ -50,7 +66,7 @@ enum CopilotUsageReader {
         )
     }
 
-    private static func files(in root: URL, since cutoff: Date) -> [(url: URL, modifiedAt: Date)] {
+    private static func files(in root: URL, since cutoff: Date) -> [UsageFile] {
         let manager = FileManager.default
         let keys: Set<URLResourceKey> = [
             .isDirectoryKey,
@@ -62,7 +78,7 @@ enum CopilotUsageReader {
         guard let rootInfo = try? root.resourceValues(forKeys: keys), rootInfo.isSymbolicLink != true,
               let folders = try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys))
         else { return [] }
-        return folders.compactMap { folder -> (url: URL, modifiedAt: Date)? in
+        return folders.compactMap { folder -> UsageFile? in
             guard UUID(uuidString: folder.lastPathComponent) != nil,
                   let info = try? folder.resourceValues(forKeys: keys),
                   info.isDirectory == true, info.isSymbolicLink != true
@@ -73,7 +89,7 @@ enum CopilotUsageReader {
                   let size = values.fileSize, size <= largestFile,
                   let modifiedAt = values.contentModificationDate, modifiedAt >= cutoff
             else { return nil }
-            return (file, modifiedAt)
+            return UsageFile(url: file, size: size, modifiedAt: modifiedAt)
         }.sorted {
             if $0.modifiedAt != $1.modifiedAt {
                 return $0.modifiedAt > $1.modifiedAt
