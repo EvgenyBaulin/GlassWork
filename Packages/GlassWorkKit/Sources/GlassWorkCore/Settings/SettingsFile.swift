@@ -19,11 +19,15 @@ public struct SettingsFile: Sendable {
     }
 
     public func save(_ settings: AppSettings) throws {
+        var settings = settings
+        settings.dock.normalize()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let encoded = try encoder.encode(settings)
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
-        let merged = Self.overlay(object, on: existingObject())
+        let existing = existingObject()
+        let merged = Self.overlay(object, on: existing)
+        guard !NSDictionary(dictionary: merged).isEqual(to: existing) else { return }
         let data = try JSONSerialization.data(
             withJSONObject: merged,
             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -47,7 +51,8 @@ public struct SettingsFile: Sendable {
         var result = old
         for (key, value) in new {
             if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
-                result[key] = overlay(inner, on: existing)
+                result[key] = key == "dock"
+                    ? SettingsDockOverlay.overlay(inner, on: existing) : overlay(inner, on: existing)
             } else {
                 result[key] = value
             }

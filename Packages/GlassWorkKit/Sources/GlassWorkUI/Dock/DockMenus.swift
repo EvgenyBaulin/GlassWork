@@ -42,7 +42,7 @@ struct DockAppMenu: View {
         if commands.contains(.open) {
             button(loc("Open"), .open)
         }
-        if let folders {
+        if let folders, !app.isFinder {
             options(folders)
             Divider()
         }
@@ -59,7 +59,7 @@ struct DockAppMenu: View {
             }
             Divider()
         }
-        if folders == nil {
+        if folders == nil || app.isFinder {
             button(loc("Show in Finder"), .showInFinder)
         }
         if commands.contains(.quit) {

@@ -44,6 +44,14 @@ enum DockAppWindows {
         return DockWindows.items(from: raw, pid: pid)
     }
 
+    /// Accessibility includes minimized windows that the window server may omit. Reuses existing permission.
+    static func hasWindows(pid: Int32) -> Bool {
+        if AXIsProcessTrusted(), let windows = value(appElement(pid: pid), "AXWindows") as? [AXUIElement] {
+            return !windows.isEmpty
+        }
+        return !list(pid: pid).isEmpty
+    }
+
     /// Brings the window forward. Without Accessibility, or when it cannot be found, only the app comes forward.
     static func raise(_ window: DockWindowItem, of app: NSRunningApplication) {
         app.activate()

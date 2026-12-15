@@ -18,17 +18,18 @@ public enum DockDrag {
     private static let marker = "folder:"
 
     public static func payload(path: String, fromFolder folder: UUID? = nil) -> String {
+        let path = DockApp.normalizedPath(path)
         guard let folder else { return path }
         return "\(marker)\(folder.uuidString):\(path)"
     }
 
     public static func parse(_ payload: String) -> (path: String, folder: UUID?) {
-        guard payload.hasPrefix(marker) else { return (payload, nil) }
+        guard payload.hasPrefix(marker) else { return (DockApp.normalizedPath(payload), nil) }
         let rest = payload.dropFirst(marker.count)
         guard let colon = rest.firstIndex(of: ":"), let id = UUID(uuidString: String(rest[..<colon])) else {
-            return (payload, nil)
+            return (DockApp.normalizedPath(payload), nil)
         }
-        return (String(rest[rest.index(after: colon)...]), id)
+        return (DockApp.normalizedPath(String(rest[rest.index(after: colon)...])), id)
     }
 }
 

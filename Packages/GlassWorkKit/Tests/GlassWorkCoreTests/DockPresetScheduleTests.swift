@@ -62,7 +62,7 @@ struct DockPresetScheduleTests {
         DockPresets.turnOff(current: preset, in: &dock)
 
         #expect(dock.activePreset == nil)
-        #expect(dock.items == [.app(app)])
+        #expect(dock.items == [.app(.finder), .app(app)])
     }
 
     @Test func scheduleSurvivesARoundTrip() throws {

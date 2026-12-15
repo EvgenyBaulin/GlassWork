@@ -337,6 +337,10 @@ final class DockController {
 
     /// Bounces from the click until the app is up, and stops at once if it cannot start.
     private func launch(_ app: DockApp) {
+        if app.isFinder {
+            DockFinder.open()
+            return
+        }
         let url = URL(filePath: app.path)
         guard url.pathExtension == "app" else {
             NSWorkspace.shared.open(url)

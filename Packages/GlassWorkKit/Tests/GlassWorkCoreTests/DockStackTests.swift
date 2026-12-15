@@ -314,6 +314,7 @@ struct DockStackSettingsTests {
     @Test func survivesARoundTrip() throws {
         var dock = DockSettings()
         dock.items = [.stack(stack)]
+        dock.normalize()
         let copy = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(dock))
         #expect(copy == dock)
     }

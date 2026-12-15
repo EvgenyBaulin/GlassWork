@@ -146,6 +146,7 @@ public extension DockLayout {
     }
 
     static func removing(_ item: DockItem, from items: [DockItem]) -> [DockItem] {
-        items.filter { $0 != item }
+        if case let .app(app) = item, app.isFinder { return items }
+        return items.filter { $0 != item }
     }
 }

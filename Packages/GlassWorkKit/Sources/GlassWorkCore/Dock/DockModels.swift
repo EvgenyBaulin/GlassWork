@@ -18,12 +18,29 @@ public struct DockApp: Codable, Sendable, Equatable, Identifiable, Hashable {
         path
     }
 
-    public var path: String
+    public var path: String {
+        didSet { path = Self.normalizedPath(path) }
+    }
+
     public var name: String
 
     public init(path: String, name: String) {
-        self.path = path
+        self.path = Self.normalizedPath(path)
         self.name = name
+    }
+}
+
+extension DockApp {
+    private enum CodingKeys: String, CodingKey {
+        case path, name
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            path: container.decode(String.self, forKey: .path),
+            name: container.decode(String.self, forKey: .name)
+        )
     }
 }
 
@@ -45,7 +62,7 @@ public struct AppFolder: Codable, Sendable, Equatable, Identifiable {
 
     public init(name: String, apps: [DockApp]) {
         self.name = name
-        self.apps = apps
+        self.apps = DockLayout.uniqueApps(apps)
     }
 
     public var sortedApps: [DockApp] {
@@ -85,6 +102,7 @@ extension AppFolder {
         sort = try container.decodeIfPresent(FolderSort.self, forKey: .sort) ?? .manual
         isFromPreset = try container.decodeIfPresent(Bool.self, forKey: .isFromPreset) ?? false
         launchCounts = try container.decodeIfPresent([String: Int].self, forKey: .launchCounts) ?? [:]
+        normalize()
     }
 }
 
@@ -129,7 +147,7 @@ public struct DockSettings: Codable, Sendable, Equatable {
     public var showsTrash = true
     /// The dot under an app that is running.
     public var showsRunningIndicators = true
-    public var items: [DockItem] = []
+    public var items: [DockItem] = [.app(.finder)]
     /// Turning the Dock on hides the system one, so this is explained once before it happens.
     public var hasSeenIntro = false
     /// The preset in use, by id.
@@ -190,15 +208,19 @@ extension DockSettings {
         presets = try container.decodeIfPresent([DockPreset].self, forKey: .presets) ?? presets
         followsSchedule = try container.decodeIfPresent(Bool.self, forKey: .followsSchedule) ?? followsSchedule
         schedule = (try? container.decodeIfPresent([DockPresetRule].self, forKey: .schedule)) ?? schedule
+        normalize()
     }
 }
 
 public extension DockSettings {
     /// Turns the Dock on. A Dock with nothing in it starts from the system's apps, which are read only then.
     mutating func enable(importing systemApps: () -> [DockApp]) {
-        if items.isEmpty {
+        if items.allSatisfy({ item in
+            if case let .app(app) = item { app.isFinder } else { false }
+        }) {
             items = systemApps().map(DockItem.app)
         }
+        normalize()
         hasSeenIntro = true
         isEnabled = true
     }
@@ -214,7 +236,8 @@ public enum DockLayout {
         in items: [DockItem],
         making folder: AppFolder? = nil
     ) -> [DockItem] {
-        guard dragged != target, let index = index(of: target, in: items) else { return items }
+        guard !dragged.isFinder, !target.isFinder, dragged.path != target.path,
+              let index = index(of: target, in: items) else { return items }
         var made = folder ?? AppFolder(name: "Folder", apps: [])
         made.apps = [target, dragged]
         var result = items
@@ -224,8 +247,10 @@ public enum DockLayout {
 
     /// Dropping an app on a folder adds it, without duplicates.
     public static func drop(_ dragged: DockApp, into folder: AppFolder, in items: [DockItem]) -> [DockItem] {
+        guard !dragged.isFinder else { return items }
         var result = items.filter { $0 != .app(dragged) }
-        guard let index = result.firstIndex(of: .folder(folder)), !folder.apps.contains(dragged) else { return items }
+        guard let index = result.firstIndex(of: .folder(folder)),
+              !folder.apps.contains(where: { $0.path == dragged.path }) else { return items }
         var updated = folder
         updated.apps.append(dragged)
         result[index] = .folder(updated)
@@ -259,7 +284,7 @@ public enum DockLayout {
     public static func recordLaunch(_ app: DockApp, inFolder id: UUID, in items: [DockItem]) -> [DockItem] {
         items.map { item in
             guard case var .folder(folder) = item, folder.id == id else { return item }
-            folder.launchCounts[app.path, default: 0] += 1
+            folder.launchCounts[DockApp.normalizedPath(app.path), default: 0] += 1
             return .folder(folder)
         }
     }
