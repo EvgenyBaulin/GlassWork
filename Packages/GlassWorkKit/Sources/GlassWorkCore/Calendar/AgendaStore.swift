@@ -20,7 +20,10 @@ public enum DataAccess: String, Codable, Sendable, Equatable {
 public final class AgendaStore {
     public private(set) var eventsAccess: DataAccess
     public private(set) var remindersAccess: DataAccess
+    /// Today and tomorrow.
     public private(set) var events: [AgendaEvent] = []
+    /// The next two weeks, for the Up Next widget. `events` is the part of it that starts today or tomorrow.
+    public private(set) var outlook: [AgendaEvent] = []
     /// False until the first read of events has finished, so a panel can tell "loading" from "no events".
     public private(set) var eventsLoaded = false
     public private(set) var todos: [TodoItem] = []
@@ -135,18 +138,21 @@ public final class AgendaStore {
 
     private func loadEvents() {
         let start = Calendar.current.startOfDay(for: Date())
-        let end = start.addingTimeInterval(86400 * 2)
+        let end = Calendar.current.date(byAdding: .day, value: 14, to: start) ?? start.addingTimeInterval(86400 * 14)
+        let shortEnd = start.addingTimeInterval(86400 * 2)
         let all = store.calendars(for: .event)
         calendars = all.map(Self.calendarChoice).sorted { ($0.account, $0.title) < ($1.account, $1.title) }
         let shown = all.filter { calendarOptions.shows(Self.calendarChoice($0)) }
         // An empty list would mean every calendar to EventKit, as nil does not.
         guard !shown.isEmpty else {
             events = []
+            outlook = []
             eventsLoaded = true
             return
         }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: shown)
-        events = store.events(matching: predicate).map(Self.agendaEvent).sorted { $0.start < $1.start }
+        outlook = store.events(matching: predicate).map(Self.agendaEvent).sorted { $0.start < $1.start }
+        events = outlook.filter { $0.start < shortEnd }
         eventsLoaded = true
     }
 

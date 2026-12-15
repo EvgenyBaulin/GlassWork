@@ -64,6 +64,9 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var apps: [ProcessUsage]?
     public var everyday = EverydayData()
     public var events: [AgendaEvent] = []
+    /// Events over the next two weeks, for the days after today in Up Next. Nil in snapshots from earlier versions,
+    /// where `events` stands in.
+    public var outlook: [AgendaEvent]?
     public var todos: [TodoItem] = []
     /// How many reminders there are in all, since `todos` is capped. Nil in snapshots from earlier versions.
     public var todoSummary: WidgetTodoSummary?

@@ -92,29 +92,6 @@ struct CalendarMonthWidget: View {
     }
 }
 
-struct UpNextWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-    let now: Date
-
-    private var upcoming: [AgendaEvent] {
-        snapshot.events.filter { $0.end > now && !$0.isDeclined }.sorted { $0.start < $1.start }
-    }
-
-    var body: some View {
-        let limit = size == .small ? 1 : size == .medium ? 2 : 8
-        VStack(alignment: .leading, spacing: 8) {
-            WidgetHeader(title: loc("Up Next"), symbol: "calendar", tint: Palette.red)
-            if upcoming.isEmpty {
-                Text(loc("No events today")).font(.system(size: 13)).foregroundStyle(.secondary)
-            }
-            ForEach(upcoming.prefix(limit)) { event in
-                AgendaRow(event: event, detail: event.start.timeText)
-            }
-        }
-    }
-}
-
 struct EndsInWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
