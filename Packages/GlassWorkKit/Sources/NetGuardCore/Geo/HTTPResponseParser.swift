@@ -23,19 +23,7 @@ public enum HTTPResponseParser {
         guard statusLine.count >= 2, statusLine[0].hasPrefix("HTTP/1."), let status = Int(statusLine[1]),
               (100 ... 599).contains(status)
         else { return .invalid }
-        var length: Int?
-        var chunked = false
-        for line in lines {
-            guard let colon = line.firstIndex(of: ":") else { continue }
-            let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
-            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            if name == "content-length" {
-                guard let parsed = Int(value), parsed >= 0 else { return .invalid }
-                length = parsed
-            } else if name == "transfer-encoding", value.lowercased().contains("chunked") {
-                chunked = true
-            }
-        }
+        guard let (length, chunked) = framing(lines) else { return .invalid }
         let bodyStart = headerEnd + 4
         if chunked {
             return dechunk(bytes, from: bodyStart, status: status, closed: closed)
@@ -45,6 +33,24 @@ public enum HTTPResponseParser {
             return .complete(status: status, body: Data(bytes[bodyStart ..< bodyStart + length]))
         }
         return closed ? .complete(status: status, body: Data(bytes[bodyStart...])) : .incomplete
+    }
+
+    /// `Content-Length` and whether the body is chunked; nil for an invalid length.
+    private static func framing(_ lines: [String]) -> (length: Int?, chunked: Bool)? {
+        var length: Int?
+        var chunked = false
+        for line in lines {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if name == "content-length" {
+                guard let parsed = Int(value), parsed >= 0 else { return nil }
+                length = parsed
+            } else if name == "transfer-encoding", value.lowercased().contains("chunked") {
+                chunked = true
+            }
+        }
+        return (length, chunked)
     }
 
     private static func dechunk(_ bytes: [UInt8], from start: Int, status: Int, closed: Bool) -> Result {

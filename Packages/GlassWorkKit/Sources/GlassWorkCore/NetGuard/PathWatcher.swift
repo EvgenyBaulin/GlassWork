@@ -31,7 +31,7 @@ final class PathWatcher {
         monitor.pathUpdateHandler = { @Sendable [weak self, weak monitor] path in
             let route = PathWatcher.route(for: path)
             let gateways = path.gateways.map(\.debugDescription)
-            let families = (path.supportsIPv4 ? [IPFamily.v4] : []) + (path.supportsIPv6 ? [IPFamily.v6] : [])
+            let families = (path.supportsIPv4 ? [IPFamily.ipv4] : []) + (path.supportsIPv6 ? [IPFamily.ipv6] : [])
             // A serial queue hop keeps updates in order (a Task per update would not).
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {

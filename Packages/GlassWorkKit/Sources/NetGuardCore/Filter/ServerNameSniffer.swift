@@ -48,14 +48,7 @@ public enum ServerNameSniffer {
             let length = Int(bytes[offset + 3]) << 8 | Int(bytes[offset + 4])
             guard length > 0, length <= 16384 + 2048 else { return .none }
             guard bytes.count >= offset + 5 + length else {
-                // Parse what is there: a short record may already hold the SNI.
-                if handshake.isEmpty, case let .name(name) = clientHello(
-                    UnsafeRawBufferPointer(rebasing: bytes[(offset + 5)...]),
-                    complete: false
-                ) {
-                    return .name(name)
-                }
-                return .needMore(offset + 5 + length)
+                return incompleteRecord(bytes, offset: offset, length: length, first: handshake.isEmpty)
             }
             if handshake.isEmpty, needed == 0 {
                 // Fast path: the whole ClientHello in the first record.
@@ -75,6 +68,19 @@ public enum ServerNameSniffer {
                 return handshake.withUnsafeBytes { clientHello($0, complete: true) }
             }
         }
+    }
+
+    /// A record that has not fully arrived. The first one may already hold the SNI.
+    private static func incompleteRecord(_ bytes: UnsafeRawBufferPointer, offset: Int, length: Int, first: Bool)
+        -> Result
+    {
+        if first, case let .name(name) = clientHello(
+            UnsafeRawBufferPointer(rebasing: bytes[(offset + 5)...]),
+            complete: false
+        ) {
+            return .name(name)
+        }
+        return .needMore(offset + 5 + length)
     }
 
     /// `message` starts at the handshake header. When `complete` is false, running out of bytes is not

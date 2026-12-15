@@ -249,8 +249,10 @@ struct FlowDeciderTests {
 
     @Test func inboundFlowsAreAffectedUnlessExempt() {
         let allowOnly = FlowDecider(snapshot: snap(mode: .allowOnlyListed, blocked: true))
-        #expect(allowOnly.decide(flow(nil, address: "203.0.113.9", port: 51000, inbound: true), now: now, appLastSeen: now) == .drop)
-        #expect(allowOnly.decide(flow(nil, address: "10.0.0.9", port: 51000, inbound: true), now: now, appLastSeen: now) == .allow)
+        let fromInternet = flow(nil, address: "203.0.113.9", port: 51000, inbound: true)
+        let fromLAN = flow(nil, address: "10.0.0.9", port: 51000, inbound: true)
+        #expect(allowOnly.decide(fromInternet, now: now, appLastSeen: now) == .drop)
+        #expect(allowOnly.decide(fromLAN, now: now, appLastSeen: now) == .allow)
         // An inbound flow never waits for a name.
         #expect(allowOnly.classify(flow(nil, address: "203.0.113.9", nameFinal: false, inbound: true)) == .affected)
     }

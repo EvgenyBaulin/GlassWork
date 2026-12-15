@@ -38,6 +38,36 @@ struct FilterPerformanceTests {
         #expect(perCall < 200_000)
     }
 
+    @Test func largeListOfSixtyThousandRules() {
+        var rules = (0 ..< 59000).map { "domain:host\($0).example" }
+        rules += (0 ..< 900).map { "full:www.exact\($0).example" }
+        rules += (0 ..< 80).map { "keyword:word\($0)x" }
+        rules += (0 ..< 20).map { "regexp:^cdn\($0)-[a-z]+\\.example$" }
+        let snapshot = GuardSnapshot(
+            revision: 1, enabled: true, blocked: true, reason: nil, mode: .blockListed, rules: rules,
+            exemptHosts: [], lastGoodCheckAt: now, freshnessSeconds: nil, appAbsentPolicy: .block
+        )
+        var decider: FlowDecider?
+        let compile = measure("compile 60,000 rules", iterations: 1) { decider = FlowDecider(snapshot: snapshot) }
+        guard let decider else { return }
+        var next = snapshot
+        next.blocked = false
+        _ = measure("routine snapshot reusing 60,000 compiled rules", iterations: 10) {
+            _ = FlowDecider(snapshot: next, reusing: decider)
+        }
+        let unlisted = FlowInfo(host: "a.b.c.unlisted.test", remoteIP: "203.0.113.5", remotePort: 443)
+        let listed = FlowInfo(host: "x.y.host31337.example", remoteIP: "203.0.113.5", remotePort: 443)
+        let miss = measure("decide new flow, 60,000 rules, not listed", iterations: 20000) {
+            _ = decider.decide(unlisted, now: now, appLastSeen: now)
+        }
+        _ = measure("decide new flow, 60,000 rules, listed", iterations: 20000) {
+            _ = decider.decide(listed, now: now, appLastSeen: now)
+        }
+        #expect(decider.decide(listed, now: now, appLastSeen: now) == .drop)
+        #expect(miss < 500_000)
+        #expect(compile < 30_000_000_000)
+    }
+
     @Test func judgeDataOfAClassifiedFlow() {
         let decider = decider()
         let perCall = measure("data decision for a classified flow", iterations: 200_000) {

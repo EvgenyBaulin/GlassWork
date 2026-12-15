@@ -23,15 +23,19 @@ struct FlowInspectorTests {
         return Data(request.utf8)
     }
 
-    func run(_ entry: inout TrackedFlow, _ decider: FlowDecider, outbound: Data?, offset: Int = 0)
-        -> (FlowInspector.Step, Bool, DataDecision)
-    {
+    struct Outcome {
+        let step: FlowInspector.Step
+        let counted: Bool
+        let decision: DataDecision
+    }
+
+    func run(_ entry: inout TrackedFlow, _ decider: FlowDecider, outbound: Data?, offset: Int = 0) -> Outcome {
         let (step, count) = FlowInspector.prepare(
-            &entry, outbound: outbound.map { ($0, offset) }, refreshed: nil, decider: decider, generation: 1,
+            &entry, .init(outbound: outbound.map { ($0, offset) }), decider: decider, generation: 1,
             resolveSource: { .other }
         )
         let decision = decider.dataDecision(for: entry.flowClass, now: now, appLastSeen: now, pathChangedAt: nil)
-        return (step, count, decision)
+        return Outcome(step: step, counted: count, decision: decision)
     }
 
     @Test(arguments: [BlockMode.blockListed, .allowOnlyListed])
@@ -39,18 +43,18 @@ struct FlowInspectorTests {
         let decider = decider(mode)
         var listed = tracked(unnamed, decider)
         #expect(listed.flowClass == .awaitingName)
-        let (_, _, listedDecision) = run(&listed, decider, outbound: hello("www.listed.test"))
+        let listedDecision = run(&listed, decider, outbound: hello("www.listed.test")).decision
         #expect(listed.info.host == "www.listed.test")
         #expect(listedDecision == (mode == .blockListed ? .drop : .pass))
         var other = tracked(unnamed, decider)
-        let (_, _, otherDecision) = run(&other, decider, outbound: hello("other.test"))
+        let otherDecision = run(&other, decider, outbound: hello("other.test")).decision
         #expect(otherDecision == (mode == .blockListed ? .pass : .drop))
     }
 
     @Test func partialHelloWaitsWithoutPassingBytes() {
         let decider = decider(.blockListed)
         var entry = tracked(unnamed, decider)
-        let (step, _, _) = run(&entry, decider, outbound: Data("GET / HTTP/1.1\r\nHo".utf8))
+        let step = run(&entry, decider, outbound: Data("GET / HTTP/1.1\r\nHo".utf8)).step
         #expect(step == .waitForBytes(19))
         #expect(entry.flowClass == .awaitingName)
     }
@@ -58,17 +62,21 @@ struct FlowInspectorTests {
     @Test func undeterminedNameIsCountedOnceInBlockListed() {
         let decider = decider(.blockListed)
         var entry = tracked(unnamed, decider)
-        let (_, counted, decision) = run(&entry, decider, outbound: Data([0x17, 0x03, 0x03, 0, 1, 0]))
+        let outcome = run(&entry, decider, outbound: Data([0x17, 0x03, 0x03, 0, 1, 0]))
+        let counted = outcome.counted
+        let decision = outcome.decision
         #expect(counted)
         #expect(decision == .pass)
-        let (_, again, _) = run(&entry, decider, outbound: Data([1]), offset: 6)
+        let again = run(&entry, decider, outbound: Data([1]), offset: 6).counted
         #expect(!again)
     }
 
     @Test func undeterminedNameIsPausedInAllowOnly() {
         let decider = decider(.allowOnlyListed)
         var entry = tracked(unnamed, decider)
-        let (_, counted, decision) = run(&entry, decider, outbound: Data("SSH-2.0-x\r\n".utf8))
+        let outcome = run(&entry, decider, outbound: Data("SSH-2.0-x\r\n".utf8))
+        let counted = outcome.counted
+        let decision = outcome.decision
         #expect(!counted)
         #expect(decision == .drop)
     }
@@ -76,7 +84,7 @@ struct FlowInspectorTests {
     @Test func dataInTheMiddleOfAFlowIsNotSniffed() {
         let decider = decider(.allowOnlyListed)
         var entry = tracked(unnamed, decider)
-        let (_, _, decision) = run(&entry, decider, outbound: hello("listed.test"), offset: 100)
+        let decision = run(&entry, decider, outbound: hello("listed.test"), offset: 100).decision
         #expect(entry.info.host == nil)
         #expect(decision == .drop)
     }
@@ -84,10 +92,10 @@ struct FlowInspectorTests {
     @Test func inboundBeforeNameIsJudgedUnnamedButKeepsWaiting() {
         let decider = decider(.allowOnlyListed)
         var entry = tracked(unnamed, decider)
-        let (_, _, decision) = run(&entry, decider, outbound: nil)
+        let decision = run(&entry, decider, outbound: nil).decision
         #expect(decision == .drop)
         #expect(!entry.info.nameFinal)
-        let (_, _, later) = run(&entry, decider, outbound: hello("listed.test"))
+        let later = run(&entry, decider, outbound: hello("listed.test")).decision
         #expect(later == .pass)
     }
 
@@ -97,7 +105,7 @@ struct FlowInspectorTests {
         #expect(entry.flowClass == .affected)
         let allowOnly = decider(.allowOnlyListed)
         _ = FlowInspector.prepare(
-            &entry, outbound: nil, refreshed: nil, decider: allowOnly, generation: 2, resolveSource: { .other }
+            &entry, .init(outbound: nil), decider: allowOnly, generation: 2, resolveSource: { .other }
         )
         #expect(entry.flowClass == .unaffected)
         #expect(entry.generation == 2)
@@ -110,8 +118,11 @@ struct FlowInspectorTests {
         #expect(entry.followsEndpoint)
         func send(to address: String?, port: Int) -> DataDecision {
             _ = FlowInspector.prepare(
-                &entry, outbound: (Data([1]), 0),
-                refreshed: FlowInfo(host: nil, remoteIP: address, remotePort: port, transport: .udp),
+                &entry,
+                .init(
+                    outbound: (Data([1]), 0),
+                    refreshed: FlowInfo(host: nil, remoteIP: address, remotePort: port, transport: .udp)
+                ),
                 decider: decider, generation: 1, resolveSource: { .other }
             )
             return decider.dataDecision(for: entry.flowClass, now: now, appLastSeen: now, pathChangedAt: nil)
@@ -126,7 +137,9 @@ struct FlowInspectorTests {
         let decider = decider(.blockListed)
         let quic = FlowInfo(host: nil, remoteIP: "203.0.113.5", remotePort: 443, transport: .udp)
         var entry = tracked(quic, decider)
-        let (_, counted, decision) = run(&entry, decider, outbound: Data([0xC0]))
+        let outcome = run(&entry, decider, outbound: Data([0xC0]))
+        let counted = outcome.counted
+        let decision = outcome.decision
         #expect(decision == .drop)
         #expect(counted)
     }

@@ -70,7 +70,7 @@ struct GeoCheckerTests {
         #expect(await GeoChecker(fetcher: fetcher).check([src(1), src(2), src(3)]).country == "DE")
     }
 
-    /// A lane that answers by family: `v4` and `v6` replies per URL.
+    /// A lane that answers by family: `ipv4Lane` and `ipv6Lane` replies per URL.
     private func lane(_ family: IPFamily, _ replies: [String: String]) -> GeoLane {
         GeoLane(family: family) { url, _ in
             guard let body = replies[url.absoluteString] else { throw FakeFetcher.Boom() }
@@ -79,31 +79,31 @@ struct GeoCheckerTests {
     }
 
     @Test func bothFamiliesMustAgree() async {
-        let v4 = lane(.v4, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
-        let sameV6 = lane(.v6, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
-        let directV6 = lane(.v6, ["https://s1.test/": "RU", "https://s2.test/": "RU"])
-        #expect(await GeoChecker(lanes: [v4, sameV6]).check([src(1), src(2)]).country == "NL")
+        let ipv4Lane = lane(.ipv4, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let sameV6 = lane(.ipv6, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let directV6 = lane(.ipv6, ["https://s1.test/": "RU", "https://s2.test/": "RU"])
+        #expect(await GeoChecker(lanes: [ipv4Lane, sameV6]).check([src(1), src(2)]).country == "NL")
         // A VPN that tunnels only IPv4: IPv6 leaves directly.
-        let leak = await GeoChecker(lanes: [v4, directV6]).check([src(1), src(2)])
+        let leak = await GeoChecker(lanes: [ipv4Lane, directV6]).check([src(1), src(2)])
         #expect(leak.country == nil)
         #expect(leak.reportedCountries.contains("RU"))
     }
 
     @Test func familyWithoutAnswersIsUnknown() async {
-        let v4 = lane(.v4, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
-        let silentV6 = lane(.v6, [:])
-        #expect(await GeoChecker(lanes: [v4, silentV6]).check([src(1), src(2)]).country == nil)
+        let ipv4Lane = lane(.ipv4, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let silentV6 = lane(.ipv6, [:])
+        #expect(await GeoChecker(lanes: [ipv4Lane, silentV6]).check([src(1), src(2)]).country == nil)
         // One answer over IPv6 is enough when the total reaches two.
-        let oneV6 = lane(.v6, ["https://s2.test/": "NL"])
-        #expect(await GeoChecker(lanes: [v4, oneV6]).check([src(1), src(2)]).country == "NL")
+        let oneV6 = lane(.ipv6, ["https://s2.test/": "NL"])
+        #expect(await GeoChecker(lanes: [ipv4Lane, oneV6]).check([src(1), src(2)]).country == "NL")
     }
 
     @Test func addressPrefersIPv4() async {
-        let v4 = lane(.v4, ["https://s1.test/": "fl=1\nip=1.2.3.4\nloc=NL\n"])
-        let v6 = lane(.v6, ["https://s1.test/": "fl=1\nip=2001:db8::1\nloc=NL\n"])
-        let result = await GeoChecker(lanes: [v6, v4]).check([src(1, .cloudflareTrace)])
+        let ipv4Lane = lane(.ipv4, ["https://s1.test/": "fl=1\nip=1.2.3.4\nloc=NL\n"])
+        let ipv6Lane = lane(.ipv6, ["https://s1.test/": "fl=1\nip=2001:db8::1\nloc=NL\n"])
+        let result = await GeoChecker(lanes: [ipv6Lane, ipv4Lane]).check([src(1, .cloudflareTrace)])
         #expect(result.address == "1.2.3.4")
-        #expect(result.outcomes.map(\.family) == [.v6, .v4])
+        #expect(result.outcomes.map(\.family) == [.ipv6, .ipv4])
     }
 
     @Test func noConsensus() async {

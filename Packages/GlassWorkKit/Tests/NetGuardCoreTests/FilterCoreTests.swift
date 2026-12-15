@@ -147,7 +147,9 @@ struct FilterCoreTests {
     @Test func pathChangeMakesAffectedFlowsStaleUntilNewerGoodCheck() throws {
         var core = FilterCore(stored: nil, configured: nil)
         _ = try core.apply(data(open()), connection: 1, now: now)
-        let wifi = PathSignature(satisfied: true, interfaces: ["en0"], gateways: ["192.168.1.1"], ipv4: true, ipv6: true)
+        let wifi = PathSignature(
+            satisfied: true, interfaces: ["en0"], gateways: ["192.168.1.1"], ipv4: true, ipv6: true
+        )
         var other = wifi
         other.gateways = ["10.0.0.1"]
         let result9 = core.pathUpdate(wifi, now: now)
@@ -255,6 +257,7 @@ struct FlowDeciderReuseTests {
         var changed = snapshot
         changed.rules = ["domain:b.test"]
         let recompiled = FlowDecider(snapshot: changed, reusing: first)
-        #expect(recompiled.classify(FlowInfo(host: "x.a.test", remoteIP: "203.0.113.1", remotePort: 443)) == .unaffected)
+        let flow = FlowInfo(host: "x.a.test", remoteIP: "203.0.113.1", remotePort: 443)
+        #expect(recompiled.classify(flow) == .unaffected)
     }
 }

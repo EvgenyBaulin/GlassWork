@@ -8,7 +8,8 @@ struct HTTPResponseParserTests {
     }
 
     @Test func contentLength() {
-        #expect(parse("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nNL\n") == .complete(status: 200, body: Data("NL\n".utf8)))
+        let body = Data("NL\n".utf8)
+        #expect(parse("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nNL\n") == .complete(status: 200, body: body))
         #expect(parse("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nNL") == .incomplete)
         #expect(parse("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nNL", closed: true) == .invalid)
     }
@@ -22,7 +23,8 @@ struct HTTPResponseParserTests {
 
     @Test func closeDelimited() {
         #expect(parse("HTTP/1.1 404 Not Found\r\n\r\nnope") == .incomplete)
-        #expect(parse("HTTP/1.1 404 Not Found\r\n\r\nnope", closed: true) == .complete(status: 404, body: Data("nope".utf8)))
+        let nope = Data("nope".utf8)
+        #expect(parse("HTTP/1.1 404 Not Found\r\n\r\nnope", closed: true) == .complete(status: 404, body: nope))
     }
 
     @Test func garbage() {

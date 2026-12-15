@@ -458,8 +458,8 @@ private struct SplitChecker: CountryChecking {
     func check() async -> CountryResult {
         let url = URL(string: "https://s.test/")!
         let outcomes = [
-            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .v4),
-            SourceOutcome(url: url, country: "RU", address: nil, latency: nil, failure: nil, family: .v6),
+            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .ipv4),
+            SourceOutcome(url: url, country: "RU", address: nil, latency: nil, failure: nil, family: .ipv6),
         ]
         return CountryResult(country: nil, address: nil, outcomes: outcomes)
     }
@@ -499,10 +499,10 @@ struct GuardCoordinatorListProblemTests {
     @Test func missingListSetsTheFlag() async {
         let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
         coordinator.handle(.started)
-        coordinator.setListRules(["example": []], problems: true)
+        coordinator.setListRules(["geosite:example": []], problems: true)
         await coordinator.settle()
         #expect(sink.snapshots.last?.rulesHaveProblems == true)
-        coordinator.setListRules(["example": ["domain:a.test"]], problems: false)
+        coordinator.setListRules(["geosite:example": ["domain:a.test"]], problems: false)
         await coordinator.settle()
         #expect(sink.snapshots.last?.rulesHaveProblems == false)
         #expect(sink.snapshots.last?.rules == ["domain:a.test"])
@@ -512,7 +512,7 @@ struct GuardCoordinatorListProblemTests {
         let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
         coordinator.handle(.started)
         // Go syntax that the system regex engine rejects, and a pattern with a repeated group.
-        coordinator.setListRules(["example": ["domain:a.test", "regexp:(?P<x>a)", "regexp:(a+)+b"]])
+        coordinator.setListRules(["geosite:example": ["domain:a.test", "regexp:(?P<x>a)", "regexp:(a+)+b"]])
         await coordinator.settle()
         #expect(sink.snapshots.last?.rulesHaveProblems == true)
     }

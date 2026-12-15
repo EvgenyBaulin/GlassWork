@@ -72,7 +72,7 @@ public struct GeoChecker: Sendable {
             }
             return all.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        let address = outcomes.first { $0.family != .v6 && $0.address != nil }?.address
+        let address = outcomes.first { $0.family != .ipv6 && $0.address != nil }?.address
             ?? outcomes.compactMap(\.address).first
         let country = Self.consensus(outcomes, sourceCount: enabled.count, families: lanes.map(\.family))
         return CountryResult(country: country, address: address, outcomes: outcomes)
@@ -83,8 +83,10 @@ public struct GeoChecker: Sendable {
     /// within a family or between families, gives nil.
     static func consensus(_ outcomes: [SourceOutcome], sourceCount: Int, families: [IPFamily?]) -> String? {
         let answers = outcomes.compactMap(\.country)
-        guard let first = answers.first, answers.allSatisfy({ $0 == first }) else { return nil }
-        guard answers.count >= min(2, max(1, sourceCount)) else { return nil }
+        guard let first = answers.first, answers.allSatisfy({ $0 == first }), answers.count >= min(
+            2,
+            max(1, sourceCount)
+        ) else { return nil }
         for family in families where !outcomes.contains(where: { $0.family == family && $0.country != nil }) {
             return nil
         }

@@ -30,17 +30,28 @@ public enum FlowInspector {
         case waitForBytes(Int)
     }
 
-    /// `outbound` carries the chunk and its offset for outbound data, nil for inbound data. `refreshed` is
-    /// the flow's current endpoint info, passed for unconnected UDP whose destination changes per datagram.
+    /// What arrived: `outbound` carries the bytes and their offset for outbound data, nil for inbound
+    /// data. `refreshed` is the flow's current endpoint info, passed for unconnected UDP whose destination
+    /// changes per datagram.
+    public struct Chunk {
+        public var outbound: (bytes: Data, offset: Int)?
+        public var refreshed: FlowInfo?
+
+        public init(outbound: (bytes: Data, offset: Int)?, refreshed: FlowInfo? = nil) {
+            self.outbound = outbound
+            self.refreshed = refreshed
+        }
+    }
+
     /// Returns the step and whether the flow should now be counted as having no determinable name.
     public static func prepare(
         _ entry: inout TrackedFlow,
-        outbound: (bytes: Data, offset: Int)?,
-        refreshed: FlowInfo?,
+        _ chunk: Chunk,
         decider: FlowDecider,
         generation: UInt64,
         resolveSource: () -> FlowSource
     ) -> (step: Step, countUndetermined: Bool) {
+        let outbound = chunk.outbound, refreshed = chunk.refreshed
         var reclassify = entry.generation != generation
         if entry.followsEndpoint, let refreshed {
             entry.info.remoteIP = refreshed.remoteIP

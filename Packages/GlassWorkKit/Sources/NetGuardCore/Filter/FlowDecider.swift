@@ -90,10 +90,19 @@ public struct FlowDecider: Sendable {
     private let resolvers: Set<Data>
 
     public init(snapshot: GuardSnapshot) {
+        self.init(
+            snapshot: snapshot,
+            rules: RuleSet.parse(snapshot.rules.joined(separator: "\n")).rules,
+            exempt: Set(snapshot.exemptHosts.compactMap { HostNormalizer.normalize($0) }),
+            resolvers: Set(snapshot.dnsResolvers.compactMap(Self.addressBytes))
+        )
+    }
+
+    private init(snapshot: GuardSnapshot, rules: RuleSet, exempt: Set<String>, resolvers: Set<Data>) {
         self.snapshot = snapshot
-        rules = RuleSet.parse(snapshot.rules.joined(separator: "\n")).rules
-        exempt = Set(snapshot.exemptHosts.compactMap { HostNormalizer.normalize($0) })
-        resolvers = Set(snapshot.dnsResolvers.compactMap(Self.addressBytes))
+        self.rules = rules
+        self.exempt = exempt
+        self.resolvers = resolvers
     }
 
     /// Takes the compiled rules of `current` when `snapshot` classifies flows the same way (only the
@@ -103,10 +112,7 @@ public struct FlowDecider: Sendable {
             self.init(snapshot: snapshot)
             return
         }
-        self.snapshot = snapshot
-        rules = current.rules
-        exempt = current.exempt
-        resolvers = current.resolvers
+        self.init(snapshot: snapshot, rules: current.rules, exempt: current.exempt, resolvers: current.resolvers)
     }
 
     // MARK: Classification

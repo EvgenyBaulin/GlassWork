@@ -203,7 +203,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
             }
         }
         for flow in effects.drops {
-            updateFlow(flow, using: .drop(), forDirection: .any)
+            update(flow, using: .drop(), for: .any)
         }
         if !effects.drops.isEmpty {
             log.info("state: dropped \(effects.drops.count, privacy: .public) open flows")

@@ -7,7 +7,8 @@ import os
 ///
 /// On every (re)connect it sends a heartbeat (which makes the extension promote this connection), then the
 /// latest snapshot. Heartbeats follow every 2 s (the extension treats the app as gone after 6 s).
-/// On quit the app says it is leaving, so the absent policy applies at once. If the extension refuses a snapshot, or the connection is
+/// On quit the app says it is leaving, so the absent policy applies at once. If the extension refuses a snapshot, or
+/// the connection is
 /// interrupted or invalidated, the connection is dropped and a new one is made after a backoff of
 /// 1 s, 2 s, 4 s … up to 30 s. A new connection always gets a newer accept sequence in the extension.
 @MainActor @Observable

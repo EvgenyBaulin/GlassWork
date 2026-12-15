@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-public enum IPFamily: String, Equatable, Sendable { case v4, v6 }
+public enum IPFamily: String, Equatable, Sendable { case ipv4, ipv6 }
 
 /// HTTPS GET over a fresh connection restricted to one IP family, ignoring system proxies, so the check
 /// sees the address each family actually leaves from. One connection per request, closed afterwards.
@@ -19,8 +19,8 @@ public struct FamilyFetcher: Sendable {
         let port = NWEndpoint.Port(rawValue: UInt16(url.port ?? 443)) ?? .https
         let parameters = NWParameters(tls: NWProtocolTLS.Options(), tcp: NWProtocolTCP.Options())
         parameters.preferNoProxies = true
-        if let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
-            ip.version = family == .v4 ? .v4 : .v6
+        if let ipOptions = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
+            ipOptions.version = family == .ipv4 ? .v4 : .v6
         }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: parameters)
         var path = url.path(percentEncoded: true)

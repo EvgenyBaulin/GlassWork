@@ -170,9 +170,9 @@ public final class NetGuardController {
             )
         }
         coordinator.setListRules(
-                siteLists.expansions(forRules: settings.rulesText),
-                problems: siteLists.expansionProblems(forRules: settings.rulesText)
-            )
+            siteLists.expansions(forRules: settings.rulesText),
+            problems: siteLists.expansionProblems(forRules: settings.rulesText)
+        )
         siteLists.startSchedule(minutes: settings.listRefreshMinutes) { [weak self] in
             self.map { RuleSet.listReferences(in: $0.settings.rulesText) } ?? []
         }
