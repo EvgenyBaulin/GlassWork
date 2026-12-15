@@ -5,7 +5,7 @@ import SwiftUI
 /// The main window's sidebar. To add a section: add a case here, fill in the two switches, and give it a view in
 /// the app's `MainWindowContent`.
 public enum MainSection: String, CaseIterable, Identifiable, Sendable {
-    case overview, apps, clipboard, windowTiles, unlock, widgets, dock, settings
+    case overview, apps, clipboard, windowTiles, unlock, menuBar, widgets, dock, settings
 
     public var id: String {
         rawValue
@@ -18,6 +18,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         case .clipboard: loc("Clipboard")
         case .windowTiles: loc("Window Tiles")
         case .unlock: loc("Unlock")
+        case .menuBar: loc("Menu Bar")
         case .widgets: loc("Widgets")
         case .dock: loc("Dock")
         case .settings: loc("Settings")
@@ -31,6 +32,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         case .clipboard: "list.clipboard"
         case .windowTiles: "rectangle.split.2x2"
         case .unlock: "lock.open"
+        case .menuBar: "menubar.rectangle"
         case .widgets: "square.grid.2x2"
         case .dock: "dock.rectangle"
         case .settings: "gearshape"
@@ -40,7 +42,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
     var tint: Color {
         switch self {
         case .overview, .settings: Palette.gray
-        case .apps: Palette.blue
+        case .apps, .menuBar: Palette.blue
         case .clipboard: Palette.orange
         case .windowTiles: Palette.teal
         case .unlock: Palette.red
@@ -49,9 +51,14 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Settings has its own window, so choosing it opens that and leaves this one where it was.
-    var opensOwnWindow: Bool {
-        self == .settings
+    /// The sections under "Set up" in the sidebar: what GlassWork puts on screen, and its settings.
+    public var isSetUp: Bool {
+        [.menuBar, .widgets, .dock, .settings].contains(self)
+    }
+
+    /// Settings pages live in two sections: the menu bar modules, and everything else.
+    public var hasSettingsPages: Bool {
+        self == .menuBar || self == .settings
     }
 
     /// What this section reads while it is on screen. The rest of the app does not ask for most of it.

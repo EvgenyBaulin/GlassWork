@@ -24126,6 +24126,36 @@
           }
         }
       }
+    },
+    "All Modules": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все модули"
+          }
+        }
+      }
+    },
+    "Search settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск в настройках"
+          }
+        }
+      }
+    },
+    "Set up": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

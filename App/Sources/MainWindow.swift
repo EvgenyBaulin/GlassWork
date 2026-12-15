@@ -30,7 +30,7 @@ final class MainWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = MainWindowView(navigation: navigation, openSettings: { [weak self] in self?.model.showSettings() }) {
+        let view = MainWindowView(navigation: navigation) {
             MainWindowContent(route: $0, model: self.model, navigation: self.navigation)
         }
         .environment(\.panelActions, model.actions)
@@ -109,7 +109,17 @@ private struct MainWindowContent: View {
             )
         case .windowTiles: WindowTilesPage(store: model.store, shortcuts: model.shortcuts)
         case .overview: OverviewSection(monitor: model.monitor)
-        case .settings: SectionPlaceholder(route.section)
+        case .menuBar, .settings:
+            SettingsRoot(
+                section: route.section,
+                store: model.store,
+                monitor: model.monitor,
+                fans: model.fans,
+                shortcuts: model.shortcuts,
+                navigation: model.settingsNavigation,
+                openSection: { navigation.go(to: MainRoute(section: $0)) }
+            )
+            .id(route.section)
         }
     }
 
