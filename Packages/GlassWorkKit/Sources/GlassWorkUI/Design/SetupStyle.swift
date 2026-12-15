@@ -17,6 +17,8 @@ enum SetupStyle {
     static let card = themed(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.6))
     /// Menu buttons and value chips.
     static let control = themed(dark: .white.withAlphaComponent(0.1), light: .black.withAlphaComponent(0.07))
+    /// A secondary button, such as "Add app".
+    static let button = themed(dark: .white.withAlphaComponent(0.12), light: .black.withAlphaComponent(0.08))
     /// Style previews and the segmented controls behind them.
     static let field = themed(dark: .white.withAlphaComponent(0.08), light: .black.withAlphaComponent(0.06))
     static let selectedSegment = themed(dark: .white.withAlphaComponent(0.2), light: .white)
@@ -112,6 +114,8 @@ struct SetupAsset: View {
 /// A button with a value and a chevron that opens a menu.
 struct SetupChip<Items: View>: View {
     let title: String
+    /// A choice the app has no setting for yet: drawn off and disabled.
+    var isUnavailable = false
     @ViewBuilder let items: Items
 
     var body: some View {
@@ -132,6 +136,9 @@ struct SetupChip<Items: View>: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .disabled(isUnavailable)
+        .opacity(isUnavailable ? 0.5 : 1)
+        .help(isUnavailable ? loc("Not available yet") : "")
     }
 }
 
