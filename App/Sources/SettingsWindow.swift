@@ -5,83 +5,21 @@ import ServiceManagement
 import SwiftUI
 import UserNotifications
 
-/// The Settings window and the first-launch welcome.
+/// The first-launch welcome. Settings themselves are sections of the main window.
 @MainActor
 final class SettingsWindowController {
     private unowned let model: AppModel
-    private var window: NSWindow?
-    private var closeObserver: (any NSObjectProtocol)?
     private var welcome: NSWindow?
-    private let navigation = SettingsNavigation()
 
     init(model: AppModel) {
         self.model = model
     }
 
-    func showFans() {
-        navigation.selection = .fans
-        navigation.fanCurveRequests += 1
-        show(module: nil)
-    }
-
-    func showWidgets() {
-        navigation.selection = .widgets
-        show(module: nil)
-    }
-
-    func show(module: ModuleID?) {
-        navigation.selection = module.map(SettingsPage.module) ?? navigation.selection
-        if window == nil {
-            let view = SettingsRoot(
-                store: model.store,
-                monitor: model.monitor,
-                fans: model.fans,
-                shortcuts: model.shortcuts,
-                navigation: navigation
-            )
-            let created = NSWindow(contentViewController: NSHostingController(rootView: view))
-            created.title = loc("GlassWork Settings")
-            created.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            created.toolbarStyle = .unified
-            created.contentMinSize = CGSize(width: 760, height: 540)
-            created.setContentSize(CGSize(width: 900, height: 640))
-            created.setFrameAutosaveName("GlassWorkSettings")
-            created.isReleasedWhenClosed = false
-            window = created
-            closeObserver = NotificationCenter.default.addObserver(
-                forName: NSWindow.willCloseNotification,
-                object: created,
-                queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.model.settingsChanged(isOpen: false)
-                    self?.releaseWindow()
-                }
-            }
-        }
-        model.settingsChanged(isOpen: true)
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
-    }
-
-    /// A closed Settings window keeps its whole SwiftUI tree; the next open builds a fresh one.
-    private func releaseWindow() {
-        if let closeObserver {
-            NotificationCenter.default.removeObserver(closeObserver)
-        }
-        closeObserver = nil
-        DispatchQueue.main.async { [weak self] in
-            guard let self, let window, !window.isVisible else { return }
-            window.contentViewController = nil
-            self.window = nil
-        }
-    }
-
     func showWelcome() {
         let view = WelcomeView(
             store: model.store,
-            openSettings: { [weak self] in self?.show(module: nil) },
-            addWidgets: { [weak self] in self?.showWidgets() },
+            openSettings: { [weak self] in self?.model.showSettings() },
+            addWidgets: { [weak self] in self?.model.showMainWindow(.widgets) },
             finish: { [weak self] in
                 self?.welcome?.close()
                 self?.welcome = nil
@@ -111,42 +49,67 @@ final class SettingsNavigation {
     var openedResult: String?
 }
 
+/// Settings pages inside a main window section: a list of pages on the left, the chosen page on the right.
+/// The Menu Bar section lists the modules; the Settings section lists everything else.
 struct SettingsRoot: View {
+    let section: MainSection
     let store: SettingsStore
     let monitor: SystemMonitor
     let fans: FanControlModel
     let shortcuts: ShortcutCenter
     @Bindable var navigation: SettingsNavigation
+    /// Opens another main window section, for a search result that lives there.
+    let openSection: (MainSection) -> Void
     @State private var query = ""
     @State private var toast: SettingsToast?
-    /// Whether the module list under Menu Bar is open. Remembered between launches.
-    @AppStorage("settings.menuBarModulesExpanded") private var modulesExpanded = true
 
     private var modules: [ModuleSettings] {
         store.settings.modules.filter(\.id.isAvailable)
     }
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .searchable(text: $query, placement: .sidebar)
-                .onSubmit(of: .search) {
-                    if let first = SettingsIndex.search(query).first {
-                        open(first.result)
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                TextField(loc("Search settings"), text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(8)
+                    .onSubmit {
+                        if let first = SettingsIndex.search(query).first {
+                            open(first.result)
+                        }
                     }
-                }
-                .onChange(of: query) { _, new in
-                    if new.isEmpty {
-                        navigation.openedResult = nil
+                    .onChange(of: query) { _, new in
+                        if new.isEmpty {
+                            navigation.openedResult = nil
+                        }
                     }
-                }
-                .navigationSplitViewColumnWidth(220)
-        } detail: {
+                sidebar
+            }
+            .frame(width: 220)
+            Divider()
             detail
                 .environment(\.settingsHighlight, navigation.openedResult)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { undoButtons }
                 .overlay(alignment: .bottom) { toastView }
+        }
+        .onAppear(perform: keepSelectionInSection)
+    }
+
+    /// The selection is shared by both sections; each shows only its own pages.
+    private func keepSelectionInSection() {
+        guard Self.section(of: navigation.selection) != section else { return }
+        navigation.selection = section == .menuBar ? .menuBar : .general
+    }
+
+    /// The main window section a settings page belongs to.
+    static func section(of page: SettingsPage) -> MainSection {
+        switch page {
+        case .menuBar, .module: .menuBar
+        case .widgets: .widgets
+        case .dock: .dock
+        case .windowTiles: .windowTiles
+        case .general, .fans, .shortcuts, .permissions, .about: .settings
         }
     }
 
@@ -175,56 +138,35 @@ struct SettingsRoot: View {
     private var sidebar: some View {
         if query.isEmpty {
             List(selection: $navigation.selection) {
-                row(.general, loc("General"), "gearshape", .gray)
-                menuBarRow
-                ForEach(modulesExpanded ? modules : []) { setting in
-                    Label {
-                        Text(setting.id.title)
-                    } icon: {
-                        ModuleIcon(setting.id, size: 18)
+                if section == .menuBar {
+                    row(.menuBar, loc("All Modules"), "menubar.rectangle", .blue)
+                    ForEach(modules) { setting in
+                        Label {
+                            Text(setting.id.title)
+                        } icon: {
+                            ModuleIcon(setting.id, size: 18)
+                        }
+                        .tag(SettingsPage.module(setting.id))
                     }
-                    .padding(.leading, 14)
-                    .tag(SettingsPage.module(setting.id))
+                } else {
+                    row(.general, loc("General"), "gearshape", .gray)
+                    row(.fans, loc("Fans"), "fan", .cyan)
+                    row(.shortcuts, loc("Shortcuts"), "keyboard", .gray)
+                    row(.permissions, loc("Permissions"), "checkmark.shield", .green)
+                    row(.about, loc("About"), "info.circle", .gray)
                 }
-                row(.widgets, loc("Widgets"), "square.grid.2x2", .purple)
-                row(.dock, loc("Dock"), "dock.rectangle", .teal)
-                row(.fans, loc("Fans"), "fan", .cyan)
-                row(.windowTiles, loc("Window Tiles"), "rectangle.split.2x1", .teal)
-                row(.shortcuts, loc("Shortcuts"), "keyboard", .gray)
-                row(.permissions, loc("Permissions"), "checkmark.shield", .green)
-                row(.about, loc("About"), "info.circle", .gray)
             }
         } else {
             SettingsSearchResults(query: query, opened: navigation.openedResult, open: open)
         }
     }
 
-    /// Menu Bar with a chevron that opens and closes the module list under it.
-    private var menuBarRow: some View {
-        HStack(spacing: 0) {
-            row(.menuBar, loc("Menu Bar"), "menubar.rectangle", .blue)
-            Spacer(minLength: 4)
-            Button {
-                withAnimation(.easeInOut(duration: 0.15)) { modulesExpanded.toggle() }
-            } label: {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(modulesExpanded ? 90 : 0))
-                    .frame(width: 20, height: 20)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(modulesExpanded ? loc("Hide modules") : loc("Show modules"))
-        }
-        .tag(SettingsPage.menuBar)
-    }
-
     private func open(_ result: SettingsResult) {
         navigation.selection = result.destination
         navigation.openedResult = result.id
-        if case .module = result.destination {
-            modulesExpanded = true
+        let target = Self.section(of: result.destination)
+        if target != section {
+            openSection(target)
         }
     }
 

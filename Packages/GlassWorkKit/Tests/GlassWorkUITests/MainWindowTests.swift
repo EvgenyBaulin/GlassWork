@@ -66,13 +66,14 @@ struct MainSectionTests {
     @Test
     func theSidebarFollowsTheDesign() {
         #expect(MainSection.allCases == [
-            .overview, .apps, .clipboard, .windowTiles, .unlock, .widgets, .dock, .settings,
+            .overview, .apps, .clipboard, .windowTiles, .unlock, .menuBar, .widgets, .dock, .settings,
         ])
     }
 
     @Test
-    func onlySettingsLeavesTheWindow() {
-        #expect(MainSection.allCases.filter(\.opensOwnWindow) == [.settings])
+    func setUpGroupsWhatGlassWorkShowsAndItsSettings() {
+        #expect(MainSection.allCases.filter(\.isSetUp) == [.menuBar, .widgets, .dock, .settings])
+        #expect(MainSection.allCases.filter(\.hasSettingsPages) == [.menuBar, .settings])
     }
 
     @Test

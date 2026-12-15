@@ -37,6 +37,8 @@ final class AppModel {
     lazy var statusBar = StatusBarController(model: self)
     private lazy var settingsWindow = SettingsWindowController(model: self)
     private lazy var mainWindow = MainWindowController(model: self)
+    /// The settings page chosen under Menu Bar or Settings in the main window.
+    let settingsNavigation = SettingsNavigation()
     private lazy var runningApps = RunningAppsObserver(store: monitor.apps)
     private lazy var quickQuit = QuickQuitController(model: self)
     private let quitter = QuitService(system: WorkspaceQuitSystem())
@@ -155,9 +157,15 @@ final class AppModel {
         panels.flushDetached()
     }
 
+    /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
     func showSettings(module: ModuleID? = nil) {
         panels.closeTransient()
-        settingsWindow.show(module: module)
+        if let module {
+            settingsNavigation.selection = .module(module)
+            mainWindow.show(.menuBar)
+        } else {
+            mainWindow.show(.settings)
+        }
     }
 
     func showMainWindow() {
@@ -179,7 +187,9 @@ final class AppModel {
 
     func showFanCurves() {
         panels.closeTransient()
-        settingsWindow.showFans()
+        settingsNavigation.selection = .fans
+        settingsNavigation.fanCurveRequests += 1
+        mainWindow.show(.settings)
     }
 
     func togglePanel(_ module: ModuleID, from button: NSStatusBarButton) {
@@ -229,22 +239,17 @@ final class AppModel {
         }
     }
 
-    /// The fan and sensor panes show live readings, which no panel may be asking for.
-    func settingsChanged(isOpen: Bool) {
-        isSettingsOpen = isOpen
-        updateDemand()
-        if isOpen {
-            monitor.refresh()
-        }
-    }
-
     /// What the main window has on screen, or nil while it is closed or covered.
     func mainWindowChanged(visibleSection: MainSection?) {
         self.visibleSection = visibleSection
+        // The fan and sensor settings show live readings, which no panel may be asking for.
+        isSettingsOpen = visibleSection?.hasSettingsPages == true
         updateDemand()
         if visibleSection == .apps || visibleSection == .overview {
             monitor.refresh(includingSlow: true)
             monitor.apps.refresh()
+        } else if isSettingsOpen {
+            monitor.refresh()
         }
     }
 
@@ -537,7 +542,7 @@ extension AppModel {
             showPanelAtPointer(module)
         case .widgetSettings:
             panels.closeTransient()
-            settingsWindow.showWidgets()
+            showMainWindow(.widgets)
         case let .web(url):
             NSWorkspace.shared.open(url)
         }

@@ -3,17 +3,14 @@ import SwiftUI
 /// The main window: sections on the left, the chosen one on the right.
 public struct MainWindowView<Detail: View>: View {
     @Bindable private var navigation: MainNavigation
-    private let openSettings: () -> Void
     private let detail: (MainRoute) -> Detail
     @State private var query = ""
 
     public init(
         navigation: MainNavigation,
-        openSettings: @escaping () -> Void,
         @ViewBuilder detail: @escaping (MainRoute) -> Detail
     ) {
         self.navigation = navigation
-        self.openSettings = openSettings
         self.detail = detail
     }
 
@@ -21,25 +18,30 @@ public struct MainWindowView<Detail: View>: View {
         MainSection.allCases.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
     }
 
-    /// Choosing Settings hands over to its window, and the list goes back to what was selected.
     private var selection: Binding<MainSection?> {
         Binding(
             get: { navigation.route.section },
             set: { section in
                 guard let section else { return }
-                if section.opensOwnWindow {
-                    openSettings()
-                } else {
-                    navigation.go(to: MainRoute(section: section))
-                }
+                navigation.go(to: MainRoute(section: section))
             }
         )
     }
 
     public var body: some View {
         NavigationSplitView {
-            List(sections, selection: selection) { section in
-                MainSidebarRow(section: section).tag(section)
+            List(selection: selection) {
+                ForEach(sections.filter { !$0.isSetUp }) { section in
+                    MainSidebarRow(section: section).tag(section)
+                }
+                let setUp = sections.filter(\.isSetUp)
+                if !setUp.isEmpty {
+                    Section(loc("Set up")) {
+                        ForEach(setUp) { section in
+                            MainSidebarRow(section: section).tag(section)
+                        }
+                    }
+                }
             }
             .searchable(text: $query, placement: .sidebar)
             .navigationSplitViewColumnWidth(220)
