@@ -166,7 +166,9 @@ final class DetachedPanels {
             NotificationCenter.default.removeObserver(token)
         }
         observers[module] = nil
+        let window = windows[module]
         windows[module] = nil
+        DispatchQueue.main.async { window?.contentView = nil }
         didClose()
     }
 }

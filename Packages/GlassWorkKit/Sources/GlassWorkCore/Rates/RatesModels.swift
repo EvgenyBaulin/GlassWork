@@ -163,9 +163,49 @@ public struct RatesSnapshot: Codable, Sendable, Equatable {
     public var updatedAt: Date?
 
     public init(quotes: [RateQuote] = [], cbrDays: [CBRDay] = [], updatedAt: Date? = nil) {
-        self.quotes = quotes
+        self.quotes = Self.unique(quotes)
         self.cbrDays = cbrDays
         self.updatedAt = updatedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case quotes, cbrDays, updatedAt
+    }
+
+    private struct QuoteIdentity: Decodable {
+        var pair: RatePair
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        var saved = try container.nestedUnkeyedContainer(forKey: .quotes)
+        quotes = try Self.decodeQuotes(from: &saved)
+        cbrDays = try container.decodeIfPresent([CBRDay].self, forKey: .cbrDays) ?? []
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
+    }
+
+    /// Old snapshots may contain many copies of a pair. Keep the first, which `quote(for:)` displayed.
+    static func unique(_ quotes: [RateQuote]) -> [RateQuote] {
+        var seen: Set<RatePair> = []
+        for quote in quotes where !seen.insert(quote.pair).inserted {
+            seen.removeAll(keepingCapacity: true)
+            return quotes.filter { seen.insert($0.pair).inserted }
+        }
+        return quotes
+    }
+
+    /// Decode one quote at a time so duplicate histories never accumulate in the restored model.
+    static func decodeQuotes(from container: inout any UnkeyedDecodingContainer) throws -> [RateQuote] {
+        var seen: Set<RatePair> = []
+        var quotes: [RateQuote] = []
+        while !container.isAtEnd {
+            let decoder = try container.superDecoder()
+            let pair = try QuoteIdentity(from: decoder).pair
+            if seen.insert(pair).inserted {
+                try quotes.append(RateQuote(from: decoder))
+            }
+        }
+        return quotes
     }
 
     public func quote(for pair: RatePair) -> RateQuote? {

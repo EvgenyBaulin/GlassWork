@@ -73,6 +73,7 @@ final class MainWindowController {
         DispatchQueue.main.async { [weak self] in
             guard let self, let window, !window.isVisible else { return }
             window.contentViewController = nil
+            window.contentView = nil
             self.window = nil
         }
     }

@@ -13,13 +13,12 @@ public struct History<Value: Sendable>: Sendable {
     }
 
     public let capacity: Int
-    private var storage: [Point] = []
+    private(set) var storage: [Point] = []
     private var head = 0
 
     public init(capacity: Int) {
         precondition(capacity > 0)
         self.capacity = capacity
-        storage.reserveCapacity(capacity)
     }
 
     public var count: Int {
@@ -31,12 +30,16 @@ public struct History<Value: Sendable>: Sendable {
     }
 
     public var latest: Point? {
-        points.last
+        guard !storage.isEmpty else { return nil }
+        return storage[(head + storage.count - 1) % storage.count]
     }
 
     public mutating func append(_ value: Value, at date: Date) {
         let point = Point(date: date, value: value)
         if storage.count < capacity {
+            // Grow lazily, without Array's final geometric step overshooting the ring's limit.
+            let next = storage.count == storage.capacity ? max(4, storage.count * 2) : storage.count + 1
+            storage.reserveCapacity(min(capacity, next))
             storage.append(point)
         } else {
             storage[head] = point
@@ -46,11 +49,19 @@ public struct History<Value: Sendable>: Sendable {
 
     /// Points in chronological order.
     public var points: [Point] {
-        Array(storage[head...] + storage[..<head])
+        guard head != 0 else { return storage }
+        return Array(storage[head...] + storage[..<head])
     }
 
     public func points(since date: Date) -> [Point] {
-        points.filter { $0.date >= date }
+        var result: [Point] = []
+        for offset in storage.indices {
+            let point = storage[(head + offset) % storage.count]
+            if point.date >= date {
+                result.append(point)
+            }
+        }
+        return result
     }
 }
 

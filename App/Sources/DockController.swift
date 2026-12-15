@@ -99,13 +99,8 @@ final class DockController {
         panel.becomesKeyOnlyIfNeeded = true
         // Hide Others in any app counts this app too now that it has a Dock icon.
         panel.canHide = false
-        let hosting = NSHostingView(
-            rootView: DockView(state: state, monitor: model.monitor, actions: actions)
-                .environment(\.panelActions, model.actions)
-        )
-        // The window's size is decided here. Left to the content it would grow from its corner, sideways.
-        hosting.sizingOptions = []
-        panel.contentView = hosting
+        panel.contentView = nil
+        installContent(in: panel)
         window = panel
         screens = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -115,6 +110,17 @@ final class DockController {
             MainActor.assumeIsolated { self?.place() }
         }
         observeApps()
+    }
+
+    private func installContent(in panel: NSPanel) {
+        guard panel.contentView == nil else { return }
+        let hosting = NSHostingView(
+            rootView: DockView(state: state, monitor: model.monitor, actions: actions)
+                .environment(\.panelActions, model.actions)
+        )
+        // The window's size is decided here. Left to the content it would grow from its corner, sideways.
+        hosting.sizingOptions = []
+        panel.contentView = hosting
     }
 
     private func observeApps() {
@@ -167,6 +173,7 @@ final class DockController {
         tracker = DockLaunchTracker()
         state.launching = []
         window?.close()
+        window?.contentView = nil
         window = nil
         requested = .rest
         space = .rest
@@ -212,9 +219,7 @@ final class DockController {
         }
     }
 
-    private var presets: [DockPreset] {
-        DockPresets.offered(in: state.settings)
-    }
+    private var presets: [DockPreset] { DockPresets.offered(in: state.settings) }
 
     private func apply(_ preset: DockPreset) {
         let current = presets.first { $0.id == state.settings.activePreset }
@@ -251,7 +256,12 @@ final class DockController {
         guard isOpen != (cardDismissal != nil) else { return }
         cardDismissal?.stop()
         cardDismissal = nil
-        guard isOpen, let window else { return }
+        guard isOpen, let window else {
+            DispatchQueue.main.async { [weak self] in
+                if let self, !isRevealed, state.openCard == nil { window?.contentView = nil }
+            }
+            return
+        }
         let dismissal = TransientDismissal(panel: window) { [weak self] in self?.state.openCard = nil }
         dismissal.start()
         cardDismissal = dismissal
@@ -408,6 +418,7 @@ final class DockController {
         measureRoom(on: screen)
         let target = frame(for: space, on: screen, isRevealed: isRevealed)
         if isRevealed {
+            installContent(in: window)
             window.orderFront(nil)
         }
         if sliding, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
@@ -439,6 +450,10 @@ final class DockController {
         if !isRevealed {
             tooltip.hide()
             window?.orderOut(nil)
+            // Only after the slide finishes. Persistent choices live in `state`, outside the view tree.
+            if state.openCard == nil {
+                window?.contentView = nil
+            }
         }
     }
 }
@@ -572,18 +587,13 @@ extension DockController {
 /// Presets by hand and on a schedule.
 extension DockController {
     private func turnOffPreset() {
-        let current = presets.first { $0.id == state.settings.activePreset }
-        model.store.update { DockPresets.turnOff(current: current, in: &$0.dock) }
+        let active = presets.first { $0.id == state.settings.activePreset }
+        model.store.update { DockPresets.turnOff(current: active, in: &$0.dock) }
     }
 
     private func applyScheduled(_ rule: DockPresetRule) {
         guard state.settings.activePreset != rule.presetID else { return }
-        if let id = rule.presetID {
-            if let preset = presets.first(where: { $0.id == id }) {
-                apply(preset)
-            }
-        } else {
-            turnOffPreset()
-        }
+        guard let id = rule.presetID else { return turnOffPreset() }
+        if let preset = presets.first(where: { $0.id == id }) { apply(preset) }
     }
 }

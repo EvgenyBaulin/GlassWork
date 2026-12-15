@@ -85,6 +85,10 @@ public final class RatesStore {
         self.store = store
         let saved = store.read(RatesSnapshot.self, for: RatesSnapshot.key) ?? RatesSnapshot()
         snapshot = saved
+        // Compact legacy duplicates on disk even when the next network refresh fails.
+        if saved.updatedAt != nil {
+            try? store.write(saved, for: RatesSnapshot.key)
+        }
         schedules = Dictionary(uniqueKeysWithValues: RateSource.allCases.map {
             ($0, RefreshSchedule(lastSuccess: saved.updatedAt, every: Self.interval(of: $0)))
         })
@@ -108,6 +112,7 @@ public final class RatesStore {
         let pairsChanged = new.pairs != settings.pairs
         settings = new
         if pairsChanged {
+            snapshot.quotes.removeAll { !new.pairs.contains($0.pair) }
             expireAll()
         }
     }
@@ -185,23 +190,35 @@ public final class RatesStore {
         }
     }
 
-    private func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
-        var new = snapshot
+    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
+        // Pair identity bounds the merge even when a saved snapshot or a service repeats a quote.
+        var byPair = Dictionary(snapshot.quotes.map { ($0.pair, $0) }, uniquingKeysWith: { first, _ in first })
+        var order = snapshot.quotes.map(\.pair)
+        var days = snapshot.cbrDays
         var failed: [RateSource: any Error] = [:]
         for (source, outcome) in outcomes {
             switch outcome {
             case let .success(update):
-                new.quotes.removeAll { $0.source == source }
-                new.quotes += update.quotes
-                new.cbrDays = update.cbrDays ?? new.cbrDays
+                byPair = byPair.filter { $0.value.source != source }
+                order.removeAll { byPair[$0] == nil }
+                var incoming: Set<RatePair> = []
+                for quote in update.quotes where incoming.insert(quote.pair).inserted {
+                    if byPair[quote.pair] == nil {
+                        order.append(quote.pair)
+                    }
+                    byPair[quote.pair] = quote
+                }
+                days = update.cbrDays ?? days
             case let .failure(error):
                 failed[source] = error
             }
         }
-        new.quotes.removeAll { !pairs.contains($0.pair) }
         let anySucceeded = failed.count < outcomes.count
         if anySucceeded {
-            new.updatedAt = date
+            let new = RatesSnapshot(
+                quotes: order.filter { pairs.contains($0) }.compactMap { byPair[$0] },
+                cbrDays: days, updatedAt: date
+            )
             snapshot = new
             try? store.write(new, for: RatesSnapshot.key)
         }

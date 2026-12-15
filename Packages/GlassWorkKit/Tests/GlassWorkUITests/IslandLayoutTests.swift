@@ -52,11 +52,17 @@ struct IslandLayoutTests {
         ))
         let store = IslandStore()
         let view = IslandView(store: store, geometry: virtual)
-        #expect(view.surfaceFrame(now: now).width == 0)
+        let idleFrame = view.surfaceFrame(now: now)
+        #expect(idleFrame.width == 0)
+        #expect(!view.contains(CGPoint(x: virtual.notch.midX, y: virtual.notch.midY), in: idleFrame))
         var input = IslandInput()
         input.timers = [CountdownTimer(title: "Tea", duration: 600, start: now)]
         store.update(input: input, now: now)
         #expect(view.surfaceFrame(now: now).width > 0)
         #expect(view.surfaceFrame(now: now).maxY == 1080)
+        store.lifecycle.clicked()
+        let expandedFrame = view.surfaceFrame(now: now)
+        #expect(view.contains(CGPoint(x: expandedFrame.midX, y: expandedFrame.midY), in: expandedFrame))
+        #expect(!view.contains(CGPoint(x: expandedFrame.maxX + 1, y: expandedFrame.midY), in: expandedFrame))
     }
 }
