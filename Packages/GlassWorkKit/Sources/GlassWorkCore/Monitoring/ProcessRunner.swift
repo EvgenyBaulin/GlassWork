@@ -100,7 +100,7 @@ public struct ProcessRunner: ProcessRunning {
             index -= 1
             continuations += 1
         }
-        let length: Int = switch bytes[index] {
+        let length = switch bytes[index] {
         case 0xC2 ... 0xDF: 2
         case 0xE0 ... 0xEF: 3
         case 0xF0 ... 0xF4: 4

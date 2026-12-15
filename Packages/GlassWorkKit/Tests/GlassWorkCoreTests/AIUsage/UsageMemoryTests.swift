@@ -68,7 +68,7 @@ struct CopilotUsageCacheTests {
         let url = home.appending(path: ".copilot/session-state/\(UUID().uuidString)/events.jsonl")
         let cache = UsageFileCache<CopilotSessionUsage>()
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
         var reads = 0
         func read(at date: Date) -> AIToolUsage {
             CopilotUsageReader.read(home: home, at: date, calendar: calendar, cache: cache) { file in
