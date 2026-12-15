@@ -86,18 +86,31 @@ public enum CodexUsageParser {
     /// The latest limits in a session log, or nil when it has none.
     public static func usage(in text: String) -> AIToolUsage? {
         let decoder = JSONDecoder()
-        for line in text.split(whereSeparator: \.isNewline).reversed() where line.contains("\"token_count\"") {
-            guard let row = try? decoder.decode(CodexLine.self, from: Data(line.utf8)),
-                  row.payload?.type == "token_count",
-                  let limits = row.payload?.rateLimits
-            else { continue }
-            let windows = [limits.primary?.window, limits.secondary?.window]
-                .compactMap(\.self)
-                .sorted { $0.kind == .fiveHour && $1.kind != .fiveHour }
-            guard !windows.isEmpty else { continue }
-            return AIToolUsage(tool: .codex, windows: windows, updatedAt: row.timestamp.flatMap(date))
+        for line in text.split(whereSeparator: \.isNewline).reversed() {
+            if let usage = usage(line: line, decoder: decoder) { return usage }
         }
         return nil
+    }
+
+    static func usage(file: URL, chunkSize: Int = 256 * 1024) throws -> AIToolUsage? {
+        let decoder = JSONDecoder()
+        var latest: AIToolUsage?
+        try UsageLogLines.read(file, chunkSize: chunkSize, maximumBytes: .max) { line in
+            if let usage = usage(line: line, decoder: decoder) { latest = usage }
+        }
+        return latest
+    }
+
+    private static func usage(line: Substring, decoder: JSONDecoder) -> AIToolUsage? {
+        guard line.contains("\"token_count\""),
+              let row = try? decoder.decode(CodexLine.self, from: Data(line.utf8)),
+              row.payload?.type == "token_count",
+              let limits = row.payload?.rateLimits else { return nil }
+        let windows = [limits.primary?.window, limits.secondary?.window]
+            .compactMap(\.self)
+            .sorted { $0.kind == .fiveHour && $1.kind != .fiveHour }
+        guard !windows.isEmpty else { return nil }
+        return AIToolUsage(tool: .codex, windows: windows, updatedAt: row.timestamp.flatMap(date))
     }
 
     private static func date(_ text: String) -> Date? {

@@ -293,6 +293,9 @@ public final class DeveloperStore {
         reading.insert(module)
         Task { [weak self] in
             let value = await work()
+            if module == .aiUsage {
+                await Task.detached(priority: .utility) { MemoryRelief.trim() }.value
+            }
             guard let self else { return }
             apply(self, value)
             reading.remove(module)

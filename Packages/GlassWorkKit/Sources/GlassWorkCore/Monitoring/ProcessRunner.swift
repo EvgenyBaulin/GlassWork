@@ -35,7 +35,7 @@ public struct ProcessRunner: ProcessRunning {
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(with: Result {
-                    try Self.execute(executable, arguments: arguments, timeout: timeout)
+                    try autoreleasepool { try Self.execute(executable, arguments: arguments, timeout: timeout) }
                 })
             }
         }
@@ -58,8 +58,8 @@ public struct ProcessRunner: ProcessRunning {
             }
         }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
-        let stdout = out.fileHandleForReading.readDataToEndOfFile()
-        let stderr = err.fileHandleForReading.readDataToEndOfFile()
+        let stdout = try readText(from: out.fileHandleForReading)
+        let stderr = try readText(from: err.fileHandleForReading)
         process.waitUntilExit()
         let timedOut = killer.isCancelled == false && process.terminationReason == .uncaughtSignal
         killer.cancel()
@@ -68,8 +68,44 @@ public struct ProcessRunner: ProcessRunning {
         }
         return ProcessOutput(
             status: process.terminationStatus,
-            stdout: String(decoding: stdout, as: UTF8.self),
-            stderr: String(decoding: stderr, as: UTF8.self)
+            stdout: stdout,
+            stderr: stderr
         )
+    }
+
+    /// Keep the returned text without also retaining a whole output-sized Data buffer.
+    static func readText(from handle: FileHandle, chunkSize: Int = 256 * 1024) throws -> String {
+        precondition(chunkSize > 0)
+        var text = ""
+        var carry = Data()
+        while try autoreleasepool(invoking: {
+            guard var bytes = try handle.read(upToCount: chunkSize), !bytes.isEmpty else { return false }
+            if !carry.isEmpty {
+                carry.append(bytes)
+                bytes = carry
+            }
+            let end = completeUTF8End(in: bytes)
+            text.append(String(decoding: bytes[..<end], as: UTF8.self))
+            carry = Data(bytes[end...])
+            return true
+        }) {}
+        text.append(String(decoding: carry, as: UTF8.self))
+        return text
+    }
+
+    private static func completeUTF8End(in bytes: Data) -> Data.Index {
+        var index = bytes.endIndex - 1
+        var continuations = 0
+        while index > bytes.startIndex, bytes[index] & 0xC0 == 0x80, continuations < 3 {
+            index -= 1
+            continuations += 1
+        }
+        let length = switch bytes[index] {
+        case 0xC2 ... 0xDF: 2
+        case 0xE0 ... 0xEF: 3
+        case 0xF0 ... 0xF4: 4
+        default: 1
+        }
+        return bytes.endIndex - index < length ? index : bytes.endIndex
     }
 }
