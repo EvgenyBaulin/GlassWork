@@ -183,6 +183,14 @@ public struct AIUsageReading: Codable, Sendable, Equatable {
         return reading
     }
 
+    /// The same reading with only the tools to show outside Settings.
+    public var shown: AIUsageReading {
+        var reading = AIUsageReading(tools: shownTools, readAt: readAt)
+        reading.warnShare = warnShare
+        reading.disabled = disabled
+        return reading
+    }
+
     /// Only one tool, for a menu bar value that follows a chosen tool.
     public func only(_ tool: AITool) -> AIUsageReading {
         var reading = AIUsageReading(tools: tools.filter { $0.tool == tool }, readAt: readAt)

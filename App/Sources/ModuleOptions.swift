@@ -7,6 +7,7 @@ struct ModuleOptions: View {
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore
+    let aiUsage: AIUsageReading?
 
     var body: some View {
         switch module {
@@ -19,6 +20,9 @@ struct ModuleOptions: View {
         case .sunMoon: SunPlaceSection(store: store)
         case .deviceBatteries: DeviceChoiceSection(store: store)
         case .appearance: AppearanceOptions(store: store)
+        case .aiUsage:
+            AIToolStatusSection(reading: aiUsage)
+            DeveloperOptionsSection(module: module, store: store)
         case _ where ModuleID.developerCollected.contains(module):
             DeveloperOptionsSection(module: module, store: store)
         default: EmptyView()

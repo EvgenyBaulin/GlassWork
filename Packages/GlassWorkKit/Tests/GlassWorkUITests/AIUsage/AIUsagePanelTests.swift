@@ -74,9 +74,18 @@ struct AIUsagePanelSnapshotTests {
         snapshotPanel(AIUsagePanel(reading: reading, refreshMinutes: 5, now: now), name: "ai-usage-month", dark: dark)
     }
 
-    @Test func unreadable() {
-        let reading = AIUsageReading(tools: [AIToolUsage(tool: .codex, isUnreadable: true)], readAt: now)
-        snapshotPanel(AIUsagePanel(reading: reading, refreshMinutes: 5, now: now), name: "ai-usage-error")
+    /// Tools that are found but unreadable or not signed in are not listed: the panel shows its empty state.
+    @Test func noSignedInTools() {
+        let reading = AIUsageReading(
+            tools: [AIToolUsage(tool: .codex, isUnreadable: true), AIToolUsage(tool: .geminiCLI)],
+            readAt: now
+        )
+        snapshotPanel(AIUsagePanel(reading: reading, refreshMinutes: 5, now: now), name: "ai-usage-not-signed-in")
+    }
+
+    /// A tool that was found but has no data is not a row: the signed-in ones close up without it.
+    @Test func hidesToolsWithoutData() {
+        #expect(sample.shownTools.map(\.tool) == [.claudeCode, .codex])
     }
 }
 
@@ -169,6 +178,17 @@ struct AIUsageItemTests {
 
     @Test func noUsageIsFaint() {
         let item = ItemContent.aiUsage(AIUsageReading(tools: [], readAt: now), at: now)
+
+        #expect(item.figure == "—")
+        #expect(item.isDimmed)
+    }
+}
+
+@MainActor
+struct AIUsageMenuBarHidingTests {
+    @Test func aToolWithoutDataIsNotTheMenuBarValue() {
+        let reading = AIUsageReading(tools: [AIToolUsage(tool: .geminiCLI)], readAt: now)
+        let item = ItemContent.aiUsage(reading, at: now)
 
         #expect(item.figure == "—")
         #expect(item.isDimmed)

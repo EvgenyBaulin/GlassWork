@@ -8,7 +8,7 @@ extension ItemContent {
         options: [String: String] = [:]
     ) -> ItemContent {
         let choice = options.choice(AIUsageOption.window, default: AIUsageWindowChoice.both)
-        let reading = AIUsageOption.chosenTool(options).map { reading?.only($0) } ?? reading
+        let reading = (AIUsageOption.chosenTool(options).map { reading?.only($0) } ?? reading)?.shown
         guard let peak = reading?.peak(at: date, choice: choice) else {
             if let usage = reading?.tools.first(where: { $0.windows.isEmpty && $0.spend != nil && !$0.isUnreadable }),
                let spend = usage.spend
@@ -77,22 +77,17 @@ struct AIUsagePanel: View {
     var body: some View {
         PanelFrame(module: .aiUsage, subtitle: loc("Local files")) {
             if let reading {
-                if reading.tools.isEmpty {
+                // Tools that are not found or not signed in are listed in Settings only.
+                if reading.shownTools.isEmpty {
                     PanelMessage(
                         symbol: "sparkle",
-                        title: loc("No AI coding tools found"),
-                        detail: loc("Tools show up here once they are installed.")
+                        title: loc("No signed-in tools found"),
+                        detail: loc("See AI Usage in Settings.")
                     )
                     scanButton
                 } else {
-                    ForEach(reading.tools) { usage in
+                    ForEach(reading.shownTools) { usage in
                         toolSection(usage)
-                    }
-                    if !reading.missing.isEmpty {
-                        Text(loc("Not found on this Mac: \(reading.missing.map(\.title).joined(separator: " · "))"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                     footer(reading)
                 }
@@ -145,14 +140,9 @@ struct AIUsagePanel: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if usage.isUnreadable {
-                Text(loc("Can't read \(usage.tool.title) usage"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Palette.orange)
-            } else if usage.windows.isEmpty, let spend = usage.spend {
+            // Shown tools always have limits or spend; "can't read" and "no usage" belong to Settings.
+            if usage.windows.isEmpty, let spend = usage.spend {
                 AISpendView(spend: spend)
-            } else if usage.windows.isEmpty {
-                Text(loc("No usage yet")).font(.system(size: 12)).foregroundStyle(.secondary)
             } else {
                 ForEach(usage.windows, id: \.kind) { window in
                     windowRow(window)

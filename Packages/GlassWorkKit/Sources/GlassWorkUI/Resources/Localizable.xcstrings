@@ -13217,22 +13217,6 @@
         }
       }
     },
-    "No AI coding tools found": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No AI coding tools found"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Инструменты ИИ для кода не найдены"
-          }
-        }
-      }
-    },
     "No VPN": {
       "localizations": {
         "en": {
@@ -13405,22 +13389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не подключено"
-          }
-        }
-      }
-    },
-    "Not found on this Mac: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not found on this Mac: %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не найдено на этом Mac: %@"
           }
         }
       }
@@ -13773,22 +13741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Имя сети не читается, поэтому доступ к геопозиции не нужен."
-          }
-        }
-      }
-    },
-    "Tools show up here once they are installed.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tools show up here once they are installed."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Инструменты появятся здесь после установки."
           }
         }
       }
@@ -14917,54 +14869,6 @@
         }
       }
     },
-    "%lld of %lld supported tools found": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld supported tools found"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Найдено %1$lld из %2$lld инструментов"
-          }
-        }
-      }
-    },
-    "No tools found": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No tools found"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Инструменты не найдены"
-          }
-        }
-      }
-    },
-    "Usage appears once a tool writes its files on this Mac.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usage appears once a tool writes its files on this Mac."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Цифры появятся, когда инструмент запишет свои файлы на этом Mac."
-          }
-        }
-      }
-    },
     "Next resets": {
       "localizations": {
         "en": {
@@ -14993,6 +14897,128 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не найдено на этом Mac"
+          }
+        }
+      }
+    },
+    "No signed-in tools found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No signed-in tools found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет инструментов с входом"
+          }
+        }
+      }
+    },
+    "See AI Usage in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See AI Usage in Settings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности в настройках AI Usage."
+          }
+        }
+      }
+    },
+    "Found, signed in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found, signed in"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найден, вход выполнен"
+          }
+        }
+      }
+    },
+    "Found, not signed in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found, not signed in"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найден, вход не выполнен"
+          }
+        }
+      }
+    },
+    "Switched off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched off"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключен"
+          }
+        }
+      }
+    },
+    "Install %@ and sign in with %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установите %1$@ и войдите командой %2$@."
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инструменты"
+          }
+        }
+      }
+    },
+    "Only tools that are found and signed in appear in the menu bar, panel and widgets.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only tools that are found and signed in appear in the menu bar, panel and widgets."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В строке меню, панели и виджетах показаны только найденные инструменты с выполненным входом."
           }
         }
       }

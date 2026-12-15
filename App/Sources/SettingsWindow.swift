@@ -354,7 +354,7 @@ struct ModulePane: View {
                 }
             }
             Group {
-                ModuleOptions(module: module, store: store, agenda: monitor.agenda)
+                ModuleOptions(module: module, store: store, agenda: monitor.agenda, aiUsage: monitor.developer.aiUsage)
                 ModuleOptionRows(module: module, store: store)
             }
             .disabled(lacksBattery)
