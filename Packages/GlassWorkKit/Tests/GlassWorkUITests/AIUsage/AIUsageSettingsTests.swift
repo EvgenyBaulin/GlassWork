@@ -87,6 +87,24 @@ struct AIUsageSettingsSnapshotTests {
         snapshotPanel(view, name: "ai-usage-settings", dark: dark)
     }
 
+    /// Every supported tool with its status: signed in, found but not signed in, unreadable, not found, switched off.
+    @Test(arguments: [true, false])
+    func toolStatusList(dark: Bool) {
+        let reading = AIUsageReading(
+            tools: [
+                usage(.claudeCode, 0.43),
+                AIToolUsage(tool: .codex, isUnreadable: true),
+                AIToolUsage(tool: .geminiCLI),
+            ],
+            readAt: now
+        )
+        .excluding([.droid])
+        let view = Form { AIToolStatusSection(reading: reading) }
+            .formStyle(.grouped)
+            .frame(width: 620, height: 520)
+        snapshotPanel(view, name: "ai-usage-tool-status", dark: dark)
+    }
+
     @Test(arguments: [true, false])
     func emptyWithScanButton(dark: Bool) {
         let reading = AIUsageReading(tools: [], readAt: now)

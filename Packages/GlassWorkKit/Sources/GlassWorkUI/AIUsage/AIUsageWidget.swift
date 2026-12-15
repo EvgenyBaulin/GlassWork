@@ -36,11 +36,9 @@ struct AIUsageWidget: View {
         context.now
     }
 
-    /// Tools with numbers first, so a tool that was only detected never pushes a real one out of the widget.
+    /// Only tools that are found and signed in; the rest are listed in Settings.
     private var tools: [AIToolUsage] {
-        let usage = context.snapshot.aiUsage?.tools ?? []
-        return usage.filter { !$0.windows.isEmpty || $0.spend != nil }
-            + usage.filter { $0.windows.isEmpty && $0.spend == nil }
+        context.snapshot.aiUsage?.shownTools ?? []
     }
 
     private var header: some View {
@@ -66,9 +64,6 @@ struct AIUsageWidget: View {
                     header
                     ForEach(tools.prefix(3)) { section($0) }
                     Spacer(minLength: 0)
-                    Text(loc("\(tools.count) of \(AITool.allCases.count) supported tools found"))
-                        .font(.system(size: 10))
-                        .foregroundStyle(.tertiary)
                 }
             case .extraLarge:
                 HStack(alignment: .top, spacing: 18) {
@@ -84,8 +79,8 @@ struct AIUsageWidget: View {
         } else {
             WidgetEmptyState(
                 symbol: "sparkle",
-                title: loc("No tools found"),
-                detail: context.size == .small ? nil : loc("Usage appears once a tool writes its files on this Mac."),
+                title: loc("No signed-in tools found"),
+                detail: context.size == .small ? nil : loc("See AI Usage in Settings."),
                 tint: Palette.orange
             )
         }
@@ -101,14 +96,14 @@ struct AIUsageWidget: View {
                 Text(usage.tool.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
             }
             // A tool without limits but with its own spend shows that instead of an empty bar.
-            let spend = window == nil && !usage.isUnreadable ? usage.spend : nil
+            let spend = window == nil ? usage.spend : nil
             if let spend {
                 Text(AISpendText.today(spend)).font(.widgetFigure(30)).widgetAccentable()
                 Text(AISpendText.unit(spend)).font(.system(size: 11)).foregroundStyle(.secondary)
                 AISpendView(spend: spend, fontSize: 10)
             } else {
                 Text(Format.percent(share)).font(.widgetFigure(30)).foregroundStyle(tint(share)).widgetAccentable()
-                Text(window.map(windowTitle) ?? loc("No usage yet")).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(window.map(windowTitle) ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             if spend == nil {
@@ -150,15 +145,8 @@ struct AIUsageWidget: View {
 
     @ViewBuilder
     private func windows(_ usage: AIToolUsage, showsResets: Bool) -> some View {
-        if usage.isUnreadable {
-            Text(loc("Can't read \(usage.tool.title) usage"))
-                .font(.system(size: 11))
-                .foregroundStyle(Palette.orange)
-                .lineLimit(1)
-        } else if usage.windows.isEmpty, let spend = usage.spend {
+        if usage.windows.isEmpty, let spend = usage.spend {
             AISpendView(spend: spend, fontSize: 11)
-        } else if usage.windows.isEmpty {
-            Text(loc("No usage yet")).font(.system(size: 11)).foregroundStyle(.secondary)
         } else {
             ForEach(usage.windows, id: \.kind) { window in
                 row(window, showsReset: showsResets)
@@ -199,14 +187,6 @@ struct AIUsageWidget: View {
             WidgetSection(title: loc("Next resets"))
             ForEach(nextResets, id: \.title) { item in
                 WidgetFact(title: item.title, value: item.value)
-            }
-            Divider()
-            WidgetSection(title: loc("Not found on this Mac"))
-            ForEach(context.snapshot.aiUsage?.missing ?? []) { tool in
-                HStack {
-                    Image(systemName: "circle").font(.system(size: 10)).foregroundStyle(.secondary)
-                    Text(tool.title).font(.system(size: 12)).foregroundStyle(.secondary)
-                }
             }
             Spacer(minLength: 0)
             Text(loc("Only counters and limits are read, never prompts or code."))
