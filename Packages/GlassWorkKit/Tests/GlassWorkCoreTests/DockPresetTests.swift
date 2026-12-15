@@ -206,7 +206,7 @@ struct DockFirstRunTests {
         dock.enable { [mail] }
         #expect(dock.isEnabled)
         #expect(dock.hasSeenIntro)
-        #expect(dock.items == [.app(mail)])
+        #expect(dock.items == [.app(.finder), .app(mail)])
     }
 
     @Test func aDockWithItemsKeepsThemAndDoesNotAsk() {
@@ -218,7 +218,7 @@ struct DockFirstRunTests {
             return [mail]
         }
         #expect(!asked)
-        #expect(dock.items == [.widget(.cpu)])
+        #expect(dock.items == [.app(.finder), .widget(.cpu)])
     }
 
     @Test func aFileFromBeforeTheIntroStillLoads() throws {

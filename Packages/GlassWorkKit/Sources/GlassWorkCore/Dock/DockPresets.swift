@@ -222,13 +222,15 @@ public enum DockPresets {
         }
         dock.items = kept + folders + preset.widgets.map(DockItem.widget)
         dock.activePreset = preset.id
+        dock.normalize()
     }
 }
 
 public extension DockLayout {
     /// Puts a folder in an app's place.
     static func replacing(_ app: DockApp, with folder: AppFolder, in items: [DockItem]) -> [DockItem] {
-        items.map { $0 == .app(app) ? .folder(folder) : $0 }
+        guard !app.isFinder else { return items }
+        return items.map { $0 == .app(app) ? .folder(folder) : $0 }
     }
 
     /// Adds an empty folder, ready for apps to be dragged in.

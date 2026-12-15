@@ -387,7 +387,7 @@ struct DockSettingsFileTests {
         #expect(dock.position == .left)
         #expect(dock.iconSize == 60)
         #expect(dock.autoHides)
-        #expect(dock.items == [.app(DockApp(path: "/Applications/Mail.app", name: "Mail"))])
+        #expect(dock.items == [.app(.finder), .app(DockApp(path: "/Applications/Mail.app", name: "Mail"))])
     }
 
     @Test func missingKeysFallBackToDefaults() throws {
@@ -398,7 +398,7 @@ struct DockSettingsFileTests {
         let dock = try decode("""
         {"items": [{"hologram": {"_0": 1}}, {"widget": {"_0": "cpu"}}, {"widget": {"_0": "noSuchModule"}}]}
         """)
-        #expect(dock.items == [.widget(.cpu)])
+        #expect(dock.items == [.app(.finder), .widget(.cpu)])
     }
 
     @Test func aFolderFromBeforeANewFieldStillLoads() throws {
@@ -414,6 +414,7 @@ struct DockSettingsFileTests {
         var dock = DockSettings()
         dock.position = .right
         dock.items = [.widget(.battery), .folder(AppFolder(name: "Work", apps: []))]
+        dock.normalize()
         let copy = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(dock))
         #expect(copy == dock)
     }

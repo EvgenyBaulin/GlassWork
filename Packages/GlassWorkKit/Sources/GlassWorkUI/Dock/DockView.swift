@@ -454,8 +454,9 @@ public struct DockView: View {
 
 private extension DockView {
     /// An app on the bar: a drag source, and a target that makes a folder or takes an app out of one.
+    @ViewBuilder
     func appTile(_ app: DockApp, item: DockItem, size: CGFloat) -> some View {
-        AppTile(
+        let tile = AppTile(
             app: app,
             size: size,
             isRunning: running.contains(app.path),
@@ -472,25 +473,30 @@ private extension DockView {
             .contextMenu {
                 DockAppMenu(app: app, actions: actions, folders: settings.folders) { state.openCard = $0 }
             }
-            .draggable(app.path)
-            .dropDestination(for: String.self) { paths, _ in
-                if paths.first.map(DockDrag.parse)?.folder != nil {
-                    return takeOut(paths, before: item)
+        if app.isFinder {
+            tile
+        } else {
+            tile.draggable(app.path)
+                .dropDestination(for: String.self) { paths, _ in
+                    if paths.first.map(DockDrag.parse)?.folder != nil {
+                        return takeOut(paths, before: item)
+                    }
+                    return makeFolder(dropping: paths, onto: app)
+                } isTargeted: { targeted in
+                    dropTarget = targeted ? item.id : (dropTarget == item.id ? nil : dropTarget)
                 }
-                return makeFolder(dropping: paths, onto: app)
-            } isTargeted: { targeted in
-                dropTarget = targeted ? item.id : (dropTarget == item.id ? nil : dropTarget)
-            }
-            .modifier(DockDropHighlight(
-                isTargeted: dropTarget == item.id,
-                size: size,
-                isReady: holdReady == item.id
-            ))
+                .modifier(DockDropHighlight(
+                    isTargeted: dropTarget == item.id,
+                    size: size,
+                    isReady: holdReady == item.id
+                ))
+        }
     }
 
     /// An app dropped on another makes a folder named New Folder, whose card opens with the name ready to change.
     func makeFolder(dropping paths: [String], onto target: DockApp) -> Bool {
-        guard let path = paths.first, let dragged = app(at: path), dragged != target else { return false }
+        guard !target.isFinder, let path = paths.first, let dragged = app(at: path),
+              !dragged.isFinder, dragged.path != target.path else { return false }
         let folder = AppFolder(name: loc("New Folder"), apps: [])
         actions.update { DockLayout.drop(dragged, onto: target, in: $0, making: folder) }
         state.openCard = DockItem.folder(folder).id
@@ -515,7 +521,7 @@ private extension DockView {
 
     func app(at path: String) -> DockApp? {
         settings.items.compactMap { item -> DockApp? in
-            if case let .app(app) = item, app.path == path {
+            if case let .app(app) = item, app.path == DockApp.normalizedPath(path) {
                 return app
             }
             return nil

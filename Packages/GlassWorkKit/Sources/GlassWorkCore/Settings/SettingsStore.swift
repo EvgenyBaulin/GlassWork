@@ -27,6 +27,7 @@ public final class SettingsStore {
             settings = AppSettings()
             lastError = error.localizedDescription
         }
+        settings.dock.normalize()
         watch()
     }
 
@@ -35,6 +36,7 @@ public final class SettingsStore {
     public func update(undoable: Bool = true, _ change: (inout AppSettings) -> Void) {
         var copy = settings
         change(&copy)
+        copy.dock.normalize()
         guard copy != settings else { return }
         if undoable {
             pushUndo(settings)
@@ -84,6 +86,8 @@ public final class SettingsStore {
     }
 
     private func apply(_ new: AppSettings) {
+        var new = new
+        new.dock.normalize()
         settings = new
         do {
             try file.save(new)
