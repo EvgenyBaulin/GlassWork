@@ -179,7 +179,12 @@ struct WiFiSignalWidget: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(quality(link.quality).tint)
                     Spacer(minLength: 0)
-                    chart(seconds: 300, height: 30)
+                    Text(smallFacts(link))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    chart(seconds: 300, height: 22)
                 }
             case .medium:
                 HStack(alignment: .top, spacing: 12) {
@@ -298,6 +303,23 @@ struct WiFiSignalWidget: View {
         case .good: (loc("Good"), Palette.green)
         case .fair: (loc("Fair"), Palette.orange)
         case .weak: (loc("Weak"), Palette.red)
+        }
+    }
+
+    /// Link speed, gateway ping and band; a missing value is a dash.
+    private func smallFacts(_ link: WiFiLink) -> String {
+        let speed = link.transmitRate > 0 ? loc("\(Int(link.transmitRate.rounded())) Mb/s") : "—"
+        let ping = context.snapshot.wifiPing.map { loc("\(Int($0.rounded())) ms") } ?? "—"
+        let band = bandTitle(link.band)
+        return "\(speed) · \(ping) · \(band)"
+    }
+
+    private func bandTitle(_ band: WiFiBand) -> String {
+        switch band {
+        case .unknown: "—"
+        case .ghz2: loc("\("2.4") GHz")
+        case .ghz5: loc("\("5") GHz")
+        case .ghz6: loc("\("6") GHz")
         }
     }
 

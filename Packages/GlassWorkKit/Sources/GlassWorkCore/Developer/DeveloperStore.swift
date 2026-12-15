@@ -20,6 +20,9 @@ public final class DeveloperStore {
     public private(set) var wifi: WiFiReading?
     /// The last ten minutes of signal, on `WiFiSignal`'s scale.
     public private(set) var wifiSignal = History<Double>(capacity: 120)
+    /// Round trip to the Wi-Fi router in ms, nil when unknown. Measured at most every 30 seconds.
+    public private(set) var wifiPing: Double?
+    private var wifiPingAt: Date?
 
     /// What the menu bar and the panel draw: the last minute.
     public var wifiLastMinute: [History<Double>.Point] {
@@ -260,12 +263,24 @@ public final class DeveloperStore {
     }
 
     private func readWiFi(at date: Date) {
+        let collector = GatewayPingCollector(runner: runner)
+        let measure = wifiPingAt.map { date.timeIntervalSince($0) >= 30 } ?? true
         load(.wifi) {
-            WiFiReader.read()
+            let reading = WiFiReader.read()
+            let ping = measure ? await collector.read(interface: reading.link?.interfaceName) : nil
+            return (reading, ping)
         } apply: { store, value in
-            store.wifi = value
-            if let link = value.link {
-                store.wifiSignal.append(WiFiSignal.plotted(link.rssi), at: date)
+            let (reading, ping) = value
+            store.wifi = reading
+            guard let link = reading.link else {
+                store.wifiPing = nil
+                store.wifiPingAt = nil
+                return
+            }
+            store.wifiSignal.append(WiFiSignal.plotted(link.rssi), at: date)
+            if measure {
+                store.wifiPing = ping
+                store.wifiPingAt = date
             }
         }
     }

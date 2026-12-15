@@ -365,6 +365,7 @@ public final class SystemMonitor {
         if kinds.contains(.wifiSignal) {
             snapshot.wifi = developer.wifi
             snapshot.wifiHistory = developer.wifiSignal.points(since: date.addingTimeInterval(-600))
+            snapshot.wifiPing = developer.wifiPing
         }
     }
 

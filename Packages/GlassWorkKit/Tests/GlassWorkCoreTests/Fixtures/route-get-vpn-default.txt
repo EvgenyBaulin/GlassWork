@@ -1,0 +1,5 @@
+   route to: default
+destination: default
+       mask: default
+  interface: utun9
+      flags: <UP,DONE,CLONING,STATIC,GLOBAL>
