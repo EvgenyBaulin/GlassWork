@@ -6,9 +6,13 @@ public struct SourceOutcome: Equatable, Sendable {
     public let address: String?
     public let latency: Duration?
     public let failure: String?
+    /// The IP family the request was forced to; nil when the system chose.
+    public var family: IPFamily?
 }
 
 public struct CountryResult: Equatable, Sendable {
+    /// The country every responding source agreed on, or nil (no consensus, too few answers, a family
+    /// without answers).
     public let country: String?
     public let address: String?
     public let outcomes: [SourceOutcome]
@@ -18,22 +22,49 @@ public struct CountryResult: Equatable, Sendable {
         self.address = address
         self.outcomes = outcomes
     }
+
+    /// Every country any source reported, in source order, without duplicates.
+    public var reportedCountries: [String] {
+        var seen = Set<String>()
+        return outcomes.compactMap(\.country).filter { seen.insert($0).inserted }
+    }
+}
+
+/// One way of reaching the sources: a forced IP family, or whatever the system picks (nil).
+public struct GeoLane: Sendable {
+    public let family: IPFamily?
+    public let fetch: @Sendable (URL, Duration) async throws -> (body: Data, status: Int)
+
+    public init(
+        family: IPFamily?,
+        fetch: @escaping @Sendable (URL, Duration) async throws -> (body: Data, status: Int)
+    ) {
+        self.family = family
+        self.fetch = fetch
+    }
 }
 
 public struct GeoChecker: Sendable {
-    private let fetcher: any HTTPFetching
+    private let lanes: [GeoLane]
     private let timeout: Duration
 
     public init(fetcher: any HTTPFetching, timeout: Duration = .seconds(5)) {
-        self.fetcher = fetcher
+        lanes = [GeoLane(family: nil) { try await fetcher.get($0, timeout: $1) }]
+        self.timeout = timeout
+    }
+
+    /// Every lane asks every enabled source; all must agree (see `consensus`).
+    public init(lanes: [GeoLane], timeout: Duration = .seconds(5)) {
+        self.lanes = lanes
         self.timeout = timeout
     }
 
     public func check(_ sources: [IPSource]) async -> CountryResult {
         let enabled = sources.filter(\.enabled)
+        let jobs = lanes.flatMap { lane in enabled.map { (lane, $0) } }
         let outcomes = await withTaskGroup(of: (Int, SourceOutcome).self) { group in
-            for (i, source) in enabled.enumerated() {
-                group.addTask { await (i, query(source)) }
+            for (i, job) in jobs.enumerated() {
+                group.addTask { await (i, query(job.1, lane: job.0)) }
             }
             var all: [(Int, SourceOutcome)] = []
             for await outcome in group {
@@ -41,25 +72,31 @@ public struct GeoChecker: Sendable {
             }
             return all.sorted { $0.0 < $1.0 }.map(\.1)
         }
-
-        let address = outcomes.compactMap(\.address).first
-        var counts: [String: Int] = [:]
-        for countryCode in outcomes.compactMap(\.country) {
-            counts[countryCode, default: 0] += 1
-        }
-        let needed = enabled.count == 1 ? 1 : 2
-        let winners = counts.filter { $0.value >= needed }
-        // Ambiguous (e.g. 2 vs 2) is treated as no consensus.
-        let country = winners.count == 1 ? winners.first?.key : nil
+        let address = outcomes.first { $0.family != .v6 && $0.address != nil }?.address
+            ?? outcomes.compactMap(\.address).first
+        let country = Self.consensus(outcomes, sourceCount: enabled.count, families: lanes.map(\.family))
         return CountryResult(country: country, address: address, outcomes: outcomes)
     }
 
-    private func query(_ source: IPSource) async -> SourceOutcome {
+    /// A country only when every responding source names the same one, at least two answered (one when
+    /// only one source is enabled), and every lane (IP family) got at least one answer. Any disagreement,
+    /// within a family or between families, gives nil.
+    static func consensus(_ outcomes: [SourceOutcome], sourceCount: Int, families: [IPFamily?]) -> String? {
+        let answers = outcomes.compactMap(\.country)
+        guard let first = answers.first, answers.allSatisfy({ $0 == first }) else { return nil }
+        guard answers.count >= min(2, max(1, sourceCount)) else { return nil }
+        for family in families where !outcomes.contains(where: { $0.family == family && $0.country != nil }) {
+            return nil
+        }
+        return first
+    }
+
+    private func query(_ source: IPSource, lane: GeoLane) async -> SourceOutcome {
         let clock = ContinuousClock()
         let start = clock.now
-        let fetcher = fetcher, timeout = timeout, url = source.url
+        let fetch = lane.fetch, timeout = timeout, url = source.url
         let fetched: (body: Data, status: Int)? = await withTaskGroup(of: (body: Data, status: Int)?.self) { group in
-            group.addTask { try? await fetcher.get(url, timeout: timeout) }
+            group.addTask { try? await fetch(url, timeout) }
             group.addTask { try? await Task.sleep(for: timeout); return nil }
             let first = await group.next()
             group.cancelAll()
@@ -67,12 +104,15 @@ public struct GeoChecker: Sendable {
         }
         let latency = clock.now - start
         func fail(_ why: String) -> SourceOutcome {
-            SourceOutcome(url: url, country: nil, address: nil, latency: nil, failure: why)
+            SourceOutcome(url: url, country: nil, address: nil, latency: nil, failure: why, family: lane.family)
         }
         guard let fetched else { return fail("timeout or network error") }
         guard (200 ..< 300).contains(fetched.status) else { return fail("HTTP status \(fetched.status)") }
         let parsed = SourceParser.parse(fetched.body, as: source.parser)
         guard parsed.country != nil else { return fail("unparseable response") }
-        return SourceOutcome(url: url, country: parsed.country, address: parsed.address, latency: latency, failure: nil)
+        return SourceOutcome(
+            url: url, country: parsed.country, address: parsed.address, latency: latency, failure: nil,
+            family: lane.family
+        )
     }
 }

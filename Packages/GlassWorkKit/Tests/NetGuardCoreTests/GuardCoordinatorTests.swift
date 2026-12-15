@@ -345,16 +345,17 @@ struct GuardCoordinatorTests {
         let now = TestNow()
         let (coordinator, _) = makeCoordinator(ScriptedChecker(["RU", "RU", "DE", "DE"]), now: now)
         coordinator.handle(.started)
-        await coordinator.checkNow()
         #expect(coordinator.blockedSince == nil)
-        now.advance(2)
         await coordinator.checkNow()
+        // The first bad result pauses at once.
         #expect(coordinator.blockedSince == now.date)
         let since = now.date
+        now.advance(2)
+        await coordinator.checkNow()
+        #expect(coordinator.blockedSince == since) // stays at the moment blocking began
         now.advance(5)
         await coordinator.checkNow()
-        #expect(coordinator.state == .blocked(.countryNotAllowed))
-        #expect(coordinator.blockedSince == since) // stays at the moment blocking began
+        #expect(coordinator.state == .blocked(.countryNotAllowed)) // one good result only starts confirmation
         now.advance(5)
         await coordinator.checkNow()
         #expect(coordinator.state == .allowed)
@@ -447,10 +448,72 @@ struct GuardCoordinatorTests {
         checker.release(1, with: "RU")
         try await waitUntil("result applied") { coordinator.history.count == 1 }
         #expect(coordinator.progressInvariantHolds)
-        if case .didWake = event {
-            #expect(coordinator.state == .checking) // one bad check only starts confirmation
-        } else if case .blocked = coordinator.state {} else {
+        if case .blocked = coordinator.state {} else {
             Issue.record("expected blocked, got \(coordinator.state)")
         }
+    }
+}
+
+private struct SplitChecker: CountryChecking {
+    func check() async -> CountryResult {
+        let url = URL(string: "https://s.test/")!
+        let outcomes = [
+            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .v4),
+            SourceOutcome(url: url, country: "RU", address: nil, latency: nil, failure: nil, family: .v6),
+        ]
+        return CountryResult(country: nil, address: nil, outcomes: outcomes)
+    }
+}
+
+@MainActor
+struct GuardCoordinatorConsensusTests {
+    @Test func disagreementWithANotAllowedCountryPausesEvenWhenUnknownIsIgnored() async {
+        var configuration = settings()
+        configuration.blockWhenUnknown = false
+        let (coordinator, sink) = makeCoordinator(SplitChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        await coordinator.settle()
+        #expect(coordinator.state == .blocked(.countryNotAllowed))
+        #expect(sink.snapshots.last?.blocked == true)
+    }
+
+    @Test func resolversAreSentWithSnapshots() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]))
+        coordinator.handle(.started)
+        coordinator.setDNSResolvers(["192.0.2.53"])
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.dnsResolvers == ["192.0.2.53"])
+    }
+}
+
+@MainActor
+struct GuardCoordinatorListProblemTests {
+    private func listSettings() -> GuardSettings {
+        var configuration = GuardSettings()
+        configuration.allowedCountries = ["DE"]
+        configuration.rulesText = "geosite:example"
+        return configuration
+    }
+
+    @Test func missingListSetsTheFlag() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
+        coordinator.handle(.started)
+        coordinator.setListRules(["example": []], problems: true)
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == true)
+        coordinator.setListRules(["example": ["domain:a.test"]], problems: false)
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == false)
+        #expect(sink.snapshots.last?.rules == ["domain:a.test"])
+    }
+
+    @Test func unusableUpstreamRegexSetsTheFlag() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
+        coordinator.handle(.started)
+        // Go syntax that the system regex engine rejects, and a pattern with a repeated group.
+        coordinator.setListRules(["example": ["domain:a.test", "regexp:(?P<x>a)", "regexp:(a+)+b"]])
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == true)
     }
 }

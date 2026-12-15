@@ -10,6 +10,17 @@ enum SystemProxyDetector {
         let port: CFString
     }
 
+    /// Any system proxy, including automatic configuration: the country check then has to go the way
+    /// apps go (through the proxy), so it cannot pin an IP family.
+    static func anyConfigured() -> Bool {
+        guard let proxies = SCDynamicStoreCopyProxies(nil) as? [String: Any] else { return false }
+        let switches = [
+            kSCPropNetProxiesSOCKSEnable, kSCPropNetProxiesHTTPSEnable, kSCPropNetProxiesHTTPEnable,
+            kSCPropNetProxiesProxyAutoConfigEnable, kSCPropNetProxiesProxyAutoDiscoveryEnable,
+        ]
+        return switches.contains { (proxies[$0 as String] as? Int) == 1 }
+    }
+
     static func current() -> ProxyEndpoint? {
         guard let proxies = SCDynamicStoreCopyProxies(nil) as? [String: Any] else { return nil }
         let candidates = [

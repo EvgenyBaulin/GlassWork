@@ -13,6 +13,10 @@ struct NetGuardPanelModel: Equatable {
     var installError: String?
     /// Names of the site lists a bare word may refer to.
     var knownLists: Set<String> = []
+    /// Some rule lines cannot be used.
+    var rulesHaveProblems = false
+    /// Flows whose name the filter could not determine (block-listed mode cannot match them).
+    var undeterminedNames = 0
 }
 
 struct NetGuardPanelActions {
@@ -53,6 +57,9 @@ struct NetGuardSection: View {
             if case let .unprotected(issue) = model.display {
                 issueRow(issue)
             }
+            if model.rulesHaveProblems, model.display != .off {
+                warningRow(loc("Some rules can’t be used. Check the list in Settings."))
+            }
             details
             QuickAddRow(
                 knownLists: model.knownLists,
@@ -91,6 +98,13 @@ struct NetGuardSection: View {
         if let blockedSince = model.blockedSince, model.display.isBlocked {
             InfoRow(title: loc("Paused for"), value: CompactDuration.format(now.timeIntervalSince(blockedSince)))
         }
+        if model.undeterminedNames > 0, model.settings.mode == .blockListed, model.display != .off {
+            InfoRow(title: loc("Connections without a name"), value: "\(model.undeterminedNames)")
+            Text(loc("They can’t be matched to the list. “Everything except the listed sites” pauses them too."))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         HStack {
             Text(NetGuardText.checked(model.lastCheckAt, now: now))
                 .font(.system(size: 11))
@@ -99,6 +113,15 @@ struct NetGuardSection: View {
             Button(loc("Check Now"), action: actions.checkNow)
                 .controlSize(.small)
                 .disabled(!model.settings.protectionEnabled || model.settings.allowedCountries.isEmpty)
+        }
+    }
+
+    private func warningRow(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.orange)
+            Text(text).font(.system(size: 12))
         }
     }
 
@@ -133,7 +156,9 @@ struct LiveNetGuardSection: View {
                     lastCheckAt: coordinator.lastCheckAt,
                     blockedSince: coordinator.blockedSince,
                     installError: controller.installError,
-                    knownLists: Set(controller.siteLists.availableNames)
+                    knownLists: Set(controller.siteLists.availableNames),
+                    rulesHaveProblems: controller.rulesHaveProblems,
+                    undeterminedNames: controller.undeterminedNames
                 ),
                 actions: NetGuardPanelActions(
                     checkNow: { Task { await controller.checkNow() } },
@@ -169,6 +194,7 @@ public enum NetGuardText {
         case .unprotected(.awaitingApproval): loc("Waiting for approval")
         case .unprotected(.failed): loc("Filter error")
         case .unprotected(.notResponding): loc("Filter not responding")
+        case .unprotected(.filterOff): loc("Filter switched off")
         }
     }
 
@@ -189,6 +215,7 @@ public enum NetGuardText {
                 let endpoint = "\(proxy.host):\(proxy.port)"
                 return loc("Proxy \(endpoint) is not responding")
             case .strictAfterNetworkChange: return loc("Network changed, checking…")
+            case .settingsUnreadable: return loc("The protection settings file can’t be read")
             }
         }
     }
@@ -199,6 +226,7 @@ public enum NetGuardText {
         case .awaitingApproval: loc("Allow the filter in System Settings → General → Login Items & Extensions.")
         case .failed: loc("The filter could not be installed.")
         case .notResponding: loc("GlassWork can’t reach the filter.")
+        case .filterOff: loc("The network filter is switched off in System Settings.")
         }
     }
 
@@ -207,6 +235,7 @@ public enum NetGuardText {
         case .notInstalled: loc("Install…")
         case .awaitingApproval: loc("Open Settings")
         case .failed, .notResponding: loc("Try Again")
+        case .filterOff: loc("Turn On")
         }
     }
 

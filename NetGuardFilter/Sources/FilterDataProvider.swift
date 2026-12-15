@@ -1,14 +1,22 @@
 import Foundation
 import NetGuardCore
+import Network
 @preconcurrency import NetworkExtension
 import os
 
 // @unchecked: NetworkExtension calls in on its own queues. `state` and the listener are lock-protected,
-// `timer` is touched only on `timerQueue`, everything else is immutable.
+// `timer` and `pathMonitor` are touched only on `timerQueue`, everything else is immutable.
 final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
+    /// How much data of an inspected flow the system shows per callback. The filter only decides per
+    /// chunk (it never needs to see a whole stream), so the largest value keeps callbacks the fewest.
+    static let peek = Int.max
+
     /// Read from this bundle's Info.plist; nil means a build without a signing team.
     private let names = XPCNames.current
-    private let state = FilterState(appGroup: XPCNames.current?.appGroup)
+    private let state = FilterState(
+        appGroup: XPCNames.current?.appGroup,
+        identity: SourceIdentity(appRequirement: XPCNames.current?.appRequirement ?? "never")
+    )
     /// Set in the start completion, read from the flow and timer queues.
     private let listenerLock = OSAllocatedUnfairLock<XPCListener?>(uncheckedState: nil)
     private var listener: XPCListener? {
@@ -17,6 +25,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
 
     private let timerQueue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.filter.timer")
     private var timer: DispatchSourceTimer?
+    private var pathMonitor: NWPathMonitor?
     private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork.filter", category: "filter")
 
     override func startFilter(completionHandler: @escaping (Error?) -> Void) {
@@ -28,13 +37,14 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
             ))
             return
         }
+        // Both directions: flows a local server accepts are judged like the ones apps open.
         let rule = NENetworkRule(
             remoteNetworkEndpoint: nil,
             remotePrefix: 0,
             localNetworkEndpoint: nil,
             localPrefix: 0,
             protocol: .any,
-            direction: .outbound
+            direction: .any
         )
         let settings = NEFilterSettings(
             rules: [NEFilterRule(networkRule: rule, action: .filterData)],
@@ -57,6 +67,8 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         timerQueue.sync {
             timer?.cancel()
             timer = nil
+            pathMonitor?.cancel()
+            pathMonitor = nil
         }
         // Swap out under the lock, call XPC after releasing it.
         let old = listenerLock.withLockUnchecked { current -> XPCListener? in defer { current = nil }; return current }
@@ -66,8 +78,8 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
 
     private func startServices() {
         guard let names else { return }
-        let listener = XPCListener(state: state, names: names) { [weak self] resumes in
-            self?.resume(resumes)
+        let listener = XPCListener(state: state, names: names) { [weak self] effects in
+            self?.perform(effects)
         }
         listener.start()
         listenerLock.withLockUnchecked { $0 = listener }
@@ -76,15 +88,34 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         source.schedule(deadline: .now() + 1, repeating: 1)
         source.setEventHandler { [weak self] in self?.tick() }
         source.resume()
-        timerQueue.sync { timer = source }
+        // The filter watches the network itself: the app may learn of a change late, or not run at all.
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            perform(state.pathUpdate(Self.signature(of: path)))
+        }
+        timerQueue.sync {
+            timer = source
+            pathMonitor = monitor
+        }
+        monitor.start(queue: timerQueue)
         log.info("start: filter running")
+    }
+
+    private static func signature(of path: NWPath) -> PathSignature {
+        PathSignature(
+            satisfied: path.status == .satisfied,
+            interfaces: path.availableInterfaces.map(\.name),
+            gateways: path.gateways.map(\.debugDescription),
+            ipv4: path.supportsIPv4,
+            ipv6: path.supportsIPv6
+        )
     }
 
     // MARK: Flows
 
     override func handleNewFlow(_ flow: NEFilterFlow) -> NEFilterNewFlowVerdict {
-        let info = FilterState.info(of: flow)
-        let (decision, requestCheck) = state.decideNew(flow, info: info)
+        let (decision, requestCheck) = state.newFlow(flow)
         if requestCheck {
             listener?.requestCheckNow()
         }
@@ -93,40 +124,92 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
 
     override func handleOutboundData(
         from flow: NEFilterFlow,
-        readBytesStartOffset _: Int,
+        readBytesStartOffset offset: Int,
         readBytes: Data
     ) -> NEFilterDataVerdict {
-        if state.shouldDropOutbound(flow.identifier, fallback: { FilterState.info(of: flow) }) {
-            state.forget(flow.identifier)
-            return .drop()
-        }
-        return NEFilterDataVerdict(passBytes: readBytes.count, peekBytes: Int.max)
+        dataVerdict(flow, outbound: true, offset: offset, bytes: readBytes)
+    }
+
+    override func handleInboundData(
+        from flow: NEFilterFlow,
+        readBytesStartOffset offset: Int,
+        readBytes: Data
+    ) -> NEFilterDataVerdict {
+        dataVerdict(flow, outbound: false, offset: offset, bytes: readBytes)
     }
 
     override func handleOutboundDataComplete(for flow: NEFilterFlow) -> NEFilterDataVerdict {
-        state.forget(flow.identifier)
-        return .allow()
+        completeVerdict(flow, outbound: true)
     }
 
-    // MARK: Pause bookkeeping
+    override func handleInboundDataComplete(for flow: NEFilterFlow) -> NEFilterDataVerdict {
+        completeVerdict(flow, outbound: false)
+    }
 
-    private func tick() {
-        let tick = state.tick()
-        for flow in tick.expired {
-            resumeFlow(flow, with: NEFilterNewFlowVerdict.drop())
-        }
-        resume(tick.resumes)
-        if !tick.expired.isEmpty {
-            log.info("pause: expired \(tick.expired.count, privacy: .public)")
-        }
-        if tick.requestCheck {
+    private func dataVerdict(_ flow: NEFilterFlow, outbound: Bool, offset: Int, bytes: Data) -> NEFilterDataVerdict {
+        let (action, requestCheck) = state.data(flow, outbound: outbound, offset: offset, bytes: bytes)
+        if requestCheck {
             listener?.requestCheckNow()
         }
+        switch action {
+        case let .pass(count):
+            return NEFilterDataVerdict(passBytes: count, peekBytes: Self.peek)
+        case let .wait(count):
+            // Nothing passes until the name is known; the next call shows the same bytes and more.
+            return NEFilterDataVerdict(passBytes: 0, peekBytes: count)
+        case .drop:
+            return .drop()
+        case .pause:
+            return .pause()
+        }
     }
 
-    private func resume(_ resumes: [FilterState.Resume]) {
-        for resume in resumes {
-            resumeFlow(resume.flow, with: Self.verdict(for: resume.decision))
+    private func completeVerdict(_ flow: NEFilterFlow, outbound: Bool) -> NEFilterDataVerdict {
+        switch state.complete(flow, outbound: outbound) {
+        case .allow: .allow()
+        case .drop: .drop()
+        // The other direction is still open: keep seeing it.
+        case .keepInspecting: NEFilterDataVerdict(passBytes: 0, peekBytes: Self.peek)
+        }
+    }
+
+    // MARK: State changes
+
+    private func tick() {
+        let effects = state.tick()
+        if !effects.expired.isEmpty {
+            log.info("pause: expired \(effects.expired.count, privacy: .public)")
+        }
+        perform(effects)
+    }
+
+    private func perform(_ effects: FilterState.Effects) {
+        for (flow, kind) in effects.expired {
+            switch kind {
+            case .newFlow: resumeFlow(flow, with: NEFilterNewFlowVerdict.drop())
+            case .data: resumeFlow(flow, with: NEFilterDataVerdict.drop())
+            }
+        }
+        for resume in effects.resumes {
+            switch resume.kind {
+            case .newFlow:
+                resumeFlow(resume.flow, with: Self.verdict(for: resume.decision))
+            case let .data(passBytes):
+                let verdict: NEFilterDataVerdict = switch resume.dataDecision {
+                case .pass: NEFilterDataVerdict(passBytes: passBytes, peekBytes: Self.peek)
+                case .drop, .pause: .drop()
+                }
+                resumeFlow(resume.flow, with: verdict)
+            }
+        }
+        for flow in effects.drops {
+            updateFlow(flow, using: .drop(), forDirection: .any)
+        }
+        if !effects.drops.isEmpty {
+            log.info("state: dropped \(effects.drops.count, privacy: .public) open flows")
+        }
+        if effects.requestCheck {
+            listener?.requestCheckNow()
         }
     }
 
@@ -136,10 +219,10 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         case .drop: .drop()
         case .inspect:
             .filterDataVerdict(
-                withFilterInbound: false,
-                peekInboundBytes: 0,
+                withFilterInbound: true,
+                peekInboundBytes: peek,
                 filterOutbound: true,
-                peekOutboundBytes: Int.max
+                peekOutboundBytes: peek
             )
         case .pauseForFreshCheck:
             // FilterState already mapped this to .drop when usePauseVerdict is false.

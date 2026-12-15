@@ -83,3 +83,20 @@ struct XPCNamesTests {
         }
     }
 }
+
+struct FilterVersionTests {
+    @Test func pingCarriesVersion() {
+        let reply = FilterVersion.pingReply(revision: 4, version: "1.4 (37)")
+        #expect(FilterVersion.version(inPing: reply) == "1.4 (37)")
+        #expect(!FilterVersion.needsActivation(pingReply: reply, appVersion: "1.4 (37)"))
+        #expect(FilterVersion.needsActivation(pingReply: reply, appVersion: "1.5 (38)"))
+    }
+
+    @Test func oldExtensionWithoutVersionNeedsActivation() {
+        #expect(FilterVersion.needsActivation(pingReply: "NetGuardFilter revision 12", appVersion: "1.4 (37)"))
+    }
+
+    @Test func supersededReplySaysNothing() {
+        #expect(!FilterVersion.needsActivation(pingReply: "NetGuardFilter superseded connection", appVersion: "1"))
+    }
+}

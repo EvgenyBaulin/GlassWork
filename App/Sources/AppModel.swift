@@ -64,6 +64,7 @@ final class AppModel {
     var usageAlerts = AIUsageAlertTracker()
     var pingOutages = PingOutageTracker()
     var wasTrafficPaused = false
+    var wasFilterOff = false
     /// Widgets in the system's desktop layer, as WidgetKit last reported them.
     private var systemWidgetKinds: Set<WidgetKind> = []
 
@@ -149,6 +150,7 @@ final class AppModel {
 
     /// Gives the system Dock back when the app quits.
     func prepareToQuit() {
+        monitor.netGuard?.prepareToQuit()
         islandController.stop()
         islandFeeds.stop()
         focusWatcher.stop()

@@ -131,3 +131,27 @@ func matcherTable(_ matchCase: MatchCase) {
     #expect(XrayImport.lines(from: #"["regexp:^a.{2,}$", "regexp:[a-z,]x"]"#) == "regexp:^a.{2,}$\nregexp:[a-z,]x")
     #expect(XrayImport.lines(from: #""domain": ["regexp:^a.{2,}$",],"#) == "regexp:^a.{2,}$")
 }
+
+struct RegexSafetyTests {
+    @Test(arguments: ["(a+)+", "(\\w*)*", "(a|aa)+", "(a|b){2,}", "((ab)*)+", "(x+){3}", "(.*a){20}"])
+    func nestedQuantifiersRejected(pattern: String) {
+        #expect(!RegexSafety.isSafe(pattern))
+        let parsed = RuleSet.parse("regexp:\(pattern)")
+        #expect(parsed.issues == [RuleIssue(line: 1, kind: .unsafeRegex)])
+        #expect(parsed.rules.isEmpty)
+    }
+
+    @Test(arguments: [
+        "^(www\\.)?example\\.com$", "\\.ru$", "^[a-z]+\\.test$", "(ab)?c", "a+b*c", "[(+)]+", "\\(a+\\)+",
+        "^(api|cdn)\\.x\\.com$",
+    ])
+    func ordinaryPatternsAccepted(pattern: String) {
+        #expect(RegexSafety.isSafe(pattern))
+        #expect(RuleSet.parse("regexp:\(pattern)").issues.isEmpty)
+    }
+
+    @Test func longPatternRejected() {
+        #expect(!RegexSafety.isSafe(String(repeating: "a", count: 257)))
+        #expect(RegexSafety.isSafe(String(repeating: "a", count: 256)))
+    }
+}

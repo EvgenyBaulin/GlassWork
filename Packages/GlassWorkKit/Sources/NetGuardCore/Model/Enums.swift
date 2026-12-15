@@ -4,6 +4,8 @@ public enum BlockMode: String, Codable, Sendable { case blockListed, allowOnlyLi
 
 public enum BlockReason: String, Codable, Sendable {
     case countryNotAllowed, countryUnknown, tunnelLost, proxyDown, strictAfterNetworkChange
+    /// `netguard.json` exists but cannot be read: everything stays paused until it is fixed or replaced.
+    case settingsUnreadable
 }
 
 public enum AppAbsentPolicy: String, Codable, Sendable { case block, keepLast }

@@ -31,12 +31,36 @@ struct NetGuardSettingsStoreTests {
         #expect(reopened.settings.mode == .allowOnlyListed)
     }
 
-    @Test func garbageFallsBackToDefaults() throws {
+    @Test func garbageKeepsProtectionOnAndPaused() throws {
         let url = temporaryURL()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: url)
 
-        #expect(NetGuardSettingsStore(url: url).settings == GuardSettings())
+        let store = NetGuardSettingsStore(url: url)
+        #expect(store.settings.unreadable)
+        #expect(!store.isFirstLaunch)
+        // The broken file is left alone until the user changes something.
+        #expect(try Data(contentsOf: url) == Data("not json".utf8))
+        store.update { $0.allowedCountries = ["DE"] }
+        #expect(!store.settings.unreadable)
+        #expect(!NetGuardSettingsStore(url: url).settings.unreadable)
+    }
+
+    @Test func unreadableFileIsNotOff() throws {
+        let url = temporaryURL()
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path(percentEncoded: false))
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path(percentEncoded: false)) }
+
+        #expect(NetGuardSettingsStore(url: url).settings.unreadable)
+    }
+
+    @Test func fileIsPrivate() throws {
+        let url = temporaryURL()
+        NetGuardSettingsStore(url: url).update { $0.allowedCountries = ["DE"] }
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
+        #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
     }
 
     @Test func anUnchangedEditDoesNotWrite() {

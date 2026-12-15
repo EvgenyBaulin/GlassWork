@@ -15,29 +15,48 @@ public struct GuardStateMachine: Sendable {
     public private(set) var state: GuardState
     public private(set) var lastGoodCheckAt: Date?
 
+    /// Some rule lines cannot be used; carried in the snapshot so the UI can say so next to the state.
+    public private(set) var rulesHaveProblems: Bool
+
     private var goodCount = 0
-    private var badCount = 0
     private var proxyIsDown = false
+    /// Protection was just started or turned on: traffic stays paused until the first good check, in
+    /// any mode, so a pause from before is never lifted without a check.
+    private var awaitingFirstGood = false
 
     public init(settings: GuardSettings) {
         self.settings = settings
+        rulesHaveProblems = Self.rulesHaveProblems(settings.rulesText)
         // Enabled settings still begin in `.off`; `.started` moves to `.checking`.
         state = .off
     }
 
-    private static func isEnabled(_ settings: GuardSettings) -> Bool {
-        settings.protectionEnabled && !settings.allowedCountries.isEmpty
+    /// An unreadable settings file keeps protection on: it is not known what the user allowed.
+    public static func isEnabled(_ settings: GuardSettings) -> Bool {
+        settings.unreadable || (settings.protectionEnabled && !settings.allowedCountries.isEmpty)
+    }
+
+    private static func rulesHaveProblems(_ text: String) -> Bool {
+        !RuleSet.parse(text).issues.isEmpty
     }
 
     public var trafficBlocked: Bool {
         switch state {
         case .off, .allowed: false
-        case .checking: settings.strictMode
+        case .checking: settings.strictMode || awaitingFirstGood
         case .blocked: true
         }
     }
 
     public mutating func handle(_ event: GuardEvent, now: Date) -> [GuardEffect] {
+        let effects = process(event, now: now)
+        if settings.unreadable, state != .off {
+            state = .blocked(.settingsUnreadable)
+        }
+        return effects
+    }
+
+    private mutating func process(_ event: GuardEvent, now: Date) -> [GuardEffect] {
         if case let .settingsChanged(new) = event {
             return applySettings(new, now: now)
         }
@@ -60,6 +79,9 @@ public struct GuardStateMachine: Sendable {
         switch event {
         case .started, .networkChanged, .didWake:
             resetCounters()
+            if case .started = event {
+                awaitingFirstGood = true
+            }
             if proxyIsDown {
                 state = .blocked(.proxyDown)
             } else if case .blocked = state {} else {
@@ -92,33 +114,40 @@ public struct GuardStateMachine: Sendable {
     public func snapshot(revision: Int, exemptHosts: [String]) -> GuardSnapshot {
         let reason: BlockReason? = switch state {
         case let .blocked(blockReason): blockReason
-        case .checking: settings.strictMode ? .strictAfterNetworkChange : nil
+        case .checking where settings.strictMode: .strictAfterNetworkChange
+        case .checking: awaitingFirstGood ? .countryUnknown : nil
         case .off, .allowed: nil
         }
+        // Unreadable settings: the rules are unknown, so everything that is not exempt is paused.
+        let unreadable = settings.unreadable
         return GuardSnapshot(
             revision: revision,
             enabled: Self.isEnabled(settings),
             blocked: trafficBlocked,
             reason: reason,
-            mode: settings.mode,
-            rules: settings.rulesText.split(whereSeparator: \.isNewline).map(String.init),
+            mode: unreadable ? .allowOnlyListed : settings.mode,
+            rules: unreadable ? [] : settings.rulesText.split(whereSeparator: \.isNewline).map(String.init),
             exemptHosts: exemptHosts,
             lastGoodCheckAt: lastGoodCheckAt,
             freshnessSeconds: settings.freshnessSeconds,
-            appAbsentPolicy: settings.appAbsentPolicy
+            appAbsentPolicy: unreadable ? .block : settings.appAbsentPolicy,
+            rulesHaveProblems: rulesHaveProblems
         )
     }
 
     // MARK: - Private
 
     private mutating func resetCounters() {
-        goodCount = 0; badCount = 0
+        goodCount = 0
     }
 
     private mutating func applySettings(_ new: GuardSettings, now: Date) -> [GuardEffect] {
         let wasOff = state == .off
         let old = settings
         settings = new
+        if old.rulesText != new.rulesText {
+            rulesHaveProblems = Self.rulesHaveProblems(new.rulesText)
+        }
         if !Self.isEnabled(new) {
             state = .off
             resetCounters()
@@ -127,9 +156,13 @@ public struct GuardStateMachine: Sendable {
         if wasOff {
             return handle(.started, now: now)
         }
+        if old.unreadable, !new.unreadable {
+            // The file was replaced: start over, still paused until a good check.
+            state = .off
+            return handle(.started, now: now)
+        }
         let changed = old.allowedCountries != new.allowedCountries
             || old.blockWhenUnknown != new.blockWhenUnknown
-            || old.badChecksToBlock != new.badChecksToBlock
             || old.goodChecksToUnblock != new.goodChecksToUnblock
         return changed ? [.checkNow] : []
     }
@@ -145,25 +178,30 @@ public struct GuardStateMachine: Sendable {
     }
 
     private mutating func handleCheck(_ country: String?, now: Date) -> [GuardEffect] {
-        let badThreshold = max(1, settings.badChecksToBlock)
+        if settings.unreadable {
+            return [.scheduleCheck(after: seconds(settings.intervalBlocked))]
+        }
         let goodThreshold = max(1, settings.goodChecksToUnblock)
         var pendingConfirmation = false
 
         if let country, isAllowed(country) {
             goodCount += 1
-            badCount = 0
             lastGoodCheckAt = now
             switch state {
             case .checking:
                 state = .allowed
+                awaitingFirstGood = false
             case .blocked where goodCount >= goodThreshold && !proxyIsDown:
                 state = .allowed
+                awaitingFirstGood = false
                 resetCounters()
+            case .blocked where !proxyIsDown:
+                // Lifting a pause needs confirmation: the next check comes soon.
+                pendingConfirmation = true
             default:
                 break
             }
         } else if country != nil || settings.blockWhenUnknown {
-            badCount += 1
             goodCount = 0
             let reason: BlockReason = country == nil ? .countryUnknown : .countryNotAllowed
             switch state {
@@ -173,11 +211,8 @@ public struct GuardStateMachine: Sendable {
                     state = .blocked(reason)
                 }
             default:
-                if badCount >= badThreshold {
-                    state = .blocked(reason)
-                } else {
-                    pendingConfirmation = true
-                }
+                // The first bad or unknown result pauses at once; only lifting the pause is confirmed.
+                state = .blocked(reason)
             }
         }
         // else: unknown result ignored, counters untouched

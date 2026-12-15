@@ -8,6 +8,8 @@ public struct RuleIssue: Equatable, Sendable {
         case unknownPrefix(String)
         case emptyValue
         case invalidRegex
+        /// Too long, or a quantified group that itself repeats (catastrophic backtracking).
+        case unsafeRegex
         case unsupported(String)
         /// A `geosite:` line whose list name or attribute is not valid.
         case invalidListName(String)
@@ -88,6 +90,7 @@ public struct RuleSet: Sendable {
             case "regexp":
                 let pattern = value.trimmingCharacters(in: junk)
                 guard !pattern.isEmpty else { fail(.emptyValue); continue }
+                guard RegexSafety.isSafe(pattern) else { fail(.unsafeRegex); continue }
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { fail(.invalidRegex); continue }
                 set.regexes.append(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
             default:

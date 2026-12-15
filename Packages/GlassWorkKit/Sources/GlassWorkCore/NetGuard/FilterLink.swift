@@ -6,7 +6,8 @@ import os
 /// XPC client of the filter extension.
 ///
 /// On every (re)connect it sends a heartbeat (which makes the extension promote this connection), then the
-/// latest snapshot. Heartbeats follow every 10 s. If the extension refuses a snapshot, or the connection is
+/// latest snapshot. Heartbeats follow every 2 s (the extension treats the app as gone after 6 s).
+/// On quit the app says it is leaving, so the absent policy applies at once. If the extension refuses a snapshot, or the connection is
 /// interrupted or invalidated, the connection is dropped and a new one is made after a backoff of
 /// 1 s, 2 s, 4 s … up to 30 s. A new connection always gets a newer accept sequence in the extension.
 @MainActor @Observable
@@ -19,10 +20,19 @@ final class FilterLink: SnapshotSink {
 
     enum Status: Equatable { case connected, disconnected }
 
-    static let heartbeatInterval: Duration = .seconds(10)
+    static let heartbeatInterval: Duration = .seconds(2)
     static let maxBackoff = 30
+    /// The undetermined-name counter is fetched every this many heartbeats.
+    static let counterEvery = 5
 
     private(set) var status: Status = .disconnected
+    /// Flows in block-listed mode whose name the extension could not determine.
+    private(set) var undeterminedNames = 0
+
+    /// Every ping reply from the extension (it carries the extension's version).
+    @ObservationIgnored var onPing: @MainActor (String) -> Void = { _ in }
+    /// The running extension is this build's: it knows every message this link sends.
+    @ObservationIgnored private var extensionCurrent = false
 
     /// Answers the extension's `AppControl.checkNow`; returns true when a check result was produced.
     @ObservationIgnored var checkNowHandler: @MainActor () async -> Bool = { false }
@@ -41,6 +51,14 @@ final class FilterLink: SnapshotSink {
         guard !running else { return }
         running = true
         connect()
+    }
+
+    /// Tells the extension the app is quitting and waits for it to take note. Only sent to an extension of
+    /// this build: an older one does not know the message and would never reply.
+    func leave() {
+        guard extensionCurrent, let connection else { return }
+        let proxy = connection.synchronousRemoteObjectProxyWithErrorHandler { _ in } as? FilterControl
+        proxy?.appLeaving {}
     }
 
     func stop() {
@@ -85,8 +103,8 @@ final class FilterLink: SnapshotSink {
 
         // Heartbeat first: it authenticates us and makes this the extension's current connection.
         proxy(for: id)?.heartbeat()
-        proxy(for: id)?.ping { @Sendable [weak self] _ in
-            Task { @MainActor in self?.pingReplied(connection: id) }
+        proxy(for: id)?.ping { @Sendable [weak self] reply in
+            Task { @MainActor in self?.pingReplied(reply, connection: id) }
         }
         if let latest {
             apply(latest, on: id)
@@ -123,8 +141,16 @@ final class FilterLink: SnapshotSink {
     /// A ping reply proves the link works but not that the extension takes our snapshots (schema skew
     /// during an update): the backoff is reset only by an accepted apply, or here when there is
     /// nothing to send yet.
-    private func pingReplied(connection id: Int) {
+    private func pingReplied(_ reply: String, connection id: Int) {
+        guard id == connectionID else { return }
+        extensionCurrent = !FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
+        onPing(reply)
         markConnected(id, resetBackoff: latest == nil)
+    }
+
+    private func counterReplied(_ count: Int, connection id: Int) {
+        guard id == connectionID, count != undeterminedNames else { return }
+        undeterminedNames = count
     }
 
     private func markConnected(_ id: Int, resetBackoff: Bool) {
@@ -171,10 +197,17 @@ final class FilterLink: SnapshotSink {
     private func startHeartbeats(for id: Int) {
         heartbeatTask?.cancel()
         heartbeatTask = Task { [weak self] in
+            var beats = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.heartbeatInterval)
                 guard !Task.isCancelled, let self, id == connectionID else { return }
                 proxy(for: id)?.heartbeat()
+                beats += 1
+                if extensionCurrent, beats % Self.counterEvery == 0 {
+                    proxy(for: id)?.undeterminedNames { @Sendable [weak self] count in
+                        Task { @MainActor in self?.counterReplied(count, connection: id) }
+                    }
+                }
             }
         }
     }

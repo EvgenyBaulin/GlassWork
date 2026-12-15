@@ -56,6 +56,34 @@ Network protection (a system network filter that pauses traffic when your public
 allow) needs a paid Apple Developer team, which can sign the Network Extension entitlements. Add
 `GW_NETGUARD = YES` to `Config/Local.xcconfig` to build with it; without it the feature is left out.
 
+## Network protection
+
+When the public IP is in a country you did not allow, a content filter (a Network Extension system
+extension) pauses traffic: in "Only the listed sites" mode the sites on your list, in "Everything except
+the listed sites" mode everything else.
+
+What it does:
+
+- Every TCP and UDP flow, outgoing and incoming, goes through the filter first. Only local addresses
+  (loopback, private networks, link-local, multicast), the system's DNS resolvers and GlassWork's own
+  country check are let through without inspection; every other flow can still be paused later.
+- When traffic is paused, open connections that are affected are dropped, not only new ones.
+- If a site's name is not given with the connection, the filter reads it from the first bytes (the TLS
+  server name or the HTTP `Host` header) before letting anything through.
+- The country is checked over IPv4 and IPv6 separately, over fresh connections, and every answer must
+  agree. A disagreement, a failed check, a network change, an unreadable settings file or filter state,
+  or GlassWork quitting or not responding pauses traffic until a good check.
+
+What a content filter on macOS cannot guarantee:
+
+- ICMP and other raw IP traffic is not shown to content filters.
+- Traffic sent before the filter starts at boot, or while it is switched off in System Settings (GlassWork
+  warns when it is), is not filtered.
+- Names hidden by Encrypted Client Hello, DNS over HTTPS inside an app, or QUIC cannot be read. In
+  "Only the listed sites" mode such connections cannot be matched (the panel counts them; QUIC without a
+  name is paused while traffic is paused); "Everything except the listed sites" pauses them.
+- The first packet of a connection may leave before a pause takes effect.
+
 ## Project layout
 
 | Path | What |

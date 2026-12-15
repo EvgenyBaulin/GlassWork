@@ -56,8 +56,12 @@ public final class GuardCoordinator {
 
     /// Expanded rule lines of each `geosite:` reference, by `SiteListReference.key`.
     @ObservationIgnored private var listRules: [String: [String]] = [:]
+    /// The lists are incomplete, or some of their lines cannot be used by the filter.
+    @ObservationIgnored private var listProblems = false
 
     @ObservationIgnored private var started = false
+    /// The system's DNS resolvers, sent with every snapshot (DNS to them is exempt in the filter).
+    @ObservationIgnored private var dnsResolvers: [String] = []
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var inFlight: (generation: Int, task: Task<Bool, Never>)?
@@ -100,7 +104,7 @@ public final class GuardCoordinator {
         case .started, .networkChanged, .didWake, .tunnelLost, .proxyDown:
             invalidateInFlightCheck()
         case let .settingsChanged(new):
-            let turnsOff = !(new.protectionEnabled && !new.allowedCountries.isEmpty)
+            let turnsOff = !GuardStateMachine.isEnabled(new)
             if turnsOff || new.sources != machine.settings.sources {
                 invalidateInFlightCheck()
             }
@@ -115,12 +119,22 @@ public final class GuardCoordinator {
     }
 
     /// Hands over the expansion of `geosite:` lines. A line without an entry here contributes nothing.
+    /// `problems` says a referenced list is missing, failed or cut short. Lines the filter cannot use (an
+    /// invalid or unsafe `regexp:` from upstream) are found here once per change, not per snapshot.
+    /// Either one is reported through the snapshot's "rules have problems" flag.
     /// Publishes a snapshot when the rules the filter gets change.
-    public func setListRules(_ rules: [String: [String]]) {
-        guard rules != listRules else { return }
+    public func setListRules(_ rules: [String: [String]], problems: Bool = false) {
+        guard rules != listRules || problems != listProblems else { return }
+        if rules != listRules {
+            let lines = rules.keys.sorted().flatMap { rules[$0] ?? [] }
+            unusableListLines = !RuleSet.parse(lines.joined(separator: "\n")).issues.isEmpty
+        }
         listRules = rules
+        listProblems = problems
         publishIfChanged()
     }
+
+    @ObservationIgnored private var unusableListLines = false
 
     /// Runs a check, or joins the one in flight. Returns true once a result was applied to the machine.
     /// If the joined check is superseded by a newer generation, waits for the newer check instead.
@@ -144,6 +158,13 @@ public final class GuardCoordinator {
     /// Checked after every event in debug builds; exposed for tests.
     var progressInvariantHolds: Bool {
         machine.state == .off || inFlight != nil || timer != nil
+    }
+
+    /// Called when the system's resolvers change; publishes a snapshot when they did.
+    public func setDNSResolvers(_ resolvers: [String]) {
+        guard resolvers != dnsResolvers else { return }
+        dnsResolvers = resolvers
+        publishIfChanged()
     }
 
     public func settle() async {
@@ -186,14 +207,17 @@ public final class GuardCoordinator {
             return false
         }
         let checkedAt = now()
-        let mark = CheckMark(checkedAt: checkedAt, good: isAllowed(result.country))
+        // Without consensus, a source that saw a country that is not allowed makes the result "not
+        // allowed" rather than merely unknown (unknown may be ignored by the settings).
+        let country = result.country ?? result.reportedCountries.first { !isAllowed($0) }
+        let mark = CheckMark(checkedAt: checkedAt, good: isAllowed(country))
         lastResult = result
         lastCheckAt = checkedAt
         history.append(mark)
         if history.count > Self.historyLimit {
             history.removeFirst(history.count - Self.historyLimit)
         }
-        apply(.checkCompleted(country: result.country))
+        apply(.checkCompleted(country: country))
         ensureProgress()
         onCheckApplied?(mark)
         return true
@@ -295,6 +319,10 @@ public final class GuardCoordinator {
         guard started else { return }
         var next = machine.snapshot(revision: revision, exemptHosts: exemptHosts)
         next.rules = expandedRules(next.rules)
+        next.dnsResolvers = dnsResolvers
+        if listProblems || unusableListLines {
+            next.rulesHaveProblems = true
+        }
         if let last = lastSnapshot, last == next {
             return
         }
