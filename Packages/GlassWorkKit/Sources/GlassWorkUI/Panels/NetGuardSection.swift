@@ -11,12 +11,15 @@ struct NetGuardPanelModel: Equatable {
     var lastCheckAt: Date?
     var blockedSince: Date?
     var installError: String?
+    /// Names of the site lists a bare word may refer to.
+    var knownLists: Set<String> = []
 }
 
 struct NetGuardPanelActions {
     var checkNow: () -> Void = {}
     var setProtection: (Bool) -> Void = { _ in }
     var fixFilter: () -> Void = {}
+    var addRule: (String) -> Void = { _ in }
 }
 
 /// Network protection inside the VPN panel: is traffic allowed, paused or unprotected, and why.
@@ -51,6 +54,12 @@ struct NetGuardSection: View {
                 issueRow(issue)
             }
             details
+            QuickAddRow(
+                knownLists: model.knownLists,
+                existingRules: model.settings.rulesText,
+                compact: true,
+                add: actions.addRule
+            )
         }
     }
 
@@ -123,12 +132,14 @@ struct LiveNetGuardSection: View {
                     address: coordinator.lastResult?.address,
                     lastCheckAt: coordinator.lastCheckAt,
                     blockedSince: coordinator.blockedSince,
-                    installError: controller.installError
+                    installError: controller.installError,
+                    knownLists: Set(controller.siteLists.availableNames)
                 ),
                 actions: NetGuardPanelActions(
                     checkNow: { Task { await controller.checkNow() } },
                     setProtection: { isOn in controller.updateSettings { $0.protectionEnabled = isOn } },
-                    fixFilter: { controller.fixFilter() }
+                    fixFilter: { controller.fixFilter() },
+                    addRule: { controller.addRule($0) }
                 ),
                 now: context.date
             )

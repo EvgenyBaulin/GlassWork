@@ -10,6 +10,7 @@ public struct NetGuardSettingsSection: View {
     private let controller: NetGuardController
     @State private var rulesDraft: String
     @State private var countryToAdd = ""
+    @State private var showsLists = false
 
     public init(controller: NetGuardController) {
         self.controller = controller
@@ -94,6 +95,11 @@ public struct NetGuardSettingsSection: View {
 
     private var rulesEditor: some View {
         VStack(alignment: .leading, spacing: 6) {
+            QuickAddRow(
+                knownLists: Set(controller.siteLists.availableNames),
+                existingRules: rulesDraft,
+                add: { append($0) }
+            )
             TextEditor(text: $rulesDraft)
                 .font(.system(size: 12, design: .monospaced))
                 .frame(minHeight: 120)
@@ -116,10 +122,11 @@ public struct NetGuardSettingsSection: View {
                     .foregroundStyle(Palette.orange)
             }
             HStack {
-                Text(loc("One rule per line: domain:, full:, keyword:, regexp:, as in Xray."))
+                Text(loc("One rule per line: domain:, full:, keyword:, regexp:, geosite:, as in Xray."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button(loc("Lists…")) { showsLists = true }
                 Menu(loc("More")) {
                     Button(loc("Paste from Xray")) {
                         guard let text = NSPasteboard.general.string(forType: .string) else { return }
@@ -131,7 +138,43 @@ public struct NetGuardSettingsSection: View {
                 }
                 .fixedSize()
             }
+            listsFooter
         }
+        .sheet(isPresented: $showsLists) { listPicker }
+    }
+
+    private var listsFooter: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            SiteListsFooter(
+                minutes: settings.listRefreshMinutes,
+                lastUpdate: controller.siteLists.lastRefreshAt,
+                isRefreshing: controller.siteLists.isRefreshing,
+                missing: controller.siteLists.missingReferences(in: rulesDraft).count,
+                now: context.date,
+                setMinutes: { minutes in controller.updateSettings { $0.listRefreshMinutes = minutes } },
+                updateNow: { controller.updateListsNow() }
+            )
+        }
+    }
+
+    private var listPicker: some View {
+        let lists = controller.siteLists
+        let used = Set(RuleSet.listReferences(in: rulesDraft).filter(\.filters.isEmpty).map(\.name))
+        let rows = lists.availableNames.map { name -> SiteListRowModel in
+            let info = lists.info(for: name)
+            return SiteListRowModel(
+                name: name,
+                isOn: used.contains(name),
+                entryCount: info.entryCount,
+                checkedAt: info.checkedAt,
+                failed: info.failed
+            )
+        }
+        return SiteListPicker(
+            rows: rows,
+            toggle: { name in rulesDraft = QuickAdd.toggling(list: name, in: rulesDraft) },
+            done: { showsLists = false }
+        )
     }
 
     /// Added below the current rules, so nothing typed before is lost.
@@ -167,6 +210,7 @@ public struct NetGuardSettingsSection: View {
         case .emptyValue: loc("Line \(line): empty value")
         case .invalidRegex: loc("Line \(line): invalid regular expression")
         case let .unsupported(prefix): loc("Line \(line): “\(prefix)” is not supported")
+        case let .invalidListName(name): loc("Line \(line): “\(name)” is not a valid list name")
         }
     }
 

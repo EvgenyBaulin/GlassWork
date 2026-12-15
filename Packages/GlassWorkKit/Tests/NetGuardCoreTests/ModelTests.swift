@@ -23,6 +23,27 @@ struct ModelTests {
         #expect(settings.freshnessSeconds == 60)
         #expect(settings.appAbsentPolicy == .block)
         #expect(settings.launchAtLogin == true)
+        #expect(settings.listRefreshMinutes == 60)
+    }
+
+    @Test func oldFileWithoutListIntervalDecodesWithTheDefault() {
+        let old = Data(#"{"protectionEnabled": false, "rulesText": "domain:a.com", "futureKey": 1}"#.utf8)
+        let settings = GuardSettings.decode(old)
+        #expect(settings.protectionEnabled == false)
+        #expect(settings.rulesText == "domain:a.com")
+        #expect(settings.listRefreshMinutes == 60)
+    }
+
+    @Test(arguments: GuardSettings.listRefreshChoices)
+    func listIntervalRoundTrips(minutes: Int) throws {
+        var settings = GuardSettings()
+        settings.listRefreshMinutes = minutes
+        #expect(try GuardSettings.decode(JSONEncoder().encode(settings)).listRefreshMinutes == minutes)
+    }
+
+    @Test func unknownListIntervalFallsBackToTheDefault() {
+        let data = Data(#"{"listRefreshMinutes": 7}"#.utf8)
+        #expect(GuardSettings.decode(data).listRefreshMinutes == 60)
     }
 
     @Test func roundTrip() throws {

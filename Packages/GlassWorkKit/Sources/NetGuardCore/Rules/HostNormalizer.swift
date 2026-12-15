@@ -3,6 +3,15 @@ import Foundation
 /// Normalizes host names: lowercase, no trailing dot, IDN labels as punycode.
 public enum HostNormalizer {
     public static func normalize(_ host: String) -> String? {
+        // Plain ASCII needs no canonical mapping, IDNA separators or punycode: the common case, and the
+        // one that matters when a list adds tens of thousands of rules.
+        if host.utf8.allSatisfy({ $0 < 0x80 }) {
+            var plain = host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            while plain.hasSuffix(".") {
+                plain.removeLast()
+            }
+            return plain.isEmpty ? nil : plain
+        }
         var normalizedHost = host
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{00A0}\u{FEFF}")))
         normalizedHost = normalizedHost.precomposedStringWithCanonicalMapping.lowercased()

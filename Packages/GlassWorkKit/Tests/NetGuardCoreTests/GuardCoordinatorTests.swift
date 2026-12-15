@@ -259,6 +259,32 @@ struct GuardCoordinatorTests {
         #expect(sink.snapshots.last?.rules == ["example.com"])
     }
 
+    @Test func listRulesReplaceGeositeLinesInTheSnapshot() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]))
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        coordinator.handle(.settingsChanged(settings {
+            $0.rulesText = "full:a.com\ngeosite:tg\ngeosite:later\ngeosite:bad name\ndomain:b.com"
+        }))
+        await coordinator.settle()
+        // A list that has not been downloaded adds nothing; a malformed line never reaches the filter.
+        #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:b.com"])
+
+        let before = sink.snapshots.count
+        coordinator.setListRules([
+            "geosite:tg": ["domain:t.me", "domain:telegram.org"],
+            "geosite:unused": ["domain:x.com"],
+        ])
+        await coordinator.settle()
+        #expect(sink.snapshots.count == before + 1)
+        #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:t.me", "domain:telegram.org", "domain:b.com"])
+
+        // The same data again, or data nobody refers to, sends nothing.
+        coordinator.setListRules(["geosite:tg": ["domain:t.me", "domain:telegram.org"], "geosite:other": []])
+        await coordinator.settle()
+        #expect(sink.snapshots.count == before + 1)
+    }
+
     @Test func singleFlightCheck() async throws {
         let checker = GatedChecker()
         let (coordinator, _) = makeCoordinator(checker)

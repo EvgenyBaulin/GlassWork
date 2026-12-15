@@ -54,6 +54,9 @@ public final class GuardCoordinator {
     @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private let now: @Sendable () -> Date
 
+    /// Expanded rule lines of each `geosite:` reference, by `SiteListReference.key`.
+    @ObservationIgnored private var listRules: [String: [String]] = [:]
+
     @ObservationIgnored private var started = false
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var generation = 0
@@ -109,6 +112,14 @@ public final class GuardCoordinator {
         }
         apply(event)
         ensureProgress()
+    }
+
+    /// Hands over the expansion of `geosite:` lines. A line without an entry here contributes nothing.
+    /// Publishes a snapshot when the rules the filter gets change.
+    public func setListRules(_ rules: [String: [String]]) {
+        guard rules != listRules else { return }
+        listRules = rules
+        publishIfChanged()
     }
 
     /// Runs a check, or joins the one in flight. Returns true once a result was applied to the machine.
@@ -262,9 +273,28 @@ public final class GuardCoordinator {
             .filter { seen.insert($0).inserted }
     }
 
+    /// Replaces each `geosite:` line by its expansion; lists with nothing downloaded yet add nothing.
+    private func expandedRules(_ lines: [String]) -> [String] {
+        guard lines.contains(where: RuleSet.isListLine) else { return lines }
+        var seen = Set<String>()
+        var result: [String] = []
+        for line in lines {
+            if RuleSet.isListLine(line) {
+                guard let reference = RuleSet.listReferences(in: line).first else { continue }
+                for rule in listRules[reference.key] ?? [] where seen.insert(rule).inserted {
+                    result.append(rule)
+                }
+            } else {
+                result.append(line)
+            }
+        }
+        return result
+    }
+
     private func publishIfChanged() {
         guard started else { return }
         var next = machine.snapshot(revision: revision, exemptHosts: exemptHosts)
+        next.rules = expandedRules(next.rules)
         if let last = lastSnapshot, last == next {
             return
         }

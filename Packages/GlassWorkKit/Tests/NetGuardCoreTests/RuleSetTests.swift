@@ -30,10 +30,28 @@ func matcherTable(_ matchCase: MatchCase) {
     #expect((rules.match(matchCase.host) != nil) == matchCase.expected)
 }
 
-@Test func geositeProducesWarning() {
-    let (rules, issues) = RuleSet.parse("geosite:google")
+@Test func geoipAndExtProduceWarnings() {
+    let (rules, issues) = RuleSet.parse("geoip:ru\next:file.dat:x")
     #expect(rules.isEmpty)
-    #expect(issues == [RuleIssue(line: 1, kind: .unsupported("geosite"))])
+    #expect(issues == [
+        RuleIssue(line: 1, kind: .unsupported("geoip")),
+        RuleIssue(line: 2, kind: .unsupported("ext")),
+    ])
+}
+
+@Test func geositeLineIsSupportedWhenTheNameIsValid() {
+    let (rules, issues) = RuleSet.parse("geosite:google\ngeosite:google@cn\nGeoSite:category-ads-all")
+    #expect(rules.isEmpty) // expanded by the app, never by the rule set
+    #expect(issues.isEmpty)
+}
+
+@Test func geositeWithABadNameIsReported() {
+    let (_, issues) = RuleSet.parse("geosite:../etc/passwd\ngeosite:\ngeosite:Google Maps")
+    #expect(issues == [
+        RuleIssue(line: 1, kind: .invalidListName("../etc/passwd")),
+        RuleIssue(line: 2, kind: .invalidListName("")),
+        RuleIssue(line: 3, kind: .invalidListName("Google Maps")),
+    ])
 }
 
 @Test func matchReturnsNormalizedRule() {
@@ -42,11 +60,11 @@ func matcherTable(_ matchCase: MatchCase) {
 }
 
 @Test func issuesHaveLineNumbers() {
-    let (rules, issues) = RuleSet.parse("domain:a.com\nfoo:bar\nregexp:(\ngeosite:google\ndomain:")
+    let (rules, issues) = RuleSet.parse("domain:a.com\nfoo:bar\nregexp:(\ngeoip:ru\ndomain:")
     #expect(issues == [
         RuleIssue(line: 2, kind: .unknownPrefix("foo")),
         RuleIssue(line: 3, kind: .invalidRegex),
-        RuleIssue(line: 4, kind: .unsupported("geosite")),
+        RuleIssue(line: 4, kind: .unsupported("geoip")),
         RuleIssue(line: 5, kind: .emptyValue),
     ])
     #expect(rules.count == 1)
