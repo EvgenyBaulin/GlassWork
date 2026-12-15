@@ -17,9 +17,13 @@ public final class NetGuardController {
     /// How long the filter link may stay down (counted from when the filter is known to be installed,
     /// so also right after launch) before the UI says so.
     static let linkGrace: Duration = .seconds(15)
+    /// Shortest time between retries of failed list downloads that follow a good country check.
+    static let listRetryGap: TimeInterval = 300
 
     public let store: NetGuardSettingsStore
     public let coordinator: GuardCoordinator
+    /// Downloaded `geosite:` lists; their expansion reaches the filter through the coordinator.
+    public let siteLists: SiteListStore
     let link: FilterLink
     let installer: ExtensionInstaller
     let checker: OverridableCountryChecker
@@ -34,6 +38,7 @@ public final class NetGuardController {
     @ObservationIgnored private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "netguard")
     @ObservationIgnored private let pathWatcher = PathWatcher()
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var lastListRetry = Date.distantPast
     /// Default route at the last good check; the tunnel rule compares against it.
     @ObservationIgnored private var tunnelBaseline: DefaultRoute?
     @ObservationIgnored private var currentRoute: DefaultRoute?
@@ -42,6 +47,7 @@ public final class NetGuardController {
     @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
     @ObservationIgnored private var proxyReportedDown = false
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
     @ObservationIgnored private var linkHealthTask: Task<Void, Never>?
     @ObservationIgnored private var linkStaleTask: Task<Void, Never>?
 
@@ -53,8 +59,13 @@ public final class NetGuardController {
         return NetGuardController(names: names)
     }
 
-    init(names: XPCNames, store: NetGuardSettingsStore = NetGuardSettingsStore()) {
+    init(
+        names: XPCNames,
+        store: NetGuardSettingsStore = NetGuardSettingsStore(),
+        siteLists: SiteListStore = SiteListStore()
+    ) {
         self.store = store
+        self.siteLists = siteLists
         let checker = OverridableCountryChecker(sources: store.settings.sources)
         self.checker = checker
         let link = FilterLink(names: names)
@@ -76,7 +87,15 @@ public final class NetGuardController {
         coordinator.onCheckApplied = { [weak self] mark in
             guard let self, mark.good else { return }
             tunnelBaseline = currentRoute
+            // Traffic that was paused may have kept a list download from finishing: try again, at most
+            // every few minutes so a list that does not exist is not asked for after every check.
+            let pending = !siteLists.failedNames.isEmpty || !siteLists.missingReferences(in: settings.rulesText).isEmpty
+            if pending, Date().timeIntervalSince(lastListRetry) > Self.listRetryGap {
+                lastListRetry = Date()
+                refreshLists()
+            }
         }
+        startSiteLists()
         link.checkNowHandler = { [weak self] in
             await self?.coordinator.checkNow() ?? false
         }
@@ -105,11 +124,61 @@ public final class NetGuardController {
         let new = store.update(edit)
         guard new != old else { return }
         checker.setSources(new.sources)
+        if new.rulesText != old.rulesText {
+            // Before the settings reach the coordinator, so one snapshot carries both.
+            coordinator.setListRules(siteLists.expansions(forRules: new.rulesText))
+        }
         coordinator.handle(.settingsChanged(new))
         if !new.tunnelWatch {
             tunnelBaseline = nil
         }
         reconfigureProxyWatch()
+        siteLists.setInterval(minutes: new.listRefreshMinutes)
+        if new.rulesText != old.rulesText, !siteLists.missingReferences(in: new.rulesText).isEmpty {
+            refreshLists(onlyMissing: true)
+        }
+    }
+
+    /// Adds one rule line below the current ones.
+    public func addRule(_ line: String) {
+        updateSettings { settings in
+            let current = settings.rulesText.trimmingCharacters(in: .whitespacesAndNewlines)
+            settings.rulesText = current.isEmpty ? line : current + "\n" + line
+        }
+    }
+
+    // MARK: Site lists
+
+    private func startSiteLists() {
+        siteLists.onChange = { [weak self] in
+            guard let self else { return }
+            coordinator.setListRules(siteLists.expansions(forRules: settings.rulesText))
+        }
+        coordinator.setListRules(siteLists.expansions(forRules: settings.rulesText))
+        siteLists.startSchedule(minutes: settings.listRefreshMinutes) { [weak self] in
+            self.map { RuleSet.listReferences(in: $0.settings.rulesText) } ?? []
+        }
+        refreshLists()
+    }
+
+    /// Downloads the lists the rules refer to; also the "Update Now" button.
+    public func refreshLists(onlyMissing: Bool = false, includeCatalog: Bool = true) {
+        let references = RuleSet.listReferences(in: settings.rulesText)
+        Task { [siteLists] in
+            await siteLists.refresh(references, onlyMissing: onlyMissing)
+            if includeCatalog {
+                await siteLists.refreshCatalogIfOld()
+            }
+        }
+    }
+
+    /// "Update Now": asks again for every list and for the list of names.
+    public func updateListsNow() {
+        let references = RuleSet.listReferences(in: settings.rulesText)
+        Task { [siteLists] in
+            await siteLists.refresh(references)
+            await siteLists.refreshCatalog()
+        }
     }
 
     public func checkNow() async {
@@ -280,6 +349,14 @@ public final class NetGuardController {
                 guard let self else { return }
                 log.info("netguard: did wake")
                 coordinator.handle(.didWake)
+                siteLists.resume()
+                refreshLists()
+            }
+        }
+        sleepTask = Task { [weak self] in
+            let sleeps = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.willSleepNotification)
+            for await _ in sleeps {
+                self?.siteLists.pause()
             }
         }
     }

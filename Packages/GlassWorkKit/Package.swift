@@ -24,10 +24,10 @@ let package = Package(
         ),
         .testTarget(
             name: "GlassWorkCoreTests",
-            dependencies: ["GlassWorkCore"],
+            dependencies: ["GlassWorkCore", "NetGuardCore"],
             resources: [.copy("Fixtures"), .copy("AIUsage/AIUsageFixtures")]
         ),
-        .testTarget(name: "NetGuardCoreTests", dependencies: ["NetGuardCore"]),
+        .testTarget(name: "NetGuardCoreTests", dependencies: ["NetGuardCore"], resources: [.copy("Fixtures")]),
         .testTarget(
             name: "GlassWorkUITests",
             dependencies: [

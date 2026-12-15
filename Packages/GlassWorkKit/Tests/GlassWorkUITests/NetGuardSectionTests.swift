@@ -99,7 +99,7 @@ struct NetGuardTextTests {
     }
 
     @Test func ruleIssuesNameTheLine() throws {
-        let issues = RuleSet.parse("domain:a.com\ngeosite:google").issues
+        let issues = RuleSet.parse("domain:a.com\ngeoip:ru").issues
         let text = try NetGuardSettingsSection.issueText(#require(issues.first))
 
         #expect(text.contains("2"))

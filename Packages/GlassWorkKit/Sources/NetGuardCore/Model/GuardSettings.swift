@@ -20,6 +20,12 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public var freshnessSeconds: Int? = 60
     public var appAbsentPolicy: AppAbsentPolicy = .block
     public var launchAtLogin = true
+    /// How often downloaded site lists are checked for changes, in minutes. See `listRefreshChoices`.
+    public var listRefreshMinutes = GuardSettings.defaultListRefreshMinutes
+
+    public static let defaultListRefreshMinutes = 60
+    /// 1 min, 5 min, 30 min, 1 hour, 12 hours, 24 hours.
+    public static let listRefreshChoices = [1, 5, 30, 60, 720, 1440]
 
     public init() {}
 
@@ -27,6 +33,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         case protectionEnabled, allowedCountries, mode, rulesText, intervalAllowed, intervalBlocked
         case quickConfirmDelay, badChecksToBlock, goodChecksToUnblock, strictMode, blockWhenUnknown
         case sources, hideIP, tunnelWatch, proxyWatch, freshnessSeconds, appAbsentPolicy, launchAtLogin
+        case listRefreshMinutes
     }
 
     /// Lenient: a missing or invalid value falls back to that field's default.
@@ -53,6 +60,8 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         proxyWatch = get(.proxyWatch, proxyWatch)
         appAbsentPolicy = get(.appAbsentPolicy, appAbsentPolicy)
         launchAtLogin = get(.launchAtLogin, launchAtLogin)
+        let minutes = get(.listRefreshMinutes, listRefreshMinutes)
+        listRefreshMinutes = Self.listRefreshChoices.contains(minutes) ? minutes : Self.defaultListRefreshMinutes
         // An explicit null means "freshness check off"; a missing key means default.
         if container.contains(.freshnessSeconds) {
             if (try? container.decodeNil(forKey: .freshnessSeconds)) == true {
@@ -83,6 +92,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         try container.encode(freshnessSeconds, forKey: .freshnessSeconds) // explicit null when disabled
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(launchAtLogin, forKey: .launchAtLogin)
+        try container.encode(listRefreshMinutes, forKey: .listRefreshMinutes)
     }
 
     /// Never throws: garbage yields defaults.

@@ -9,6 +9,8 @@ public struct RuleIssue: Equatable, Sendable {
         case emptyValue
         case invalidRegex
         case unsupported(String)
+        /// A `geosite:` line whose list name or attribute is not valid.
+        case invalidListName(String)
     }
 
     public init(line: Int, kind: Kind) {
@@ -39,7 +41,6 @@ public struct RuleSet: Sendable {
         full.count + domain.count + keywords.count + regexes.count
     }
 
-    private static let unsupportedPrefixes: Set<String> = ["geosite", "geoip", "ext"]
     private static let junk = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}\u{00A0}"))
 
     public static func parse(_ text: String) -> (rules: RuleSet, issues: [RuleIssue]) {
@@ -65,7 +66,12 @@ public struct RuleSet: Sendable {
                 value = String(line[line.index(after: colon)...])
             }
             switch prefix {
-            case "geosite", "geoip", "ext":
+            case "geosite":
+                // Lists are expanded by the app into the other kinds before the filter sees them.
+                if SiteListReference.parse(value) == nil {
+                    fail(.invalidListName(value.trimmingCharacters(in: junk)))
+                }
+            case "geoip", "ext":
                 fail(.unsupported(prefix))
             case "domain", "full":
                 guard let host = HostNormalizer.normalize(value) else { fail(.emptyValue); continue }
@@ -89,6 +95,26 @@ public struct RuleSet: Sendable {
             }
         }
         return (set, issues)
+    }
+
+    /// The `geosite:` references in rule text, in order, without duplicates. Invalid ones are left out.
+    public static func listReferences(in text: String) -> [SiteListReference] {
+        var seen = Set<SiteListReference>()
+        var references: [SiteListReference] = []
+        for raw in text.split(whereSeparator: \.isNewline) {
+            let line = clean(String(raw))
+            guard let colon = line.firstIndex(of: ":"), line[..<colon].lowercased() == "geosite",
+                  let reference = SiteListReference.parse(String(line[line.index(after: colon)...])),
+                  seen.insert(reference).inserted
+            else { continue }
+            references.append(reference)
+        }
+        return references
+    }
+
+    /// True for a `geosite:` line, valid or not.
+    public static func isListLine(_ raw: String) -> Bool {
+        clean(raw).lowercased().hasPrefix("geosite:")
     }
 
     private static func clean(_ raw: String) -> String {

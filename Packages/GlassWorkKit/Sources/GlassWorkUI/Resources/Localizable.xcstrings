@@ -23983,6 +23983,216 @@
         }
       }
     },
+    "Add a site or list": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить сайт или список"
+          }
+        }
+      }
+    },
+    "“%@” is already in the rules": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» уже есть в правилах"
+          }
+        }
+      }
+    },
+    "Enter a site address or the name of a list": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите адрес сайта или название списка"
+          }
+        }
+      }
+    },
+    "Site Lists": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки сайтов"
+          }
+        }
+      }
+    },
+    "Search lists": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти список"
+          }
+        }
+      }
+    },
+    "Showing the first 200 of %lld lists. Type to narrow down.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показаны первые 200 из %lld списков. Уточните поиск."
+          }
+        }
+      }
+    },
+    "Couldn’t download": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось скачать"
+          }
+        }
+      }
+    },
+    "Not downloaded yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не скачан"
+          }
+        }
+      }
+    },
+    "Rules: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правил: %lld"
+          }
+        }
+      }
+    },
+    "Rules: %lld · %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правил: %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Lists update every": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки обновляются раз в"
+          }
+        }
+      }
+    },
+    "1 minute": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 минуту"
+          }
+        }
+      }
+    },
+    "5 minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 минут"
+          }
+        }
+      }
+    },
+    "12 hours": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 часов"
+          }
+        }
+      }
+    },
+    "Not updated yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не обновлялись"
+          }
+        }
+      }
+    },
+    "Update Now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить сейчас"
+          }
+        }
+      }
+    },
+    "Lists not downloaded yet: %lld. They add no rules.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки ещё не скачаны: %lld. Правил от них пока нет."
+          }
+        }
+      }
+    },
+    "Updated just now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновлено только что"
+          }
+        }
+      }
+    },
+    "Lists…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Списки…"
+          }
+        }
+      }
+    },
+    "Line %lld: “%@” is not a valid list name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка %1$lld: «%2$@» — недопустимое название списка"
+          }
+        }
+      }
+    },
+    "One rule per line: domain:, full:, keyword:, regexp:, geosite:, as in Xray.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно правило в строке: domain:, full:, keyword:, regexp:, geosite: — как в Xray."
+          }
+        }
+      }
+    },
     "Paste from Xray": {
       "localizations": {
         "ru": {
