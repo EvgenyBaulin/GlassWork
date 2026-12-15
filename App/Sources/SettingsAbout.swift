@@ -7,10 +7,14 @@ struct AboutPane: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
+    private var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    }
+
     var body: some View {
         VStack(spacing: 8) {
             Text("GlassWork").font(.largeTitle.weight(.semibold))
-            Text(loc("Version \(version)")).foregroundStyle(.secondary)
+            Text(loc("Version \(version) (\(build))")).foregroundStyle(.secondary)
             Link(
                 "github.com/EvgenyBaulin/GlassWork",
                 destination: URL(string: "https://github.com/EvgenyBaulin/GlassWork")!

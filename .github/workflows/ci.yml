@@ -34,5 +34,8 @@ jobs:
       - name: Package tests
         run: make test-core
 
+      - name: Script tests
+        run: make test-scripts
+
       - name: Build app
         run: make build-unsigned

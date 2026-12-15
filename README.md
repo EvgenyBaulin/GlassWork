@@ -4,6 +4,18 @@ A Liquid Glass companion for macOS: live menu bar modules, desktop widgets and a
 
 > Status: early development. See the roadmap below.
 
+## Download
+
+Get the [latest release](https://github.com/EvgenyBaulin/GlassWork/releases/latest) for macOS 26.0 or later.
+Release builds are signed with Developer ID and notarized by Apple.
+Download the DMG and its `.sha256` file into the same folder, then verify the checksum there:
+
+```sh
+shasum -a 256 -c GlassWork-*.dmg.sha256
+```
+
+Release builds do not include network protection yet.
+
 ## What it does
 
 - **Menu bar.** Small live items for the processor, memory, disk, network, battery, GPU, temperatures and fans,
