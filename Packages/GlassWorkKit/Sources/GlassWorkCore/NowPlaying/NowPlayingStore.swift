@@ -24,6 +24,8 @@ public final class NowPlayingStore {
 
     @ObservationIgnored private let makeSource: @Sendable () -> NowPlayingSource?
     @ObservationIgnored private let appName: @MainActor (String) -> String?
+    /// The time an adapter exit is stamped with. Tests pass their own, so a slow machine does not change the wait.
+    @ObservationIgnored private let now: @MainActor () -> Date
     @ObservationIgnored private var appNames: [String: String] = [:]
     @ObservationIgnored private var source: NowPlayingSource?
     @ObservationIgnored private var failures = 0
@@ -44,8 +46,10 @@ public final class NowPlayingStore {
     public init(
         makeSource: @escaping @Sendable () -> NowPlayingSource? = { nil },
         appName: @escaping @MainActor (String) -> String? = { _ in nil },
-        lyricsFetcher: (any HTTPFetching)? = nil
+        lyricsFetcher: (any HTTPFetching)? = nil,
+        now: @escaping @MainActor () -> Date = { Date() }
     ) {
+        self.now = now
         self.makeSource = makeSource
         self.appName = appName
         self.lyricsFetcher = lyricsFetcher
@@ -94,7 +98,10 @@ public final class NowPlayingStore {
                     Task { @MainActor in self?.receive(line, generation: current) }
                 },
                 onExit: { [weak self] status in
-                    Task { @MainActor in self?.exited(status, generation: current, at: Date()) }
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.exited(status, generation: current, at: self.now())
+                    }
                 }
             )
             source = next

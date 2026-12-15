@@ -356,7 +356,8 @@ struct NowPlayingStoreTests {
 
     private func makeStore() -> NowPlayingStore {
         let fake = fake
-        return NowPlayingStore(makeSource: { fake })
+        let date = date
+        return NowPlayingStore(makeSource: { fake }, now: { date })
     }
 
     private func session(_ title: String = "T", artwork: String? = nil) -> NowPlayingSession {
@@ -484,15 +485,17 @@ struct NowPlayingStoreTests {
         store.tick(wanted: true, at: date)
         fake.onExit?(255)
         await waitUntil { !store.isRunning }
-        let crash = Date()
-        store.tick(wanted: true, at: crash.addingTimeInterval(1))
+        // The store stamps both exits with `date`: the first wait is 5 s, the second 10 s.
+        store.tick(wanted: true, at: date.addingTimeInterval(1))
         #expect(fake.starts == 1)
-        store.tick(wanted: true, at: crash.addingTimeInterval(6))
+        store.tick(wanted: true, at: date.addingTimeInterval(6))
         #expect(fake.starts == 2)
         fake.onExit?(255)
         await waitUntil { !store.isRunning }
-        store.tick(wanted: true, at: Date().addingTimeInterval(6))
+        store.tick(wanted: true, at: date.addingTimeInterval(6))
         #expect(fake.starts == 2)
+        store.tick(wanted: true, at: date.addingTimeInterval(11))
+        #expect(fake.starts == 3)
     }
 
     @Test func stoppingForgetsWhatMayNoLongerBeTrue() {
