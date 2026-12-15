@@ -12,7 +12,7 @@ ICONSET := App/Resources/Assets.xcassets/AppIcon.appiconset
 BUILD_NUMBER := $(shell git rev-list --count HEAD)
 XCB := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(DERIVED) -destination 'generic/platform=macOS' CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 
-.PHONY: help generate build build-unsigned test test-core snapshots lint format install release run clean app-icon auto-update-on auto-update-off auto-update-status
+.PHONY: help generate build build-unsigned test test-core test-scripts snapshots lint format install version bump changelog release publish run clean app-icon auto-update-on auto-update-off auto-update-status
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -29,7 +29,10 @@ build-unsigned: generate ## Debug build without code signing (what CI runs)
 test-core: ## Fast package tests (core logic and UI snapshots)
 	cd $(PACKAGE) && $(SWIFT) test --quiet
 
-test: test-core build-unsigned ## Package tests plus a full app build
+test-scripts: ## Offline version and changelog tests
+	sh scripts/tests/version-test.sh
+
+test: test-scripts test-core build-unsigned ## Script and package tests plus a full app build
 
 snapshots: ## Re-record UI snapshots after an intended visual change
 	cd $(PACKAGE) && GW_RECORD_SNAPSHOTS=1 $(SWIFT) test --quiet || true
@@ -50,8 +53,24 @@ install: generate ## Release build for this Mac's processor, copy to /Applicatio
 	-pkill -x GlassWorkWidgets # the old process cannot draw from a replaced bundle
 	open /Applications/GlassWork.app
 
-release: ## Developer ID build, notarized, in build/Release/GlassWork.dmg (paid team only)
+version: ## Print the marketing version and commit-count build number
+	@scripts/version.sh
+
+bump: export PART := $(PART)
+bump: export VERSION := $(VERSION)
+bump: ## Bump PART=patch|minor|major or set VERSION=MAJOR.MINOR.PATCH; no commit or tag
+	@if [[ -n "$$PART" && -n "$$VERSION" ]]; then echo "Use PART or VERSION, not both" >&2; exit 1; fi
+	@if [[ -n "$$VERSION" ]]; then scripts/version.sh bump --version "$$VERSION"; \
+	else scripts/version.sh bump --part "$$PART"; fi
+
+changelog: ## Print release-note candidates since the last tag
+	@scripts/changelog.sh
+
+release: ## Local signed, notarized, versioned DMG in build/Release (paid team only)
 	scripts/release.sh
+
+publish: ## Build and publish a GitHub release from main (DRAFT=1 for a draft)
+	scripts/release.sh --publish $(if $(filter 1,$(DRAFT)),--draft)
 
 run: build ## Debug build and launch
 	-pkill -x GlassWork

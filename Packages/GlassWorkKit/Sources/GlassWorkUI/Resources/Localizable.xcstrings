@@ -9941,12 +9941,12 @@
         }
       }
     },
-    "Version %@": {
+    "Version %@ (%@)": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Версия %@"
+            "value": "Версия %@ (%@)"
           }
         }
       }

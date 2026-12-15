@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Builds a Developer ID signed, notarized GlassWork.dmg in build/Release.
+# Builds a Developer ID signed, notarized, versioned DMG in build/Release.
 #
 #   release.sh                 archive, export, notarize, staple, make and notarize the DMG
 #   release.sh --no-notarize   the same without sending anything to Apple (for a local check)
+#   release.sh --publish       also tag and publish on GitHub, from a clean, up-to-date main
+#   release.sh --publish --draft   publish a draft release
 #
 # Needs a paid team in Config/Local.xcconfig (DEVELOPMENT_TEAM), a "Developer ID Application"
 # certificate in the login keychain and, for notarization, a notarytool keychain profile:
@@ -15,15 +17,95 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 NOTARIZE=1
-[[ "${1:-}" == "--no-notarize" ]] && NOTARIZE=0
+PUBLISH=0
+DRAFT=0
+GH_FLAGS=(--verify-tag)
+
+fail() { echo "release: $*" >&2; exit 1; }
+
+for arg in "$@"; do
+    case "$arg" in
+        --no-notarize) NOTARIZE=0 ;;
+        --publish) PUBLISH=1 ;;
+        --draft) DRAFT=1 ;;
+        *) fail "unknown option: $arg (use --publish, --draft or --no-notarize)" ;;
+    esac
+done
+(( ! PUBLISH || NOTARIZE )) || fail "--publish requires notarization"
+(( PUBLISH || ! DRAFT )) || fail "--draft requires --publish"
+if (( DRAFT )); then GH_FLAGS+=(--draft); fi
+
+VERSION="$(scripts/version.sh get)"
+BUILD="$(git rev-list --count HEAD)"
+REVISION="$(git rev-parse HEAD)"
+TAG="v$VERSION"
 PROFILE="${GW_NOTARY_PROFILE:-glasswork-notary}"
 OUT="build/Release"
 ARCHIVE="$OUT/GlassWork.xcarchive"
 EXPORT="$OUT/export"
 APP="$EXPORT/GlassWork.app"
-DMG="$OUT/GlassWork.dmg"
+DMG="$OUT/GlassWork-$VERSION.dmg"
+NOTES="$OUT/release-notes.md"
+TAG_CREATED=0
 
-fail() { echo "release: $*" >&2; exit 1; }
+publish_checks() {
+    local tree status=0 remote_tag
+    tree="$(git status --porcelain --untracked-files=normal)" || fail "could not read working tree status"
+    [[ -z "$tree" ]] || fail "--publish needs a clean working tree"
+    [[ "$(git symbolic-ref --quiet --short HEAD)" == main ]] || fail "--publish is only allowed on main"
+    git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+    [[ "$(git rev-parse HEAD)" == "$(git rev-parse refs/remotes/origin/main)" ]] \
+        || fail "main must equal origin/main"
+    [[ "$(git rev-parse HEAD)" == "$REVISION" ]] || fail "HEAD changed during the release; start again"
+    [[ "$(scripts/version.sh get)" == "$VERSION" ]] || fail "version changed during the release; start again"
+    git show-ref --verify --quiet "refs/tags/$TAG" || status=$?
+    case "$status" in
+        0) fail "local tag $TAG already exists" ;;
+        1) ;;
+        *) fail "could not check local tag $TAG" ;;
+    esac
+    remote_tag="$(git ls-remote --tags origin "refs/tags/$TAG")" \
+        || fail "could not check remote tag $TAG"
+    [[ -z "$remote_tag" ]] || fail "remote tag $TAG already exists"
+    scripts/changelog.sh --section "$VERSION" >/dev/null \
+        || fail "CHANGELOG.md needs exactly one section for $VERSION"
+}
+
+create_release() {
+    gh release create "$TAG" "$DMG" "$DMG.sha256" \
+        --title "GlassWork $VERSION" --notes-file "$NOTES" "${GH_FLAGS[@]}"
+}
+
+recovery() {
+    local status=$?
+    if (( status != 0 && TAG_CREATED )); then
+        {
+            printf '\nrelease: stopped after creating %s; no tags were removed.\n' "$TAG"
+            printf 'Run these commands from the repository root. First check whether GitHub created the release:\n'
+            printf '  gh release view %q\n' "$TAG"
+            printf 'To finish if the release is absent:\n'
+            printf '  git push origin %q\n' "refs/tags/$TAG"
+            printf '  gh release create %q %q %q --title %q --notes-file %q' \
+                "$TAG" "$DMG" "$DMG.sha256" "GlassWork $VERSION" "$NOTES"
+            printf ' %q' "${GH_FLAGS[@]}"
+            printf '\nIf the release exists, finish uploading the assets, replacing partial uploads:\n'
+            printf '  gh release upload %q %q %q --clobber\n' "$TAG" "$DMG" "$DMG.sha256"
+            printf 'To undo instead, delete the GitHub release if it exists, then the remote and local tag:\n'
+            printf '  gh release delete %q --yes\n' "$TAG"
+            printf '  git push origin %q\n' ":refs/tags/$TAG"
+            printf '  git tag -d %q\n' "$TAG"
+        } >&2
+    fi
+    return "$status"
+}
+trap recovery EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if (( PUBLISH )); then
+    publish_checks
+    gh auth status --hostname github.com
+fi
 
 TEAM="$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' Config/Local.xcconfig 2>/dev/null | head -1 || true)"
 [[ -n "$TEAM" ]] || fail "set DEVELOPMENT_TEAM in Config/Local.xcconfig"
@@ -48,7 +130,7 @@ xcodegen generate --quiet
 echo "release: archiving"
 xcodebuild -project GlassWork.xcodeproj -scheme GlassWork -configuration Release \
     -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" \
-    CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+    MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
     GW_NETGUARD=NO \
     -allowProvisioningUpdates -quiet archive
 
@@ -68,6 +150,10 @@ echo "release: exporting with $IDENTITY"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" \
     -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet
 codesign --verify --deep --strict "$APP"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" == "$VERSION" ]] \
+    || fail "exported app version does not match $VERSION"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")" == "$BUILD" ]] \
+    || fail "exported app build does not match $BUILD"
 
 if (( NOTARIZE )); then
     echo "release: notarizing the app"
@@ -91,4 +177,17 @@ if (( NOTARIZE )); then
     spctl --assess --type open --context context:primary-signature -v "$DMG"
 fi
 
+(
+    cd "$OUT"
+    shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256"
+)
 echo "release: $DMG"
+
+if (( PUBLISH )); then
+    publish_checks
+    scripts/changelog.sh --section "$VERSION" > "$NOTES"
+    git tag -a "$TAG" "$REVISION" -m "GlassWork $VERSION"
+    TAG_CREATED=1
+    git push origin "refs/tags/$TAG"
+    create_release
+fi
