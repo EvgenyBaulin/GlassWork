@@ -24172,6 +24172,326 @@
           }
         }
       }
+    },
+    "Your menu bar, live. Drag icons here or between the groups below.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша строка меню вживую. Перетаскивайте значки сюда или между группами ниже."
+          }
+        }
+      }
+    },
+    "Restore layout": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть порядок"
+          }
+        }
+      }
+    },
+    "In list": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В списке"
+          }
+        }
+      }
+    },
+    "Always visible": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда видны"
+          }
+        }
+      }
+    },
+    "One click away": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В один клик"
+          }
+        }
+      }
+    },
+    "Modules not in use": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модули, которые не нужны"
+          }
+        }
+      }
+    },
+    "GlassWork module": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модуль GlassWork"
+          }
+        }
+      }
+    },
+    "Shows": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает"
+          }
+        }
+      }
+    },
+    "All %@ options…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все настройки: %@…"
+          }
+        }
+      }
+    },
+    "Every %lld seconds. Slower uses less energy.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждые %lld с. Реже — меньше энергии."
+          }
+        }
+      }
+    },
+    "Moved %@ to %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: перенесено — %@"
+          }
+        }
+      }
+    },
+    "Opening the list": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открытие списка"
+          }
+        }
+      }
+    },
+    "Open with": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывать"
+          }
+        }
+      }
+    },
+    "Click": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щелчком"
+          }
+        }
+      }
+    },
+    "Hover": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наведением"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сочетание клавиш"
+          }
+        }
+      }
+    },
+    "Find an item": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти элемент"
+          }
+        }
+      }
+    },
+    "Opens the list with search ready": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает список с готовым поиском"
+          }
+        }
+      }
+    },
+    "Close after": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрывать через"
+          }
+        }
+      }
+    },
+    "The list stays while your pointer is on it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список остаётся, пока на нём указатель"
+          }
+        }
+      }
+    },
+    "Count on the icon": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Число на значке"
+          }
+        }
+      }
+    },
+    "How many items are hidden": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сколько элементов скрыто"
+          }
+        }
+      }
+    },
+    "Keep clear of the notch": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не заходить под вырез"
+          }
+        }
+      }
+    },
+    "Items that do not fit go to the list": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что не помещается, уходит в список"
+          }
+        }
+      }
+    },
+    "Show an item for a moment": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать элемент на время"
+          }
+        }
+      }
+    },
+    "Any item": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любой элемент"
+          }
+        }
+      }
+    },
+    "When unplugged": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При работе от батареи"
+          }
+        }
+      }
+    },
+    "While connected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока подключён"
+          }
+        }
+      }
+    },
+    "10 minutes before an event": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За 10 минут до события"
+          }
+        }
+      }
+    },
+    "For 5 seconds after its picture changes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На 5 секунд после смены значка"
+          }
+        }
+      }
+    },
+    "Not available yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока недоступно"
+          }
+        }
+      }
+    },
+    "Hiding and Hub settings…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытие и настройки Хаба…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

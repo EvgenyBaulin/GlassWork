@@ -62,12 +62,59 @@ struct SettingsRoot: View {
     let openSection: (MainSection) -> Void
     @State private var query = ""
     @State private var toast: SettingsToast?
-
-    private var modules: [ModuleSettings] {
-        store.settings.modules.filter(\.id.isAvailable)
-    }
+    /// The older full page of Menu Bar settings (hiding, Hub), reached from the Options tab.
+    @State private var showsAllMenuBarSettings = false
 
     var body: some View {
+        if section == .menuBar {
+            menuBarDetail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { undoButtons }
+                .overlay(alignment: .bottom) { toastView }
+                .onAppear(perform: keepSelectionInSection)
+        } else {
+            settingsBody
+        }
+    }
+
+    /// The Menu Bar section: the setup screen, or a full page reached from it.
+    @ViewBuilder
+    private var menuBarDetail: some View {
+        if case let .module(id) = navigation.selection {
+            fullPage {
+                ModulePane(module: id, store: store, monitor: monitor)
+            } back: {
+                navigation.selection = .menuBar
+            }
+        } else if showsAllMenuBarSettings {
+            fullPage { ModulesPane(store: store) } back: { showsAllMenuBarSettings = false }
+        } else {
+            MenuBarSetupSection(
+                store: store,
+                monitor: monitor,
+                openOptions: { navigation.selection = .module($0) },
+                openShortcuts: {
+                    navigation.selection = .shortcuts
+                    openSection(.settings)
+                },
+                openMore: { showsAllMenuBarSettings = true },
+                didMove: { message in
+                    show(SettingsToast(message: message, actionTitle: loc("Undo"), isUndo: true))
+                }
+            )
+        }
+    }
+
+    private func fullPage(@ViewBuilder _ page: () -> some View, back: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(loc("Menu Bar"), systemImage: "chevron.left", action: back)
+                .buttonStyle(.link)
+                .padding([.horizontal, .top], 12)
+            page()
+        }
+    }
+
+    private var settingsBody: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 TextField(loc("Search settings"), text: $query)
@@ -138,23 +185,11 @@ struct SettingsRoot: View {
     private var sidebar: some View {
         if query.isEmpty {
             List(selection: $navigation.selection) {
-                if section == .menuBar {
-                    row(.menuBar, loc("All Modules"), "menubar.rectangle", .blue)
-                    ForEach(modules) { setting in
-                        Label {
-                            Text(setting.id.title)
-                        } icon: {
-                            ModuleIcon(setting.id, size: 18)
-                        }
-                        .tag(SettingsPage.module(setting.id))
-                    }
-                } else {
-                    row(.general, loc("General"), "gearshape", .gray)
-                    row(.fans, loc("Fans"), "fan", .cyan)
-                    row(.shortcuts, loc("Shortcuts"), "keyboard", .gray)
-                    row(.permissions, loc("Permissions"), "checkmark.shield", .green)
-                    row(.about, loc("About"), "info.circle", .gray)
-                }
+                row(.general, loc("General"), "gearshape", .gray)
+                row(.fans, loc("Fans"), "fan", .cyan)
+                row(.shortcuts, loc("Shortcuts"), "keyboard", .gray)
+                row(.permissions, loc("Permissions"), "checkmark.shield", .green)
+                row(.about, loc("About"), "info.circle", .gray)
             }
         } else {
             SettingsSearchResults(query: query, opened: navigation.openedResult, open: open)
