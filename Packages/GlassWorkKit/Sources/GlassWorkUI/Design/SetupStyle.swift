@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Colours and small parts shared by the Menu Bar setup screens. The numbers come from the design.
-enum MenuBarSetupStyle {
+/// Colours and small parts shared by the setup screens of the main window (Menu Bar, Widgets). The numbers come from
+/// the design.
+enum SetupStyle {
     static let selection = Color(red: 0x25 / 255, green: 0x63 / 255, blue: 0xEB / 255)
 
     /// A colour that is one thing in the dark theme and another in the light one.
@@ -20,6 +21,8 @@ enum MenuBarSetupStyle {
     static let field = themed(dark: .white.withAlphaComponent(0.08), light: .black.withAlphaComponent(0.06))
     static let selectedSegment = themed(dark: .white.withAlphaComponent(0.2), light: .white)
     static let note = Color.primary.opacity(0.55)
+    /// The small heading above a group of rows.
+    static let dataTitle = Color.primary.opacity(0.6)
     /// A highlighted item of the menu bar strip.
     static let activeItem = themed(dark: .white.withAlphaComponent(0.24), light: .black.withAlphaComponent(0.12))
 
@@ -42,21 +45,21 @@ enum MenuBarSetupStyle {
 
 extension View {
     /// The rounded card behind a group of rows.
-    func menuBarCard(radius: CGFloat = 10) -> some View {
-        modifier(MenuBarCardBackground(radius: radius))
+    func setupCard(radius: CGFloat = 10) -> some View {
+        modifier(SetupCardBackground(radius: radius))
     }
 }
 
-private struct MenuBarCardBackground: ViewModifier {
+private struct SetupCardBackground: ViewModifier {
     let radius: CGFloat
 
     func body(content: Content) -> some View {
-        content.background(MenuBarSetupStyle.card, in: .rect(cornerRadius: radius))
+        content.background(SetupStyle.card, in: .rect(cornerRadius: radius))
     }
 }
 
 /// The wallpaper colours behind the live menu bar, at a CSS-style angle (0 is up, clockwise).
-struct MenuBarWallpaper: View {
+struct SetupWallpaper: View {
     let angle: Double
     @Environment(\.colorScheme) private var scheme
 
@@ -77,7 +80,7 @@ struct MenuBarWallpaper: View {
                 y: (height / 2 + stepY * length / 2) / height
             )
             Rectangle().fill(LinearGradient(
-                stops: MenuBarSetupStyle.wallpaperStops(scheme),
+                stops: SetupStyle.wallpaperStops(scheme),
                 startPoint: start,
                 endPoint: end
             ))
@@ -86,7 +89,7 @@ struct MenuBarWallpaper: View {
 }
 
 /// An icon exported from the design. They are white, so they are drawn as templates in the text colour.
-struct MenuBarAsset: View {
+struct SetupAsset: View {
     let name: String
     let width: CGFloat
     let height: CGFloat
@@ -107,7 +110,7 @@ struct MenuBarAsset: View {
 }
 
 /// A button with a value and a chevron that opens a menu.
-struct MenuBarChip<Items: View>: View {
+struct SetupChip<Items: View>: View {
     let title: String
     @ViewBuilder let items: Items
 
@@ -117,12 +120,12 @@ struct MenuBarChip<Items: View>: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title).font(.system(size: 11.5, weight: .medium))
-                MenuBarAsset("MenuBarChevronDown", width: 11)
+                SetupAsset("MenuBarChevronDown", width: 11)
             }
             .padding(.leading, 9)
             .padding(.trailing, 6)
             .frame(height: 24)
-            .background(MenuBarSetupStyle.control, in: .rect(cornerRadius: 6))
+            .background(SetupStyle.control, in: .rect(cornerRadius: 6))
             .contentShape(.rect(cornerRadius: 6))
         }
         .menuStyle(.button)
@@ -133,7 +136,7 @@ struct MenuBarChip<Items: View>: View {
 }
 
 /// The 34 × 20 switch of the design.
-struct MenuBarSwitch: View {
+struct SetupSwitch: View {
     @Binding var isOn: Bool
 
     var body: some View {
@@ -147,51 +150,5 @@ struct MenuBarSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isToggle)
-    }
-}
-
-/// The Items / Options switch in the window's header.
-public enum MenuBarTab: String, CaseIterable, Identifiable, Sendable {
-    case items, options
-
-    public var id: String {
-        rawValue
-    }
-
-    var title: String {
-        switch self {
-        case .items: loc("Items")
-        case .options: loc("Options")
-        }
-    }
-}
-
-public struct MenuBarTabs: View {
-    @Binding private var selection: MenuBarTab
-
-    public init(selection: Binding<MenuBarTab>) {
-        _selection = selection
-    }
-
-    public var body: some View {
-        HStack(spacing: 2) {
-            ForEach(MenuBarTab.allCases) { tab in
-                let isSelected = tab == selection
-                Button {
-                    selection = tab
-                } label: {
-                    Text(tab.title)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.75))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 4)
-                        .background(isSelected ? MenuBarSetupStyle.selectedSegment : .clear, in: .rect(cornerRadius: 8))
-                        .contentShape(.rect(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(2)
-        .background(MenuBarSetupStyle.field, in: .rect(cornerRadius: 10))
     }
 }

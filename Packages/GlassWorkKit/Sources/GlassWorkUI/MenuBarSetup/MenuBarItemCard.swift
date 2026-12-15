@@ -52,7 +52,7 @@ struct MenuBarItemCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .menuBarCard()
+        .setupCard()
     }
 
     // MARK: Parts
@@ -70,10 +70,10 @@ struct MenuBarItemCard: View {
                 Text(module.title).font(.system(size: 14, weight: .semibold))
                 Text(loc("GlassWork module"))
                     .font(.system(size: 11))
-                    .foregroundStyle(MenuBarSetupStyle.note)
+                    .foregroundStyle(SetupStyle.note)
             }
             Spacer(minLength: 0)
-            MenuBarChip(title: Self.title(of: setting.mode)) {
+            SetupChip(title: Self.title(of: setting.mode)) {
                 ForEach([ModuleMode.menuBar, .hubOnly, .off], id: \.self) { mode in
                     Button(Self.title(of: mode)) {
                         store.update { $0.move([module], to: mode) }
@@ -86,7 +86,7 @@ struct MenuBarItemCard: View {
 
     private var preview: some View {
         ZStack {
-            MenuBarWallpaper(angle: 167.1095196796931)
+            SetupWallpaper(angle: 167.1095196796931)
             item(setting.style).scaleEffect(1.25)
         }
         .frame(height: 46)
@@ -124,7 +124,7 @@ struct MenuBarItemCard: View {
                 item(style)
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
-                    .background(MenuBarSetupStyle.field, in: .rect(cornerRadius: 7))
+                    .background(SetupStyle.field, in: .rect(cornerRadius: 7))
                     .overlay {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.blue, lineWidth: 2)
@@ -151,7 +151,7 @@ struct MenuBarItemCard: View {
         return HStack {
             Text(spec.localizedTitle).font(.system(size: 12))
             Spacer(minLength: 0)
-            MenuBarChip(title: title) {
+            SetupChip(title: title) {
                 if case let .choice(choices) = spec.kind {
                     ForEach(choices, id: \.value) { choice in
                         Button(loc(String.LocalizationValue(choice.title))) {
@@ -179,7 +179,7 @@ struct MenuBarItemCard: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 22)
                             .background(
-                                isSelected ? MenuBarSetupStyle.selectedSegment : .clear,
+                                isSelected ? SetupStyle.selectedSegment : .clear,
                                 in: .rect(cornerRadius: 6)
                             )
                             .contentShape(.rect(cornerRadius: 6))
@@ -189,11 +189,11 @@ struct MenuBarItemCard: View {
             }
             .padding(2)
             .frame(height: 26)
-            .background(MenuBarSetupStyle.field, in: .rect(cornerRadius: 8))
+            .background(SetupStyle.field, in: .rect(cornerRadius: 8))
             if let seconds = Int(value) {
                 Text(loc("Every \(seconds) seconds. Slower uses less energy."))
                     .font(.system(size: 11))
-                    .foregroundStyle(MenuBarSetupStyle.note)
+                    .foregroundStyle(SetupStyle.note)
             }
         }
     }

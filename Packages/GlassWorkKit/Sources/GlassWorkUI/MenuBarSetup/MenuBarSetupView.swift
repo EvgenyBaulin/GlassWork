@@ -90,7 +90,7 @@ public struct MenuBarSetupView: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .menuBarCard()
+        .setupCard()
         .dropDestination(for: String.self) { ids, _ in move(ids, to: mode, before: nil) }
     }
 
@@ -108,7 +108,7 @@ public struct MenuBarSetupView: View {
             }
         }
         .padding(.horizontal, showsOff ? 6 : 0)
-        .menuBarCard()
+        .setupCard()
         .dropDestination(for: String.self) { ids, _ in move(ids, to: .off, before: nil) }
     }
 
@@ -151,7 +151,7 @@ struct MenuBarGroupHeader: View {
             Text(title).font(.system(size: 12, weight: .semibold))
             Text("\(count)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.45))
             Spacer(minLength: 0)
-            Text(note).font(.system(size: 11)).foregroundStyle(MenuBarSetupStyle.note)
+            Text(note).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
         }
         .frame(height: 26)
         .padding(.horizontal, 6)
@@ -168,8 +168,8 @@ struct MenuBarOffHeader: View {
             Text(loc("Off")).font(.system(size: 12, weight: .semibold))
             Text("\(count)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.45))
             Spacer(minLength: 0)
-            Text(loc("Modules not in use")).font(.system(size: 11)).foregroundStyle(MenuBarSetupStyle.note)
-            MenuBarAsset("MenuBarChevronRight", width: 11)
+            Text(loc("Modules not in use")).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
+            SetupAsset("MenuBarChevronRight", width: 11)
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
         }
         .frame(height: 34)
@@ -189,7 +189,7 @@ struct MenuBarModuleRow: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            MenuBarAsset("MenuBarGrip", width: 12)
+            SetupAsset("MenuBarGrip", width: 12)
                 .opacity(isSelected ? 0.7 : 1)
             ModuleIcon(module, size: 18)
                 .overlay {
@@ -204,13 +204,13 @@ struct MenuBarModuleRow: View {
             Spacer(minLength: 0)
             Text(value == "—" ? "" : value)
                 .font(.system(size: 11.5))
-                .foregroundStyle(isSelected ? Color.white.opacity(0.9) : MenuBarSetupStyle.note)
+                .foregroundStyle(isSelected ? Color.white.opacity(0.9) : SetupStyle.note)
                 .lineLimit(1)
         }
         .padding(.leading, 4)
         .padding(.trailing, 8)
         .frame(height: 26)
-        .background(isSelected ? MenuBarSetupStyle.selection : .clear, in: .rect(cornerRadius: 6))
+        .background(isSelected ? SetupStyle.selection : .clear, in: .rect(cornerRadius: 6))
         .overlay {
             if isTargeted {
                 RoundedRectangle(cornerRadius: 6)
@@ -245,7 +245,7 @@ struct MenuBarBanner: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            MenuBarWallpaper(angle: 172.31036528594387)
+            SetupWallpaper(angle: 172.31036528594387)
             VStack(spacing: 0) {
                 strip
                 HStack {
@@ -282,7 +282,7 @@ struct MenuBarBanner: View {
                     )
                     .padding(.horizontal, 2)
                     .background(
-                        setting.id == selected ? MenuBarSetupStyle.activeItem : .clear,
+                        setting.id == selected ? SetupStyle.activeItem : .clear,
                         in: .rect(cornerRadius: 5)
                     )
                     .contentShape(.rect)
@@ -292,7 +292,7 @@ struct MenuBarBanner: View {
                 }
             }
             glassWorkControl.padding(.leading, 6)
-            MenuBarAsset("MenuBarControlCentre", width: 13.625, height: 9.875)
+            SetupAsset("MenuBarControlCentre", width: 13.625, height: 9.875)
                 .frame(width: 15, height: 15)
                 .padding(.leading, 8)
             Group {
@@ -328,7 +328,7 @@ struct MenuBarBanner: View {
     /// The GlassWork icon, with how many modules wait in the list.
     private var glassWorkControl: some View {
         HStack(spacing: 3) {
-            MenuBarAsset("MenuBarGlassWork", width: 13.2)
+            SetupAsset("MenuBarGlassWork", width: 13.2)
                 .frame(width: 16, height: 16)
             Text("\(modules.count(where: { $0.mode == .hubOnly }))")
                 .font(.system(size: 10, weight: .bold))
