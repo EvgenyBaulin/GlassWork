@@ -222,6 +222,30 @@ struct RatesStoreTests {
         #expect(store.snapshot.updatedAt == now)
     }
 
+    @Test func repeatedPartialRefreshesKeepOneQuotePerPair() async {
+        let store = store(FakeFetcher(answer: Self.answer))
+        await store.refresh(at: now)
+        let expectedOrder = store.snapshot.quotes.filter { $0.source != .frankfurter }.map(\.pair) + [eurUsd]
+        for index in 1 ... 20 {
+            await store.refresh(at: now.addingTimeInterval(Double(index)), only: [.frankfurter])
+            #expect(store.snapshot.quotes.count == 5)
+            #expect(Set(store.snapshot.quotes.map(\.pair)).count == 5)
+            #expect(store.snapshot.quotes.map(\.pair) == expectedOrder)
+        }
+    }
+
+    @Test func repeatedConfiguredPairsCannotMultiplyStoredQuotes() async {
+        let store = store(FakeFetcher(answer: Self.answer))
+        var settings = RatesSettings()
+        settings.pairs += settings.pairs
+        store.apply(settings)
+        for index in 0 ..< 3 {
+            await store.refresh(at: now.addingTimeInterval(Double(index)))
+            #expect(store.snapshot.quotes.count == RatesSettings.defaultPairs.count)
+            #expect(Set(store.snapshot.quotes.map(\.pair)).count == RatesSettings.defaultPairs.count)
+        }
+    }
+
     @Test func onlyAsksTheNamedServices() async {
         let fetcher = FakeFetcher(answer: Self.answer)
         let store = store(fetcher)

@@ -152,7 +152,7 @@ final class IslandController {
         // Without a notch, the screen with the menu bar: `NSScreen.main` follows keyboard focus.
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first
         else {
-            panel?.orderOut(nil)
+            releaseHiddenSurface()
             store.lifecycle.clickedOutside()
             updateDismissalMonitors()
             return
@@ -170,7 +170,7 @@ final class IslandController {
         updateDismissalMonitors()
         // A virtual notch has no idle hover target or visible peek.
         guard geometry.hasNotch || store.lifecycle.phase == .compact || store.lifecycle.phase == .expanded else {
-            panel?.orderOut(nil)
+            releaseHiddenSurface()
             return
         }
         guard let panel = makePanelIfNeeded() else { return }
@@ -214,6 +214,19 @@ final class IslandController {
             panel = window
         }
         return panel
+    }
+
+    private func releaseHiddenSurface() {
+        shrinkTask?.cancel()
+        shrinkTask = nil
+        panel?.orderOut(nil)
+        panel?.close()
+        panel?.contentView = nil
+        panel = nil
+        hosting = nil
+        surface = nil
+        surfaceFrame = .zero
+        targetFrame = .zero
     }
 
     private func place(_ view: IslandView, geometry: IslandGeometry, frame: CGRect) {

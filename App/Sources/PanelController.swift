@@ -25,6 +25,12 @@ final class GlassPanel: NSPanel {
         canHide = false
     }
 
+    override func close() {
+        super.close()
+        // AppKit may keep the closed window; its charts and layer tree are no longer needed.
+        contentView = nil
+    }
+
     /// Panels grow once data arrives; without this they would grow upwards, under the menu bar.
     func keepTopEdge() -> NSObjectProtocol {
         let top = frame.maxY

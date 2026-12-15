@@ -6,15 +6,11 @@ import SwiftUI
 /// raises no prompt the way opening its bundle would.
 @MainActor
 private enum RunningAppIcons {
-    private static var cache: [AppUsage.ID: NSImage?] = [:]
-
-    static func icon(for app: AppUsage) -> NSImage? {
-        if let icon = cache[app.id] {
-            return icon
+    static func icon(for app: AppUsage, size: CGFloat) -> NSImage? {
+        let key = app.path.map { "file:\($0)" } ?? "process:\(app.id):\(app.pid)"
+        return IconCache.shared.image(for: key, size: size) {
+            NSRunningApplication(processIdentifier: app.pid)?.icon
         }
-        let icon = NSRunningApplication(processIdentifier: app.pid)?.icon
-        cache[app.id] = icon
-        return icon
     }
 }
 
@@ -33,7 +29,7 @@ struct AppGlyph: View {
     }
 
     var body: some View {
-        if let icon = RunningAppIcons.icon(for: app) {
+        if let icon = RunningAppIcons.icon(for: app, size: size) {
             Image(nsImage: icon).resizable().frame(width: size, height: size)
         } else {
             Text(app.name.prefix(1).uppercased())

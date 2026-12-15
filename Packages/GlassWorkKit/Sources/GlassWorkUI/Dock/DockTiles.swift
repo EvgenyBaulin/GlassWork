@@ -4,15 +4,10 @@ import SwiftUI
 /// Sizes change on every pointer move, and asking the system for an icon each time is too slow.
 @MainActor
 private enum DockIcons {
-    private static var cache: [String: NSImage] = [:]
-
-    static func icon(for path: String) -> NSImage {
-        if let icon = cache[path] {
-            return icon
-        }
-        let icon = NSWorkspace.shared.icon(forFile: path)
-        cache[path] = icon
-        return icon
+    static func icon(for path: String, size: CGFloat) -> NSImage {
+        IconCache.shared.image(for: "file:\(path)", size: size, resample: false) {
+            NSWorkspace.shared.icon(forFile: path)
+        } ?? NSImage()
     }
 }
 
@@ -21,7 +16,7 @@ struct AppIcon: View {
     let size: CGFloat
 
     var body: some View {
-        Image(nsImage: DockIcons.icon(for: app.path))
+        Image(nsImage: DockIcons.icon(for: app.path, size: size))
             .resizable()
             .frame(width: size, height: size)
     }

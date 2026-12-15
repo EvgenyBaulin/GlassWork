@@ -157,8 +157,20 @@ public struct WidgetRates: Codable, Sendable, Equatable {
     public var isStale: Bool
 
     public init(quotes: [RateQuote] = [], updatedAt: Date? = nil, isStale: Bool = false) {
-        self.quotes = quotes
+        self.quotes = RatesSnapshot.unique(quotes)
         self.updatedAt = updatedAt
         self.isStale = isStale
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case quotes, updatedAt, isStale
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        var saved = try container.nestedUnkeyedContainer(forKey: .quotes)
+        quotes = try RatesSnapshot.decodeQuotes(from: &saved)
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
+        isStale = try container.decode(Bool.self, forKey: .isStale)
     }
 }

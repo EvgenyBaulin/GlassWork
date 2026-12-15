@@ -47,6 +47,7 @@ final class DockTooltip {
     func hide() {
         shown = nil
         panel?.orderOut(nil)
+        panel?.contentView = nil
     }
 
     private func makePanel() -> NSPanel {

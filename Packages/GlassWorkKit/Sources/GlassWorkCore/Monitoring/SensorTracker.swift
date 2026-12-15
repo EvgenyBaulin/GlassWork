@@ -23,7 +23,8 @@ public struct SensorTrack: Sendable {
     }
 }
 
-/// Per-sensor histories (about 19 KB each) for the sensors the panel lists. The extremes live apart from the buffer,
+/// Per-sensor histories that grow as samples arrive, for the sensors the panel lists. The extremes live apart from the
+/// buffer,
 /// so they cover the whole session and not only the points that are still kept.
 public struct SensorTracker: Sendable {
     public private(set) var tracks: [String: SensorTrack] = [:]

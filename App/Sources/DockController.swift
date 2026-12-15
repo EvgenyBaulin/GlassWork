@@ -11,8 +11,6 @@ private final class DockPanel: NSPanel {
 }
 
 /// Shows GlassWork's Dock and hides the system one while it runs.
-///
-/// Nothing here runs until the owner turns the Dock on in Settings.
 @MainActor
 final class DockController {
     private unowned let model: AppModel
@@ -99,13 +97,8 @@ final class DockController {
         panel.becomesKeyOnlyIfNeeded = true
         // Hide Others in any app counts this app too now that it has a Dock icon.
         panel.canHide = false
-        let hosting = NSHostingView(
-            rootView: DockView(state: state, monitor: model.monitor, actions: actions)
-                .environment(\.panelActions, model.actions)
-        )
-        // The window's size is decided here. Left to the content it would grow from its corner, sideways.
-        hosting.sizingOptions = []
-        panel.contentView = hosting
+        panel.contentView = nil
+        installContent(in: panel)
         window = panel
         screens = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -115,6 +108,17 @@ final class DockController {
             MainActor.assumeIsolated { self?.place() }
         }
         observeApps()
+    }
+
+    private func installContent(in panel: NSPanel) {
+        guard panel.contentView == nil else { return }
+        let hosting = NSHostingView(
+            rootView: DockView(state: state, monitor: model.monitor, actions: actions)
+                .environment(\.panelActions, model.actions)
+        )
+        // The window's size is decided here. Left to the content it would grow from its corner, sideways.
+        hosting.sizingOptions = []
+        panel.contentView = hosting
     }
 
     private func observeApps() {
@@ -167,6 +171,7 @@ final class DockController {
         tracker = DockLaunchTracker()
         state.launching = []
         window?.close()
+        window?.contentView = nil
         window = nil
         requested = .rest
         space = .rest
@@ -408,6 +413,7 @@ final class DockController {
         measureRoom(on: screen)
         let target = frame(for: space, on: screen, isRevealed: isRevealed)
         if isRevealed {
+            installContent(in: window)
             window.orderFront(nil)
         }
         if sliding, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
@@ -439,6 +445,10 @@ final class DockController {
         if !isRevealed {
             tooltip.hide()
             window?.orderOut(nil)
+            // Only after the slide finishes. Persistent choices live in `state`, outside the view tree.
+            if state.openCard == nil {
+                window?.contentView = nil
+            }
         }
     }
 }

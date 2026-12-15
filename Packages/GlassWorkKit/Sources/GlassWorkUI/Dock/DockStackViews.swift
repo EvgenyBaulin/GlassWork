@@ -159,17 +159,12 @@ public extension DockStackStyle {
 /// folder macOS may guard, and icons here must not depend on what is on the disk.
 @MainActor
 private enum DockFileIcons {
-    private static var cache: [String: NSImage] = [:]
-
-    static func icon(for file: DockFile) -> NSImage {
+    static func icon(for file: DockFile, size: CGFloat) -> NSImage {
         let key = file.isFolder ? "/" : file.typeExtension
-        if let icon = cache[key] {
-            return icon
-        }
-        let type = file.isFolder ? UTType.folder : UTType(filenameExtension: key) ?? .data
-        let icon = NSWorkspace.shared.icon(for: type)
-        cache[key] = icon
-        return icon
+        return IconCache.shared.image(for: "type:\(key)", size: size, resample: false) {
+            let type = file.isFolder ? UTType.folder : UTType(filenameExtension: key) ?? .data
+            return NSWorkspace.shared.icon(for: type)
+        } ?? NSImage()
     }
 }
 
@@ -178,7 +173,7 @@ struct DockFileIcon: View {
     let size: CGFloat
 
     var body: some View {
-        Image(nsImage: DockFileIcons.icon(for: file))
+        Image(nsImage: DockFileIcons.icon(for: file, size: size))
             .resizable()
             .frame(width: size, height: size)
     }
