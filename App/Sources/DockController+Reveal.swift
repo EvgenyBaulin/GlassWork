@@ -1,0 +1,68 @@
+import AppKit
+import GlassWorkCore
+
+/// Showing and hiding: auto-hide and an app in full screen.
+extension DockController {
+    func fullScreenChanged(_ covered: Bool) {
+        guard covered != isFullScreenFront else { return }
+        isFullScreenFront = covered
+        watchPointer(state.settings.autoHides || covered)
+        if covered {
+            hiding?.cancel()
+            hiding = nil
+            isRevealed = false
+            place()
+        } else {
+            updateReveal()
+            place()
+        }
+    }
+
+    func watchPointer(_ wanted: Bool) {
+        guard wanted != pointerWatcher.isWatching else { return }
+        guard wanted else {
+            pointerWatcher.stop()
+            hiding?.cancel()
+            hiding = nil
+            isRevealed = true
+            return
+        }
+        pointerWatcher.start()
+    }
+
+    /// Slides in at once. Slides out late, so a pointer crossing the gap does not chase the bar.
+    func updateReveal() {
+        guard let window, let screen else { return }
+        let settings = state.settings
+        let point = NSEvent.mouseLocation
+        let wanted = DockAutoHide.isRevealed(
+            autoHides: settings.autoHides || isFullScreenFront,
+            wasRevealed: isRevealed,
+            isOverDock: DockAutoHide.isOver(point, frame: window.frame),
+            touchesEdge: DockAutoHide.touchesEdge(
+                point,
+                barFrame: frame(for: .rest, on: screen),
+                position: settings.position,
+                screen: screen.frame
+            ),
+            isHeld: pointerWatcher.isMenuOpen || requested == .folder || !state.launching.isEmpty
+                || model.hasCard(from: window)
+        )
+        if wanted {
+            hiding?.cancel()
+            hiding = nil
+            if !isRevealed {
+                isRevealed = true
+                place(sliding: true)
+            }
+        } else if isRevealed, hiding == nil {
+            hiding = Task { [weak self] in
+                try? await Task.sleep(for: DockAutoHide.hideDelay)
+                guard let self, !Task.isCancelled else { return }
+                hiding = nil
+                isRevealed = false
+                place(sliding: true)
+            }
+        }
+    }
+}
