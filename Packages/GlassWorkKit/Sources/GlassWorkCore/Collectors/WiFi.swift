@@ -20,6 +20,8 @@ public enum WiFiQuality: Sendable, Equatable {
 
 /// Everything shown about the current link. The network's name is deliberately not here.
 public struct WiFiLink: Codable, Sendable, Equatable {
+    /// BSD interface name, such as `en0`.
+    public let interfaceName: String?
     public let rssi: Int
     public let noise: Int
     public let transmitRate: Double
@@ -37,8 +39,10 @@ public struct WiFiLink: Codable, Sendable, Equatable {
         channel: Int,
         bandCode: Int,
         widthCode: Int,
-        phyCode: Int
+        phyCode: Int,
+        interfaceName: String? = nil
     ) {
+        self.interfaceName = interfaceName
         self.rssi = rssi
         self.noise = noise
         self.transmitRate = transmitRate
@@ -122,7 +126,8 @@ public enum WiFiReader {
             channel: channel.channelNumber,
             bandCode: channel.channelBand.rawValue,
             widthCode: channel.channelWidth.rawValue,
-            phyCode: interface.activePHYMode().rawValue
+            phyCode: interface.activePHYMode().rawValue,
+            interfaceName: interface.interfaceName
         ))
     }
 }

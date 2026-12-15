@@ -12369,6 +12369,22 @@
         }
       }
     },
+    "%@ GHz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ GHz"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ГГц"
+          }
+        }
+      }
+    },
     "%lld Mb/s": {
       "localizations": {
         "en": {

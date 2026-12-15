@@ -290,6 +290,12 @@ struct DataWidgetSnapshotTests {
         state(.wifiSignal, off, "off", sizes: [.small, .medium])
     }
 
+    @Test func wifiSmallWithoutPing() {
+        var snapshot = DataSamples.wifi
+        snapshot.wifiPing = nil
+        state(.wifiSignal, snapshot, "no-ping", sizes: [.small])
+    }
+
     @Test func wifiChartOnHover() {
         let context = TimeContext(size: .large, snapshot: DataSamples.wifi, now: sampleNow, showsSeconds: true)
         widgetSnapshot(

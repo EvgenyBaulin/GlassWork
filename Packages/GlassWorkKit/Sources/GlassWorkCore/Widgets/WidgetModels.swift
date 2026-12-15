@@ -110,6 +110,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var wifi: WiFiReading?
     /// Signal over the last ten minutes, on `WiFiSignal`'s scale.
     public var wifiHistory: [History<Double>.Point]?
+    /// Round trip to the default gateway in ms, read every 30 s. Nil when unknown and in older snapshots.
+    public var wifiPing: Double?
     public var devices: [DeviceBattery]?
     public var timeMachine: TimeMachineStatus?
     /// Written to its own file by the app, so it is nil in the shared snapshot itself.

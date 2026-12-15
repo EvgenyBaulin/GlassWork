@@ -198,6 +198,7 @@ enum DataSamples {
         snapshot.wifi = .connected(WiFiLink(
             rssi: -54, noise: -92, transmitRate: 866, channel: 149, bandCode: 2, widthCode: 3, phyCode: 6
         ))
+        snapshot.wifiPing = 4
         snapshot.wifiHistory = samplePoints(count: 120, step: 5, base: 46, swing: 3)
         return snapshot
     }
