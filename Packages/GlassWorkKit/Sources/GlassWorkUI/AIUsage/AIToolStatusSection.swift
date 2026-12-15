@@ -24,14 +24,18 @@ enum AIToolStatusText {
     /// How to fix it, for tools whose limits GlassWork can read.
     static func hint(_ status: AIToolStatus, tool: AITool) -> String? {
         switch status {
-        case .signedIn, .switchedOff: nil
+        case .signedIn, .switchedOff:
+            return nil
         case .notSignedIn, .unreadable, .notFound:
-            switch tool {
-            case .claudeCode: loc("Install Claude Code and sign in with /login.")
-            case .codex: loc("Install Codex and sign in with codex login.")
-            case .copilotCLI: loc("Install Copilot CLI and sign in with gh auth login.")
+            let command: String? = switch tool {
+            case .claudeCode: "/login"
+            case .codex: "codex login"
+            case .copilotCLI: "gh auth login"
             case .geminiCLI, .openCode, .droid: nil
             }
+            guard let command else { return nil }
+            let name = tool.title
+            return loc("Install \(name) and sign in with \(command).")
         }
     }
 

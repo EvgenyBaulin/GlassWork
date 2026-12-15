@@ -14981,50 +14981,12 @@
         }
       }
     },
-    "Install Claude Code and sign in with /login.": {
+    "Install %@ and sign in with %@.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install Claude Code and sign in with /login."
-          }
-        },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Установите Claude Code и войдите командой /login."
-          }
-        }
-      }
-    },
-    "Install Codex and sign in with codex login.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install Codex and sign in with codex login."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Установите Codex и войдите командой codex login."
-          }
-        }
-      }
-    },
-    "Install Copilot CLI and sign in with gh auth login.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install Copilot CLI and sign in with gh auth login."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Установите Copilot CLI и войдите командой gh auth login."
+            "value": "Установите %1$@ и войдите командой %2$@."
           }
         }
       }
