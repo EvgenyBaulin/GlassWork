@@ -42,8 +42,8 @@ lint: ## SwiftLint and SwiftFormat checks
 format: ## Format all Swift files
 	swiftformat --quiet .
 
-install: generate ## Release build, copy to /Applications and relaunch
-	$(XCB) -configuration Release build -quiet -allowProvisioningUpdates
+install: generate ## Release build for this Mac's processor, copy to /Applications and relaunch
+	$(XCB) -configuration Release build -quiet -allowProvisioningUpdates ARCHS=$(shell uname -m)
 	-pkill -x GlassWork
 	rm -rf /Applications/GlassWork.app
 	cp -R $(APP) /Applications/

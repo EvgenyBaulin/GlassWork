@@ -19,6 +19,12 @@ settings:
     ENABLE_HARDENED_RUNTIME: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    Release:
+      # Strip symbol tables from the shipped binaries; crash reports still symbolicate from the dSYM.
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 packages:
   GlassWorkKit:
     path: Packages/GlassWorkKit
