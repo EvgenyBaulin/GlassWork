@@ -8,6 +8,8 @@
 #
 # The build uses a separate checkout, so unfinished local work is never installed.
 # Signing team: GW_TEAM, or DEVELOPMENT_TEAM from Config/Local.xcconfig of this checkout.
+# Network protection: GW_NETGUARD, or GW_NETGUARD from the same file. An update must keep it as it was:
+# a build without it would leave an installed network filter with no app to talk to.
 set -euo pipefail
 
 REPO_URL="${GW_REPO_URL:-https://github.com/EvgenyBaulin/GlassWork.git}"
@@ -32,6 +34,13 @@ log() {
 team() {
     if [[ -n "${GW_TEAM:-}" ]]; then echo "$GW_TEAM"; return; fi
     sed -n 's/^DEVELOPMENT_TEAM *= *//p' "$HERE/Config/Local.xcconfig" 2>/dev/null | head -1 || true
+}
+
+netguard() {
+    if [[ -n "${GW_NETGUARD:-}" ]]; then echo "$GW_NETGUARD"; return; fi
+    local value
+    value="$(sed -n 's/^GW_NETGUARD *= *//p' "$HERE/Config/Local.xcconfig" 2>/dev/null | head -1 || true)"
+    echo "${value:-NO}"
 }
 
 due() {
@@ -65,7 +74,7 @@ run() {
         log "updater script refreshed from the checkout"
         GW_UPDATER_REFRESHED=1 exec "$copy" run --force
     fi
-    printf 'DEVELOPMENT_TEAM = %s\n' "$team_id" > "$SRC_DIR/Config/Local.xcconfig"
+    printf 'DEVELOPMENT_TEAM = %s\nGW_NETGUARD = %s\n' "$team_id" "$(netguard)" > "$SRC_DIR/Config/Local.xcconfig"
 
     local was_running=0
     pgrep -xq GlassWork && was_running=1
@@ -106,6 +115,7 @@ enable() {
     <key>EnvironmentVariables</key>
     <dict>
         <key>GW_TEAM</key><string>$(team)</string>
+        <key>GW_NETGUARD</key><string>$(netguard)</string>
         <key>GW_UPDATE_DAYS</key><string>$DAYS</string>
     </dict>
     <key>StartCalendarInterval</key>
