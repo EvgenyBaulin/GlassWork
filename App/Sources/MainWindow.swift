@@ -124,6 +124,7 @@ private struct MainWindowContent: View {
                 monitor: model.monitor,
                 fans: model.fans,
                 shortcuts: model.shortcuts,
+                updates: model.updates,
                 navigation: model.settingsNavigation,
                 openSection: { navigation.go(to: MainRoute(section: $0)) }
             )

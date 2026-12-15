@@ -11,6 +11,10 @@ struct GlassWorkApp: App {
         // Windows are created on demand. The scene is here for its menus: left alone, ⌘, would open it empty.
         Settings { EmptyView() }
             .commands {
+                CommandGroup(after: .appInfo) {
+                    Button(loc("Check for Updates…")) { delegate.updates.checkNow() }
+                        .disabled(!delegate.updates.canCheck)
+                }
                 CommandGroup(replacing: .appSettings) {
                     Button(loc("Settings…")) { delegate.showSettings() }.keyboardShortcut(",")
                 }
@@ -27,6 +31,7 @@ struct GlassWorkApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let updates = UpdateController()
     private var model: AppModel?
     /// A click on a widget can be what launches the app, and then it arrives before the model exists.
     private var pendingDestination: WidgetDestination?
@@ -34,7 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         // Read first: the event is only there during launch.
         let isQuietLaunch = wasOpenedAtLogin
-        model = AppModel()
+        updates.start()
+        model = AppModel(updates: updates)
         if let pendingDestination {
             model?.open(pendingDestination)
         } else if !isQuietLaunch {

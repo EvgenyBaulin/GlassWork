@@ -57,6 +57,7 @@ struct SettingsRoot: View {
     let monitor: SystemMonitor
     let fans: FanControlModel
     let shortcuts: ShortcutCenter
+    let updates: UpdateController
     @Bindable var navigation: SettingsNavigation
     /// Opens another main window section, for a search result that lives there.
     let openSection: (MainSection) -> Void
@@ -248,7 +249,7 @@ struct SettingsRoot: View {
     @ViewBuilder
     private var detail: some View {
         switch navigation.selection {
-        case .general: GeneralPane(store: store)
+        case .general: GeneralPane(store: store, updates: updates)
         case .menuBar: ModulesPane(store: store)
         case let .module(id): ModulePane(module: id, store: store, monitor: monitor)
         case .shortcuts:
@@ -396,6 +397,7 @@ struct ModulePane: View {
 
 struct GeneralPane: View {
     let store: SettingsStore
+    let updates: UpdateController
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -439,6 +441,7 @@ struct GeneralPane: View {
                 Toggle(loc("Notify about low battery and high temperature"), isOn: alertsEnabled)
             }
             GeneralRegionalSection(store: store)
+            SoftwareUpdatesSection(updates: updates)
             GeneralUpdatesSection()
             DiagnosticLogSection(
                 isOn: keepsLog,

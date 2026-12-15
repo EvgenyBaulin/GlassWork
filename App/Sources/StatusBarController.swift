@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The GlassWork icon, the hiding separator and one status item per module.
 @MainActor
-final class StatusBarController: NSObject {
+final class StatusBarController: NSObject, NSMenuItemValidation {
     private unowned let model: AppModel
     private let hub = makeItem(hubName, length: NSStatusItem.squareLength, position: hubPosition)
     private let separator = makeItem(separatorName, length: NSStatusItem.variableLength, position: separatorPosition)
@@ -274,6 +274,10 @@ final class StatusBarController: NSObject {
         addPauseItems(to: menu)
         menu.addItem(.separator())
         menu.addItem(withTitle: loc("About GlassWork"), action: #selector(showAbout), keyEquivalent: "").target = self
+        let updates = menu.addItem(
+            withTitle: loc("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""
+        )
+        updates.target = self
         menu.addItem(withTitle: loc("Quit GlassWork"), action: #selector(quit), keyEquivalent: "q").target = self
         hub.menu = menu
         hub.button?.performClick(nil)
@@ -325,6 +329,14 @@ final class StatusBarController: NSObject {
     @objc private func showAbout() {
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(nil)
+    }
+
+    @objc private func checkForUpdates() {
+        model.updates.checkNow()
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem.action != #selector(checkForUpdates) || model.updates.canCheck
     }
 
     @objc private func openMainWindow() {
