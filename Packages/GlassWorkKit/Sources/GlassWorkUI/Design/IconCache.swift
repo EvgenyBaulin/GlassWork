@@ -6,7 +6,7 @@ final class IconCache {
     static let shared = IconCache()
 
     private struct Entry {
-        var image: NSImage
+        var image: NSImage?
         var pixels: Int
         var cost: Int
         var access: UInt64
@@ -20,7 +20,7 @@ final class IconCache {
     var isEmpty: Bool { entries.isEmpty }
     private(set) var totalCost = 0
 
-    init(countLimit: Int = 128, costLimit: Int = 4 * 1024 * 1024) {
+    init(countLimit: Int = 128, costLimit: Int = 32 * 1024 * 1024) {
         precondition(countLimit > 0 && costLimit > 0)
         self.countLimit = countLimit
         self.costLimit = costLimit
@@ -40,14 +40,15 @@ final class IconCache {
             pixels *= 2
         }
         clock &+= 1
-        if var entry = entries[key], entry.pixels >= pixels {
+        if var entry = entries[key], entry.image == nil || entry.pixels >= pixels {
             entry.access = clock
             entries[key] = entry
             return entry.image
         }
-        guard let source = load(),
-              let image = resample ? Self.bitmap(source, pixels: pixels) : source else { return nil }
-        let cost = pixels * pixels * 4
+        let source = load()
+        // Unresampled icons keep every representation, so they are charged for the largest one.
+        let image = resample ? source.flatMap { Self.bitmap($0, pixels: pixels) } : source
+        let cost = image.map { resample ? pixels * pixels * 4 : Self.largestBitmapCost($0, fallback: pixels) } ?? 0
         if let old = entries.removeValue(forKey: key) {
             totalCost -= old.cost
         }
@@ -61,6 +62,11 @@ final class IconCache {
         entries[key] = Entry(image: image, pixels: pixels, cost: cost, access: clock)
         totalCost += cost
         return image
+    }
+
+    private static func largestBitmapCost(_ image: NSImage, fallback pixels: Int) -> Int {
+        let sizes = image.representations.map { $0.pixelsWide * $0.pixelsHigh }
+        return max(sizes.max() ?? 0, pixels * pixels) * 4
     }
 
     private static func bitmap(_ source: NSImage, pixels: Int) -> NSImage? {

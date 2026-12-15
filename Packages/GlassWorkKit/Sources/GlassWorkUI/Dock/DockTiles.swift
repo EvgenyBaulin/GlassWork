@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 private enum DockIcons {
     static func icon(for path: String, size: CGFloat) -> NSImage {
-        IconCache.shared.image(for: "file:\(path)", size: size, resample: false) {
+        IconCache.shared.image(for: "workspace-file:\(path)", size: size, resample: false) {
             NSWorkspace.shared.icon(forFile: path)
         } ?? NSImage()
     }

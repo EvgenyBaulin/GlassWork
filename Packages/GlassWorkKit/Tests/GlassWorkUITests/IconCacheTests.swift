@@ -71,11 +71,31 @@ struct IconCacheTests {
         #expect(cache.image(for: "small", size: 16, scale: 1) { nil } === small)
     }
 
-    @Test func missingIconsCanBeRetried() {
+    @Test func unresampledIconsAreChargedForTheirLargestRepresentation() throws {
         let cache = IconCache()
-        #expect(cache.image(for: "icon", size: 16) { nil } == nil)
-        #expect(cache.isEmpty)
-        #expect(cache.image(for: "icon", size: 16, load: source) != nil)
+        let image = NSImage(size: CGSize(width: 16, height: 16))
+        let rep = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 512, pixelsHigh: 512, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        image.addRepresentation(rep)
+        _ = cache.image(for: "icon", size: 16, scale: 1, resample: false) { image }
+        #expect(cache.totalCost == 512 * 512 * 4)
+    }
+
+    @Test func missingIconsAreCachedAtEverySizeAndCountTowardTheLimit() {
+        let cache = IconCache(countLimit: 2)
+        #expect(cache.image(for: "missing", size: 16) { nil } == nil)
         #expect(cache.count == 1)
+        #expect(cache.totalCost == 0)
+        #expect(cache.image(for: "missing", size: 64) {
+            Issue.record("A missing icon must not be queried again")
+            return source()
+        } == nil)
+        _ = cache.image(for: "second", size: 16) { nil }
+        _ = cache.image(for: "third", size: 16) { nil }
+        #expect(cache.count == 2)
+        #expect(cache.image(for: "missing", size: 16, load: source) != nil)
+        #expect(cache.count == 2)
     }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 private enum RunningAppIcons {
     static func icon(for app: AppUsage, size: CGFloat) -> NSImage? {
-        let key = app.path.map { "file:\($0)" } ?? "process:\(app.id):\(app.pid)"
+        let key = app.path.map { "running-app:\($0)" } ?? "process:\(app.id):\(app.pid)"
         return IconCache.shared.image(for: key, size: size) {
             NSRunningApplication(processIdentifier: app.pid)?.icon
         }

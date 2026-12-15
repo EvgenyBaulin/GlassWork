@@ -69,6 +69,22 @@ struct RatesStorageTests {
         #expect(store.snapshot.updatedAt == date)
     }
 
+    @Test func oneUpdateKeepsTheFirstDuplicateAndReplacesTheSavedQuote() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = SnapshotStore(directory: folder)
+        try disk.write(RatesSnapshot(quotes: [quote(1.0)], updatedAt: date), for: RatesSnapshot.key)
+        let store = RatesStore(store: disk)
+        let first = quote(1.2)
+        var duplicate = quote(1.3)
+        duplicate.history = []
+        store.apply(
+            [.frankfurter: .success(RateUpdate(quotes: [first, duplicate]))], pairs: [pair], at: date
+        )
+        #expect(store.snapshot.quotes == [first])
+        #expect(disk.read(RatesSnapshot.self, for: RatesSnapshot.key)?.quotes == [first])
+    }
+
     @Test func removedPairsAreReleasedWithoutWaitingForTheNetwork() throws {
         let folder = temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

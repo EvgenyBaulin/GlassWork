@@ -11,6 +11,8 @@ private final class DockPanel: NSPanel {
 }
 
 /// Shows GlassWork's Dock and hides the system one while it runs.
+///
+/// Nothing here runs until the owner turns the Dock on in Settings.
 @MainActor
 final class DockController {
     private unowned let model: AppModel
@@ -217,9 +219,7 @@ final class DockController {
         }
     }
 
-    private var presets: [DockPreset] {
-        DockPresets.offered(in: state.settings)
-    }
+    private var presets: [DockPreset] { DockPresets.offered(in: state.settings) }
 
     private func apply(_ preset: DockPreset) {
         let current = presets.first { $0.id == state.settings.activePreset }
@@ -256,7 +256,12 @@ final class DockController {
         guard isOpen != (cardDismissal != nil) else { return }
         cardDismissal?.stop()
         cardDismissal = nil
-        guard isOpen, let window else { return }
+        guard isOpen, let window else {
+            DispatchQueue.main.async { [weak self] in
+                if let self, !isRevealed, state.openCard == nil { window?.contentView = nil }
+            }
+            return
+        }
         let dismissal = TransientDismissal(panel: window) { [weak self] in self?.state.openCard = nil }
         dismissal.start()
         cardDismissal = dismissal
@@ -582,18 +587,13 @@ extension DockController {
 /// Presets by hand and on a schedule.
 extension DockController {
     private func turnOffPreset() {
-        let current = presets.first { $0.id == state.settings.activePreset }
-        model.store.update { DockPresets.turnOff(current: current, in: &$0.dock) }
+        let active = presets.first { $0.id == state.settings.activePreset }
+        model.store.update { DockPresets.turnOff(current: active, in: &$0.dock) }
     }
 
     private func applyScheduled(_ rule: DockPresetRule) {
         guard state.settings.activePreset != rule.presetID else { return }
-        if let id = rule.presetID {
-            if let preset = presets.first(where: { $0.id == id }) {
-                apply(preset)
-            }
-        } else {
-            turnOffPreset()
-        }
+        guard let id = rule.presetID else { return turnOffPreset() }
+        if let preset = presets.first(where: { $0.id == id }) { apply(preset) }
     }
 }

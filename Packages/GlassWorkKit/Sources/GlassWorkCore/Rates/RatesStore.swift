@@ -190,7 +190,7 @@ public final class RatesStore {
         }
     }
 
-    private func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
+    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
         // Pair identity bounds the merge even when a saved snapshot or a service repeats a quote.
         var byPair = Dictionary(snapshot.quotes.map { ($0.pair, $0) }, uniquingKeysWith: { first, _ in first })
         var order = snapshot.quotes.map(\.pair)
@@ -201,7 +201,8 @@ public final class RatesStore {
             case let .success(update):
                 byPair = byPair.filter { $0.value.source != source }
                 order.removeAll { byPair[$0] == nil }
-                for quote in update.quotes {
+                var incoming: Set<RatePair> = []
+                for quote in update.quotes where incoming.insert(quote.pair).inserted {
                     if byPair[quote.pair] == nil {
                         order.append(quote.pair)
                     }
