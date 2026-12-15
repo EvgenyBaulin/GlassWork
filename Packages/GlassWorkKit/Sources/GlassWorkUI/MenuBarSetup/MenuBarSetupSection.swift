@@ -5,6 +5,7 @@ import SwiftUI
 public struct MenuBarSetupSection: View {
     private let store: SettingsStore
     private let monitor: SystemMonitor
+    private let now: Date?
     private let openOptions: (ModuleID) -> Void
     private let openShortcuts: () -> Void
     private let openMore: () -> Void
@@ -15,6 +16,7 @@ public struct MenuBarSetupSection: View {
     public init(
         store: SettingsStore,
         monitor: SystemMonitor,
+        now: Date? = nil,
         openOptions: @escaping (ModuleID) -> Void,
         openShortcuts: @escaping () -> Void,
         openMore: @escaping () -> Void,
@@ -22,6 +24,7 @@ public struct MenuBarSetupSection: View {
     ) {
         self.store = store
         self.monitor = monitor
+        self.now = now
         self.openOptions = openOptions
         self.openShortcuts = openShortcuts
         self.openMore = openMore
@@ -36,11 +39,15 @@ public struct MenuBarSetupSection: View {
                     store: store,
                     monitor: monitor,
                     selection: $selection,
+                    now: now,
                     openOptions: openOptions,
                     didMove: didMove
                 )
             case .options:
-                MenuBarOptionsView(store: store, monitor: monitor, openShortcuts: openShortcuts, openMore: openMore)
+                MenuBarOptionsView(
+                    store: store, monitor: monitor, now: now,
+                    openShortcuts: openShortcuts, openMore: openMore
+                )
             }
         }
         .padding(.horizontal, 24)

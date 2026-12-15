@@ -6,6 +6,7 @@ import SwiftUI
 public struct MenuBarSetupView: View {
     private let store: SettingsStore
     private let monitor: SystemMonitor
+    private let now: Date?
     private let openOptions: (ModuleID) -> Void
     private let didMove: (String) -> Void
     @Binding private var selection: ModuleID?
@@ -17,11 +18,13 @@ public struct MenuBarSetupView: View {
         monitor: SystemMonitor,
         selection: Binding<ModuleID?>,
         showsOff: Bool = false,
+        now: Date? = nil,
         openOptions: @escaping (ModuleID) -> Void,
         didMove: @escaping (String) -> Void = { _ in }
     ) {
         self.store = store
         self.monitor = monitor
+        self.now = now
         _selection = selection
         _showsOff = State(initialValue: showsOff)
         self.openOptions = openOptions
@@ -48,6 +51,7 @@ public struct MenuBarSetupView: View {
                     store: store,
                     monitor: monitor,
                     modules: modules,
+                    now: now,
                     selected: selected?.id,
                     message: loc("Your menu bar, live. Drag icons here or between the groups below."),
                     restore: { store.update { $0.resetModuleOrder() } },
@@ -225,12 +229,15 @@ struct MenuBarBanner: View {
     let store: SettingsStore
     let monitor: SystemMonitor
     let modules: [ModuleSettings]
+    var now: Date?
     var selected: ModuleID?
     let message: String
     var restore: (() -> Void)?
     var select: (ModuleID) -> Void = { _ in }
     var drop: ([String], ModuleID?) -> Bool = { _, _ in false }
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
 
     private var barModules: [ModuleSettings] {
         modules.filter { $0.mode == .menuBar }
@@ -288,11 +295,17 @@ struct MenuBarBanner: View {
             MenuBarAsset("MenuBarControlCentre", width: 13.625, height: 9.875)
                 .frame(width: 15, height: 15)
                 .padding(.leading, 8)
-            TimelineView(.everyMinute) { context in
-                Text(Self.clock(context.date))
-                    .font(.system(size: 13, weight: .medium))
-                    .padding(.leading, 14)
+            Group {
+                if let now {
+                    Text(clock(now))
+                } else {
+                    TimelineView(.everyMinute) { context in
+                        Text(clock(context.date))
+                    }
+                }
             }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.leading, 14)
         }
         .padding(.trailing, 15)
         .frame(height: 24)
@@ -301,10 +314,14 @@ struct MenuBarBanner: View {
     }
 
     /// Like the clock of the menu bar: "Mon 2 Nov  9:41".
-    private static func clock(_ date: Date) -> String {
+    private func clock(_ date: Date) -> String {
         let day = DateFormatter()
+        day.locale = locale
+        day.timeZone = timeZone
         day.dateFormat = "EEE d MMM"
-        let time = date.formatted(.dateTime.hour().minute())
+        var format = Date.FormatStyle.dateTime.hour().minute().locale(locale)
+        format.timeZone = timeZone
+        let time = date.formatted(format)
         return "\(day.string(from: date).replacingOccurrences(of: ",", with: ""))  \(time)"
     }
 

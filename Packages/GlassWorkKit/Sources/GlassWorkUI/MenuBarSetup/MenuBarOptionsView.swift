@@ -5,6 +5,7 @@ import SwiftUI
 public struct MenuBarOptionsView: View {
     private let store: SettingsStore
     private let monitor: SystemMonitor
+    private let now: Date?
     private let openShortcuts: () -> Void
     private let openMore: () -> Void
     @Environment(\.hardware) private var hardware
@@ -12,11 +13,13 @@ public struct MenuBarOptionsView: View {
     public init(
         store: SettingsStore,
         monitor: SystemMonitor,
+        now: Date? = nil,
         openShortcuts: @escaping () -> Void,
         openMore: @escaping () -> Void = {}
     ) {
         self.store = store
         self.monitor = monitor
+        self.now = now
         self.openShortcuts = openShortcuts
         self.openMore = openMore
     }
@@ -36,6 +39,7 @@ public struct MenuBarOptionsView: View {
                     store: store,
                     monitor: monitor,
                     modules: modules,
+                    now: now,
                     message: loc("How the list opens, and when an item shows by itself."),
                     restore: nil
                 )
