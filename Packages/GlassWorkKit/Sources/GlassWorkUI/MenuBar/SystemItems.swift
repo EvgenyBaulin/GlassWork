@@ -274,7 +274,19 @@ extension ItemContent {
     }
 
     /// The soonest running timer, with how many there are when several do. Paused timers dim the item.
-    static func timers(_ timers: [CountdownTimer], at now: Date, options: [String: String]) -> ItemContent {
+    static func timers(
+        _ timers: [CountdownTimer],
+        finished: [FinishedTimer] = [],
+        at now: Date,
+        options: [String: String]
+    ) -> ItemContent {
+        // A timer that ran out stays as "Done" until it is dismissed in the panel, unless another one still runs.
+        if timers.isEmpty, !finished.isEmpty {
+            var done = ItemContent(figure: loc("Done"), alert: Palette.orange, template: "888 min")
+            done.symbol = "timer"
+            done.detail = finished.map(\.title).joined(separator: " · ")
+            return done
+        }
         let byRemaining: (CountdownTimer, CountdownTimer) -> Bool = { $0.remaining(at: now) < $1.remaining(at: now) }
         let running = timers.filter { !$0.isPaused }.min(by: byRemaining)
         let shown = running ?? timers.min(by: byRemaining)

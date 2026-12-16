@@ -44,6 +44,14 @@ struct MenuBarStateItemTests {
         #expect(ItemContent.timers([], at: now, options: [:]).figure == "—")
     }
 
+    @Test func finishedTimerStaysAsDoneUntilDismissed() {
+        let finished = [FinishedTimer(CountdownTimer(title: "Tea", duration: 60, start: now), finishedAt: now)]
+        let item = ItemContent.timers([], finished: finished, at: now, options: [:])
+        #expect(item.figure == loc("Done"))
+        #expect(item.detail == "Tea")
+        #expect(ItemContent.timers([timer(60)], finished: finished, at: now, options: [:]).figure != loc("Done"))
+    }
+
     @Test func twoCitiesAreAnOption() {
         let cities = [
             WorldCity(name: "Moscow", timeZone: "Europe/Moscow"),
