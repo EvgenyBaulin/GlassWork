@@ -1,48 +1,92 @@
 import GlassWorkCore
 import SwiftUI
 
-/// Language, clock and first day of the week.
+/// Language, clock, first day of the week and temperature.
 public struct RegionalSection: View {
     @Binding private var settings: RegionalSettings
+    @Binding private var temperature: TemperatureUnit
     /// What the language is now. It only changes after a restart, so the note shows while it differs.
     private let runningLanguage: AppLanguage
+    @Environment(\.locale) private var locale
 
-    public init(settings: Binding<RegionalSettings>, runningLanguage: AppLanguage) {
+    public init(
+        settings: Binding<RegionalSettings>,
+        temperature: Binding<TemperatureUnit>,
+        runningLanguage: AppLanguage
+    ) {
         _settings = settings
+        _temperature = temperature
         self.runningLanguage = runningLanguage
     }
 
     public var body: some View {
-        Section(loc("Language and time")) {
-            Picker(loc("Language"), selection: $settings.language) {
-                Text(loc("System")).tag(AppLanguage.system)
-                Text("English").tag(AppLanguage.english)
-                Text("Русский").tag(AppLanguage.russian)
+        SettingsGroup(loc("Language and formats")) {
+            SettingsRow(loc("Language")) {
+                SettingsSegmented([
+                    (AppLanguage.system, loc("System")),
+                    (AppLanguage.english, "English"),
+                    (AppLanguage.russian, "Русский"),
+                ], selection: $settings.language)
             }
             if settings.language != runningLanguage {
-                Text(loc("Restart GlassWork to apply the language."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                SettingsRow(loc("Restart GlassWork to apply the language."), height: 24)
+                    .font(.system(size: 11))
+                    .foregroundStyle(PageStyle.caption)
             }
-            Picker(loc("Time format"), selection: $settings.timeFormat) {
-                Text(loc("System")).tag(TimeFormat.system)
-                Text(loc("12-hour")).tag(TimeFormat.twelveHour)
-                Text(loc("24-hour")).tag(TimeFormat.twentyFourHour)
+            SettingsDivider()
+            SettingsRow(loc("Time format")) {
+                SettingsSegmented([
+                    (TimeFormat.system, loc("System")),
+                    (TimeFormat.twelveHour, loc("12-hour")),
+                    (TimeFormat.twentyFourHour, loc("24-hour")),
+                ], selection: $settings.timeFormat)
             }
-            Picker(loc("First day of the week"), selection: $settings.firstWeekday) {
-                Text(loc("System")).tag(FirstWeekday.system)
-                Text(loc("Monday")).tag(FirstWeekday.monday)
-                Text(loc("Sunday")).tag(FirstWeekday.sunday)
+            SettingsDivider()
+            SettingsRow(loc("First day of week")) {
+                SettingsPopUp([
+                    (FirstWeekday.system, loc("System (\(systemWeekday))")),
+                    (FirstWeekday.monday, loc("Monday")),
+                    (FirstWeekday.sunday, loc("Sunday")),
+                ], selection: $settings.firstWeekday)
+            }
+            SettingsDivider()
+            SettingsRow(loc("Temperature"), height: 32) {
+                SettingsSegmented([
+                    (TemperatureUnit.system, loc("System")),
+                    (TemperatureUnit.celsius, "°C"),
+                    (TemperatureUnit.fahrenheit, "°F"),
+                ], selection: $temperature)
             }
         }
     }
+
+    /// The weekday the system starts the week on, in words.
+    private var systemWeekday: String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        let first = locale.firstDayOfWeek
+        let index = switch first {
+        case .sunday: 0
+        case .monday: 1
+        case .tuesday: 2
+        case .wednesday: 3
+        case .thursday: 4
+        case .friday: 5
+        case .saturday: 6
+        @unknown default: 1
+        }
+        return calendar.weekdaySymbols[index]
+    }
 }
 
-/// The background rebuild: whether it is on, when it last built and when it checks next. Read-only.
+/// The background rebuild: whether it is on, when it last built and when it checks next.
+/// The switch shows the state and does not change it: it is turned on from Terminal.
 public struct AutoUpdateSection: View {
     private let status: AutoUpdateStatus
     private let hasLog: Bool
     private let viewLog: () -> Void
+    @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
 
     public init(status: AutoUpdateStatus, hasLog: Bool, viewLog: @escaping () -> Void) {
         self.status = status
@@ -51,30 +95,49 @@ public struct AutoUpdateSection: View {
     }
 
     public var body: some View {
-        Section(loc("Updates")) {
-            LabeledContent(loc("Background update")) {
-                Text(status.isInstalled ? loc("On") : loc("Off"))
-                    .foregroundStyle(status.isInstalled ? .green : .secondary)
+        SettingsGroup(loc("Updates")) {
+            SettingsToggleRow(
+                loc("Update automatically"),
+                caption: status.isInstalled
+                    ? loc("Builds the latest version from main every \(AutoUpdate.intervalDays) days")
+                    : loc("Turn it on in Terminal: make auto-update-on"),
+                isOn: .constant(status.isInstalled),
+                help: loc("Not available yet")
+            )
+            .disabled(true)
+            SettingsDivider()
+            SettingsRow(loc("Last build")) {
+                Text(status.lastBuild.map { text($0, time: true) } ?? loc("Never"))
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundStyle(PageStyle.value)
             }
-            LabeledContent(loc("Last build"), value: status.lastBuild.map(Self.text) ?? loc("Never"))
             if status.isInstalled {
-                LabeledContent(loc("Next check"), value: Self.text(status.nextCheck))
-                if let next = status.nextBuild {
-                    LabeledContent(loc("Next rebuild"), value: Self.text(next))
+                SettingsDivider()
+                SettingsRow(loc("Next check")) {
+                    Text(text(status.nextCheck, time: false)).font(.system(size: 12)).foregroundStyle(PageStyle.value)
                 }
-            } else {
-                Text(loc("Turn it on in Terminal: make auto-update-on"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
-            HStack {
-                Button(loc("View log"), action: viewLog).disabled(!hasLog)
-                Spacer()
+            SettingsDivider()
+            SettingsButtonRow {
+                SettingsButton(loc("Rebuild now")) {}
+                    .disabled(true)
+                    .help(loc("Not available yet"))
+                SettingsButton(loc("Show log"), action: viewLog).disabled(!hasLog)
+                Spacer(minLength: 0)
+                Text(status.isInstalled ? loc("Status: on") : loc("Status: off"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(status.isInstalled ? PageStyle.green : PageStyle.caption)
             }
         }
     }
 
-    private static func text(_ date: Date) -> String {
-        date.dateTimeText
+    /// "Sat 31 Oct, 03:12" or "Thu 5 Nov", in the user's clock.
+    private func text(_ date: Date, time: Bool) -> String {
+        var style = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
+        if time {
+            style = style.hour().minute()
+        }
+        style.timeZone = timeZone
+        return date.formatted(style.regional(RegionalFormat.settings, base: locale))
     }
 }

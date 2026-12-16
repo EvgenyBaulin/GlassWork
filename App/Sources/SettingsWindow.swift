@@ -115,12 +115,11 @@ struct SettingsRoot: View {
         }
     }
 
+    /// The Settings section: the pages are switched from the window's header, the search sits above the page.
     private var settingsBody: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                TextField(loc("Search settings"), text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .padding(8)
+        VStack(spacing: 0) {
+            HStack {
+                MainSearchField(text: $query, width: 280, placeholder: loc("Search settings"))
                     .onSubmit {
                         if let first = SettingsIndex.search(query).first {
                             open(first.result)
@@ -131,15 +130,28 @@ struct SettingsRoot: View {
                             navigation.openedResult = nil
                         }
                     }
-                sidebar
+                Spacer(minLength: 0)
             }
-            .frame(width: 220)
-            Divider()
-            detail
-                .environment(\.settingsHighlight, navigation.openedResult)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { undoButtons }
-                .overlay(alignment: .bottom) { toastView }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            if query.isEmpty {
+                detail
+                    .environment(\.settingsHighlight, navigation.openedResult)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                SettingsSearchResults(query: query, opened: navigation.openedResult, open: open)
+            }
+        }
+        .background { undoButtons }
+        .overlay(alignment: .bottom) { toastView }
+        .mainHeaderAccessory {
+            SettingsSegmented([
+                (SettingsPage.general, loc("General")),
+                (SettingsPage.fans, loc("Fans")),
+                (SettingsPage.shortcuts, loc("Shortcuts")),
+                (SettingsPage.permissions, loc("Permissions")),
+                (SettingsPage.about, loc("About")),
+            ], selection: $navigation.selection)
         }
         .onAppear(perform: keepSelectionInSection)
     }
@@ -182,21 +194,6 @@ struct SettingsRoot: View {
         }
     }
 
-    @ViewBuilder
-    private var sidebar: some View {
-        if query.isEmpty {
-            List(selection: $navigation.selection) {
-                row(.general, loc("General"), "gearshape", .gray)
-                row(.fans, loc("Fans"), "fan", .cyan)
-                row(.shortcuts, loc("Shortcuts"), "keyboard", .gray)
-                row(.permissions, loc("Permissions"), "checkmark.shield", .green)
-                row(.about, loc("About"), "info.circle", .gray)
-            }
-        } else {
-            SettingsSearchResults(query: query, opened: navigation.openedResult, open: open)
-        }
-    }
-
     private func open(_ result: SettingsResult) {
         navigation.selection = result.destination
         navigation.openedResult = result.id
@@ -231,19 +228,6 @@ struct SettingsRoot: View {
 
     private func show(_ new: SettingsToast) {
         withAnimation { toast = new }
-    }
-
-    private func row(_ page: SettingsPage, _ title: String, _ symbol: String, _ color: Color) -> some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(color.gradient, in: .rect(cornerRadius: 5))
-        }
-        .tag(page)
     }
 
     @ViewBuilder
@@ -401,46 +385,54 @@ struct GeneralPane: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        Form {
-            Section {
-                Toggle(loc("Launch at login"), isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, enabled in
-                        if enabled {
-                            try? SMAppService.mainApp.register()
-                        } else {
-                            try? SMAppService.mainApp.unregister()
-                        }
-                    }
-            }
-            Section {
-                Toggle(isOn: Binding(
-                    get: { store.settings.island.isEnabled },
-                    set: { value in store.update { $0.island.isEnabled = value } }
-                )) {
-                    VStack(alignment: .leading) {
-                        Text(loc("Island"))
-                        Text(loc("Shows what is happening around the camera notch"))
-                            .font(.caption).foregroundStyle(.secondary)
+        SettingsPageScroll {
+            SettingsGroup(loc("Startup")) {
+                SettingsToggleRow(
+                    loc("Launch at login"),
+                    caption: loc("Adds GlassWork to Login Items"),
+                    isOn: $launchAtLogin
+                )
+                .onChange(of: launchAtLogin) { _, enabled in
+                    if enabled {
+                        try? SMAppService.mainApp.register()
+                    } else {
+                        try? SMAppService.mainApp.unregister()
                     }
                 }
-                Toggle(loc("Open the island on hover"), isOn: Binding(
-                    get: { store.settings.island.expandsOnHover },
-                    set: { value in store.update { $0.island.expandsOnHover = value } }
-                ))
-            }
-            Section(loc("Numbers")) {
-                Picker(loc("Menu bar figures"), selection: Binding(
-                    get: { store.settings.numberStyle },
-                    set: { value in store.update { $0.numberStyle = value } }
-                )) {
-                    Text(loc("Compact")).tag(NumberStyle.compact)
-                    Text(loc("Precise")).tag(NumberStyle.precise)
-                }
-            }
-            Section(loc("Notifications")) {
-                Toggle(loc("Notify about low battery and high temperature"), isOn: alertsEnabled)
             }
             GeneralRegionalSection(store: store)
+            SettingsGroup(loc("Numbers")) {
+                SettingsRow(loc("Menu bar figures"), height: 32) {
+                    SettingsSegmented([
+                        (NumberStyle.compact, loc("Compact")),
+                        (NumberStyle.precise, loc("Precise")),
+                    ], selection: Binding(
+                        get: { store.settings.numberStyle },
+                        set: { value in store.update { $0.numberStyle = value } }
+                    ))
+                }
+            }
+            SettingsGroup(loc("Island")) {
+                SettingsToggleRow(
+                    loc("Island"),
+                    caption: loc("Shows what is happening around the camera notch"),
+                    isOn: Binding(
+                        get: { store.settings.island.isEnabled },
+                        set: { value in store.update { $0.island.isEnabled = value } }
+                    )
+                )
+                SettingsDivider()
+                SettingsToggleRow(
+                    loc("Open the island on hover"),
+                    isOn: Binding(
+                        get: { store.settings.island.expandsOnHover },
+                        set: { value in store.update { $0.island.expandsOnHover = value } }
+                    )
+                )
+            }
+            SettingsGroup(loc("Notifications")) {
+                SettingsToggleRow(loc("Notify about low battery and high temperature"), isOn: alertsEnabled)
+            }
             SoftwareUpdatesSection(updates: updates)
             GeneralUpdatesSection()
             DiagnosticLogSection(
@@ -450,33 +442,23 @@ struct GeneralPane: View {
                 reveal: { NSWorkspace.shared.activateFileViewerSelecting([DiagnosticLog.defaultURL]) },
                 send: sendLog
             )
-            Section(loc("Settings file")) {
-                LabeledContent("settings.json") {
-                    Button(loc("Reveal in Finder")) {
-                        NSWorkspace.shared.activateFileViewerSelecting([SettingsFile.defaultURL])
-                    }
-                }
-                HStack {
-                    Button(loc("Export…"), action: exportSettings)
-                    Button(loc("Import…"), action: importSettings)
-                    Spacer()
-                    Button(loc("Reset all…"), role: .destructive, action: confirmReset)
-                }
-                ForEach(store.backups.list()) { backup in
-                    LabeledContent(backup.date.dateTimeText) {
-                        Button(loc("Restore")) {
-                            if let settings = store.backups.load(backup) {
-                                store.replace(with: settings)
-                            }
+            SettingsFileSection(
+                path: (SettingsFile.defaultURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath,
+                backups: store.backups.list().map { backup in
+                    SettingsBackupRow(id: backup.url.path(percentEncoded: false), title: backup.date.dateTimeText) {
+                        if let settings = store.backups.load(backup) {
+                            store.replace(with: settings)
                         }
                     }
-                }
-                if let error = store.lastError {
-                    Text(error).foregroundStyle(.red).font(.caption)
-                }
-            }
+                },
+                error: store.lastError,
+                reveal: { NSWorkspace.shared.activateFileViewerSelecting([SettingsFile.defaultURL]) },
+                reload: { store.reload() },
+                export: exportSettings,
+                importFile: importSettings,
+                reset: confirmReset
+            )
         }
-        .formStyle(.grouped)
     }
 }
 

@@ -28,11 +28,9 @@ public struct DockSetupSection<Options: View>: View {
                 .padding(.top, 12)
                 .padding(.bottom, 16)
         }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+        .mainHeaderAccessory {
+            HStack(spacing: 8) {
                 Button(loc("Dock Options…")) { showsOptions = true }
-            }
-            ToolbarItem(placement: .primaryAction) {
                 SetupSegments(options: DockTab.allCases, selection: $tab, title: \.title)
             }
         }

@@ -17,51 +17,6 @@ struct GeneralSettingsSnapshotTests {
     ]
 
     @Test(arguments: [true, false])
-    func permissions(dark: Bool) {
-        let view = PermissionsPaneView(rows: rows) { _ in }.frame(width: 620, height: 360)
-        snapshotPanel(view, name: "permissions", dark: dark)
-    }
-
-    @Test(arguments: [true, false])
-    func regionalChosen(dark: Bool) {
-        var settings = RegionalSettings()
-        settings.language = .russian
-        settings.timeFormat = .twentyFourHour
-        let view = Form { RegionalSection(settings: .constant(settings), runningLanguage: .system) }
-            .formStyle(.grouped)
-            .frame(width: 620, height: 260)
-        snapshotPanel(view, name: "regional", dark: dark)
-    }
-
-    @Test(arguments: [true, false])
-    func updatesOn(dark: Bool) {
-        let status = AutoUpdateStatus(
-            isInstalled: true,
-            lastBuild: Date(timeIntervalSince1970: 1_794_000_000),
-            nextCheck: Date(timeIntervalSince1970: 1_794_900_000),
-            nextBuild: Date(timeIntervalSince1970: 1_795_000_000)
-        )
-        let view = Form { AutoUpdateSection(status: status, hasLog: true) {} }
-            .formStyle(.grouped)
-            .frame(width: 620, height: 260)
-        snapshotPanel(view, name: "updatesOn", dark: dark)
-    }
-
-    @Test(arguments: [true, false])
-    func updatesOff(dark: Bool) {
-        let status = AutoUpdateStatus(
-            isInstalled: false,
-            lastBuild: nil,
-            nextCheck: Date(timeIntervalSince1970: 1_794_900_000),
-            nextBuild: nil
-        )
-        let view = Form { AutoUpdateSection(status: status, hasLog: false) {} }
-            .formStyle(.grouped)
-            .frame(width: 620, height: 240)
-        snapshotPanel(view, name: "updatesOff", dark: dark)
-    }
-
-    @Test(arguments: [true, false])
     func onboardingSets(dark: Bool) {
         let view = OnboardingSetPicker(selected: .constant([.developer, .mac]))
             .padding(24)

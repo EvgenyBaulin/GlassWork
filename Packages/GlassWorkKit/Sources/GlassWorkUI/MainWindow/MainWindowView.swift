@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// The main window: sections on the left, the chosen one on the right.
+/// The main window: sections on the left, the chosen one on the right under a header with the history buttons.
 public struct MainWindowView<Detail: View>: View {
     @Bindable private var navigation: MainNavigation
+    private let blursBehindWindow: Bool
     private let detail: (MainRoute) -> Detail
     @State private var query = ""
 
+    /// `blursBehindWindow` is for the real window, which is transparent; tests and previews draw the fill alone.
     public init(
         navigation: MainNavigation,
+        blursBehindWindow: Bool = false,
         @ViewBuilder detail: @escaping (MainRoute) -> Detail
     ) {
         self.navigation = navigation
+        self.blursBehindWindow = blursBehindWindow
         self.detail = detail
     }
 
@@ -18,62 +22,43 @@ public struct MainWindowView<Detail: View>: View {
         MainSection.allCases.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
     }
 
-    private var selection: Binding<MainSection?> {
-        Binding(
-            get: { navigation.route.section },
-            set: { section in
-                guard let section else { return }
-                navigation.go(to: MainRoute(section: section))
-            }
-        )
-    }
-
     public var body: some View {
-        NavigationSplitView {
-            List(selection: selection) {
-                ForEach(sections.filter { !$0.isSetUp }) { section in
-                    MainSidebarRow(section: section).tag(section)
-                }
-                let setUp = sections.filter(\.isSetUp)
-                if !setUp.isEmpty {
-                    Section(loc("Set up")) {
-                        ForEach(setUp) { section in
-                            MainSidebarRow(section: section).tag(section)
-                        }
-                    }
-                }
+        HStack(spacing: 0) {
+            MainSidebar(
+                sections: sections,
+                selection: navigation.route.section,
+                query: $query
+            ) { navigation.go(to: MainRoute(section: $0)) }
+                .padding(MainChrome.sidebarInset)
+            VStack(spacing: 0) {
+                MainHeader(
+                    title: navigation.route.title,
+                    canGoBack: navigation.canGoBack,
+                    canGoForward: navigation.canGoForward,
+                    back: navigation.goBack,
+                    forward: navigation.goForward
+                )
+                detail(navigation.route)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .searchable(text: $query, placement: .sidebar)
-            .navigationSplitViewColumnWidth(220)
-        } detail: {
-            detail(navigation.route)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .navigationTitle(navigation.route.title)
-                .toolbar {
-                    ToolbarItemGroup(placement: .navigation) {
-                        Button(loc("Back"), systemImage: "chevron.left") { navigation.goBack() }
-                            .disabled(!navigation.canGoBack)
-                        Button(loc("Forward"), systemImage: "chevron.right") { navigation.goForward() }
-                            .disabled(!navigation.canGoForward)
-                    }
-                }
         }
-    }
-}
-
-struct MainSidebarRow: View {
-    let section: MainSection
-
-    var body: some View {
-        Label {
-            Text(section.title)
-        } icon: {
-            Image(systemName: section.symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(section.tint.gradient, in: .rect(cornerRadius: 5))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            ZStack {
+                if blursBehindWindow { MainWindowGlass() }
+                MainChrome.windowFill
+            }
+            .ignoresSafeArea()
         }
+        .overlayPreferenceValue(MainHeaderAccessoryKey.self) { accessory in
+            if let accessory {
+                accessory
+                    .padding(.top, 12)
+                    .padding(.trailing, 33)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 

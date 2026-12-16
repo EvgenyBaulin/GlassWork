@@ -1,3 +1,4 @@
+import AppKit
 import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
@@ -12,15 +13,7 @@ struct AboutPane: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("GlassWork").font(.largeTitle.weight(.semibold))
-            Text(loc("Version \(version) (\(build))")).foregroundStyle(.secondary)
-            Link(
-                "github.com/EvgenyBaulin/GlassWork",
-                destination: URL(string: "https://github.com/EvgenyBaulin/GlassWork")!
-            )
-            Text(loc("MIT License")).foregroundStyle(.secondary)
-        }
+        AboutPageView(icon: Image(nsImage: NSApp.applicationIconImage), version: version, build: build)
     }
 }
 

@@ -97,7 +97,8 @@ public final class SettingsStore {
         }
     }
 
-    private func reload() {
+    /// Reads the file again. The folder watcher does this on its own; the button in Settings asks for it by hand.
+    public func reload() {
         do {
             guard let loaded = try file.load(), loaded != settings else { return }
             settings = loaded
