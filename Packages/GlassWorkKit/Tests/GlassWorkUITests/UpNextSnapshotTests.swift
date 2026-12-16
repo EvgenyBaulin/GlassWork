@@ -68,8 +68,8 @@ struct UpNextSnapshotTests {
         event("Next \($0)", date(9 + $0 / 2, 9 + $0 % 2 * 3), minutes: 30, color: "#3B82F6")
     }
 
-    private enum Scene: String, CaseIterable {
-        case standard, noEventsToday, allPast, noEventsAtAll, overflow
+    enum Scene: String, CaseIterable {
+        case standard, noEventsToday, allPast, noEventsAtAll, overflow, callStarting, needsPermission
     }
 
     private func snapshot(_ scene: Scene) -> (WidgetSnapshot, Date) {
@@ -93,6 +93,11 @@ struct UpNextSnapshotTests {
                 Self.event("Wednesday \($0)", Self.date(4, 9 + $0), minutes: 30, color: "#F59E0B")
             }
             snapshot.outlook = busy + Self.tomorrow + later
+        case .callStarting:
+            let call = Self.event("Design sync", Self.date(2, 16, 19), minutes: 31, color: "#3B82F6", call: true)
+            snapshot.outlook = [call] + Self.today.suffix(2) + Self.tomorrow
+        case .needsPermission:
+            snapshot.eventsAccess = .notAsked
         }
         return (snapshot, now)
     }
@@ -135,5 +140,10 @@ struct UpNextSnapshotTests {
         for scene in Scene.allCases where scene != .standard {
             check(scene, size: size, dark: true)
         }
+    }
+
+    @Test(arguments: [Scene.callStarting, .needsPermission], WidgetSize.allCases)
+    func lightStates(scene: Scene, size: WidgetSize) {
+        check(scene, size: size, dark: false)
     }
 }

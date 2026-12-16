@@ -96,3 +96,57 @@ struct TodoFilterTests {
         #expect(TodoFilter.flagged.apply(to: items, now: now).map(\.id) == ["flag"])
     }
 }
+
+@Suite("Call starting")
+struct CallStartingTests {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    private static let noon = Date(timeIntervalSince1970: 1_799_928_000)
+    private static let link = URL(string: "https://zoom.us/j/1")
+
+    private func sections(_ events: [AgendaEvent], now: Date) -> AgendaSections {
+        AgendaSections(events: events, now: now, calendar: Self.calendar)
+    }
+
+    private func event(startingIn offset: TimeInterval, minutes: Double = 30, call: Bool = true) -> AgendaEvent {
+        let start = Self.noon.addingTimeInterval(offset)
+        return AgendaEvent(
+            id: "e",
+            title: "Sync",
+            start: start,
+            end: start.addingTimeInterval(minutes * 60),
+            callURL: call ? Self.link : nil
+        )
+    }
+
+    @Test(arguments: [-120.0, 0, 120, 300])
+    func startsWithinTheWindow(offset: TimeInterval) {
+        let found = CallStarting.entry(in: sections([event(startingIn: offset)], now: Self.noon), now: Self.noon)
+        #expect(found?.event.id == "e")
+    }
+
+    @Test(arguments: [301.0, 3600, -601, -1500])
+    func outsideTheWindow(offset: TimeInterval) {
+        let found = CallStarting.entry(in: sections([event(startingIn: offset)], now: Self.noon), now: Self.noon)
+        #expect(found == nil)
+    }
+
+    @Test
+    func needsACallLink() {
+        let found = CallStarting.entry(
+            in: sections([event(startingIn: 60, call: false)], now: Self.noon),
+            now: Self.noon
+        )
+        #expect(found == nil)
+    }
+
+    @Test
+    func anEventThatIsOverIsNotACall() {
+        let over = event(startingIn: -300, minutes: 2)
+        #expect(CallStarting.entry(in: sections([over], now: Self.noon), now: Self.noon) == nil)
+    }
+}

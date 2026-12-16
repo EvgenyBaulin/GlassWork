@@ -292,12 +292,7 @@ public final class SystemMonitor {
             }
         }
         snapshot.everyday = everyday.data
-        snapshot.events = agenda.events
-        snapshot.outlook = agenda.outlook
-        let todos = WidgetTodoSummary.capped(agenda.todos)
-        snapshot.todos = todos.items
-        snapshot.todoSummary = todos.summary
-        snapshot.remindersAccess = agenda.remindersAccess
+        addAgenda(to: &snapshot)
         snapshot.bootTime = SystemClock.bootTime()
         if !kinds.isDisjoint(with: WidgetKind.screenTimeKinds) {
             snapshot.screenTime = activity.screenTime
