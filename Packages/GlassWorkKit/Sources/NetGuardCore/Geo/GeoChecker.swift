@@ -8,6 +8,15 @@ public struct SourceOutcome: Equatable, Sendable {
     public let failure: String?
     /// The IP family the request was forced to; nil when the system chose.
     public var family: IPFamily?
+    /// The request never got a connection (see `GeoNoConnection`).
+    public var noConnection = false
+}
+
+/// Thrown by a lane's fetch when no connection to the source could be opened at all (no route, refused,
+/// or nothing answered before the timeout). A lane that gets this from every source cannot carry traffic
+/// either, so it is not required to answer, as long as another IP family connects directly.
+public struct GeoNoConnection: Error, Equatable, Sendable {
+    public init() {}
 }
 
 public struct CountryResult: Equatable, Sendable {
@@ -16,11 +25,14 @@ public struct CountryResult: Equatable, Sendable {
     public let country: String?
     public let address: String?
     public let outcomes: [SourceOutcome]
+    /// Lanes that could not connect to any source; nil stands for the proxy lane.
+    public let unreachable: [IPFamily?]
 
-    public init(country: String?, address: String?, outcomes: [SourceOutcome]) {
+    public init(country: String?, address: String?, outcomes: [SourceOutcome], unreachable: [IPFamily?] = []) {
         self.country = country
         self.address = address
         self.outcomes = outcomes
+        self.unreachable = unreachable
     }
 
     /// Every country any source reported, in source order, without duplicates.
@@ -78,10 +90,26 @@ public struct GeoChecker: Sendable {
         }
         let address = outcomes.first { $0.family != .ipv6 && $0.address != nil }?.address
             ?? outcomes.compactMap(\.address).first
-        let required = lanes.filter(\.required).map(\.family)
+        let unreachable = Self.unreachable(lanes.map(\.family), outcomes)
+        // Excused only while a direct family is reachable: when no direct connection works at all, the
+        // network is proxy-only, which has to be declared (the lanes then come in as optional).
+        let directReached = lanes.contains { $0.family != nil && !unreachable.contains($0.family) }
+        let excused = directReached ? unreachable : []
+        let required = lanes.filter { $0.required && !excused.contains($0.family) }.map(\.family)
         let country = Self.consensus(outcomes, sourceCount: enabled.count, families: required)
-        return CountryResult(country: country, address: address, outcomes: outcomes)
+        return CountryResult(country: country, address: address, outcomes: outcomes, unreachable: unreachable)
     }
+
+    /// Lanes where every source failed without a connection.
+    static func unreachable(_ families: [IPFamily?], _ outcomes: [SourceOutcome]) -> [IPFamily?] {
+        families.filter { family in
+            let lane = outcomes.filter { $0.family == family }
+            return !lane.isEmpty && lane.allSatisfy(\.noConnection)
+        }
+    }
+
+    /// How much longer than its own timeout a fetch may take before it is abandoned.
+    static let stuckGrace: Duration = .seconds(1)
 
     /// Different sources that must answer before a country counts: one source alone cannot confirm it.
     public static let minimumSources = 2
@@ -105,20 +133,33 @@ public struct GeoChecker: Sendable {
         let clock = ContinuousClock()
         let start = clock.now
         let fetch = lane.fetch, timeout = timeout, url = source.url
-        let fetched: (body: Data, status: Int)? = await withTaskGroup(of: (body: Data, status: Int)?.self) { group in
-            group.addTask { try? await fetch(url, timeout) }
-            group.addTask { try? await Task.sleep(for: timeout); return nil }
+        typealias Fetched = Result<(body: Data, status: Int), any Error>
+        // The fetch has its own timeout and knows whether it connected; this one only stops a stuck fetch.
+        let fetched: Fetched? = await withTaskGroup(of: Fetched?.self) { group in
+            group.addTask {
+                do { return try await .success(fetch(url, timeout)) } catch { return .failure(error) }
+            }
+            group.addTask { try? await Task.sleep(for: timeout + Self.stuckGrace); return nil }
             let first = await group.next()
             group.cancelAll()
             return first.flatMap(\.self)
         }
         let latency = clock.now - start
-        func fail(_ why: String) -> SourceOutcome {
-            SourceOutcome(url: url, country: nil, address: nil, latency: nil, failure: why, family: lane.family)
+        func fail(_ why: String, noConnection: Bool = false) -> SourceOutcome {
+            SourceOutcome(
+                url: url, country: nil, address: nil, latency: nil, failure: why, family: lane.family,
+                noConnection: noConnection
+            )
         }
-        guard let fetched else { return fail("timeout or network error") }
-        guard (200 ..< 300).contains(fetched.status) else { return fail("HTTP status \(fetched.status)") }
-        let parsed = SourceParser.parse(fetched.body, as: source.parser)
+        let reply: (body: Data, status: Int)
+        switch fetched {
+        case nil: return fail("timeout")
+        case let .failure(error) where error is GeoNoConnection: return fail("no connection", noConnection: true)
+        case .failure: return fail("timeout or network error")
+        case let .success(value): reply = value
+        }
+        guard (200 ..< 300).contains(reply.status) else { return fail("HTTP status \(reply.status)") }
+        let parsed = SourceParser.parse(reply.body, as: source.parser)
         guard parsed.country != nil else { return fail("unparseable response") }
         return SourceOutcome(
             url: url, country: parsed.country, address: parsed.address, latency: latency, failure: nil,

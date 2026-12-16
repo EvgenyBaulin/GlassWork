@@ -134,11 +134,14 @@ func matcherTable(_ matchCase: MatchCase) {
 
 struct RegexSafetyTests {
     @Test(arguments: [
-        "(a+)+", "(\\w*)*", "(a|aa)+", "(a|b){2,}", "((ab)*)+", "(x+){3}", "(.*a){20}",
+        "(a+)+", "(\\w*)*", "(a|aa)+", "(a|a)*", "((ab)*)+", "(x+){3}", "(.*a){20}",
         // Adjacent overlapping repetitions: no nesting, but each one multiplies the work.
-        "^" + String(repeating: "a*", count: 12) + "b$", "a+b*c", "\\(a+\\)+", "^a*a*a*b",
-        // Not analysed: backreferences, lookaround, nested sets.
-        "(a)\\1", "^(?=a)a", "[[a]]",
+        "^" + String(repeating: "a*", count: 12) + "b$", "a*a*a*b", "^a*a*a*a*b",
+        // Chains of alternatives that cannot be told apart double the work with each group.
+        String(repeating: "(a|a)", count: 5) + "b", String(repeating: "(a|a)", count: 20) + "b",
+        "^" + String(repeating: "(a|ab)", count: 5) + "c",
+        // Not analysed: backreferences, lookaround, nested sets, free-spacing mode, code points.
+        "(a)\\1", "^(?=a)a", "[[a]]", "(?x)a", "\\x41+", "\\p{L}+",
     ])
     func unprovablePatternsRejected(pattern: String) {
         #expect(!RegexSafety.isSafe(pattern))
@@ -150,6 +153,8 @@ struct RegexSafetyTests {
     @Test(arguments: [
         "^(www\\.)?example\\.com$", "\\.ru$", "^[a-z]+\\.test$", "(ab)?c", "^a+b*c", "[(+)]+",
         "^(api|cdn)\\.x\\.com$", "^(.+\\.)?google\\.com$", "^ad[0-9]{1,3}\\.", "(^|\\.)tracker\\.net$",
+        // The next character decides where each repetition ends.
+        "a+b*c", "\\(a+\\)+", "^a*a*a*b", "(a|b){2,}",
     ])
     func ordinaryPatternsAccepted(pattern: String) {
         #expect(RegexSafety.isSafe(pattern))
@@ -163,14 +168,49 @@ struct RegexSafetyTests {
 
     /// The worst accepted shapes stay fast on the longest host name.
     @Test func acceptedPatternsAreBoundedOnAdversarialHosts() {
-        let host = String(repeating: "a", count: 252) + "c"
+        let hosts = [
+            String(repeating: "a", count: 252) + "c", String(repeating: "1.", count: 126) + "x",
+            String(repeating: "a.", count: 126) + "x", String(repeating: "ad.", count: 84) + "x",
+        ]
         let clock = ContinuousClock()
-        for pattern in ["^a*a*b$", "^(a+)?b$", "a*b", "^.*.*x$", "^(a|aa)?a*c$"] {
+        let shapes = [
+            "^a*a*b$", "^(a+)?b$", "a*b", "^.*.*x$", "^(a|aa)?a*c$", String(repeating: "(a|a)", count: 4) + "b",
+        ]
+        for pattern in shapes + Self.userPatterns {
             #expect(RegexSafety.isSafe(pattern), "\(pattern)")
             let rules = RuleSet.parse("regexp:\(pattern)").rules
-            let start = clock.now
-            _ = rules.match(host)
-            #expect(clock.now - start < .milliseconds(100), "\(pattern)")
+            for host in hosts {
+                let start = clock.now
+                _ = rules.match(host)
+                #expect(clock.now - start < .milliseconds(100), "\(pattern) on \(host.prefix(4))")
+            }
+        }
+    }
+
+    /// Shapes people write for host names; each is bounded by the character after its repetitions.
+    static let userPatterns = [
+        "^([a-z0-9-]+\\.)*example\\.com$", "\\d+\\.\\d+\\.example", "(^|\\.)ads?[0-9]*\\.",
+        "^(.+\\.)?(foo|bar)\\d*\\.com$", "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+", "(?i)example",
+    ]
+
+    @Test(arguments: userPatterns)
+    func commonHostPatternsAccepted(pattern: String) {
+        #expect(RuleSet.parse("regexp:\(pattern)").issues.isEmpty)
+    }
+
+    @Test func userPatternsStillMatch() {
+        let rules = RuleSet.parse(Self.userPatterns.map { "regexp:\($0)" }.joined(separator: "\n")).rules
+        for host in ["a.b-c.example.com", "10.20.example.org", "x.ads1.y", "www.foo7.com", "1.2.3.4", "EXAMPLE.net"] {
+            #expect(rules.match(host) != nil, "\(host)")
+        }
+        #expect(rules.match("example.org") != nil)
+        #expect(rules.match("bad.test") == nil)
+    }
+
+    /// Chains of alternatives that take seconds per match on a long host are refused.
+    @Test func alternationChainsAreRejected() {
+        for count in [5, 16, 22, 50] {
+            #expect(!RegexSafety.isSafe(String(repeating: "(a|a)", count: count) + "b"), "\(count)")
         }
     }
 

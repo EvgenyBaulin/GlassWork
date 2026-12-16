@@ -195,4 +195,49 @@ struct GeoCheckerOptionalLaneTests {
         let disagreeing = lane(.ipv4, required: false, ["https://s1.test/": "RU"])
         #expect(await GeoChecker(lanes: [disagreeing, proxy]).check(sources).country == nil)
     }
+
+    private func disconnected(_ family: IPFamily?) -> GeoLane {
+        GeoLane(family: family) { _, _ in throw GeoNoConnection() }
+    }
+
+    /// IPv6 is advertised but goes nowhere (no upstream, or a tunnel that drops it): it cannot carry
+    /// traffic, so the check does not wait for it forever.
+    @Test func familyThatCannotConnectIsNotRequired() async {
+        let direct = lane(.ipv4, ["https://s1.test/": "DE", "https://s2.test/": "DE"])
+        let result = await GeoChecker(lanes: [direct, disconnected(.ipv6)]).check(sources)
+        #expect(result.country == "DE")
+        #expect(result.unreachable == [.ipv6])
+        // A family that answers must still agree.
+        let other = lane(.ipv6, ["https://s1.test/": "NL"])
+        #expect(await GeoChecker(lanes: [direct, other]).check(sources).country == nil)
+    }
+
+    /// A failure after connecting (or one that may be) keeps the family required.
+    @Test func familyWithOtherFailuresStaysRequired() async {
+        let direct = lane(.ipv4, ["https://s1.test/": "DE", "https://s2.test/": "DE"])
+        let mixed = GeoLane(family: .ipv6) { url, _ in
+            if url.host() == "s1.test" {
+                throw GeoNoConnection()
+            }
+            throw URLError(.timedOut)
+        }
+        let result = await GeoChecker(lanes: [direct, mixed]).check(sources)
+        #expect(result.country == nil)
+        #expect(result.unreachable.isEmpty)
+    }
+
+    /// When no direct connection works the network is proxy-only, which has to be declared.
+    @Test func noDirectConnectionAtAllIsNotExcused() async {
+        let proxy = lane(nil, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let result = await GeoChecker(lanes: [disconnected(.ipv4), disconnected(.ipv6), proxy]).check(sources)
+        #expect(result.country == nil)
+    }
+
+    /// A proxy the filter holds during a pause (or that is down) does not keep the pause forever.
+    @Test func proxyLaneThatCannotConnectIsNotRequired() async {
+        let direct = lane(.ipv4, ["https://s1.test/": "DE", "https://s2.test/": "DE"])
+        let result = await GeoChecker(lanes: [direct, disconnected(nil)]).check(sources)
+        #expect(result.country == "DE")
+        #expect(result.unreachable == [nil])
+    }
 }

@@ -15,7 +15,11 @@ public struct FlowTable<Handle> {
         public var flow: TrackedFlow
         public var outboundDone = false
         public var inboundDone = false
+        /// When the flow first had to wait for more bytes to read its name.
+        public var waitingSince: Date?
         public fileprivate(set) var revision: UInt64 = 0
+        /// Position in the eviction order; an id stored again after removal gets a new one.
+        fileprivate var slot: UInt64 = 0
 
         public init(handle: Handle?, token: Data?, flow: TrackedFlow) {
             self.handle = handle
@@ -32,10 +36,13 @@ public struct FlowTable<Handle> {
     public private(set) var entries: [UUID: Entry] = [:]
     /// Flows counted as having no determinable name (block-listed mode).
     public private(set) var undetermined = 0
+    /// Outbound bytes held by all stored flows while their names are read.
+    public private(set) var heldBytes = 0
 
-    private var order: [UUID] = []
+    private var order: [(id: UUID, slot: UInt64)] = []
     private var head = 0
     private var nextRevision: UInt64 = 0
+    private var nextSlot: UInt64 = 0
     private var evicted: [Handle] = []
     private var forgotten = Set<UUID>()
 
@@ -56,9 +63,16 @@ public struct FlowTable<Handle> {
         nextRevision &+= 1
         entry.revision = nextRevision
         noteUndetermined(&entry.flow, decider: decider)
-        if entries.updateValue(entry, forKey: id) == nil {
-            order.append(id)
+        if let old = entries[id] {
+            entry.slot = old.slot
+            heldBytes -= old.flow.prefix.count
+        } else {
+            nextSlot &+= 1
+            entry.slot = nextSlot
+            order.append((id, nextSlot))
         }
+        heldBytes += entry.flow.prefix.count
+        entries[id] = entry
         evictOverflow()
         return true
     }
@@ -75,7 +89,9 @@ public struct FlowTable<Handle> {
 
     @discardableResult
     public mutating func remove(_ id: UUID) -> Entry? {
-        entries.removeValue(forKey: id)
+        let old = entries.removeValue(forKey: id)
+        heldBytes -= old?.flow.prefix.count ?? 0
+        return old
     }
 
     /// Forgotten flows that must be dropped now.
@@ -95,9 +111,10 @@ public struct FlowTable<Handle> {
 
     private mutating func evictOverflow() {
         while entries.count > limit, head < order.count {
-            let id = order[head]
+            let (id, slot) = order[head]
             head += 1
-            guard let old = entries.removeValue(forKey: id), !Self.rebuildable(old.flow) else { continue }
+            // A later entry under the same id keeps its own place in the order.
+            guard entries[id]?.slot == slot, let old = remove(id), !Self.rebuildable(old.flow) else { continue }
             if let handle = old.handle {
                 evicted.append(handle)
             }
@@ -110,7 +127,7 @@ public struct FlowTable<Handle> {
         // this stays O(1) amortized.
         if order.count - head > 2 * limit || head > limit {
             let live = entries
-            order = order[head...].filter { live[$0] != nil }
+            order = order[head...].filter { live[$0.id]?.slot == $0.slot }
             head = 0
         }
     }

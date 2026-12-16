@@ -167,16 +167,16 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         case .drop: .drop()
         // The other direction is still open: keep seeing it.
         case .keepInspecting: NEFilterDataVerdict(passBytes: 0, peekBytes: Self.peek)
+        // Nothing has passed while the name was read, so the held bytes start at the first unpassed one.
+        case let .release(held): NEFilterDataVerdict(passBytes: held, peekBytes: Self.peek)
         }
     }
 
     // MARK: State changes
 
     /// After a flow callback: drop forgotten flows that cannot be rebuilt, ask for a check if needed.
-    private func followUp(_ requestCheck: Bool, _ evicted: [NEFilterSocketFlow]) {
-        for flow in evicted {
-            update(flow, using: .drop(), for: .any)
-        }
+    private func followUp(_ requestCheck: Bool, _ evicted: [NEFilterFlow]) {
+        drop(evicted)
         if requestCheck {
             listener?.requestCheckNow()
         }
@@ -190,7 +190,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         perform(effects)
     }
 
-    private func perform(_ effects: FilterState.Effects) {
+    private func perform(_ effects: FilterState.Engine.Effects) {
         for (flow, kind) in effects.expired {
             switch kind {
             case .newFlow: resumeFlow(flow, with: NEFilterNewFlowVerdict.drop())
@@ -200,23 +200,34 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         for resume in effects.resumes {
             switch resume.kind {
             case .newFlow:
-                resumeFlow(resume.flow, with: Self.verdict(for: resume.decision))
+                resumeFlow(resume.handle, with: Self.verdict(for: resume.decision))
             case let .data(passBytes):
                 let verdict: NEFilterDataVerdict = switch resume.dataDecision {
                 case .pass: NEFilterDataVerdict(passBytes: passBytes, peekBytes: Self.peek)
                 case .drop, .pause: .drop()
                 }
-                resumeFlow(resume.flow, with: verdict)
+                resumeFlow(resume.handle, with: verdict)
             }
         }
-        for flow in effects.drops {
-            update(flow, using: .drop(), for: .any)
-        }
+        drop(effects.drops)
         if !effects.drops.isEmpty {
             log.info("state: dropped \(effects.drops.count, privacy: .public) open flows")
         }
+        // Flows whose name wait ended: their held outbound bytes go out, inspection goes on.
+        for (flow, held) in effects.releases {
+            guard let socket = flow as? NEFilterSocketFlow else { continue }
+            update(socket, using: NEFilterDataVerdict(passBytes: held, peekBytes: Self.peek), for: .outbound)
+        }
         if effects.requestCheck {
             listener?.requestCheckNow()
+        }
+    }
+
+    private func drop(_ flows: [NEFilterFlow]) {
+        for flow in flows {
+            // Every flow on macOS is a socket flow.
+            guard let socket = flow as? NEFilterSocketFlow else { continue }
+            update(socket, using: .drop(), for: .any)
         }
     }
 
@@ -232,7 +243,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
                 peekOutboundBytes: peek
             )
         case .pauseForFreshCheck:
-            // FilterState already mapped this to .drop when usePauseVerdict is false.
+            // The engine already mapped this to .drop when pausing is off.
             if FilterState.usePauseVerdict {
                 .pause()
             } else {

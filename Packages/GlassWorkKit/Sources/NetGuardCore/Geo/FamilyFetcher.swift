@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Synchronization
 
 public enum IPFamily: String, Equatable, Sendable { case ipv4, ipv6 }
 
@@ -33,22 +34,30 @@ public struct FamilyFetcher: Sendable {
         let request = "GET \(path) HTTP/1.1\r\nHost: \(host)\r\nUser-Agent: GlassWork\r\nAccept: */*\r\n"
             + "Accept-Encoding: identity\r\nConnection: close\r\n\r\n"
         let exchange = Exchange(connection: connection, request: Data(request.utf8))
-        return try await withTaskCancellationHandler {
-            try await withThrowingTaskGroup(of: (body: Data, status: Int).self) { group in
-                group.addTask { try await exchange.run() }
-                group.addTask {
-                    try await Task.sleep(for: timeout)
-                    throw URLError(.timedOut)
+        do {
+            return try await withTaskCancellationHandler {
+                try await withThrowingTaskGroup(of: (body: Data, status: Int).self) { group in
+                    group.addTask { try await exchange.run() }
+                    group.addTask {
+                        try await Task.sleep(for: timeout)
+                        throw URLError(.timedOut)
+                    }
+                    defer {
+                        group.cancelAll()
+                        exchange.cancel()
+                    }
+                    guard let first = try await group.next() else { throw URLError(.unknown) }
+                    return first
                 }
-                defer {
-                    group.cancelAll()
-                    exchange.cancel()
-                }
-                guard let first = try await group.next() else { throw URLError(.unknown) }
-                return first
+            } onCancel: {
+                exchange.cancel()
             }
-        } onCancel: {
-            exchange.cancel()
+        } catch {
+            // Never ready: no route, refused, or nothing answered in time on this family.
+            if !Task.isCancelled, !exchange.connected {
+                throw GeoNoConnection()
+            }
+            throw error
         }
     }
 }
@@ -56,7 +65,8 @@ public struct FamilyFetcher: Sendable {
 /// One request/response on one connection. Callbacks arrive on a private serial queue; the continuation
 /// is resumed exactly once (guarded by `finished`, only touched on that queue).
 private final class Exchange: @unchecked Sendable {
-    // @unchecked: `buffer`, `finished` and `continuation` are only touched on `queue`.
+    // @unchecked: `buffer`, `finished` and `continuation` are only touched on `queue`; `ready` is a Mutex.
+    private let ready = Mutex(false)
     private let connection: NWConnection
     private let request: Data
     private let queue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.netguard.fetch")
@@ -87,9 +97,15 @@ private final class Exchange: @unchecked Sendable {
         queue.async { self.finish(.failure(CancellationError())) }
     }
 
+    /// The connection became ready at some point.
+    var connected: Bool {
+        ready.withLock { $0 }
+    }
+
     private func stateChanged(_ state: NWConnection.State) {
         switch state {
         case .ready:
+            ready.withLock { $0 = true }
             connection.send(content: request, completion: .contentProcessed { [weak self] error in
                 if let error {
                     self?.finish(.failure(error))

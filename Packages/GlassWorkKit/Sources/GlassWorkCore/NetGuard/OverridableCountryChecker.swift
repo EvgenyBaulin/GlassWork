@@ -52,7 +52,7 @@ final class OverridableCountryChecker: CountryChecking {
         #endif
         let current = await currentState()
         let lanes = Self.lanes(
-            families: current.families ?? [],
+            families: current.families,
             proxy: SystemProxyDetector.anyConfigured(),
             proxyOnlyNetwork: current.proxyOnlyNetwork
         )
@@ -61,8 +61,11 @@ final class OverridableCountryChecker: CountryChecking {
     }
 
     /// Direct lanes for every routable family; plus the proxy lane when a proxy is set. Direct lanes are
-    /// optional only on a declared proxy-only network.
-    static func lanes(families: [IPFamily], proxy: Bool, proxyOnlyNetwork: Bool) -> [GeoLane] {
+    /// optional only on a declared proxy-only network. Without the families (no path update yet) there are
+    /// no lanes, so the result is "unknown": the proxy alone must not decide. A lane that cannot connect to
+    /// any source is dropped from the required ones by `GeoChecker`.
+    static func lanes(families: [IPFamily]?, proxy: Bool, proxyOnlyNetwork: Bool) -> [GeoLane] {
+        guard let families else { return [] }
         var lanes = families.map { family in
             let fetcher = FamilyFetcher(family: family)
             return GeoLane(family: family, required: !(proxy && proxyOnlyNetwork)) {
@@ -70,10 +73,23 @@ final class OverridableCountryChecker: CountryChecking {
             }
         }
         if proxy {
-            lanes.append(GeoLane(family: nil) { try await NetGuardCore.URLSessionFetcher().get($0, timeout: $1) })
+            lanes.append(GeoLane(family: nil) { url, timeout in
+                do {
+                    return try await NetGuardCore.URLSessionFetcher().get(url, timeout: timeout)
+                } catch let error as URLError where noConnectionCodes.contains(error.code) {
+                    throw GeoNoConnection()
+                }
+            })
         }
         return lanes
     }
+
+    /// Errors meaning the request through the proxy never got anywhere (the proxy is unreachable, or the
+    /// filter holds its connection during a pause).
+    static let noConnectionCodes: Set<URLError.Code> = [
+        .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet, .networkConnectionLost,
+        .timedOut, .secureConnectionFailed,
+    ]
 
     /// The state once the families are known (or after `pathWait`).
     private func currentState() async -> State {

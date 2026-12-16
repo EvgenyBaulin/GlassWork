@@ -22,7 +22,7 @@ public enum ServerNameSniffer {
 
     public static func sniff(bytes: UnsafeRawBufferPointer) -> Result {
         guard let first = bytes.first else { return .needMore(1) }
-        let result: Result = if first == 0x16 {
+        let result: Result = if recordTypes.contains(first) {
             tls(bytes)
         } else if first >= 0x41, first <= 0x5A {
             http(bytes)
@@ -37,37 +37,45 @@ public enum ServerNameSniffer {
 
     // MARK: TLS
 
+    /// TLS record types: change cipher spec, alert, handshake, application data.
+    private static let recordTypes: ClosedRange<UInt8> = 0x14 ... 0x17
+
+    /// Gathers the handshake from the handshake records, skipping records of other types and empty ones
+    /// (a record may carry as little as one byte of the handshake header: TLS allows any fragmentation).
+    /// The name is looked for in whatever part of the ClientHello has arrived, so a hello larger than
+    /// `maxBytes` still gives its name when the name comes early enough.
     private static func tls(_ bytes: UnsafeRawBufferPointer) -> Result {
-        // Handshake bytes are gathered from consecutive handshake records; a record may carry as little as
-        // one byte of the handshake header (TLS allows any fragmentation).
         var handshake = [UInt8]()
         var offset = 0
         while true {
-            guard bytes.count >= offset + 5 else { return .needMore(offset + 5) }
-            guard bytes[offset] == 0x16, bytes[offset + 1] == 0x03 else { return .none }
+            guard bytes.count >= offset + 5 else { return partial(handshake, bytes: bytes, need: offset + 5) }
+            guard recordTypes.contains(bytes[offset]), bytes[offset + 1] == 0x03 else { return .none }
             let length = Int(bytes[offset + 3]) << 8 | Int(bytes[offset + 4])
-            guard length > 0, length <= 16384 + 2048 else { return .none }
-            guard bytes.count >= offset + 5 + length else {
-                return incompleteRecord(bytes, offset: offset, length: length, first: handshake.isEmpty)
+            guard length <= 16384 + 2048 else { return .none }
+            let available = min(length, bytes.count - offset - 5)
+            if bytes[offset] == 0x16 {
+                if handshake.isEmpty, available == length, let whole = wholeHello(
+                    bytes,
+                    offset: offset,
+                    length: length
+                ) {
+                    return whole
+                }
+                handshake.append(contentsOf: bytes[(offset + 5) ..< (offset + 5 + available)])
             }
-            let record = UnsafeRawBufferPointer(rebasing: bytes[(offset + 5) ..< (offset + 5 + length)])
-            if handshake.isEmpty, let whole = wholeHello(record) {
-                return whole
-            }
-            handshake.append(contentsOf: record)
+            guard available == length else { return partial(handshake, bytes: bytes, need: offset + 5 + length) }
             offset += 5 + length
             guard handshake.count >= 4 else { continue }
             guard handshake[0] == 0x01 else { return .none }
-            let needed = handshake.withUnsafeBytes { messageLength($0) } + 4
-            guard needed <= maxBytes else { return .none }
-            if handshake.count >= needed {
+            if handshake.count >= handshake.withUnsafeBytes(messageLength) + 4 {
                 return handshake.withUnsafeBytes { clientHello($0, complete: true) }
             }
         }
     }
 
-    /// Fast path: the answer when the first record holds the whole ClientHello (or is not one).
-    private static func wholeHello(_ record: UnsafeRawBufferPointer) -> Result? {
+    /// Fast path: the answer when the first handshake record holds the whole ClientHello (or is not one).
+    private static func wholeHello(_ bytes: UnsafeRawBufferPointer, offset: Int, length: Int) -> Result? {
+        let record = UnsafeRawBufferPointer(rebasing: bytes[(offset + 5) ..< (offset + 5 + length)])
         guard record.count >= 4 else { return nil }
         guard record[0] == 0x01 else { return Result.none }
         return messageLength(record) + 4 <= record.count ? clientHello(record, complete: true) : nil
@@ -78,17 +86,17 @@ public enum ServerNameSniffer {
         Int(header[1]) << 16 | Int(header[2]) << 8 | Int(header[3])
     }
 
-    /// A record that has not fully arrived. The first one may already hold the SNI.
-    private static func incompleteRecord(_ bytes: UnsafeRawBufferPointer, offset: Int, length: Int, first: Bool)
-        -> Result
-    {
-        if first, case let .name(name) = clientHello(
-            UnsafeRawBufferPointer(rebasing: bytes[(offset + 5)...]),
-            complete: false
-        ) {
+    /// More bytes are needed: the name may already be in the part of the hello that arrived. Waiting is
+    /// capped at `maxBytes`; a hello whose name is not within them has no readable name.
+    private static func partial(_ handshake: [UInt8], bytes: UnsafeRawBufferPointer, need: Int) -> Result {
+        if handshake.count >= 4, handshake[0] != 0x01 {
+            return .none
+        }
+        if case let .name(name) = handshake.withUnsafeBytes({ clientHello($0, complete: false) }) {
             return .name(name)
         }
-        return .needMore(offset + 5 + length)
+        let capped = min(need, maxBytes)
+        return bytes.count >= capped ? .none : .needMore(capped)
     }
 
     /// `message` starts at the handshake header. When `complete` is false, running out of bytes is not
@@ -166,22 +174,18 @@ public enum ServerNameSniffer {
         return validName(Array(name.utf8)).map(Result.name) ?? .none
     }
 
-    /// Complete CRLF-terminated lines of the head; the last one is empty once the head is complete.
+    /// Complete lines of the head, ended by CRLF or a bare LF (which recipients may accept, RFC 9112
+    /// section 2.2); the last one is empty once the head is complete.
     private static func headLines(_ bytes: UnsafeRawBufferPointer) -> [String] {
         var lines: [String] = []
         var start = 0
-        var index = 0
-        while index + 1 < bytes.count {
-            guard bytes[index] == 0x0D, bytes[index + 1] == 0x0A else {
-                index += 1
-                continue
-            }
-            lines.append(String(decoding: UnsafeRawBufferPointer(rebasing: bytes[start ..< index]), as: UTF8.self))
-            if index == start {
+        for index in 0 ..< bytes.count where bytes[index] == 0x0A {
+            let end = index > start && bytes[index - 1] == 0x0D ? index - 1 : index
+            lines.append(String(decoding: UnsafeRawBufferPointer(rebasing: bytes[start ..< end]), as: UTF8.self))
+            if end == start {
                 break // empty line: end of the head
             }
-            index += 2
-            start = index
+            start = index + 1
         }
         return lines
     }
@@ -201,7 +205,9 @@ public enum ServerNameSniffer {
             let authority = rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" }
             return authority.isEmpty || authority.contains("@") ? nil : .some(String(authority))
         }
-        return .some(nil)
+        // Origin-form ("/path") or asterisk-form ("*"); any other target (another scheme, a bare
+        // authority) may name a destination of its own, so the request has no unambiguous name.
+        return target.hasPrefix("/") || target == "*" ? .some(nil) : nil
     }
 
     /// "host:port" → "host", "[v6]:port" → "v6".

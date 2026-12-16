@@ -201,9 +201,6 @@ public final class GuardCoordinator {
         return flight
     }
 
-    /// Stands for "the sources disagree": never an allowed country (codes are two letters).
-    static let conflictingCountries = "--"
-
     private func complete(_ result: CountryResult, generation gen: Int, startedAt: Date) -> Bool {
         if inFlight?.generation == gen {
             inFlight = nil
@@ -213,12 +210,9 @@ public final class GuardCoordinator {
             return false
         }
         let checkedAt = now()
-        // Without consensus the result is "not allowed" rather than merely unknown (unknown may be ignored
-        // by the settings): a source that saw a country that is not allowed names it, and sources that
-        // disagree (a proxy and the direct path, or two families) are not allowed either.
-        let reported = result.reportedCountries
-        let country = result.country ?? reported.first { !isAllowed($0) }
-            ?? (reported.count > 1 ? Self.conflictingCountries : nil)
+        // Without consensus (sources or lanes disagree, too few answers, a family without answers) the
+        // country is unknown, and "pause when unknown" decides. The panel names the disagreeing answers.
+        let country = result.country
         let mark = CheckMark(checkedAt: checkedAt, good: isAllowed(country))
         lastResult = result
         lastCheckAt = checkedAt

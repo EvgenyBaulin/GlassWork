@@ -120,4 +120,10 @@ struct CountryCheckLaneTests {
     @Test func unknownFamiliesAndNoProxyMeanNoLanes() {
         #expect(OverridableCountryChecker.lanes(families: [], proxy: false, proxyOnlyNetwork: false).isEmpty)
     }
+
+    /// Before the first path update the families are unknown: the proxy lane alone must not decide.
+    @Test func unknownFamiliesGiveNoLanesEvenWithAProxy() {
+        #expect(OverridableCountryChecker.lanes(families: nil, proxy: true, proxyOnlyNetwork: false).isEmpty)
+        #expect(OverridableCountryChecker.lanes(families: nil, proxy: true, proxyOnlyNetwork: true).isEmpty)
+    }
 }

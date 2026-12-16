@@ -7,7 +7,7 @@ import os
 final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchecked Sendable {
     private let state: FilterState
     /// Carries out the effects of a state change (resume, drop flows).
-    private let onEffects: (FilterState.Effects) -> Void
+    private let onEffects: (FilterState.Engine.Effects) -> Void
     private let listener: NSXPCListener
     private let version = FilterVersion.of(.main)
     private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork.filter", category: "filter")
@@ -26,7 +26,7 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
 
     private let names: XPCNames
 
-    init(state: FilterState, names: XPCNames, onEffects: @escaping (FilterState.Effects) -> Void) {
+    init(state: FilterState, names: XPCNames, onEffects: @escaping (FilterState.Engine.Effects) -> Void) {
         self.state = state
         self.names = names
         self.onEffects = onEffects

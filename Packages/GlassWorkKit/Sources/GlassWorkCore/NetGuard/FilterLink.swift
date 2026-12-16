@@ -47,10 +47,14 @@ final class FilterLink: SnapshotSink {
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    /// Held while protection is on: App Nap could delay heartbeats past the extension's 6 s limit, which
+    /// pauses traffic as if the app were gone.
+    @ObservationIgnored private var activity: NSObjectProtocol?
 
     func start() {
         guard !running else { return }
         running = true
+        holdActivity(latest?.enabled == true)
         connect()
     }
 
@@ -67,12 +71,26 @@ final class FilterLink: SnapshotSink {
         reconnectTask?.cancel()
         reconnectTask = nil
         tearDown()
+        holdActivity(false)
+    }
+
+    private func holdActivity(_ hold: Bool) {
+        if hold, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: .userInitiatedAllowingIdleSystemSleep,
+                reason: "Network protection heartbeat"
+            )
+        } else if !hold, let current = activity {
+            ProcessInfo.processInfo.endActivity(current)
+            activity = nil
+        }
     }
 
     // MARK: SnapshotSink
 
     func send(_ snapshot: GuardSnapshot) async {
         latest = snapshot
+        holdActivity(running && snapshot.enabled)
         guard connection != nil else { return }
         apply(snapshot, on: connectionID)
     }

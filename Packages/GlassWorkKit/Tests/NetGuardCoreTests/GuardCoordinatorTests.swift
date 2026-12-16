@@ -467,14 +467,28 @@ private struct SplitChecker: CountryChecking {
 
 @MainActor
 struct GuardCoordinatorConsensusTests {
-    @Test func disagreementWithANotAllowedCountryPausesEvenWhenUnknownIsIgnored() async {
+    /// Sources that disagree give an unknown country: "pause when unknown" decides.
+    @Test func disagreementIsUnknown() async {
+        var configuration = settings()
+        configuration.blockWhenUnknown = true
+        let (coordinator, sink) = makeCoordinator(SplitChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        await coordinator.settle()
+        #expect(coordinator.state == .blocked(.countryUnknown))
+        #expect(sink.snapshots.last?.blocked == true)
+    }
+
+    /// With unknown results ignored, a disagreement right after start still leaves traffic paused until
+    /// a first good check.
+    @Test func disagreementIsIgnoredWhenUnknownIsIgnored() async {
         var configuration = settings()
         configuration.blockWhenUnknown = false
         let (coordinator, sink) = makeCoordinator(SplitChecker(), settings: configuration)
         coordinator.handle(.started)
         await coordinator.checkNow()
         await coordinator.settle()
-        #expect(coordinator.state == .blocked(.countryNotAllowed))
+        #expect(coordinator.state == .checking)
         #expect(sink.snapshots.last?.blocked == true)
     }
 
@@ -532,14 +546,15 @@ private struct AllowedButDifferentChecker: CountryChecking {
 @MainActor
 struct GuardCoordinatorBindingTests {
     /// The proxy and the direct path see two allowed countries: that is not a confirmation.
-    @Test func disagreementBetweenAllowedCountriesIsNotAllowed() async {
+    @Test func disagreementBetweenAllowedCountriesIsUnknown() async {
         var configuration = GuardSettings()
         configuration.allowedCountries = ["DE", "NL"]
-        configuration.blockWhenUnknown = false
+        configuration.blockWhenUnknown = true
         let (coordinator, _) = makeCoordinator(AllowedButDifferentChecker(), settings: configuration)
         coordinator.handle(.started)
         await coordinator.checkNow()
-        #expect(coordinator.state == .blocked(.countryNotAllowed))
+        #expect(coordinator.state == .blocked(.countryUnknown))
+        #expect(coordinator.lastResult?.reportedCountries == ["DE", "NL"])
     }
 
     /// A good result counts from when its check started, so a check begun before a network change never

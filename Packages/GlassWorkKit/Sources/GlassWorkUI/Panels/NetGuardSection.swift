@@ -17,6 +17,10 @@ struct NetGuardPanelModel: Equatable {
     var rulesHaveProblems = false
     /// Flows whose name the filter could not determine (block-listed mode cannot match them).
     var undeterminedNames = 0
+    /// Every country the sources reported in the last check, when they did not agree.
+    var disagreeingCountries: [String] = []
+    /// Ways of checking that could not connect to any source in the last check (nil: the proxy).
+    var unreachable: [IPFamily?] = []
 }
 
 struct NetGuardPanelActions {
@@ -98,6 +102,17 @@ struct NetGuardSection: View {
                 value: model.settings.allowedCountries.map(NetGuardText.flag).joined(separator: " ")
             )
         }
+        if model.disagreeingCountries.count > 1, model.display != .off {
+            InfoRow(
+                title: loc("Sources disagree"),
+                value: model.disagreeingCountries.map { NetGuardText.flag($0) + " " + $0 }.joined(separator: ", ")
+            )
+        }
+        if !model.unreachable.isEmpty, model.display != .off {
+            Text(model.unreachable.map(NetGuardText.noConnection).joined(separator: " · "))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
         if let blockedSince = model.blockedSince, model.display.isBlocked {
             InfoRow(title: loc("Paused for"), value: CompactDuration.format(now.timeIntervalSince(blockedSince)))
         }
@@ -161,7 +176,10 @@ struct LiveNetGuardSection: View {
                     installError: controller.installError,
                     knownLists: Set(controller.siteLists.availableNames),
                     rulesHaveProblems: controller.rulesHaveProblems,
-                    undeterminedNames: controller.undeterminedNames
+                    undeterminedNames: controller.undeterminedNames,
+                    disagreeingCountries: coordinator.lastResult.map { $0.country == nil ? $0.reportedCountries : [] }
+                        ?? [],
+                    unreachable: coordinator.lastResult?.unreachable ?? []
                 ),
                 actions: NetGuardPanelActions(
                     checkNow: { Task { await controller.checkNow() } },
@@ -245,6 +263,15 @@ public enum NetGuardText {
     /// One source alone cannot confirm a country (see `GeoChecker.minimumSources`).
     static func hasEnoughSources(_ settings: GuardSettings) -> Bool {
         settings.sources.filter(\.enabled).count >= GeoChecker.minimumSources
+    }
+
+    /// A way of checking the country that reached no source.
+    static func noConnection(_ family: IPFamily?) -> String {
+        switch family {
+        case .ipv4: loc("IPv4: no connection")
+        case .ipv6: loc("IPv6: no connection")
+        case nil: loc("Proxy: no connection")
+        }
     }
 
     static var tooFewSources: String {

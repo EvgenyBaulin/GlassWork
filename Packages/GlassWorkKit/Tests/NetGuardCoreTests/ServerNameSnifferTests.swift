@@ -119,7 +119,9 @@ struct ServerNameSnifferTests {
             split.append(part)
         }
         #expect(ServerNameSniffer.sniff(split) == .name("localhost"))
-        #expect(ServerNameSniffer.sniff(split.prefix(400)) == .needMore(5 + 100 + 5 + 700))
+        #expect(ServerNameSniffer.sniff(split.prefix(120)) == .needMore(5 + 100 + 5 + 700))
+        // The name is read as soon as it has arrived, before the record that holds it is complete.
+        #expect(ServerNameSniffer.sniff(split.prefix(400)) == .name("localhost"))
     }
 
     @Test(arguments: [1, 2, 3])
@@ -154,15 +156,14 @@ struct ServerNameSnifferTests {
 
     @Test func garbageAndOtherProtocols() {
         #expect(ServerNameSniffer.sniff(Data("SSH-2.0-OpenSSH_9.6\r\n".utf8)) == .none)
-        #expect(ServerNameSniffer.sniff(Data([0x16, 0x03, 0x01, 0x00, 0x00])) == .none)
         #expect(ServerNameSniffer.sniff(Data([0x16, 0x02, 0x00, 0x00, 0x10])) == .none)
-        #expect(ServerNameSniffer.sniff(Data([0x17, 0x03, 0x03, 0x00, 0x10])) == .none)
+        #expect(ServerNameSniffer.sniff(Data([0x18, 0x03, 0x03, 0x00, 0x10])) == .none)
         #expect(ServerNameSniffer.sniff(Data()) == .needMore(1))
         var corrupt = Captured.curl
         corrupt[5] = 0x02 // not a ClientHello
         #expect(ServerNameSniffer.sniff(corrupt) == .none)
-        // A record claiming more than the filter will wait for.
-        #expect(ServerNameSniffer.sniff(Data([0x16, 0x03, 0x01, 0x48, 0x00])) == .none)
+        // A record longer than TLS allows.
+        #expect(ServerNameSniffer.sniff(Data([0x16, 0x03, 0x01, 0x48, 0x01])) == .none)
         var random = SystemRandomNumberGenerator()
         for _ in 0 ..< 2000 {
             let length = Int.random(in: 0 ..< 600, using: &random)
@@ -188,6 +189,69 @@ struct ServerNameSnifferTests {
         // A name is only accepted once the whole head has arrived (a second Host could follow).
         #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\n") == .needMore(31))
         #expect(sniff("GET http://user@blocked.test/ HTTP/1.1\r\n\r\n") == .none)
+        // Another scheme or a bare authority as the target may route elsewhere than `Host`.
+        #expect(sniff("GET ftp://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
+        #expect(sniff("GET blocked.test:80 HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
+        #expect(sniff("OPTIONS * HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .name("allowed.test"))
+    }
+
+    @Test func bareLineFeedsEndLines() {
+        func sniff(_ text: String) -> ServerNameSniffer.Result {
+            ServerNameSniffer.sniff(Data(text.utf8))
+        }
+        #expect(sniff("GET / HTTP/1.1\nHost: blocked.test\n\n") == .name("blocked.test"))
+        #expect(sniff("GET / HTTP/1.1\r\nHost: blocked.test\n\r\n") == .name("blocked.test"))
+        #expect(sniff("GET / HTTP/1.1\nHost: a.test\r\nHost: b.test\n\n") == .none)
+        #expect(sniff("GET / HTTP/1.1\nHost: blocked.test\n") == .needMore(35))
+    }
+
+    @Test func recordsBeforeTheHandshakeAreSkipped() {
+        let empty = Data([0x16, 0x03, 0x01, 0x00, 0x00])
+        let changeCipherSpec = Data([0x14, 0x03, 0x03, 0x00, 0x01, 0x01])
+        #expect(ServerNameSniffer.sniff(empty + Captured.curl) == .name("hello.example.org"))
+        #expect(ServerNameSniffer.sniff(changeCipherSpec + Captured.python) == .name("py.example.net"))
+        #expect(ServerNameSniffer.sniff(empty) == .needMore(10))
+        #expect(ServerNameSniffer.sniff(Data([0x17, 0x03, 0x03, 0x00, 0x10])) == .needMore(21))
+    }
+
+    /// A ClientHello with the server name first and `padding` bytes after it, in records of at most
+    /// `recordSize` bytes.
+    private static func paddedHello(padding: Int, recordSize: Int = 16384) -> Data {
+        var body = Data([0x03, 0x03]) + Data(repeating: 7, count: 32) + Data([0])
+        body += Data([0x00, 0x02, 0x13, 0x01, 0x01, 0x00])
+        let name = Array("big.example".utf8)
+        let list = Data([0x00, 0x00, UInt8(name.count)]) + Data(name)
+        let sni = Data([0x00, 0x00, 0x00, UInt8(list.count + 2), 0x00, UInt8(list.count)]) + list
+        let pad = Data([0x00, 0x15, UInt8(padding >> 8), UInt8(padding & 0xFF)]) + Data(repeating: 0, count: padding)
+        let extensions = sni + pad
+        body += Data([UInt8(extensions.count >> 8), UInt8(extensions.count & 0xFF)]) + extensions
+        let handshake = Data([0x01, 0x00, UInt8(body.count >> 8), UInt8(body.count & 0xFF)]) + body
+        var out = Data()
+        var rest = handshake[...]
+        while !rest.isEmpty {
+            let part = rest.prefix(recordSize)
+            rest = rest.dropFirst(recordSize)
+            out += Data([0x16, 0x03, 0x01, UInt8(part.count >> 8), UInt8(part.count & 0xFF)]) + part
+        }
+        return out
+    }
+
+    @Test func largeHelloGivesItsEarlyName() {
+        let hello = Self.paddedHello(padding: 20000)
+        #expect(hello.count > ServerNameSniffer.maxBytes)
+        #expect(ServerNameSniffer.sniff(hello) == .name("big.example"))
+        #expect(ServerNameSniffer.sniff(hello.prefix(200)) == .name("big.example"))
+        #expect(ServerNameSniffer.sniff(Self.paddedHello(padding: 20000, recordSize: 100)) == .name("big.example"))
+    }
+
+    @Test func fullSizeRecordIsWaitedForWithinTheLimit() {
+        // The first record is 16 KB of hello: the wait is capped at the most the filter holds.
+        let hello = Self.paddedHello(padding: 17000)
+        #expect(ServerNameSniffer.sniff(hello.prefix(60)) == .needMore(ServerNameSniffer.maxBytes))
+        var noName = hello
+        noName[5 + 4 + 2 + 32 + 1 + 6 + 2 + 1] = 0x77 // the server name extension becomes an unknown one
+        #expect(ServerNameSniffer.sniff(noName.prefix(1000)) == .needMore(ServerNameSniffer.maxBytes))
+        #expect(ServerNameSniffer.sniff(noName.prefix(ServerNameSniffer.maxBytes)) == .none)
     }
 
     @Test func badNamesAreRejected() {

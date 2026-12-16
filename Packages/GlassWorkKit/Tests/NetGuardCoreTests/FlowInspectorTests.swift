@@ -229,6 +229,20 @@ struct FlowTableTests {
         #expect(!table.wasForgotten(plain))
     }
 
+    /// An id stored again after removal is as young as its new entry: an older flow goes first.
+    @Test func reStoredIdKeepsItsNewPlace() {
+        var table = FlowTable<Int>(limit: 2)
+        let first = UUID(), second = UUID(), third = UUID()
+        table.commit(first, entry("a.test"), expected: nil, decider: decider)
+        table.commit(second, entry("b.test"), expected: nil, decider: decider)
+        table.remove(first)
+        table.commit(first, entry("a.test"), expected: nil, decider: decider)
+        table.commit(third, entry("c.test"), expected: nil, decider: decider)
+        #expect(table[first] != nil)
+        #expect(table[second] == nil)
+        #expect(table[third] != nil)
+    }
+
     @Test func unnamedFlowsAreCountedOnce() throws {
         var table = FlowTable<Int>(limit: 10)
         let id = UUID()

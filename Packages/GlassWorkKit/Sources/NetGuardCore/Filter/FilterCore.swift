@@ -160,6 +160,17 @@ public struct FilterCore: Sendable {
         return active && !strictPauseActive
     }
 
+    /// Whether the strict pause has started or ended since the last `enterStrictPause`, including when
+    /// the app came back through heartbeats alone; the caller then runs `enterStrictPause` again.
+    public func strictPauseChanged(now: Date) -> Bool {
+        decider.strictPause(now: now, appLastSeen: appLastSeen) != strictPauseActive
+    }
+
+    /// Traffic is paused in allow-only mode right now.
+    public func inStrictPause(now: Date) -> Bool {
+        decider.strictPause(now: now, appLastSeen: appLastSeen)
+    }
+
     public func effectivelyBlocked(now: Date) -> Bool {
         decider.effectivelyBlocked(now: now, appLastSeen: appLastSeen)
     }
