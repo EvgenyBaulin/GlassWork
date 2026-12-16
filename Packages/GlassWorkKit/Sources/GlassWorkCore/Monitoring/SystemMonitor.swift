@@ -290,6 +290,9 @@ public final class SystemMonitor {
             snapshot.apps = apps.apps.sorted(by: .cpu).prefix(12).map {
                 ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
             }
+            snapshot.memoryApps = apps.apps.sorted(by: .memory).prefix(12).map {
+                ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+            }
         }
         snapshot.everyday = everyday.data
         addAgenda(to: &snapshot)

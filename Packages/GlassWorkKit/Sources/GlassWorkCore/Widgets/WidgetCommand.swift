@@ -13,6 +13,7 @@ public struct WidgetCommand: Codable, Sendable, Equatable, Identifiable {
         case toggleTimer(UUID)
         case eject(path: String)
         case runCommand(UUID)
+        case setTopAppsRanking(TopAppsRanking)
     }
 
     public var id: UUID
@@ -53,6 +54,7 @@ public extension WidgetCommand.Action {
         case .startTimer, .toggleTimer: [.timer]
         case .eject: [.storage]
         case .runCommand: [.commands]
+        case .setTopAppsRanking: [.topApps]
         }
     }
 }
