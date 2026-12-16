@@ -107,6 +107,8 @@ struct MacWidgets: WidgetBundle {
 struct SnapshotEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot?
+    /// True for the gallery and first-draw entry, which is drawn redacted.
+    var isPlaceholder = false
 }
 
 struct SnapshotProvider: TimelineProvider {
@@ -114,7 +116,7 @@ struct SnapshotProvider: TimelineProvider {
     private let store = SnapshotStore()
 
     func placeholder(in _: Context) -> SnapshotEntry {
-        SnapshotEntry(date: .now, snapshot: WidgetSnapshot(date: .now))
+        SnapshotEntry(date: .now, snapshot: WidgetSnapshot(date: .now), isPlaceholder: true)
     }
 
     func getSnapshot(in _: Context, completion: @escaping (SnapshotEntry) -> Void) {
@@ -123,9 +125,11 @@ struct SnapshotProvider: TimelineProvider {
 
     /// One entry a minute, so clocks and ages stay right between the app's refreshes.
     func getTimeline(in _: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        let start = Date.now
+        // Entries start on the minute, so the timer text that counts a clock's seconds matches the clock.
+        let now = Date.now
+        let start = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
         let snapshot = readSnapshot()
-        WidgetRefreshLog().record(kind: kind.rawValue, dataDate: snapshot?.date, at: start)
+        WidgetRefreshLog().record(kind: kind.rawValue, dataDate: snapshot?.date, at: now)
         let entries = (0 ..< 15).map {
             SnapshotEntry(date: start.addingTimeInterval(Double($0) * 60), snapshot: snapshot)
         }
@@ -164,14 +168,29 @@ struct KindView: View {
         return snapshot
     }
 
+    @ViewBuilder
+    private func staleChecked(_ face: some View, snapshot: WidgetSnapshot) -> some View {
+        if kind.showsSnapshotAge, !entry.isPlaceholder {
+            face.staleSnapshot(from: snapshot.date, at: entry.date, size: size)
+        } else {
+            face
+        }
+    }
+
     var body: some View {
         Group {
-            if let snapshot = withRegionalFormat(entry.snapshot) {
-                WidgetFace(kind: kind, size: size, snapshot: snapshot, now: entry.date, showsSeconds: false)
+            if entry.isPlaceholder {
+                WidgetPlaceholder(size: size)
+            } else if let snapshot = withRegionalFormat(entry.snapshot) {
+                staleChecked(
+                    WidgetFace(kind: kind, size: size, snapshot: snapshot, now: entry.date, showsSeconds: false),
+                    snapshot: snapshot
+                )
             } else {
                 Text(loc("Open GlassWork to start")).foregroundStyle(.secondary)
             }
         }
+        .redacted(reason: entry.isPlaceholder ? .placeholder : [])
         .environment(\.widgetActions, .intents)
         .containerBackground(.fill.tertiary, for: .widget)
         .widgetURL(WidgetLink.url(for: kind.destination))

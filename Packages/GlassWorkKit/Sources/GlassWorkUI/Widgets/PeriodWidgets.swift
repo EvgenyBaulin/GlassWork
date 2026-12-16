@@ -1,7 +1,7 @@
 import GlassWorkCore
 import SwiftUI
 
-private extension PeriodProgress.Period {
+extension PeriodProgress.Period {
     var title: String {
         switch self {
         case .day: loc("Today")
