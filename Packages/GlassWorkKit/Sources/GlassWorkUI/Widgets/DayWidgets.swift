@@ -18,67 +18,6 @@ struct WidgetHeader: View {
     }
 }
 
-struct ModularClockWidget: View {
-    let size: WidgetSize
-    let now: Date
-
-    private var calendar: Calendar {
-        RegionalFormat.calendar
-    }
-
-    private var dayShare: Double {
-        now.timeIntervalSince(calendar.startOfDay(for: now)) / 86400
-    }
-
-    private var weekShare: Double {
-        let weekday = (calendar.component(.weekday, from: now) - calendar.firstWeekday + 7) % 7
-        return (Double(weekday) + dayShare) / 7
-    }
-
-    private var yearShare: Double {
-        let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
-        let days = calendar.range(of: .day, in: .year, for: now)?.count ?? 365
-        return Double(day) / Double(days)
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(now.formatted(.dateTime.weekday().month().day()).uppercased())
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.orange)
-                Text(now, style: .time)
-                    .environment(\.locale, RegionalFormat.locale)
-                    .font(.system(size: size == .small ? 30 : 42, weight: .semibold, design: .rounded))
-                    .minimumScaleFactor(0.5)
-                Spacer()
-                Text(loc("Week \(calendar.component(.weekOfYear, from: now))"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            if size != .small {
-                VStack(spacing: 8) {
-                    progress(loc("Today"), dayShare, Palette.orange)
-                    progress(loc("This week"), weekShare, Palette.purple)
-                    progress(loc("This year"), yearShare, Palette.green)
-                }
-            }
-        }
-    }
-
-    private func progress(_ title: String, _ value: Double, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(title).foregroundStyle(.secondary)
-                Spacer()
-                Text(Format.percent(value)).foregroundStyle(tint).monospacedDigit()
-            }
-            .font(.system(size: 11, weight: .medium))
-            ThinBar(value: value, tint: tint)
-        }
-    }
-}
-
 struct CalendarMonthWidget: View {
     let now: Date
 
@@ -359,22 +298,6 @@ private extension TimerWidget {
                         .background(.quaternary, in: .capsule)
                 }
             }
-        }
-    }
-}
-
-struct CountdownWidget: View {
-    let snapshot: WidgetSnapshot
-    let now: Date
-
-    var body: some View {
-        let next = snapshot.everyday.sortedDates(from: now).first
-        VStack(alignment: .leading, spacing: 4) {
-            WidgetHeader(title: next?.title ?? loc("Countdown"), symbol: "hourglass", tint: Palette.red)
-            Spacer()
-            Text(next.map { "\($0.daysLeft(from: now))" } ?? "—")
-                .font(.system(size: 46, weight: .semibold, design: .rounded))
-            Text(loc("days to go")).font(.system(size: 13)).foregroundStyle(.secondary)
         }
     }
 }

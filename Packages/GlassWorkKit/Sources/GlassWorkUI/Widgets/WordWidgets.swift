@@ -97,11 +97,18 @@ struct WordOfDayWidget: View {
         }
     }
 
+    /// The word opens in the Dictionary app. A small widget has one click target, so it keeps the widget's own link.
+    @ViewBuilder
     private func title(_ word: WordOfDay, size: CGFloat) -> some View {
-        Text(word.word)
+        let text = Text(word.word)
             .font(.system(size: size, weight: .bold))
             .minimumScaleFactor(0.5)
             .lineLimit(1)
+        if context.size != .small, let url = WordDictionaryLink.url(for: word.word) {
+            Link(destination: url) { text.foregroundStyle(.primary) }
+        } else {
+            text
+        }
     }
 
     private func details(_ word: WordOfDay) -> some View {
@@ -148,5 +155,18 @@ struct WordOfDayWidget: View {
             }
             Spacer(minLength: 0)
         }
+    }
+}
+
+/// The link that shows a word in the Dictionary app.
+enum WordDictionaryLink {
+    static func url(for word: String) -> URL? {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        var parts = URLComponents()
+        parts.scheme = "dict"
+        parts.host = ""
+        parts.path = "/" + trimmed
+        return parts.url
     }
 }

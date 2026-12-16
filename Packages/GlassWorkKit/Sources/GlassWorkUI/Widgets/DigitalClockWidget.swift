@@ -1,0 +1,240 @@
+import GlassWorkCore
+import SwiftUI
+
+/// The big time with seconds, the day's progress and the world clock cities as the widget grows.
+struct DigitalClockWidget: View {
+    let size: WidgetSize
+    let now: Date
+    var cities: [WorldCity] = []
+    /// False in WidgetKit, where the seconds are a running timer text.
+    var showsSeconds = true
+    var localZone = TimeZone.current
+    @Environment(\.colorScheme) private var scheme
+
+    private var calendar: Calendar {
+        var calendar = RegionalFormat.calendar
+        calendar.timeZone = localZone
+        return calendar
+    }
+
+    private var ink: WidgetInk {
+        WidgetInk(scheme: scheme)
+    }
+
+    private var dayShare: Double {
+        PeriodProgress(.day, at: now, calendar: calendar).share
+    }
+
+    private var dateTint: Color {
+        PeriodProgress.Period.day.textTint
+    }
+
+    var body: some View {
+        switch size {
+        case .small: small
+        case .medium: medium
+        case .large: large
+        case .extraLarge: extraLarge
+        }
+    }
+
+    // MARK: Pieces
+
+    private func date(_ pointSize: CGFloat, tracking: CGFloat, y: CGFloat, wide: Bool = true) -> some View {
+        let style = wide
+            ? Date.FormatStyle().weekday(.wide).month(.wide).day()
+            : Date.FormatStyle().weekday(.wide)
+        return FrameText(
+            text: now.formatted(style.regional).uppercased(), x: 16, y: y, size: pointSize, weight: .semibold,
+            color: dateTint, tracking: tracking
+        )
+    }
+
+    /// The time, its seconds and AM/PM sharing a baseline. SF Rounded is wider than the design's typeface, so a
+    /// clock that would run past `limit` is drawn a little smaller instead.
+    private func clock(_ fontSize: CGFloat, x: CGFloat, y: CGFloat, limit: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([1.0, 0.94, 0.88, 0.82, 0.76, 0.7], id: \.self) { scale in
+                clockLine(fontSize * scale)
+            }
+        }
+        .frame(maxWidth: limit, alignment: .leading)
+        .offset(x: x, y: y)
+    }
+
+    private func clockLine(_ fontSize: CGFloat) -> some View {
+        let parts = now.timeParts(using: RegionalFormat.settings, timeZone: localZone)
+        return HStack(alignment: .lastTextBaseline, spacing: 4) {
+            Text(parts.time)
+                .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(ink.strong)
+            ClockSeconds(now: now, isLive: !showsSeconds, size: fontSize * 0.45, color: ink.faint)
+            if let period = parts.period {
+                Text(period)
+                    .font(.system(size: fontSize * 0.18, weight: .semibold))
+                    .foregroundStyle(ink.normal)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    private var localCity: String {
+        localZone.identifier.split(separator: "/").last.map { String($0).replacing("_", with: " ") }
+            ?? localZone.identifier
+    }
+
+    private func offsetText(_ seconds: Int) -> String {
+        let minutes = seconds / 60
+        let sign = minutes < 0 ? "−" : "+"
+        let hours = abs(minutes) / 60
+        let rest = abs(minutes) % 60
+        return rest == 0 ? "\(sign)\(hours)h" : "\(sign)\(hours)h \(rest)m"
+    }
+
+    private var utcText: String {
+        let minutes = localZone.secondsFromGMT(for: now) / 60
+        let sign = minutes < 0 ? "−" : "+"
+        let rest = abs(minutes) % 60
+        return "UTC\(sign)\(abs(minutes) / 60)" + (rest == 0 ? "" : ":" + String(format: "%02d", rest))
+    }
+
+    private func cityOffset(_ city: WorldCity) -> Int {
+        city.offset(from: localZone, at: now)
+    }
+
+    private func cityTime(_ city: WorldCity) -> (time: String, period: String?) {
+        now.timeParts(using: RegionalFormat.settings, timeZone: city.localOrZone)
+    }
+
+    /// Today, tomorrow or yesterday where the city is, against the day it is here.
+    private func dayWord(_ city: WorldCity) -> String {
+        var there = Calendar(identifier: .gregorian)
+        there.timeZone = city.localOrZone
+        var here = Calendar(identifier: .gregorian)
+        here.timeZone = localZone
+        let thereDay = there.dateComponents([.year, .month, .day], from: now)
+        let hereDay = here.dateComponents([.year, .month, .day], from: now)
+        guard let dayThere = Calendar(identifier: .gregorian).date(from: thereDay),
+              let dayHere = Calendar(identifier: .gregorian).date(from: hereDay)
+        else { return loc("Today") }
+        let gap = Calendar(identifier: .gregorian).dateComponents([.day], from: dayHere, to: dayThere).day ?? 0
+        return gap > 0 ? loc("Tomorrow") : gap < 0 ? loc("Yesterday") : loc("Today")
+    }
+
+    private var leftToday: String {
+        let minutes = Int(PeriodProgress(.day, at: now, calendar: calendar).end.timeIntervalSince(now) / 60)
+        return loc("\(minutes / 60) h \(minutes % 60) min left today")
+    }
+
+    // MARK: Sizes
+
+    /// The small size keeps its own layout: weekday, time and date.
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.orange)
+            Text(now, style: .time)
+                .environment(\.locale, RegionalFormat.locale)
+                .font(.system(size: 38, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.5)
+            Text(now.formatted(.dateTime.day().month(.wide)))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private var medium: some View {
+        FrameLayout(size: .medium) {
+            date(11, tracking: 0.44, y: 18)
+            clock(72, x: 16, y: 34, limit: 332)
+            FrameText(text: "\(localCity) · \(utcText)", x: 16, y: 140, size: 11, color: ink.faint)
+            FrameText(
+                text: loc("Day \(Format.percent(dayShare))"), x: 268, y: 140, size: 11, weight: .semibold,
+                color: dateTint, width: 80, alignment: .trailing
+            )
+        }
+    }
+
+    private var large: some View {
+        FrameLayout(size: .large) {
+            date(11, tracking: 0.44, y: 18)
+            clock(80, x: 16, y: 34, limit: 332)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2).fill(ink.track)
+                RoundedRectangle(cornerRadius: 2).fill(Palette.orange).frame(width: 332 * dayShare)
+            }
+            .frame(width: 332, height: 6)
+            .offset(x: 16, y: 148)
+            ForEach(Array(["0", "6", "12", "18", "24"].enumerated()), id: \.offset) { index, label in
+                FrameText(
+                    text: label, x: 16 + 83 * CGFloat(index) - 15, y: 160, size: 10, color: ink.faint,
+                    width: 30, alignment: .center
+                )
+            }
+            Rectangle().fill(ink.divider).frame(width: 332, height: 1).offset(x: 16, y: 190)
+            ForEach(Array(cities.prefix(3).enumerated()), id: \.element.id) { index, city in
+                let y = 204 + CGFloat(index) * 52
+                let time = cityTime(city)
+                FrameText(text: city.name, x: 16, y: y, size: 14, weight: .semibold, color: ink.strong, width: 180)
+                FrameText(
+                    text: "\(dayWord(city)), \(offsetText(cityOffset(city)))", x: 16, y: y + 19, size: 11,
+                    color: ink.faint, width: 180
+                )
+                FrameText(
+                    text: [time.time, time.period].compactMap(\.self).joined(separator: " "),
+                    x: 168, y: y + 2, size: 22, weight: .heavy, design: .rounded, color: ink.strong,
+                    width: 180, alignment: .trailing
+                )
+            }
+        }
+    }
+
+    private var extraLarge: some View {
+        FrameLayout(size: .extraLarge) {
+            date(12, tracking: 0.48, y: 20)
+            clock(116, x: 16, y: 40, limit: 356)
+            FrameText(
+                text: weekDay + " · " + localCity, x: 16, y: 200, size: 14, color: ink.normal
+            )
+            FrameText(
+                text: loc("Today").uppercased(), x: 16, y: 262, size: 11, weight: .semibold, color: ink.faint,
+                tracking: 0.44
+            )
+            FrameText(
+                text: Format.percent(dayShare), x: 304, y: 261, size: 12, weight: .semibold, color: dateTint,
+                width: 60, alignment: .trailing
+            )
+            FrameDotBar(value: dayShare, tint: Palette.orange, width: 177, ink: ink).offset(x: 16, y: 284)
+            FrameText(text: leftToday, x: 16, y: 304, size: 12, color: ink.normal)
+            Rectangle().fill(ink.divider).frame(width: 1, height: 350).offset(x: 380, y: 16)
+            ForEach(Array(cities.prefix(6).enumerated()), id: \.element.id) { index, city in
+                let x = 400 + CGFloat(index % 2) * 178
+                let y = 16 + CGFloat(index / 2) * 118
+                let time = cityTime(city)
+                FramePlate(x: x, y: y, width: 166, height: 108, ink: ink)
+                FrameText(
+                    text: city.name, x: x + 12, y: y + 12, size: 13, weight: .semibold, color: ink.strong, width: 142
+                )
+                FrameText(
+                    text: time.time, x: x + 12, y: y + 34, size: 32, weight: .heavy, design: .rounded,
+                    color: ink.strong, width: 142
+                )
+                FrameText(
+                    text: [time.period, offsetText(cityOffset(city))].compactMap(\.self).joined(separator: " · "),
+                    x: x + 12, y: y + 80, size: 11, color: ink.normal, width: 142
+                )
+            }
+        }
+    }
+
+    private var weekDay: String {
+        let week = calendar.component(.weekOfYear, from: now)
+        let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
+        return loc("Week \(week) · Day \(day)")
+    }
+}

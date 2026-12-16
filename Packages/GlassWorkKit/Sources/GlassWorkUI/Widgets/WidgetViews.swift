@@ -159,7 +159,10 @@ public struct WidgetFace: View {
             case .activity: ActivityWidget(size: size, snapshot: snapshot)
             case .battery: BatteryWidget(size: size, snapshot: snapshot)
             case .macHealth, .uptime: MacHealthWidget(size: size, snapshot: snapshot, now: now)
-            case .digitalClock: DigitalClockWidget(size: size, now: now)
+            case .digitalClock:
+                DigitalClockWidget(
+                    size: size, now: now, cities: snapshot.everyday.cities, showsSeconds: showsSeconds
+                )
             case .commands: CommandsWidget(size: size, snapshot: snapshot)
             case .endpoints: EndpointsWidget(size: size, snapshot: snapshot)
             case .githubReviews: ReviewsWidget(size: size, snapshot: snapshot, now: now)
@@ -172,7 +175,7 @@ public struct WidgetFace: View {
             case .todo: TodoWidget(size: size, snapshot: snapshot, now: now)
             case .note: NoteWidget(snapshot: snapshot)
             case .timer: TimerWidget(snapshot: snapshot, now: now)
-            case .countdown: CountdownWidget(snapshot: snapshot, now: now)
+            case .countdown: CountdownWidget(size: size, snapshot: snapshot, now: now)
             case .yearInDots: YearInDotsWidget(now: now)
             case .moon: MoonWidget(now: now)
             case .daylight:
@@ -304,6 +307,8 @@ struct BatteryWidget: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(battery.isCharging ? Palette.green : .secondary)
             }
+        } else if let devices = snapshot.devices, !devices.isEmpty {
+            AccessoryBatteries(size: size, devices: devices)
         } else {
             Text(loc("This Mac has no battery")).foregroundStyle(.secondary)
         }
@@ -350,27 +355,5 @@ struct MacHealthTitle: View {
         }
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(Palette.green)
-    }
-}
-
-struct DigitalClockWidget: View {
-    let size: WidgetSize
-    let now: Date
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.orange)
-            Text(now, style: .time)
-                .environment(\.locale, RegionalFormat.locale)
-                .font(.system(size: size == .small ? 38 : 60, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.5)
-            Text(now.formatted(.dateTime.day().month(.wide)))
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
