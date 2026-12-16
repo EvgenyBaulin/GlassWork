@@ -115,6 +115,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var wifiHistory: [History<Double>.Point]?
     /// Round trip to the default gateway in ms, read every 30 s. Nil when unknown and in older snapshots.
     public var wifiPing: Double?
+    /// All Ethernet fields are optional for snapshots written before wired links were shown.
+    public var ethernet: EthernetReading?
+    public var ethernetHistory: [History<Double>.Point]?
+    public var ethernetPing: Double?
+    /// Fraction of lost replies in the last twenty router probes; nil before the first probe.
+    public var ethernetLoss: Double?
     public var devices: [DeviceBattery]?
     public var timeMachine: TimeMachineStatus?
     /// Written to its own file by the app, so it is nil in the shared snapshot itself.

@@ -367,6 +367,10 @@ public final class SystemMonitor {
             snapshot.wifi = developer.wifi
             snapshot.wifiHistory = developer.wifiSignal.points(since: date.addingTimeInterval(-600))
             snapshot.wifiPing = developer.wifiPing
+            snapshot.ethernet = developer.ethernet
+            snapshot.ethernetHistory = developer.ethernet == nil ? nil : developer.ethernetProbes.history
+            snapshot.ethernetPing = developer.ethernetProbes.latest
+            snapshot.ethernetLoss = developer.ethernetProbes.loss
         }
     }
 
@@ -445,7 +449,9 @@ public final class SystemMonitor {
         )
         apply(reading, at: now)
         everyday.tick(at: now, battery: battery)
-        developer.tick(at: now, demand: demand.developer, live: demand.developerLive)
+        var networkDemand = demand.developer
+        if demand.network { networkDemand.insert(.network) }
+        developer.tick(at: now, demand: networkDemand, live: demand.developerLive)
         apps.tick(at: now, isLive: demand.liveApps)
         weather.tick(at: now)
         rates.tick(at: now)

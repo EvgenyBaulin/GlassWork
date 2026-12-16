@@ -118,7 +118,13 @@ public struct ItemContent {
         case .memory: memory(monitor.memory, style: style, options: options)
         case .gpu: gpu(monitor, style: style, options: options)
         case .disk: disk(monitor.volumes.first, activity: monitor.diskActivity, style: style, options: options)
-        case .network: network(monitor.network, style: style, options: options)
+        case .network: network(
+                monitor.network, style: style, options: options,
+                ethernet: monitor.developer.ethernet,
+                ping: monitor.developer.ethernetProbes.latest,
+                loss: monitor.developer.ethernetProbes.loss,
+                wifi: monitor.developer.wifi
+            )
         case .battery: battery(monitor.battery, style: style, options: options)
         case .sensors, .fans: thermal(module, monitor, options: options)
         case .uptime: uptime(since: SystemClock.bootTime() ?? .now, options: options)

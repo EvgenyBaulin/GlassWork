@@ -173,9 +173,10 @@ public struct PingCollector: Sendable {
     }
 
     /// - Parameter timeoutSeconds: How long to wait for the reply. The process gets a little longer to exit.
-    public func read(host: String, timeoutSeconds: Int = 3) async -> PingOutcome {
+    public func read(host: String, timeoutSeconds: Int = 3, interface: String? = nil) async -> PingOutcome {
         guard PingHost.isValid(host) else { return .unresolved }
-        let arguments = Self.arguments(host: host, timeoutSeconds: timeoutSeconds)
+        if let interface, interface.wholeMatch(of: /[a-zA-Z0-9]+/) == nil { return .unresolved }
+        let arguments = Self.arguments(host: host, timeoutSeconds: timeoutSeconds, interface: interface)
         let limit = TimeInterval(timeoutSeconds + 2)
         guard let output = try? await runner.run("/sbin/ping", arguments: arguments, timeout: limit) else {
             return .timeout
@@ -183,7 +184,10 @@ public struct PingCollector: Sendable {
         return PingParser.outcome(output)
     }
 
-    static func arguments(host: String, timeoutSeconds: Int) -> [String] {
-        ["-n", "-c", "1", "-t", String(timeoutSeconds), "--", host]
+    static func arguments(host: String, timeoutSeconds: Int, interface: String? = nil) -> [String] {
+        var arguments = ["-n", "-c", "1", "-t", String(timeoutSeconds)]
+        // Binding the probe matters when Ethernet and Wi-Fi reach the same router or a VPN owns the default.
+        if let interface { arguments += ["-b", interface] }
+        return arguments + ["--", host]
     }
 }

@@ -8,7 +8,11 @@ struct NetworkPanel: View {
         NetworkPanelContent(
             network: monitor.network,
             points: { monitor.points($0, in: $1) },
-            localIP: NetworkReader.localAddress()
+            localIP: NetworkReader.localAddress(),
+            ethernet: monitor.developer.ethernet,
+            ethernetPing: monitor.developer.ethernetProbes.latest,
+            ethernetLoss: monitor.developer.ethernetProbes.loss,
+            wifi: monitor.developer.wifi
         )
     }
 }
@@ -18,6 +22,10 @@ struct NetworkPanelContent: View {
     let network: NetworkSample?
     let points: (Metric, TieredHistory.Range) -> [History<Double>.Point]
     let localIP: String?
+    var ethernet: EthernetReading?
+    var ethernetPing: Double?
+    var ethernetLoss: Double?
+    var wifi: WiFiReading?
     @State private var range = TieredHistory.Range.minute
     @State private var showsPublicIP = false
     @State private var publicIP: String?
@@ -49,6 +57,13 @@ struct NetworkPanelContent: View {
                 )
             }
             Divider()
+            if ethernet?.isPrimary == true {
+                ethernetRow
+                wifiRow
+            } else {
+                wifiRow
+                ethernetRow
+            }
             if let network {
                 if !network.isOffline {
                     PanelSection(title: loc("Interfaces"), caption: "↓ · ↑") {
@@ -81,6 +96,23 @@ struct NetworkPanelContent: View {
             .task(id: showsPublicIP) {
                 publicIP = showsPublicIP ? await NetworkReader.publicAddress() : nil
             }
+        }
+    }
+
+    @ViewBuilder
+    private var ethernetRow: some View {
+        if let ethernet, ethernet.link.isActive {
+            InfoRow(
+                title: loc("Ethernet"),
+                value: EthernetText.summary(ethernet, ping: ethernetPing, loss: ethernetLoss)
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var wifiRow: some View {
+        if let link = wifi?.link {
+            InfoRow(title: loc("Wi-Fi"), value: DeveloperText.decibels(link.rssi))
         }
     }
 

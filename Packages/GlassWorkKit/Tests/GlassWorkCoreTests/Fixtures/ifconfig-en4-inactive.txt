@@ -1,0 +1,6 @@
+en4: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+	options=404<VLAN_MTU,CHANNEL_IO>
+	ether 02:00:00:00:00:01
+	nd6 options=201<PERFORMNUD,DAD>
+	media: none
+	status: inactive
