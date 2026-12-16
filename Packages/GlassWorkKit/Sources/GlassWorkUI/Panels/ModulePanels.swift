@@ -178,7 +178,8 @@ struct CPUPanelContent: View {
     }
 
     private var subtitle: String {
-        loc("\(info.brand) · \(cpu?.cores.count ?? 0) cores")
+        // Without a reading there is no core count yet; "0 cores" would read as a real answer.
+        cpu.map { loc("\(info.brand) · \($0.cores.count) cores") } ?? info.brand
     }
 }
 
@@ -248,7 +249,7 @@ struct MemoryPanel: View {
             footerTitle: loc("Open Activity Monitor"),
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
-            BigFigure(text: Format.percent(memory?.usedShare ?? 0))
+            BigFigure(text: memory.map { Format.percent($0.usedShare) } ?? "—")
             if let memory {
                 Text(
                     loc(
