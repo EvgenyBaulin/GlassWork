@@ -121,11 +121,7 @@ public struct NetGuardSettingsSection: View {
                         controller.updateSettings { $0.rulesText = rulesDraft }
                     }
                 }
-            ForEach(Array(RuleSet.parse(rulesDraft).issues.prefix(5).enumerated()), id: \.offset) { _, issue in
-                Text(Self.issueText(issue))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.orange)
-            }
+            RuleIssueList(userIssues: RuleSet.parse(rulesDraft).issues, listIssues: controller.coordinator.listIssues)
             HStack {
                 Text(loc("One rule per line: domain:, full:, keyword:, regexp:, geosite:, as in Xray."))
                     .font(.system(size: 11))
@@ -216,6 +212,8 @@ public struct NetGuardSettingsSection: View {
         case .invalidRegex: loc("Line \(line): invalid regular expression")
         case .unsafeRegex: loc("Line \(line): regular expression is too long or repeats a repeated group")
         case .nonASCIIRegex: loc("Line \(line): regular expression may use only Latin letters, digits and symbols")
+        case .regexMatchesEverything: loc("Line \(line): regular expression matches every site")
+        case .regexBudgetExceeded: loc("Line \(line): too many slow regular expressions, this one is not used")
         case let .unsupported(prefix): loc("Line \(line): “\(prefix)” is not supported")
         case let .invalidListName(name): loc("Line \(line): “\(name)” is not a valid list name")
         }

@@ -95,6 +95,7 @@ public final class GuardCoordinator {
                 // Before start the machine stays off; it just adopts the settings.
                 machine = GuardStateMachine(settings: new)
                 syncObserved()
+                refreshListIssues()
                 return
             default:
                 return
@@ -120,21 +121,42 @@ public final class GuardCoordinator {
 
     /// Hands over the expansion of `geosite:` lines. A line without an entry here contributes nothing.
     /// `problems` says a referenced list is missing, failed or cut short. Lines the filter cannot use (an
-    /// invalid or unsafe `regexp:` from upstream) are found here once per change, not per snapshot.
+    /// invalid or unsafe `regexp:` from upstream) are listed in `listIssues`, recomputed only on a change.
     /// Either one is reported through the snapshot's "rules have problems" flag.
     /// Publishes a snapshot when the rules the filter gets change.
     public func setListRules(_ rules: [String: [String]], problems: Bool = false) {
         guard rules != listRules || problems != listProblems else { return }
         if rules != listRules {
-            let lines = rules.keys.sorted().flatMap { rules[$0] ?? [] }
-            unusableListLines = !RuleSet.parse(lines.joined(separator: "\n")).issues.isEmpty
+            listRulesVersion += 1
         }
         listRules = rules
         listProblems = problems
         publishIfChanged()
     }
 
-    @ObservationIgnored private var unusableListLines = false
+    /// Lines of the referenced site lists that the filter cannot use (shown in Settings).
+    public private(set) var listIssues: [ListRuleIssue] = []
+    @ObservationIgnored private var listRulesVersion = 0
+    /// What `listIssues` was computed for: the rules text and the list version.
+    @ObservationIgnored private var listIssuesKey: (text: String, version: Int)?
+
+    private var unusableListLines: Bool {
+        !listIssues.isEmpty
+    }
+
+    /// Recomputed only when the rules text or the lists change (parsing large lists is not free).
+    private func refreshListIssues() {
+        let text = machine.settings.rulesText
+        if let key = listIssuesKey, key.text == text, key.version == listRulesVersion {
+            return
+        }
+        listIssuesKey = (text, listRulesVersion)
+        let lines = text.split(whereSeparator: \.isNewline).map(String.init)
+        let issues = RuleExpansion.listIssues(lines, lists: listRules)
+        if issues != listIssues {
+            listIssues = issues
+        }
+    }
 
     /// Runs a check, or joins the one in flight. Returns true once a result was applied to the machine.
     /// If the joined check is superseded by a newer generation, waits for the newer check instead.
@@ -300,25 +322,15 @@ public final class GuardCoordinator {
             .filter { seen.insert($0).inserted }
     }
 
-    /// Replaces each `geosite:` line by its expansion; lists with nothing downloaded yet add nothing.
+    /// Replaces each `geosite:` line by its expansion (see `RuleExpansion`); lists with nothing downloaded
+    /// yet add nothing.
     private func expandedRules(_ lines: [String]) -> [String] {
         guard lines.contains(where: RuleSet.isListLine) else { return lines }
-        var seen = Set<String>()
-        var result: [String] = []
-        for line in lines {
-            if RuleSet.isListLine(line) {
-                guard let reference = RuleSet.listReferences(in: line).first else { continue }
-                for rule in listRules[reference.key] ?? [] where seen.insert(rule).inserted {
-                    result.append(rule)
-                }
-            } else {
-                result.append(line)
-            }
-        }
-        return result
+        return RuleExpansion.expand(lines, lists: listRules).rules
     }
 
     private func publishIfChanged() {
+        refreshListIssues()
         guard started else { return }
         var next = machine.snapshot(revision: revision, exemptHosts: exemptHosts)
         next.rules = expandedRules(next.rules)

@@ -26107,6 +26107,16 @@
         }
       }
     },
+    "And %lld more" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "И ещё %lld"
+          }
+        }
+      }
+    },
     "Apps and folders" : {
       "localizations" : {
         "ru" : {
@@ -27391,6 +27401,16 @@
         }
       }
     },
+    "Line %lld: too many slow regular expressions, this one is not used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка %lld: слишком много медленных регулярных выражений, это не используется"
+          }
+        }
+      }
+    },
     "Look in" : {
       "localizations" : {
         "ru" : {
@@ -27517,6 +27537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Строка %lld: регулярное выражение слишком длинное или повторяет повторяющуюся группу"
+          }
+        }
+      }
+    },
+    "Line %lld: regular expression matches every site" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка %lld: регулярное выражение подходит под любой сайт"
           }
         }
       }

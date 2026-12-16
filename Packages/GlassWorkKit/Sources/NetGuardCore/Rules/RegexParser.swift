@@ -88,11 +88,16 @@ struct RegexCharSet: Equatable {
     }
 }
 
+/// Zero-width assertions: `^`, `$`, and `\b` / `\B`.
+enum Anchor: Equatable {
+    case start, end, wordBoundary
+}
+
 /// A parsed regular expression, reduced to what decides its matching cost.
 indirect enum RegexNode {
     case char(RegexCharSet)
-    /// A zero-width assertion; `start` for `^` and `\A`.
-    case anchor(start: Bool)
+    /// A zero-width assertion.
+    case anchor(Anchor)
     /// Alternatives, each a sequence.
     case group([[RegexNode]])
     case repetition(RegexNode, min: Int, max: Int?)
@@ -103,7 +108,8 @@ indirect enum RegexNode {
 /// - literals: ASCII letters, digits, `-` and `_`; any other ASCII punctuation must be escaped (`\.`);
 /// - `.`, `^`, `$`, `|`, groups `(…)` and `(?:…)`;
 /// - escapes `\d \D \w \W \s \S`, word boundaries `\b \B`, and escaped ASCII punctuation;
-/// - bracket sets of such literals, escapes and ranges, optionally negated with a leading `^`;
+/// - bracket sets of such literals, escapes and ranges, optionally negated with a leading `^`, with a
+///   literal `-` first or last;
 /// - greedy quantifiers `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}`.
 ///
 /// Refused, among others: inline flags and flag groups, lookaround, atomic, named and comment groups,
@@ -154,8 +160,8 @@ struct RegexParser {
         case "[": return charClass().map { .char($0) }
         case "(": return group()
         case ".": return .char(.all)
-        case "^": return .anchor(start: true)
-        case "$": return .anchor(start: false)
+        case "^": return .anchor(.start)
+        case "$": return .anchor(.end)
         default: return Self.isPlainLiteral(char) ? .char(RegexCharSet(scalar: char).caseClosed) : nil
         }
     }
@@ -221,7 +227,7 @@ struct RegexParser {
         let char = chars[index]
         index += 1
         switch char {
-        case "b", "B": return .anchor(start: false)
+        case "b", "B": return .anchor(.wordBoundary)
         default: return Self.escapedSet(char).map { .char($0) }
         }
     }
@@ -256,6 +262,11 @@ struct RegexParser {
             index += 1
         }
         guard index < chars.count, chars[index] != ":", chars[index] != "]" else { return nil }
+        if chars[index] == "-" {
+            // A leading `-` is literal in ICU (`[-a-z0-9]`); a second one right after it is refused below.
+            set.insert(0x2D)
+            index += 1
+        }
         while index < chars.count {
             if chars[index] == "]" {
                 index += 1

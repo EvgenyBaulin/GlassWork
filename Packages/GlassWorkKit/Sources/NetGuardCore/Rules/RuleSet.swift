@@ -12,6 +12,10 @@ public struct RuleIssue: Equatable, Sendable {
         case unsafeRegex
         /// Characters outside ASCII: their case folding is not analysed, so the pattern cannot be proven safe.
         case nonASCIIRegex
+        /// Can match an empty piece of any host name, so it matches every site.
+        case regexMatchesEverything
+        /// Together with the regular expressions before it, matching would take too long per connection.
+        case regexBudgetExceeded
         case unsupported(String)
         /// A `geosite:` line whose list name or attribute is not valid.
         case invalidListName(String)
@@ -50,6 +54,7 @@ public struct RuleSet: Sendable {
     public static func parse(_ text: String) -> (rules: RuleSet, issues: [RuleIssue]) {
         var set = RuleSet()
         var issues: [RuleIssue] = []
+        var regexSteps = 0.0
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .components(separatedBy: "\n")
@@ -90,9 +95,8 @@ public struct RuleSet: Sendable {
                 guard !keyword.isEmpty else { fail(.emptyValue); continue }
                 set.keywords.append((keyword, "keyword:\(keyword)"))
             case "regexp":
-                switch compileRegex(value.trimmingCharacters(in: junk)) {
-                case let .success(compiled): set.regexes.append(compiled)
-                case let .failure(problem): fail(problem.kind)
+                if let problem = set.addRegex(value.trimmingCharacters(in: junk), steps: &regexSteps) {
+                    fail(problem)
                 }
             default:
                 fail(.unknownPrefix(prefix))
@@ -132,19 +136,41 @@ public struct RuleSet: Sendable {
         return text
     }
 
+    /// Adds a `regexp:` rule while the per-host budget allows it (rules are taken in order); returns why
+    /// it was refused.
+    private mutating func addRegex(_ pattern: String, steps used: inout Double) -> RuleIssue.Kind? {
+        switch Self.compileRegex(pattern) {
+        case let .success((compiled, steps)):
+            guard used + steps <= RegexSafety.maxTotalSteps else { return .regexBudgetExceeded }
+            used += steps
+            regexes.append(compiled)
+            return nil
+        case let .failure(problem):
+            return problem.kind
+        }
+    }
+
     private struct RegexProblem: Error {
         let kind: RuleIssue.Kind
     }
 
-    /// Checks in order: not empty, compiles, ASCII only, provably fast.
-    private static func compileRegex(_ pattern: String) -> Result<CompiledRegex, RegexProblem> {
+    /// Checks in order: not empty, compiles, ASCII only, provably fast, does not match every host. The
+    /// pattern is lower-cased first (see `RegexCase`); the rule keeps the text as written. Returns the
+    /// compiled rule and its step bound.
+    private static func compileRegex(_ pattern: String) -> Result<(CompiledRegex, Double), RegexProblem> {
         guard !pattern.isEmpty else { return .failure(RegexProblem(kind: .emptyValue)) }
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+        let effective = RegexCase.lowercased(pattern)
+        guard let regex = try? NSRegularExpression(pattern: effective) else {
             return .failure(RegexProblem(kind: .invalidRegex))
         }
         guard RegexSafety.isASCII(pattern) else { return .failure(RegexProblem(kind: .nonASCIIRegex)) }
-        guard RegexSafety.isSafe(pattern) else { return .failure(RegexProblem(kind: .unsafeRegex)) }
-        return .success(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
+        guard let steps = RegexSafety.steps(of: effective), steps <= RegexSafety.maxSteps else {
+            return .failure(RegexProblem(kind: .unsafeRegex))
+        }
+        guard RegexEmptyMatch.matchesEveryHost(effective) == false else {
+            return .failure(RegexProblem(kind: .regexMatchesEverything))
+        }
+        return .success((CompiledRegex(rule: "regexp:\(pattern)", regex: regex), steps))
     }
 
     /// Returns the normalized rule that matched, or nil. Order: full, domain, keyword, regexp.
