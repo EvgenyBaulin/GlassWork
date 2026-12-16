@@ -149,9 +149,12 @@ public enum ServerNameSniffer {
         .map { Array("\($0) ".utf8) }
 
     /// The authority an HTTP/1.x request goes to. Accepted only once the whole head has arrived, and only
-    /// when it is unambiguous: the absolute-form or CONNECT target and the single `Host` header must agree
-    /// (a server or proxy routes by the target, so a different `Host` could hide the real destination).
-    /// A request whose destination cannot be pinned down gives `.ambiguous` with the names it shows.
+    /// when it is unambiguous: an origin-form request with one valid `Host`, or a CONNECT whose target and
+    /// `Host` (if any) agree. A request whose destination cannot be pinned down gives `.ambiguous`:
+    /// - with the names it shows when `Host` headers or a CONNECT target disagree;
+    /// - with no names for any other target (absolute-form through a forward proxy, which can also carry
+    ///   later requests for other hosts on the same connection; another scheme; a lenient form such as
+    ///   `http:/host/`), and for an unusable authority.
     private static func http(_ bytes: UnsafeRawBufferPointer) -> Result {
         let isRequest = methods.contains { method in
             let count = min(method.count, bytes.count)
@@ -167,7 +170,7 @@ public enum ServerNameSniffer {
             return .none
         }
         guard lines.count > 1, lines.last?.isEmpty == true else { return .needMore(bytes.count + 1) }
-        var hosts: [String] = []
+        var hosts: [String?] = []
         for line in lines.dropFirst() where line.lowercased().hasPrefix("host:") {
             hosts.append(hostPart(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)))
         }
@@ -175,17 +178,28 @@ public enum ServerNameSniffer {
         case .notRequest:
             return .none
         case .origin:
-            guard hosts.count == 1 else { return hosts.isEmpty ? .none : ambiguous(hosts) }
-            return validName(Array(hosts[0].utf8)).map(Result.name) ?? ambiguous(hosts)
-        case let .authority(authority):
-            let name = hostPart(authority)
-            guard hosts.allSatisfy({ $0.lowercased() == name.lowercased() }), hosts.count <= 1 else {
-                return ambiguous([name] + hosts)
-            }
-            return validName(Array(name.utf8)).map(Result.name) ?? ambiguous([name])
-        case let .untrusted(name):
-            return ambiguous([name].compactMap(\.self) + hosts)
+            // Two Host headers are ambiguous even when equal: servers disagree on which one counts.
+            guard hosts.count <= 1
+            else { return hosts.contains(nil) ? .ambiguous([]) : ambiguous(hosts.compactMap(\.self)) }
+            return hosts.isEmpty ? .none : named(hosts)
+        case let .connect(authority):
+            let names = [hostPart(authority)] + hosts
+            guard hosts.count <= 1
+            else { return names.contains(nil) ? .ambiguous([]) : ambiguous(names.compactMap(\.self)) }
+            return named(names)
+        case .forwarded:
+            return .ambiguous([])
         }
+    }
+
+    /// One name when every value names the same valid host; otherwise `.ambiguous`.
+    private static func named(_ names: [String?]) -> Result {
+        let usable = names.compactMap(\.self)
+        guard usable.count == names.count else { return .ambiguous([]) }
+        guard let name = usable.first, Set(usable.map { $0.lowercased() }).count == 1,
+              let valid = validName(Array(name.utf8))
+        else { return ambiguous(usable) }
+        return .name(valid)
     }
 
     /// The names a request shows when they cannot be told apart from its destination; empty when one of
@@ -220,11 +234,10 @@ public enum ServerNameSniffer {
         case notRequest
         /// Origin-form ("/path") or asterisk-form ("*"): the `Host` header names the destination.
         case origin
-        /// The authority of an http(s) absolute-form or CONNECT target.
-        case authority(String)
-        /// A target that may route elsewhere than `Host` (another scheme, a bare authority, userinfo), with
-        /// the host it names if one can be read.
-        case untrusted(String?)
+        /// The authority of a CONNECT target.
+        case connect(String)
+        /// Any other target: it routes by itself, not by `Host`.
+        case forwarded
     }
 
     private static func requestTarget(_ line: String) -> Target {
@@ -232,35 +245,23 @@ public enum ServerNameSniffer {
         guard parts.count == 3, parts[2] == "HTTP/1.1" || parts[2] == "HTTP/1.0" else { return .notRequest }
         let target = String(parts[1])
         if parts[0] == "CONNECT" {
-            return target.isEmpty || target.contains("@") ? .untrusted(authorityHost(target)) : .authority(target)
+            return target.isEmpty || target.contains("@") ? .forwarded : .connect(target)
         }
-        if target.hasPrefix("/") || target == "*" {
-            return .origin
-        }
-        let lower = target.lowercased()
-        var rest = Substring(target)
-        if let separator = target.range(of: "://") {
-            rest = target[separator.upperBound...]
-        }
-        let authority = String(rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" })
-        let trusted = lower.hasPrefix("http://") || lower.hasPrefix("https://")
-        guard trusted, !authority.isEmpty, !authority.contains("@") else { return .untrusted(authorityHost(authority)) }
-        return .authority(authority)
+        return target.hasPrefix("/") || target == "*" ? .origin : .forwarded
     }
 
-    /// The host of an authority, after any userinfo; nil when empty.
-    private static func authorityHost(_ authority: String) -> String? {
-        let afterUser = authority.split(separator: "@", omittingEmptySubsequences: false).last.map(String.init)
-        let host = hostPart(afterUser ?? authority)
-        return host.isEmpty ? nil : host
-    }
-
-    /// "host:port" → "host", "[v6]:port" → "v6".
-    private static func hostPart(_ authority: String) -> String {
-        if authority.hasPrefix("["), let close = authority.firstIndex(of: "]") {
+    /// "host:port" → "host", "[v6]:port" → "v6"; nil for an unbracketed host with more than one `:`
+    /// (no rule could match what such a value names) or a malformed bracket.
+    private static func hostPart(_ authority: String) -> String? {
+        if authority.hasPrefix("[") {
+            guard let close = authority.firstIndex(of: "]") else { return nil }
+            let rest = authority[authority.index(after: close)...]
+            guard rest.isEmpty || (rest.first == ":" && rest.dropFirst().allSatisfy(\.isNumber)) else { return nil }
             return String(authority[authority.index(after: authority.startIndex) ..< close])
         }
-        if let colon = authority.lastIndex(of: ":"), authority.firstIndex(of: ":") == colon {
+        let colons = authority.count { $0 == ":" }
+        guard colons <= 1 else { return nil }
+        if let colon = authority.firstIndex(of: ":") {
             return String(authority[..<colon])
         }
         return authority

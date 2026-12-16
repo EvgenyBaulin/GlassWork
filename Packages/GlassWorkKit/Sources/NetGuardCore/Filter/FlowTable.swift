@@ -45,6 +45,9 @@ public struct FlowTable<Handle> {
     private var nextSlot: UInt64 = 0
     private var evicted: [Handle] = []
     private var forgotten = Set<UUID>()
+    /// The ids in `forgotten`, oldest first from `forgottenHead`: the oldest goes when the set is full.
+    private var forgottenOrder: [UUID] = []
+    private var forgottenHead = 0
 
     public init(limit: Int) {
         self.limit = limit
@@ -108,11 +111,17 @@ public struct FlowTable<Handle> {
         return remove(id)
     }
 
-    private mutating func remember(_ id: UUID) {
-        if forgotten.count >= Self.forgottenLimit {
-            forgotten.removeAll(keepingCapacity: true)
+    /// Remembers a dropped flow; past `forgottenLimit` the oldest remembered one is let go, so a flow
+    /// dropped just now is always remembered.
+    public mutating func remember(_ id: UUID) {
+        guard forgotten.insert(id).inserted else { return }
+        if forgottenOrder.count < Self.forgottenLimit {
+            forgottenOrder.append(id)
+            return
         }
-        forgotten.insert(id)
+        forgotten.remove(forgottenOrder[forgottenHead])
+        forgottenOrder[forgottenHead] = id
+        forgottenHead = (forgottenHead + 1) % Self.forgottenLimit
     }
 
     /// The flow was forgotten although it could not be rebuilt: any data it still shows is dropped.

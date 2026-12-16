@@ -179,22 +179,45 @@ struct ServerNameSnifferTests {
         func sniff(_ text: String) -> ServerNameSniffer.Result {
             ServerNameSniffer.sniff(Data(text.utf8))
         }
-        // The request target names the authority a proxy or server routes by. When it and `Host` differ,
-        // or the target is not plain http(s), the request may go to either name.
+        // A CONNECT target names the authority the proxy connects to; when it and `Host` differ, the
+        // request may go to either name.
         let both = ServerNameSniffer.Result.ambiguous(["blocked.test", "allowed.test"])
-        #expect(sniff("GET http://Blocked.test/x HTTP/1.1\r\nHost: blocked.test\r\n\r\n") == .name("Blocked.test"))
-        #expect(sniff("GET http://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
-        #expect(sniff("GET http://blocked.test:8080/ HTTP/1.1\r\n\r\n") == .name("blocked.test"))
         #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\nHost: allowed.test:443\r\n\r\n") == both)
         #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\n\r\n") == .name("blocked.test"))
+        #expect(sniff("CONNECT Blocked.test:443 HTTP/1.1\r\nHost: blocked.test:443\r\n\r\n") == .name("Blocked.test"))
         #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test\r\n\r\n") == .ambiguous(["a.test", "b.test"]))
         // A name is only accepted once the whole head has arrived (a second Host could follow).
         #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\n") == .needMore(31))
-        #expect(sniff("GET http://user@blocked.test/ HTTP/1.1\r\n\r\n") == .ambiguous(["blocked.test"]))
-        // Another scheme or a bare authority as the target may route elsewhere than `Host`.
-        #expect(sniff("GET ftp://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
-        #expect(sniff("GET blocked.test:80 HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
         #expect(sniff("OPTIONS * HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .name("allowed.test"))
+    }
+
+    /// Any target other than origin-form or CONNECT routes by itself: an absolute-form request through a
+    /// forward proxy (whose later requests on the same connection are never read), another scheme, a
+    /// bare authority, userinfo, or a form lenient parsers read as a host. It may go anywhere.
+    @Test(arguments: [
+        "GET http://blocked.test/x HTTP/1.1\r\nHost: blocked.test\r\n\r\n",
+        "GET http://unlisted.test/ HTTP/1.1\r\nHost: unlisted.test\r\n\r\n",
+        "GET http://blocked.test:8080/ HTTP/1.1\r\n\r\n",
+        "GET http://user@blocked.test/ HTTP/1.1\r\n\r\n",
+        "GET ftp://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n",
+        "GET blocked.test:80 HTTP/1.1\r\nHost: allowed.test\r\n\r\n",
+        "GET http:/listed.com/ HTTP/1.1\r\nHost: unlisted.com\r\n\r\n",
+        "GET http:listed.com/ HTTP/1.1\r\nHost: unlisted.com\r\n\r\n",
+        "GET http:\\\\listed.com\\ HTTP/1.1\r\nHost: unlisted.com\r\n\r\n",
+        "CONNECT user@blocked.test:443 HTTP/1.1\r\n\r\n",
+    ])
+    func forwardedTargetsMayGoAnywhere(request: String) {
+        #expect(ServerNameSniffer.sniff(Data(request.utf8)) == .ambiguous([]))
+    }
+
+    /// An unbracketed host with more than one `:` names nothing a rule could match.
+    @Test func hostWithSeveralColonsIsUnusable() {
+        let request = "GET / HTTP/1.1\r\nHost: listed.com:80:80\r\n\r\n"
+        #expect(ServerNameSniffer.sniff(Data(request.utf8)) == .ambiguous([]))
+        let connect = "CONNECT listed.com:80:80 HTTP/1.1\r\n\r\n"
+        #expect(ServerNameSniffer.sniff(Data(connect.utf8)) == .ambiguous([]))
+        let bracketed = "GET / HTTP/1.1\r\nHost: [2001:db8::1]x\r\n\r\n"
+        #expect(ServerNameSniffer.sniff(Data(bracketed.utf8)) == .ambiguous([]))
     }
 
     @Test func bareLineFeedsEndLines() {

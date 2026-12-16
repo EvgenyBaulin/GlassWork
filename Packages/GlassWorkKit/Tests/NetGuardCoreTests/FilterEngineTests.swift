@@ -50,6 +50,7 @@ private final class Harness {
         _ mode: BlockMode,
         blocked: Bool = false,
         rules: [String] = ["domain:listed.test"],
+        fresh: Int? = nil,
         at seconds: TimeInterval
     )
         -> Engine.Effects
@@ -57,7 +58,7 @@ private final class Harness {
         revision += 1
         let snapshot = GuardSnapshot(
             revision: revision, enabled: true, blocked: blocked, reason: nil, mode: mode, rules: rules,
-            exemptHosts: [], lastGoodCheckAt: start, freshnessSeconds: nil, appAbsentPolicy: .block
+            exemptHosts: [], lastGoodCheckAt: start, freshnessSeconds: fresh, appAbsentPolicy: .block
         )
         let data = (try? JSONEncoder().encode(snapshot)) ?? Data()
         return engine.apply(FilterCore.prepare(data), data: data, connection: 1, now: at(seconds)).effects
@@ -88,6 +89,21 @@ private final class Harness {
             return (info, nil)
         }.action
     }
+
+    func remembered(_ handle: Int) -> Bool {
+        engine.lock.withLockUnchecked { $0.table.wasForgotten(id(handle)) }
+    }
+
+    /// The first call sets the baseline path; each later one is a network change.
+    func pathChange(at seconds: TimeInterval) {
+        let path = PathSignature(
+            satisfied: true, interfaces: ["en\(pathChanges)"], gateways: ["g"], ipv4: true, ipv6: false
+        )
+        pathChanges += 1
+        _ = engine.pathUpdate(path, now: at(seconds))
+    }
+
+    private var pathChanges = 0
 
     var heldBytes: Int {
         engine.lock.withLockUnchecked { $0.table.heldBytes }
@@ -267,6 +283,131 @@ struct FilterEngineTests {
         #expect(writer.persist(second.persist, sequence: second.sequence))
         #expect(!writer.persist(first.persist, sequence: first.sequence))
         #expect(stored.writes == [.store(newer, configured: newerSnapshot.enabled)])
+    }
+}
+
+/// Every way the filter drops a flow remembers it: a callback racing the asynchronous drop must not
+/// rebuild the flow without the name read from its bytes and pass a chunk.
+struct DroppedFlowTests {
+    private static let more = Data("more".utf8)
+
+    /// A flow whose name came from its bytes and is affected (listed, block-listed mode).
+    private func namedFlow(_ harness: Harness, at seconds: TimeInterval = 0) {
+        #expect(harness.open(1, Harness.unnamed, at: seconds) == .inspect)
+        let request = Harness.request("listed.test")
+        #expect(harness.data(1, request, at: seconds) == .pass(request.count))
+    }
+
+    @Test func sweepDropIsRemembered() {
+        let harness = Harness()
+        harness.send(.blockListed, at: 0)
+        namedFlow(harness)
+        #expect(harness.send(.blockListed, blocked: true, at: 1).drops == [1])
+        harness.send(.blockListed, at: 2)
+        #expect(harness.data(1, Self.more, offset: 40, at: 2) == .drop)
+    }
+
+    @Test func judgedDropIsRemembered() {
+        let harness = Harness()
+        harness.send(.blockListed, blocked: true, at: 0)
+        #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
+        #expect(harness.data(1, Harness.request("listed.test"), at: 0) == .drop)
+        harness.send(.blockListed, at: 1)
+        #expect(harness.data(1, Self.more, offset: 40, at: 1) == .drop)
+    }
+
+    @Test func expiredPauseIsRemembered() {
+        let harness = Harness()
+        harness.send(.blockListed, at: 0)
+        harness.pathChange(at: 0)
+        namedFlow(harness)
+        harness.pathChange(at: 1)
+        #expect(harness.data(1, Self.more, offset: 40, at: 1) == .pause)
+        harness.engine.heartbeat(connection: 1, now: harness.at(6.5))
+        #expect(harness.engine.tick(now: harness.at(6.6)).expired.map(\.handle) == [1])
+        #expect(harness.remembered(1))
+        #expect(harness.data(1, Self.more, outbound: false, at: 6.7) == .drop)
+    }
+
+    @Test func pauseRedecidedToDropIsRemembered() {
+        let harness = Harness()
+        harness.send(.blockListed, at: 0)
+        harness.pathChange(at: 0)
+        namedFlow(harness)
+        harness.pathChange(at: 1)
+        #expect(harness.data(1, Self.more, offset: 40, at: 1) == .pause)
+        let effects = harness.send(.blockListed, blocked: true, at: 2)
+        #expect(effects.resumes.map(\.dataDecision) == [.drop])
+        #expect(harness.remembered(1))
+    }
+
+    @Test func pausedDataDroppedWhenAStrictPauseBeginsIsRemembered() {
+        let harness = Harness()
+        harness.send(.allowOnlyListed, at: 0)
+        harness.pathChange(at: 0)
+        #expect(harness.open(1, Harness.named("other.test"), at: 0) == .inspect)
+        #expect(harness.data(1, Self.more, info: Harness.named("other.test"), at: 0) == .pass(4))
+        harness.pathChange(at: 1)
+        #expect(harness.data(1, Self.more, offset: 4, info: Harness.named("other.test"), at: 1) == .pause)
+        #expect(harness.engine.tick(now: harness.at(7)).expired.map(\.handle) == [1])
+        #expect(harness.remembered(1))
+    }
+
+    /// At the end of the data a pause is a drop.
+    @Test func endOfDataDropIsRemembered() {
+        let harness = Harness()
+        harness.send(.blockListed, at: 0)
+        harness.pathChange(at: 0)
+        namedFlow(harness)
+        harness.pathChange(at: 1)
+        #expect(harness.engine.complete(id: harness.id(1), outbound: true, now: harness.at(1)) == .drop)
+        #expect(harness.data(1, Self.more, outbound: false, at: 1.1) == .drop)
+    }
+
+    /// Past 4096 remembered flows the oldest is let go, never one dropped just now.
+    @Test func rememberedFlowsAreLetGoOldestFirst() {
+        var table = FlowTable<Int>(limit: 10)
+        let ids = (0 ... FlowTable<Int>.forgottenLimit).map { _ in UUID() }
+        for id in ids {
+            table.remember(id)
+        }
+        #expect(!table.wasForgotten(ids[0]))
+        #expect(table.wasForgotten(ids[1]))
+        #expect(table.wasForgotten(ids[ids.count - 1]))
+    }
+}
+
+/// The outbound side closes while the name is still incomplete: it could have been a listed one, so the
+/// flow is affected in both modes (dropped while traffic is paused).
+struct IncompleteNameAtEndTests {
+    @Test(arguments: [BlockMode.blockListed, .allowOnlyListed])
+    func incompleteNameAtTheEndIsAffected(mode: BlockMode) {
+        let harness = Harness()
+        harness.send(mode, blocked: true, rules: ["domain:listed.com"], at: 0)
+        #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
+        let head = Data("GET http://listed.com/ HTTP/1.1\r\nHost: listed.com\r\n".utf8)
+        #expect(harness.data(1, head, at: 0) == .wait(head.count + 1))
+        #expect(harness.engine.complete(id: harness.id(1), outbound: true, now: harness.at(0)) == .drop)
+    }
+
+    /// A flow that closes without sending anything has no name, as before.
+    @Test func nothingSentHasNoName() {
+        let harness = Harness()
+        harness.send(.blockListed, blocked: true, at: 0)
+        #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
+        #expect(harness.engine.complete(id: harness.id(1), outbound: true, now: harness.at(0)) == .keepInspecting)
+    }
+}
+
+/// A server that speaks first passes a chunk before the name is read; the name, once read, is still the
+/// flow's first authorization and gets the freshness rule.
+struct ServerSpeaksFirstTests {
+    @Test func freshnessStillAppliesWhenTheNameArrives() {
+        let harness = Harness()
+        harness.send(.blockListed, fresh: 10, at: 100)
+        #expect(harness.open(1, Harness.unnamed, at: 100) == .inspect)
+        #expect(harness.data(1, Data("220 hello".utf8), outbound: false, at: 100) == .pass(9))
+        #expect(harness.data(1, Harness.request("listed.test"), at: 100) == .pause)
     }
 }
 

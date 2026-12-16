@@ -10,7 +10,13 @@ struct RegexCharSet: Equatable {
 
     static let empty = RegexCharSet()
     static let all = RegexCharSet(low: .max, high: .max, other: true)
-    static let digits = RegexCharSet(range: 0x30 ... 0x39)
+    /// ICU's `\d` also matches digits of other scripts.
+    static let digits: RegexCharSet = {
+        var set = RegexCharSet(range: 0x30 ... 0x39)
+        set.other = true
+        return set
+    }()
+
     static let word: RegexCharSet = {
         var set = RegexCharSet(range: 0x30 ... 0x39)
         set.insert(range: 0x41 ... 0x5A)
@@ -92,9 +98,17 @@ indirect enum RegexNode {
     case repetition(RegexNode, min: Int, max: Int?)
 }
 
-/// Parses the ICU syntax used by `NSRegularExpression`, accepting only constructs whose behaviour is
-/// understood: no backreferences, lookaround, set operations, comments, free-spacing mode, or escapes
-/// whose meaning is not a plain set of characters. Returns nil for anything else.
+/// Parses the subset of the ICU syntax used by `NSRegularExpression` that the cost analysis models
+/// exactly, and returns nil for everything else (an allow-list):
+/// - literals: ASCII letters, digits, `-` and `_`; any other ASCII punctuation must be escaped (`\.`);
+/// - `.`, `^`, `$`, `|`, groups `(…)` and `(?:…)`;
+/// - escapes `\d \D \w \W \s \S`, word boundaries `\b \B`, and escaped ASCII punctuation;
+/// - bracket sets of such literals, escapes and ranges, optionally negated with a leading `^`;
+/// - greedy quantifiers `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}`.
+///
+/// Refused, among others: inline flags and flag groups, lookaround, atomic, named and comment groups,
+/// backreferences, lazy and possessive quantifiers, `{,n}`, POSIX and property classes (`[:alpha:]`),
+/// nested sets and set operations, `\A \Z \z \G`, control escapes, code points and `\Q…\E`.
 struct RegexParser {
     static let maxDepth = 32
     static let maxCount = 255
@@ -121,68 +135,46 @@ struct RegexParser {
                 index += 1
                 continue
             }
-            guard let atoms = atom() else { return nil }
-            guard let node = atoms.first else {
-                // Inline flags: nothing to repeat.
-                if index < chars.count, "*+?{".unicodeScalars.contains(chars[index]) {
-                    return nil
-                }
-                continue
-            }
-            guard let repeated = quantified(node) else { return nil }
+            guard let node = atom(), let repeated = quantified(node) else { return nil }
             branches[branches.count - 1].append(repeated)
         }
         return branches
     }
 
-    /// One atom; empty for inline flags such as `(?i)`.
-    private mutating func atom() -> [RegexNode]? {
+    /// ASCII letters and digits, `-` and `_`: the characters taken literally without an escape.
+    private static func isPlainLiteral(_ char: Unicode.Scalar) -> Bool {
+        char.isASCII && (char.properties.isAlphabetic || ("0" ... "9").contains(char) || char == "-" || char == "_")
+    }
+
+    private mutating func atom() -> RegexNode? {
         let char = chars[index]
         index += 1
         switch char {
-        case "\\":
-            return escape().map { [$0] }
-        case "[":
-            return charClass().map { [.char($0)] }
-        case "(":
-            return group()
-        case ".":
-            return [.char(.all)]
-        case "^":
-            return [.anchor(start: true)]
-        case "$":
-            return [.anchor(start: false)]
-        case "*", "+", "?", "{":
-            return nil
-        default:
-            return [.char(RegexCharSet(scalar: char).caseClosed)]
+        case "\\": return escape()
+        case "[": return charClass().map { .char($0) }
+        case "(": return group()
+        case ".": return .char(.all)
+        case "^": return .anchor(start: true)
+        case "$": return .anchor(start: false)
+        default: return Self.isPlainLiteral(char) ? .char(RegexCharSet(scalar: char).caseClosed) : nil
         }
     }
 
-    private mutating func group() -> [RegexNode]? {
+    /// `(…)` or `(?:…)`; any other `(?` construct is refused.
+    private mutating func group() -> RegexNode? {
         if index < chars.count, chars[index] == "?" {
-            index += 1
-            // Flags that do not change how the pattern is read: i, m, s, w (and turning them off).
-            while index < chars.count, "imsw-".unicodeScalars.contains(chars[index]) {
-                index += 1
-            }
-            guard index < chars.count else { return nil }
-            if chars[index] == ")" {
-                index += 1
-                return []
-            }
-            guard chars[index] == ":" else { return nil }
-            index += 1
+            guard index + 1 < chars.count, chars[index + 1] == ":" else { return nil }
+            index += 2
         }
         depth += 1
         defer { depth -= 1 }
         guard depth <= Self.maxDepth, let branches = alternation(), index < chars.count, chars[index] == ")"
         else { return nil }
         index += 1
-        return [.group(branches)]
+        return .group(branches)
     }
 
-    /// `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` after `node`, with an optional lazy or possessive mark.
+    /// `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` after `node`. Lazy and possessive forms are refused.
     private mutating func quantified(_ node: RegexNode) -> RegexNode? {
         guard index < chars.count else { return node }
         let bounds: (min: Int, max: Int?)
@@ -199,8 +191,8 @@ struct RegexParser {
             return nil
         }
         index += 1
-        if index < chars.count, chars[index] == "?" || chars[index] == "+" {
-            index += 1
+        if index < chars.count, "?+*{".unicodeScalars.contains(chars[index]) {
+            return nil
         }
         return .repetition(node, min: bounds.min, max: bounds.max)
     }
@@ -209,6 +201,7 @@ struct RegexParser {
     private mutating func interval() -> (min: Int, max: Int?)? {
         guard let close = chars[index...].firstIndex(of: "}") else { return nil }
         let body = String(String.UnicodeScalarView(chars[(index + 1) ..< close]))
+        guard body.unicodeScalars.allSatisfy({ ("0" ... "9").contains($0) || $0 == "," }) else { return nil }
         let parts = body.split(separator: ",", omittingEmptySubsequences: false)
         guard (1 ... 2).contains(parts.count), let low = Int(parts[0]), low <= Self.maxCount else { return nil }
         index = close
@@ -228,32 +221,33 @@ struct RegexParser {
         let char = chars[index]
         index += 1
         switch char {
-        case "b", "B", "z", "Z": return .anchor(start: false)
-        case "A": return .anchor(start: true)
+        case "b", "B": return .anchor(start: false)
         default: return Self.escapedSet(char).map { .char($0) }
         }
     }
 
-    /// The set an escape stands for, in or out of a bracket set; nil when it is not understood.
+    /// The set an escape stands for, in or out of a bracket set; nil when it is not modelled.
     private static func escapedSet(_ char: Unicode.Scalar) -> RegexCharSet? {
         switch char {
-        case "d": return .digits
-        case "D": return RegexCharSet.digits.inverted
-        case "w": return .word
-        case "W": return RegexCharSet.word.inverted
-        case "s": return .space
-        case "S": return RegexCharSet.space.inverted
-        case "t", "n", "r", "f", "e", "a": return controlSet
-        default:
-            // Other letters and digits are backreferences, properties, code points or quoting.
-            guard !char.properties.isAlphabetic, !("0" ... "9").contains(char) else { return nil }
-            return RegexCharSet(scalar: char)
+        case "d": .digits
+        case "D": RegexCharSet.digits.inverted
+        case "w": .word
+        case "W": RegexCharSet.word.inverted
+        case "s": .space
+        case "S": RegexCharSet.space.inverted
+        default: isEscapedLiteral(char) ? RegexCharSet(scalar: char) : nil
         }
     }
 
-    private static let controlSet = RegexCharSet(range: 0x00 ... 0x1F)
+    /// Printable ASCII punctuation, which a backslash makes literal.
+    private static func isEscapedLiteral(_ char: Unicode.Scalar) -> Bool {
+        char.isASCII && char.value > 0x20 && char.value < 0x7F && !char.properties.isAlphabetic
+            && !("0" ... "9").contains(char)
+    }
 
-    /// After `[`: the set, case-closed. Nested sets and set operations are refused.
+    /// After `[`: the set, case-closed. Only plain literals, modelled escapes and ranges between literals;
+    /// a set starting with `:` (a POSIX or property class in ICU), a leading `]`, nested sets and set
+    /// operations are refused.
     private mutating func charClass() -> RegexCharSet? {
         var set = RegexCharSet.empty
         var negated = false
@@ -261,26 +255,20 @@ struct RegexParser {
             negated = true
             index += 1
         }
-        var first = true
+        guard index < chars.count, chars[index] != ":", chars[index] != "]" else { return nil }
         while index < chars.count {
-            let char = chars[index]
-            if char == "]", !first {
+            if chars[index] == "]" {
                 index += 1
                 return (negated ? set.inverted : set).caseClosed
             }
-            first = false
-            guard char != "[", !(char == "&" && next == "&"), !(char == "-" && next == "-"),
-                  let item = classItem() else { return nil }
+            guard let item = classItem() else { return nil }
             set = set.union(item)
         }
         return nil
     }
 
-    private var next: Unicode.Scalar? {
-        index + 1 < chars.count ? chars[index + 1] : nil
-    }
-
-    /// One character, escape or range inside a bracket set.
+    /// One character, escape or range inside a bracket set. A `-` is a range between two characters,
+    /// or literal as the last item.
     private mutating func classItem() -> RegexCharSet? {
         guard let low = classChar() else { return nil }
         guard case let .single(lowScalar) = low else {
@@ -306,12 +294,15 @@ struct RegexParser {
         guard index < chars.count else { return nil }
         let char = chars[index]
         index += 1
-        guard char == "\\" else { return .single(char) }
+        if char == "-" {
+            // Literal only right before the closing bracket.
+            return index < chars.count && chars[index] == "]" ? .single(char) : nil
+        }
+        guard char == "\\" else { return Self.isPlainLiteral(char) || char == "." ? .single(char) : nil }
         guard index < chars.count else { return nil }
         let escaped = chars[index]
         index += 1
         guard let set = Self.escapedSet(escaped) else { return nil }
-        let isLiteral = !escaped.properties.isAlphabetic
-        return isLiteral ? .single(escaped) : .set(set)
+        return Self.isEscapedLiteral(escaped) ? .single(escaped) : .set(set)
     }
 }

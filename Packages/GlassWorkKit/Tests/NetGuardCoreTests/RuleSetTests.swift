@@ -152,12 +152,15 @@ struct RegexSafetyTests {
         #expect(parsed.rules.isEmpty)
     }
 
-    @Test(arguments: [
-        "^(www\\.)?example\\.com$", "\\.ru$", "^[a-z]+\\.test$", "(ab)?c", "^a+b*c", "[(+)]+",
+    static let ordinaryPatterns = [
+        "^(www\\.)?example\\.com$", "\\.ru$", "^[a-z]+\\.test$", "(ab)?c", "^a+b*c", "[\\(\\+\\)]+",
         "^(api|cdn)\\.x\\.com$", "^(.+\\.)?google\\.com$", "^ad[0-9]{1,3}\\.", "(^|\\.)tracker\\.net$",
+        "^[a-z0-9.-]+$", "^[^.]+\\.example$", "\\bads\\b", "^(?:cdn|img)[0-9]*\\.",
         // The next character decides where each repetition ends.
         "a+b*c", "\\(a+\\)+", "(a|b){2,}",
-    ])
+    ]
+
+    @Test(arguments: ordinaryPatterns)
     func ordinaryPatternsAccepted(pattern: String) {
         #expect(RegexSafety.isSafe(pattern))
         #expect(RuleSet.parse("regexp:\(pattern)").issues.isEmpty)
@@ -178,7 +181,7 @@ struct RegexSafetyTests {
         let shapes = [
             "^a*a*b$", "^(a+)?b$", "a*b", "^.*.*x$", "^(a|aa)?a*c$", String(repeating: "(a|a)", count: 4) + "b",
         ]
-        for pattern in shapes + Self.userPatterns {
+        for pattern in shapes + Self.userPatterns + Self.ordinaryPatterns {
             #expect(RegexSafety.isSafe(pattern), "\(pattern)")
             let rules = RuleSet.parse("regexp:\(pattern)").rules
             for host in hosts {
@@ -192,8 +195,32 @@ struct RegexSafetyTests {
     /// Shapes people write for host names; each is bounded by the character after its repetitions.
     static let userPatterns = [
         "^([a-z0-9-]+\\.)*example\\.com$", "\\d+\\.\\d+\\.example", "(^|\\.)ads?[0-9]*\\.",
-        "^(.+\\.)?(foo|bar)\\d*\\.com$", "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+", "(?i)example",
+        "^(.+\\.)?(foo|bar)\\d*\\.com$", "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+", "example",
     ]
+
+    /// Syntax whose meaning in ICU the analysis does not model exactly is refused, whether it compiles
+    /// or not. A bracket starting with `:` is a POSIX class in ICU: `^(?:[:alpha:]+b)*$` is exponential.
+    @Test(arguments: [
+        "^(?:[:alpha:]+b)*$", "[:alpha:]", "[:word:]", "[:^lower:]", "[:L:]", "[: alpha :]", "[^:alpha:]",
+        "[[:alpha:]]", "[a-z&&[^b]]", "[a-z--[b]]", "[a[b]]", "[a&&b]", "[]a]", "[-a]", "[a$]",
+        "\\N{LATIN SMALL LETTER A}", "\\X", "\\R", "\\h", "\\v", "\\G", "\\Aa", "a\\Z", "a\\z", "\\c?",
+        "\\0101", "\\u0061", "\\U00000061", "\\e", "\\t", "\\Qa\\E", "\\k<n>",
+        "(?s)a", "(?m)a", "(?x)a", "(?w)a", "(?-i)a", "(?i)a", "(?i:a)", "(?>a+)b", "(?<n>a)", "(?#c)a",
+        "(?=a)", "(?!a)", "(?<=a)b", "(?<!a)b",
+        "a*+", "a++", "a?+", "a*?", "a+?", "a??", "a{2,3}?", "a{2}+", "a{,3}", "a{ 2}",
+        "a]", "a}", "a b", "a#b", "a/b",
+    ])
+    func unmodelledSyntaxIsRefused(pattern: String) {
+        #expect(!RegexSafety.isSafe(pattern), "\(pattern)")
+        let parsed = RuleSet.parse("regexp:\(pattern)")
+        #expect(parsed.rules.isEmpty, "\(pattern)")
+        #expect(parsed.issues.count == 1, "\(pattern)")
+    }
+
+    /// The case flag is refused, but host names are matched in lower case, so it is not needed.
+    @Test func lowerCasePatternMatchesWithoutTheFlag() {
+        #expect(RuleSet.parse("regexp:example").rules.match("WWW.EXAMPLE.ORG") != nil)
+    }
 
     @Test(arguments: userPatterns)
     func commonHostPatternsAccepted(pattern: String) {

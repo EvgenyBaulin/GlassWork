@@ -23,6 +23,7 @@ extension FilterEngine {
     /// without the name it was paused with). Such a flow is dropped.
     static func refusal(_ id: UUID, _ state: inout State) -> Outcome<DataAction>? {
         if state.paused.removeValue(forKey: id) != nil {
+            state.table.remember(id)
             state.dropped += 1
             return Outcome(action: .drop)
         }
@@ -40,6 +41,7 @@ extension FilterEngine {
             return refused
         }
         guard state.core.inStrictPause(now: now), entry.flow.flowClass != .exempt else { return nil }
+        state.table.remember(id)
         state.dropped += 1
         return Outcome(action: .drop)
     }
@@ -86,19 +88,22 @@ extension FilterEngine {
         )
         switch decision {
         case .pass:
-            if entry.flow.authorizationPending {
+            // A chunk judged before the name was read (a server that speaks first) is not the flow's first
+            // authorization: that comes with the name.
+            if entry.flow.authorizationPending, entry.flow.info.nameFinal {
                 var authorized = entry
                 authorized.flow.authorizationPending = false
                 state.table.commit(id, authorized, expected: entry.revision, decider: core.decider)
             }
             return Outcome(action: .pass(bytes), evicted: state.table.takeEvicted())
         case .drop:
-            state.table.remove(id)
+            state.table.drop(id)
             state.dropped += 1
             return Outcome(action: .drop, evicted: state.table.takeEvicted())
         case .pause:
             state.table.remove(id)
             guard state.limits.usePauseVerdict else {
+                state.table.remember(id)
                 state.dropped += 1
                 return Outcome(action: .drop, evicted: state.table.takeEvicted())
             }
@@ -136,7 +141,7 @@ extension FilterEngine {
         )
         guard decision == .pass else {
             // Nothing more will come in this direction to wait for: a pause is a drop here.
-            state.table.remove(id)
+            state.table.drop(id)
             state.dropped += 1
             return .drop
         }
@@ -185,7 +190,11 @@ extension FilterEngine {
                 continue
             }
             state.paused.removeValue(forKey: id)
-            out.append(keepInspecting(id, paused, resume, &state))
+            let resumed = keepInspecting(id, paused, resume, &state)
+            if resumed.decision == .drop || resumed.dataDecision == .drop {
+                state.table.remember(id)
+            }
+            out.append(resumed)
         }
         return out
     }
@@ -201,7 +210,7 @@ extension FilterEngine {
         }
         guard keeps else { return resume }
         var entry = paused.entry
-        if case .data = paused.kind {
+        if case .data = paused.kind, entry.info.nameFinal {
             entry.authorizationPending = false
         }
         let stored = FlowTable.Entry(handle: paused.handle, token: paused.token, flow: entry)
@@ -265,7 +274,7 @@ extension FilterEngine {
             }
         }
         for id in stop {
-            if let handle = state.table.remove(id)?.handle {
+            if let handle = state.table.drop(id)?.handle {
                 effects.drops.append(handle)
             }
         }
@@ -274,6 +283,7 @@ extension FilterEngine {
             for (id, paused) in state.paused where paused.entry.flowClass != .exempt {
                 if case .data = paused.kind {
                     state.paused.removeValue(forKey: id)
+                    state.table.remember(id)
                     effects.expired.append((paused.handle, paused.kind))
                 }
             }

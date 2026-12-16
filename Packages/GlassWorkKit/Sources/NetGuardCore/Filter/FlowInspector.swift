@@ -76,8 +76,14 @@ public enum FlowInspector {
         }
         if !entry.info.nameFinal {
             if chunk.end {
-                // No more bytes: whatever the held prefix says is final.
-                learn(ServerNameSniffer.sniff(entry.prefix), &entry)
+                // No more bytes: whatever the held prefix says is final. A name cut off mid-way could have
+                // been a listed one, so it is never taken as no name.
+                let result = ServerNameSniffer.sniff(entry.prefix)
+                if case .needMore = result {
+                    markIncomplete(&entry)
+                } else {
+                    learn(result, &entry)
+                }
                 settleName(&entry)
                 reclassify = true
             } else if let outbound = chunk.outbound {
@@ -104,11 +110,13 @@ public enum FlowInspector {
 
     /// Adds the chunk to the held prefix and reads the name. The system may show the held bytes again
     /// from offset 0 or only the bytes after them; both are handled. A gap (bytes that were never shown)
-    /// ends the attempt: the flow has no name. Returns a wait step while more bytes are needed.
+    /// ends the attempt: the name, if one had started, is incomplete. Returns a wait step while more bytes
+    /// are needed.
     private static func readName(_ entry: inout TrackedFlow, outbound: (bytes: Data, offset: Int)) -> Step? {
         let held = entry.prefix.count
         let end = outbound.offset + outbound.bytes.count
         if outbound.offset > held {
+            markIncomplete(&entry)
             settleName(&entry)
             return nil
         }
@@ -122,6 +130,13 @@ public enum FlowInspector {
         learn(result, &entry)
         settleName(&entry)
         return nil
+    }
+
+    /// Bytes of a name were held but it never completed: possibly any name (affected in both modes).
+    private static func markIncomplete(_ entry: inout TrackedFlow) {
+        guard !entry.prefix.isEmpty else { return }
+        entry.info.ambiguousNames = []
+        entry.nameFromBytes = true
     }
 
     /// Takes the name, or the candidate names of an ambiguous request, from what the sniffer read.

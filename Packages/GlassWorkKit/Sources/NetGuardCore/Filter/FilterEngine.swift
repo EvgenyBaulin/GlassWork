@@ -225,7 +225,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
             }
         }
         return lock.withLockUnchecked { state in
-            state.table.remove(id)
+            state.table.drop(id)
             state.dropped += 1
             return Outcome(action: .drop)
         }
@@ -375,7 +375,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
             }
         }
         lock.withLockUnchecked { state in
-            state.table.remove(id)
+            state.table.drop(id)
             state.dropped += 1
         }
         return .drop
@@ -399,6 +399,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         lock.withLockUnchecked { state in
             for id in state.pausedOrder.expired(now: now, timeout: limits.pauseTimeout) {
                 if let paused = state.paused.removeValue(forKey: id) {
+                    state.table.remember(id)
                     effects.expired.append((paused.handle, paused.kind))
                     state.dropped += 1
                 }
