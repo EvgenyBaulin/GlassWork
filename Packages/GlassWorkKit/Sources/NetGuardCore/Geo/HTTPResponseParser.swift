@@ -65,7 +65,8 @@ public enum HTTPResponseParser {
             if size == 0 {
                 return .complete(status: status, body: Data(body))
             }
-            guard bytes.count >= index + size + 2 else { return closed ? .invalid : .incomplete }
+            // Compared by subtraction: a huge size must not overflow.
+            guard size <= maxSize, bytes.count - index >= size + 2 else { return closed ? .invalid : .incomplete }
             body.append(contentsOf: bytes[index ..< index + size])
             index += size + 2
         }

@@ -21,6 +21,12 @@ struct HTTPResponseParserTests {
         #expect(parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n") == .invalid)
     }
 
+    @Test func hugeChunkSizeIsNotACrash() {
+        let text = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n7fffffffffffffff\r\nab"
+        #expect(parse(text) == .incomplete)
+        #expect(parse(text, closed: true) == .invalid)
+    }
+
     @Test func closeDelimited() {
         #expect(parse("HTTP/1.1 404 Not Found\r\n\r\nnope") == .incomplete)
         let nope = Data("nope".utf8)

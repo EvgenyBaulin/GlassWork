@@ -115,11 +115,9 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     // MARK: Flows
 
     override func handleNewFlow(_ flow: NEFilterFlow) -> NEFilterNewFlowVerdict {
-        let (decision, requestCheck) = state.newFlow(flow)
-        if requestCheck {
-            listener?.requestCheckNow()
-        }
-        return Self.verdict(for: decision)
+        let outcome = state.newFlow(flow)
+        followUp(outcome.requestCheck, outcome.evicted)
+        return Self.verdict(for: outcome.action)
     }
 
     override func handleOutboundData(
@@ -147,15 +145,14 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     }
 
     private func dataVerdict(_ flow: NEFilterFlow, outbound: Bool, offset: Int, bytes: Data) -> NEFilterDataVerdict {
-        let (action, requestCheck) = state.data(flow, outbound: outbound, offset: offset, bytes: bytes)
-        if requestCheck {
-            listener?.requestCheckNow()
-        }
-        switch action {
+        let outcome = state.data(flow, outbound: outbound, offset: offset, bytes: bytes)
+        followUp(outcome.requestCheck, outcome.evicted)
+        switch outcome.action {
         case let .pass(count):
             return NEFilterDataVerdict(passBytes: count, peekBytes: Self.peek)
         case let .wait(count):
-            // Nothing passes until the name is known; the next call shows the same bytes and more.
+            // Nothing passes until the name is known. Whether the next call shows the held bytes again or
+            // only the ones after them, the filter keeps its own copy of the prefix.
             return NEFilterDataVerdict(passBytes: 0, peekBytes: count)
         case .drop:
             return .drop()
@@ -174,6 +171,16 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
     }
 
     // MARK: State changes
+
+    /// After a flow callback: drop forgotten flows that cannot be rebuilt, ask for a check if needed.
+    private func followUp(_ requestCheck: Bool, _ evicted: [NEFilterSocketFlow]) {
+        for flow in evicted {
+            update(flow, using: .drop(), for: .any)
+        }
+        if requestCheck {
+            listener?.requestCheckNow()
+        }
+    }
 
     private func tick() {
         let effects = state.tick()

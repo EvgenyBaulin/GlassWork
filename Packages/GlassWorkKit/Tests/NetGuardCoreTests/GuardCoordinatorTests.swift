@@ -517,3 +517,44 @@ struct GuardCoordinatorListProblemTests {
         #expect(sink.snapshots.last?.rulesHaveProblems == true)
     }
 }
+
+private struct AllowedButDifferentChecker: CountryChecking {
+    func check() async -> CountryResult {
+        let url = URL(string: "https://s.test/")!
+        let outcomes = [
+            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .ipv4),
+            SourceOutcome(url: url, country: "NL", address: nil, latency: nil, failure: nil, family: nil),
+        ]
+        return CountryResult(country: nil, address: nil, outcomes: outcomes)
+    }
+}
+
+@MainActor
+struct GuardCoordinatorBindingTests {
+    /// The proxy and the direct path see two allowed countries: that is not a confirmation.
+    @Test func disagreementBetweenAllowedCountriesIsNotAllowed() async {
+        var configuration = GuardSettings()
+        configuration.allowedCountries = ["DE", "NL"]
+        configuration.blockWhenUnknown = false
+        let (coordinator, _) = makeCoordinator(AllowedButDifferentChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        #expect(coordinator.state == .blocked(.countryNotAllowed))
+    }
+
+    /// A good result counts from when its check started, so a check begun before a network change never
+    /// looks newer than the change.
+    @Test func goodCheckIsDatedAtItsStart() async throws {
+        let now = TestNow()
+        let checker = GatedChecker()
+        let (coordinator, sink) = makeCoordinator(checker, now: now)
+        coordinator.handle(.started)
+        try await waitUntil("check started") { checker.calls == 1 }
+        let startedAt = now.date
+        now.advance(4)
+        checker.release(0, with: "DE")
+        try await waitUntil("result applied") { coordinator.history.count == 1 }
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.lastGoodCheckAt == startedAt)
+    }
+}

@@ -186,19 +186,25 @@ public final class GuardCoordinator {
         cancelTimer()
         let gen = generation
         let checker = checker
+        // A good result counts from when the check started: the filter compares it with the time of the
+        // last network change, and a check that began on the old network must not look newer.
+        let startedAt = now()
         let task = Task { [weak self] () -> Bool in
             // Superseded before it started: do not hit the network at all.
             guard !Task.isCancelled else { return false }
             let result = await checker.check()
             guard let self else { return false }
-            return complete(result, generation: gen)
+            return complete(result, generation: gen, startedAt: startedAt)
         }
         let flight = (generation: gen, task: task)
         inFlight = flight
         return flight
     }
 
-    private func complete(_ result: CountryResult, generation gen: Int) -> Bool {
+    /// Stands for "the sources disagree": never an allowed country (codes are two letters).
+    static let conflictingCountries = "--"
+
+    private func complete(_ result: CountryResult, generation gen: Int, startedAt: Date) -> Bool {
         if inFlight?.generation == gen {
             inFlight = nil
         }
@@ -207,9 +213,12 @@ public final class GuardCoordinator {
             return false
         }
         let checkedAt = now()
-        // Without consensus, a source that saw a country that is not allowed makes the result "not
-        // allowed" rather than merely unknown (unknown may be ignored by the settings).
-        let country = result.country ?? result.reportedCountries.first { !isAllowed($0) }
+        // Without consensus the result is "not allowed" rather than merely unknown (unknown may be ignored
+        // by the settings): a source that saw a country that is not allowed names it, and sources that
+        // disagree (a proxy and the direct path, or two families) are not allowed either.
+        let reported = result.reportedCountries
+        let country = result.country ?? reported.first { !isAllowed($0) }
+            ?? (reported.count > 1 ? Self.conflictingCountries : nil)
         let mark = CheckMark(checkedAt: checkedAt, good: isAllowed(country))
         lastResult = result
         lastCheckAt = checkedAt
@@ -217,7 +226,7 @@ public final class GuardCoordinator {
         if history.count > Self.historyLimit {
             history.removeFirst(history.count - Self.historyLimit)
         }
-        apply(.checkCompleted(country: country))
+        apply(.checkCompleted(country: country), at: startedAt)
         ensureProgress()
         onCheckApplied?(mark)
         return true
@@ -232,8 +241,8 @@ public final class GuardCoordinator {
 
     // MARK: Machine and effects
 
-    private func apply(_ event: GuardEvent) {
-        let effects = machine.handle(event, now: now())
+    private func apply(_ event: GuardEvent, at time: Date? = nil) {
+        let effects = machine.handle(event, now: time ?? now())
         syncObserved()
         publishIfChanged()
         for effect in effects {

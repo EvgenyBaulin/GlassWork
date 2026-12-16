@@ -261,3 +261,29 @@ struct FlowDeciderReuseTests {
         #expect(recompiled.classify(flow) == .unaffected)
     }
 }
+
+struct StrictPauseTests {
+    @Test func enteringAPauseInAllowOnlyModeIsReportedOnce() throws {
+        let now = Date(timeIntervalSince1970: 5)
+        var core = FilterCore(stored: nil, configured: nil)
+        var snapshot = GuardSnapshot.unconfigured
+        snapshot.revision = 1
+        snapshot.mode = .allowOnlyListed
+        _ = try core.apply(JSONEncoder().encode(snapshot), connection: 1, now: now)
+        let step1 = core.enterStrictPause(now: now)
+        #expect(!step1)
+        snapshot.revision = 2
+        snapshot.blocked = true
+        _ = try core.apply(JSONEncoder().encode(snapshot), connection: 1, now: now)
+        let step2 = core.enterStrictPause(now: now)
+        #expect(step2)
+        let step3 = core.enterStrictPause(now: now)
+        #expect(!step3)
+        // Block-listed mode never drops listed-or-not open flows wholesale.
+        snapshot.revision = 3
+        snapshot.mode = .blockListed
+        _ = try core.apply(JSONEncoder().encode(snapshot), connection: 1, now: now)
+        let step4 = core.enterStrictPause(now: now)
+        #expect(!step4)
+    }
+}

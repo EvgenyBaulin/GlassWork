@@ -60,6 +60,9 @@ struct NetGuardSection: View {
             if model.rulesHaveProblems, model.display != .off {
                 warningRow(loc("Some rules can’t be used. Check the list in Settings."))
             }
+            if model.display != .off, !NetGuardText.hasEnoughSources(model.settings) {
+                warningRow(NetGuardText.tooFewSources)
+            }
             details
             QuickAddRow(
                 knownLists: model.knownLists,
@@ -237,6 +240,15 @@ public enum NetGuardText {
         case .failed, .notResponding: loc("Try Again")
         case .filterOff: loc("Turn On")
         }
+    }
+
+    /// One source alone cannot confirm a country (see `GeoChecker.minimumSources`).
+    static func hasEnoughSources(_ settings: GuardSettings) -> Bool {
+        settings.sources.filter(\.enabled).count >= GeoChecker.minimumSources
+    }
+
+    static var tooFewSources: String {
+        loc("At least two country sources are needed. With fewer, the country stays unknown.")
     }
 
     static func checked(_ date: Date?, now: Date) -> String {

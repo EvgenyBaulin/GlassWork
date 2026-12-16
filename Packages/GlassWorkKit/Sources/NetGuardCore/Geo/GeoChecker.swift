@@ -30,16 +30,20 @@ public struct CountryResult: Equatable, Sendable {
     }
 }
 
-/// One way of reaching the sources: a forced IP family, or whatever the system picks (nil).
+/// One way of reaching the sources: a forced IP family, or whatever the system picks (nil, e.g. through
+/// a proxy). A `required` lane must get an answer; an optional one only has to agree when it answers.
 public struct GeoLane: Sendable {
     public let family: IPFamily?
+    public let required: Bool
     public let fetch: @Sendable (URL, Duration) async throws -> (body: Data, status: Int)
 
     public init(
         family: IPFamily?,
+        required: Bool = true,
         fetch: @escaping @Sendable (URL, Duration) async throws -> (body: Data, status: Int)
     ) {
         self.family = family
+        self.required = required
         self.fetch = fetch
     }
 }
@@ -74,19 +78,23 @@ public struct GeoChecker: Sendable {
         }
         let address = outcomes.first { $0.family != .ipv6 && $0.address != nil }?.address
             ?? outcomes.compactMap(\.address).first
-        let country = Self.consensus(outcomes, sourceCount: enabled.count, families: lanes.map(\.family))
+        let required = lanes.filter(\.required).map(\.family)
+        let country = Self.consensus(outcomes, sourceCount: enabled.count, families: required)
         return CountryResult(country: country, address: address, outcomes: outcomes)
     }
 
-    /// A country only when every responding source names the same one, at least two answered (one when
-    /// only one source is enabled), and every lane (IP family) got at least one answer. Any disagreement,
-    /// within a family or between families, gives nil.
-    static func consensus(_ outcomes: [SourceOutcome], sourceCount: Int, families: [IPFamily?]) -> String? {
-        let answers = outcomes.compactMap(\.country)
-        guard let first = answers.first, answers.allSatisfy({ $0 == first }), answers.count >= min(
-            2,
-            max(1, sourceCount)
-        ) else { return nil }
+    /// Different sources that must answer before a country counts: one source alone cannot confirm it.
+    public static let minimumSources = 2
+
+    /// A country only when every responding source names the same one, at least `minimumSources` different
+    /// sources answered, and every lane (IP family) got at least one answer. Any disagreement, within a
+    /// family or between lanes, gives nil.
+    static func consensus(_ outcomes: [SourceOutcome], sourceCount _: Int, families: [IPFamily?]) -> String? {
+        let answered = outcomes.filter { $0.country != nil }
+        let answers = answered.compactMap(\.country)
+        guard let first = answers.first, answers.allSatisfy({ $0 == first }),
+              Set(answered.map(\.url)).count >= minimumSources
+        else { return nil }
         for family in families where !outcomes.contains(where: { $0.family == family && $0.country != nil }) {
             return nil
         }

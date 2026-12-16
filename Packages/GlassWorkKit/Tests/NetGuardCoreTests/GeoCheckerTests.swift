@@ -120,19 +120,25 @@ struct GeoCheckerTests {
         #expect(await GeoChecker(fetcher: fetcher).check([src(1), src(2), src(3)]).country == nil)
     }
 
-    @Test func singleSourceEnough() async {
+    @Test func singleSourceIsNeverEnough() async {
         let fetcher = FakeFetcher(replies: ["https://s1.test/": .ok("DE")])
-        #expect(await GeoChecker(fetcher: fetcher).check([src(1)]).country == "DE")
+        #expect(await GeoChecker(fetcher: fetcher).check([src(1)]).country == nil)
+        // Not even when it answers over both IP families.
+        let both = [
+            GeoLane(family: .ipv4) { _, _ in (Data("DE".utf8), 200) },
+            GeoLane(family: .ipv6) { _, _ in (Data("DE".utf8), 200) },
+        ]
+        #expect(await GeoChecker(lanes: both).check([src(1)]).country == nil)
     }
 
     @Test func disabledSourcesIgnored() async {
         let fetcher = FakeFetcher(replies: [
             "https://s1.test/": .ok("DE"),
             "https://s2.test/": .ok("NL"),
-            "https://s3.test/": .ok("NL"),
+            "https://s3.test/": .ok("DE"),
         ])
-        let result = await GeoChecker(fetcher: fetcher).check([src(1), src(2, enabled: false), src(3, enabled: false)])
-        #expect(result.country == "DE"); #expect(result.outcomes.count == 1)
+        let result = await GeoChecker(fetcher: fetcher).check([src(1), src(2, enabled: false), src(3)])
+        #expect(result.country == "DE"); #expect(result.outcomes.count == 2)
     }
 
     @Test func ipTakenFromAnySource() async {
@@ -155,5 +161,38 @@ struct GeoCheckerTests {
         #expect(ContinuousClock.now - start < .seconds(5))
         #expect(result.country == "DE")
         #expect(result.outcomes.first { $0.url.host == "s1.test" }?.failure != nil)
+    }
+}
+
+struct GeoCheckerOptionalLaneTests {
+    private func lane(_ family: IPFamily?, required: Bool = true, _ replies: [String: String]) -> GeoLane {
+        GeoLane(family: family, required: required) { url, _ in
+            guard let body = replies[url.absoluteString] else { throw URLError(.cannotConnectToHost) }
+            return (Data(body.utf8), 200)
+        }
+    }
+
+    private let sources = [
+        IPSource(url: URL(string: "https://s1.test/")!, parser: .plainText),
+        IPSource(url: URL(string: "https://s2.test/")!, parser: .plainText),
+    ]
+
+    @Test func proxyLaneDoesNotReplaceTheDirectPath() async {
+        let direct = lane(.ipv4, ["https://s1.test/": "RU", "https://s2.test/": "RU"])
+        let proxy = lane(nil, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let result = await GeoChecker(lanes: [direct, proxy]).check(sources)
+        #expect(result.country == nil)
+        #expect(result.reportedCountries == ["RU", "NL"])
+    }
+
+    @Test func proxyOnlyNetworkIsUnknownUnlessDeclared() async {
+        let proxy = lane(nil, ["https://s1.test/": "NL", "https://s2.test/": "NL"])
+        let unreachable = lane(.ipv4, [:])
+        #expect(await GeoChecker(lanes: [unreachable, proxy]).check(sources).country == nil)
+        let optional = lane(.ipv4, required: false, [:])
+        #expect(await GeoChecker(lanes: [optional, proxy]).check(sources).country == "NL")
+        // An optional lane that answers must still agree.
+        let disagreeing = lane(.ipv4, required: false, ["https://s1.test/": "RU"])
+        #expect(await GeoChecker(lanes: [disagreeing, proxy]).check(sources).country == nil)
     }
 }

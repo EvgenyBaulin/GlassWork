@@ -38,10 +38,10 @@ public enum ServerNameSniffer {
     // MARK: TLS
 
     private static func tls(_ bytes: UnsafeRawBufferPointer) -> Result {
-        // Handshake bytes are gathered from consecutive handshake records into a fixed buffer.
+        // Handshake bytes are gathered from consecutive handshake records; a record may carry as little as
+        // one byte of the handshake header (TLS allows any fragmentation).
         var handshake = [UInt8]()
         var offset = 0
-        var needed = 0 // full handshake message length, once known
         while true {
             guard bytes.count >= offset + 5 else { return .needMore(offset + 5) }
             guard bytes[offset] == 0x16, bytes[offset + 1] == 0x03 else { return .none }
@@ -50,24 +50,32 @@ public enum ServerNameSniffer {
             guard bytes.count >= offset + 5 + length else {
                 return incompleteRecord(bytes, offset: offset, length: length, first: handshake.isEmpty)
             }
-            if handshake.isEmpty, needed == 0 {
-                // Fast path: the whole ClientHello in the first record.
-                let record = UnsafeRawBufferPointer(rebasing: bytes[(offset + 5) ..< (offset + 5 + length)])
-                guard record.count >= 4, record[0] == 0x01 else { return .none }
-                let message = Int(record[1]) << 16 | Int(record[2]) << 8 | Int(record[3])
-                if message + 4 <= record.count {
-                    return clientHello(record, complete: true)
-                }
-                needed = message + 4
-                guard needed <= maxBytes else { return .none }
-                handshake.reserveCapacity(needed)
+            let record = UnsafeRawBufferPointer(rebasing: bytes[(offset + 5) ..< (offset + 5 + length)])
+            if handshake.isEmpty, let whole = wholeHello(record) {
+                return whole
             }
-            handshake.append(contentsOf: bytes[(offset + 5) ..< (offset + 5 + length)])
+            handshake.append(contentsOf: record)
             offset += 5 + length
+            guard handshake.count >= 4 else { continue }
+            guard handshake[0] == 0x01 else { return .none }
+            let needed = handshake.withUnsafeBytes { messageLength($0) } + 4
+            guard needed <= maxBytes else { return .none }
             if handshake.count >= needed {
                 return handshake.withUnsafeBytes { clientHello($0, complete: true) }
             }
         }
+    }
+
+    /// Fast path: the answer when the first record holds the whole ClientHello (or is not one).
+    private static func wholeHello(_ record: UnsafeRawBufferPointer) -> Result? {
+        guard record.count >= 4 else { return nil }
+        guard record[0] == 0x01 else { return Result.none }
+        return messageLength(record) + 4 <= record.count ? clientHello(record, complete: true) : nil
+    }
+
+    /// The 24-bit length in a handshake header (bytes 1…3).
+    private static func messageLength(_ header: UnsafeRawBufferPointer) -> Int {
+        Int(header[1]) << 16 | Int(header[2]) << 8 | Int(header[3])
     }
 
     /// A record that has not fully arrived. The first one may already hold the SNI.
@@ -129,70 +137,82 @@ public enum ServerNameSniffer {
     private static let methods: [[UInt8]] = ["GET", "POST", "HEAD", "PUT", "DELETE", "OPTIONS", "PATCH", "CONNECT"]
         .map { Array("\($0) ".utf8) }
 
+    /// The authority an HTTP/1.x request goes to. Accepted only once the whole head has arrived, and only
+    /// when it is unambiguous: the absolute-form or CONNECT target and the single `Host` header must agree
+    /// (a server or proxy routes by the target, so a different `Host` could hide the real destination).
     private static func http(_ bytes: UnsafeRawBufferPointer) -> Result {
         let isRequest = methods.contains { method in
             let count = min(method.count, bytes.count)
             return zip(method.prefix(count), bytes.prefix(count)).allSatisfy { $0 == $1 }
         }
         guard isRequest else { return .none }
-        // Walk header lines (the request line first) looking for Host.
-        var lineStart = 0
+        let lines = headLines(bytes)
+        guard let first = lines.first else { return .needMore(bytes.count + 1) }
+        // A line protocol that merely starts like HTTP ("GET key" to a cache server) waits for a reply
+        // after its first line; holding its data for more would stall it.
+        guard let target = requestTarget(first) else { return .none }
+        guard lines.count > 1, lines.last?.isEmpty == true else { return .needMore(bytes.count + 1) }
+        var hosts: [String] = []
+        for line in lines.dropFirst() where line.lowercased().hasPrefix("host:") {
+            hosts.append(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces))
+        }
+        guard hosts.count <= 1 else { return .none }
+        let fromTarget = target.map(hostPart)
+        let fromHeader = hosts.first.map(hostPart)
+        if let fromTarget, let fromHeader, fromTarget.lowercased() != fromHeader.lowercased() {
+            return .none
+        }
+        guard let name = fromTarget ?? fromHeader else { return .none }
+        return validName(Array(name.utf8)).map(Result.name) ?? .none
+    }
+
+    /// Complete CRLF-terminated lines of the head; the last one is empty once the head is complete.
+    private static func headLines(_ bytes: UnsafeRawBufferPointer) -> [String] {
+        var lines: [String] = []
+        var start = 0
         var index = 0
-        var firstLine = true
         while index + 1 < bytes.count {
             guard bytes[index] == 0x0D, bytes[index + 1] == 0x0A else {
                 index += 1
                 continue
             }
-            if index == lineStart {
-                return .none // end of headers without Host
+            lines.append(String(decoding: UnsafeRawBufferPointer(rebasing: bytes[start ..< index]), as: UTF8.self))
+            if index == start {
+                break // empty line: end of the head
             }
-            if !firstLine, let host = hostHeader(UnsafeRawBufferPointer(rebasing: bytes[lineStart ..< index])) {
-                return host
-            }
-            // A line protocol that merely starts like HTTP ("GET key" to a cache server) waits for a reply
-            // after its first line; holding its data for more would stall it.
-            if firstLine, !isHTTPVersion(UnsafeRawBufferPointer(rebasing: bytes[lineStart ..< index])) {
-                return .none
-            }
-            firstLine = false
             index += 2
-            lineStart = index
+            start = index
         }
-        return .needMore(bytes.count + 1)
+        return lines
     }
 
-    /// The request line ends with " HTTP/1.0" or " HTTP/1.1".
-    private static func isHTTPVersion(_ line: UnsafeRawBufferPointer) -> Bool {
-        let suffix = Array(" HTTP/1.".utf8)
-        guard line.count >= suffix.count + 1 else { return false }
-        let start = line.count - suffix.count - 1
-        let last = line[line.count - 1]
-        return zip(suffix, line[start ..< line.count - 1]).allSatisfy { $0 == $1 } && (last == 0x30 || last == 0x31)
+    /// For a request line ending in HTTP/1.0 or 1.1: the authority of an absolute-form or CONNECT target
+    /// (inner nil for origin-form), or nil when the line is not such a request or the authority is unusable.
+    private static func requestTarget(_ line: String) -> String?? {
+        let parts = line.split(separator: " ", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[2] == "HTTP/1.1" || parts[2] == "HTTP/1.0" else { return nil }
+        let target = parts[1]
+        if parts[0] == "CONNECT" {
+            return target.isEmpty || target.contains("@") ? nil : .some(String(target))
+        }
+        let lower = target.lowercased()
+        for scheme in ["http://", "https://"] where lower.hasPrefix(scheme) {
+            let rest = target.dropFirst(scheme.count)
+            let authority = rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" }
+            return authority.isEmpty || authority.contains("@") ? nil : .some(String(authority))
+        }
+        return .some(nil)
     }
 
-    private static func hostHeader(_ line: UnsafeRawBufferPointer) -> Result? {
-        let name = Array("host:".utf8)
-        guard line.count > name.count else { return nil }
-        for (offset, expected) in name.enumerated() {
-            let byte = line[offset]
-            let lower = byte >= 0x41 && byte <= 0x5A ? byte + 0x20 : byte
-            guard lower == expected else { return nil }
+    /// "host:port" → "host", "[v6]:port" → "v6".
+    private static func hostPart(_ authority: String) -> String {
+        if authority.hasPrefix("["), let close = authority.firstIndex(of: "]") {
+            return String(authority[authority.index(after: authority.startIndex) ..< close])
         }
-        var value = Array(line[name.count...])
-        while value.first == 0x20 || value.first == 0x09 {
-            value.removeFirst()
+        if let colon = authority.lastIndex(of: ":"), authority.firstIndex(of: ":") == colon {
+            return String(authority[..<colon])
         }
-        while value.last == 0x20 || value.last == 0x09 {
-            value.removeLast()
-        }
-        // Strip a port: "host:8080", "[v6]:8080".
-        if value.first == 0x5B, let close = value.firstIndex(of: 0x5D) {
-            value = Array(value[1 ..< close])
-        } else if let colon = value.lastIndex(of: 0x3A), value.firstIndex(of: 0x3A) == colon {
-            value = Array(value[..<colon])
-        }
-        return validName(value).map(Result.name) ?? Result.none
+        return authority
     }
 
     /// Letters, digits, `-`, `_`, `.` and `:` (IPv6 literals), 1…253 bytes.

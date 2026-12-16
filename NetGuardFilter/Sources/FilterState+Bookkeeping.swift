@@ -3,15 +3,9 @@ import NetGuardCore
 import Network
 import NetworkExtension
 
-/// Bookkeeping helpers of `FilterState`. The `inout Inner` ones run with the lock held.
+/// Bookkeeping helpers of `FilterState`. The `inout Inner` ones run with the lock held and never evaluate
+/// rules (classification happens outside the lock).
 extension FilterState {
-    /// An inspected flow whose class was computed for an older rule generation.
-    struct Outdated {
-        let id: UUID
-        let entry: TrackedFlow
-        let token: Data?
-    }
-
     // MARK: Flow info
 
     /// FlowInfo from a flow: host = `remoteHostname ?? url.host`, endpoint from `remoteFlowEndpoint`.
@@ -46,86 +40,153 @@ extension FilterState {
         )
     }
 
-    // MARK: Private (call with the lock held)
+    // MARK: Lock held
 
     /// A flow that is not (or no longer) remembered: rebuilt from the flow; its name can only be read when
-    /// this is its very first outbound chunk.
-    static func untracked(_ flow: NEFilterFlow, outbound: Bool, offset: Int, token: Data?, generation: UInt64)
-        -> Tracked
+    /// this is its very first outbound chunk. Its class is computed by `FlowInspector.prepare` (the
+    /// generation never matches, which forces it).
+    static func untracked(_ flow: NEFilterFlow, outbound: Bool, offset: Int, token: Data?)
+        -> FlowTable<NEFilterSocketFlow>.Entry
     {
         var flowInfo = Self.info(of: flow)
         if !(outbound && offset == 0) {
             flowInfo.nameFinal = true
         }
-        // Class and generation are filled in by `FlowInspector.prepare` (generation 0 forces it).
-        return Tracked(
-            flow: flow as? NEFilterSocketFlow,
+        return FlowTable.Entry(
+            handle: flow as? NEFilterSocketFlow,
             token: token,
-            entry: TrackedFlow(info: flowInfo, flowClass: .unaffected, generation: generation &- 1)
+            flow: TrackedFlow(info: flowInfo, flowClass: .unaffected, generation: .max)
         )
     }
 
-    /// The rules changed while the class was computed outside the lock: compute it again (rare).
-    static func refresh(
-        _ entry: inout TrackedFlow,
-        _ core: FilterCore,
-        identity: SourceIdentity,
-        token: Data?
-    ) {
-        guard entry.generation != core.generation, entry.flowClass != .awaitingName || entry.info.nameFinal else {
-            return
-        }
-        entry.flowClass = core.decider.classify(entry.info) { identity.source(token: token) }
-        entry.generation = core.generation
-    }
-
-    static func countUndetermined(_ entry: inout TrackedFlow, _ decider: FlowDecider, _ inner: inout Inner) {
-        guard !entry.countedUndetermined, entry.info.nameFinal,
-              decider.isUndeterminedName(entry.info, class: entry.flowClass)
-        else { return }
-        entry.countedUndetermined = true
-        inner.undetermined += 1
-    }
-
-    static func judge(_ tracked: Tracked, of flow: NEFilterFlow, bytes: Int, _ inner: inout Inner, now: Date)
-        -> (DataAction, Bool)
+    /// Registers a new flow under its decision.
+    static func admit(_ flow: NEFilterFlow, token: Data?, entry: TrackedFlow, _ inner: inout Inner, now: Date)
+        -> Outcome<FlowDecision>
     {
+        var entry = entry
+        let core = inner.core
+        var decision = core.decider.decision(
+            for: entry.flowClass, unconnected: entry.info.unconnected, now: now,
+            appLastSeen: core.appLastSeen, pathChangedAt: core.pathChangedAt
+        )
+        if decision == .pauseForFreshCheck, !usePauseVerdict {
+            decision = .drop
+        }
+        switch decision {
+        case .pauseForFreshCheck:
+            inner.table.noteUndetermined(&entry, decider: core.decider)
+            inner.pausedOrder.add(flow.identifier, at: now)
+            inner.paused[flow.identifier] = Paused(flow: flow, token: token, entry: entry, kind: .newFlow, addedAt: now)
+            return Outcome(action: decision, requestCheck: takeCheckSlot(&inner, now: now))
+        case .inspect:
+            let stored = FlowTable.Entry(handle: flow as? NEFilterSocketFlow, token: token, flow: entry)
+            inner.table.commit(flow.identifier, stored, expected: nil, decider: core.decider)
+            inner.allowed += 1
+        case .allow:
+            inner.allowed += 1
+        case .drop:
+            inner.table.noteUndetermined(&entry, decider: core.decider)
+            inner.dropped += 1
+        }
+        return Outcome(action: decision, evicted: inner.table.takeEvicted())
+    }
+
+    /// Judges a chunk of a stored flow with a current class.
+    static func judge(
+        _ entry: FlowTable<NEFilterSocketFlow>.Entry,
+        _ flow: NEFilterFlow,
+        bytes: Int,
+        _ inner: inout Inner,
+        now: Date
+    ) -> Outcome<DataAction> {
         let id = flow.identifier
         let core = inner.core
         let decision = core.decider.dataDecision(
-            for: tracked.entry.flowClass, now: now, appLastSeen: core.appLastSeen, pathChangedAt: core.pathChangedAt
+            for: entry.flow.flowClass, now: now, appLastSeen: core.appLastSeen, pathChangedAt: core.pathChangedAt,
+            firstAuthorization: entry.flow.firstAuthorization
         )
         switch decision {
         case .pass:
-            return (.pass(bytes), false)
+            if entry.flow.authorizationPending {
+                var authorized = entry
+                authorized.flow.authorizationPending = false
+                inner.table.commit(id, authorized, expected: entry.revision, decider: core.decider)
+            }
+            return Outcome(action: .pass(bytes), evicted: inner.table.takeEvicted())
         case .drop:
-            inner.flows.removeValue(forKey: id)
+            inner.table.remove(id)
             inner.dropped += 1
-            return (.drop, false)
+            return Outcome(action: .drop, evicted: inner.table.takeEvicted())
         case .pause:
-            inner.flows.removeValue(forKey: id)
+            inner.table.remove(id)
             guard usePauseVerdict else {
                 inner.dropped += 1
-                return (.drop, false)
+                return Outcome(action: .drop, evicted: inner.table.takeEvicted())
             }
             inner.pausedOrder.add(id, at: now)
             inner.paused[id] = Paused(
-                flow: flow, token: tracked.token, entry: tracked.entry, kind: .data(passBytes: bytes), addedAt: now
+                flow: flow, token: entry.token, entry: entry.flow, kind: .data(passBytes: bytes), addedAt: now
             )
-            return (.pause, takeCheckSlot(&inner, now: now))
+            return Outcome(action: .pause, requestCheck: takeCheckSlot(&inner, now: now))
         }
     }
 
-    /// Re-decides paused flows older than the grace period. Those still pausing are re-added with their
-    /// original time (the expiry clock keeps running); the rest are returned for resumption.
-    static func redecidePaused(_ inner: inout Inner, identity: SourceIdentity, now: Date) -> [Resume] {
+    enum Ending {
+        case outbound, inbound
+        /// The end of the outbound data of a flow whose name was just settled from its held bytes: its
+        /// first authorization, so the held bytes go out or the flow is dropped.
+        case settledName
+    }
+
+    /// The last data in one direction.
+    static func finish(
+        _ id: UUID,
+        _ entry: FlowTable<NEFilterSocketFlow>.Entry,
+        _ ending: Ending,
+        _ inner: inout Inner,
+        now: Date
+    ) -> CompleteAction {
+        let settling = ending == .settledName
+        let core = inner.core
+        let decision = core.decider.dataDecision(
+            for: entry.flow.flowClass, now: now, appLastSeen: core.appLastSeen, pathChangedAt: core.pathChangedAt,
+            firstAuthorization: settling || entry.flow.firstAuthorization
+        )
+        guard decision == .pass else {
+            // Nothing more will come in this direction to wait for: a pause is a drop here.
+            inner.table.remove(id)
+            inner.dropped += 1
+            return .drop
+        }
+        if settling {
+            inner.table.remove(id)
+            return .allow
+        }
+        var done = entry
+        if ending == .outbound {
+            done.outboundDone = true
+        } else {
+            done.inboundDone = true
+        }
+        if done.outboundDone, done.inboundDone {
+            inner.table.remove(id)
+            return .allow
+        }
+        inner.table.commit(id, done, expected: entry.revision, decider: core.decider)
+        return .keepInspecting
+    }
+
+    /// Re-decides paused flows older than the grace period. Those still pausing (or whose class is from
+    /// older rules, re-classified on the next tick) are re-added with their original time (the expiry clock
+    /// keeps running); the rest are returned for resumption.
+    static func redecidePaused(_ inner: inout Inner, now: Date) -> [Resume] {
         var out: [Resume] = []
         for id in inner.pausedOrder.drain(olderThan: pauseResumeGrace, now: now) {
-            guard var paused = inner.paused[id] else { continue }
-            refresh(&paused.entry, inner.core, identity: identity, token: paused.token)
-            guard let resume = resumption(of: paused, &inner, now: now) else {
+            guard let paused = inner.paused[id] else { continue }
+            guard paused.entry.generation == inner.core.generation,
+                  let resume = resumption(of: paused, &inner, now: now)
+            else {
                 inner.pausedOrder.add(id, at: paused.addedAt)
-                inner.paused[id] = paused
                 continue
             }
             inner.paused.removeValue(forKey: id)
@@ -134,11 +195,16 @@ extension FilterState {
             case .data: resume.dataDecision == .pass
             }
             if keepsInspecting {
-                track(
-                    id,
-                    Tracked(flow: paused.flow as? NEFilterSocketFlow, token: paused.token, entry: paused.entry),
-                    &inner
+                var entry = paused.entry
+                if case .data = paused.kind {
+                    entry.authorizationPending = false
+                }
+                let stored = FlowTable.Entry(
+                    handle: paused.flow as? NEFilterSocketFlow,
+                    token: paused.token,
+                    flow: entry
                 )
+                inner.table.commit(id, stored, expected: nil, decider: inner.core.decider)
             }
             out.append(resume)
         }
@@ -163,7 +229,7 @@ extension FilterState {
         case .data:
             let decision = core.decider.dataDecision(
                 for: paused.entry.flowClass, now: now, appLastSeen: core.appLastSeen,
-                pathChangedAt: core.pathChangedAt
+                pathChangedAt: core.pathChangedAt, firstAuthorization: paused.entry.firstAuthorization
             )
             switch decision {
             case .pause: return nil
@@ -182,22 +248,5 @@ extension FilterState {
         }
         inner.lastCheckRequest = now
         return true
-    }
-
-    /// Remembers an inspected flow; beyond `flowCacheLimit` the oldest are forgotten. The order list keeps
-    /// ids of finished flows until they reach its head or it is compacted, so this stays O(1) amortized.
-    static func track(_ id: UUID, _ tracked: Tracked, _ inner: inout Inner) {
-        if inner.flows.updateValue(tracked, forKey: id) == nil {
-            inner.flowOrder.append(id)
-        }
-        while inner.flows.count > flowCacheLimit, inner.orderHead < inner.flowOrder.count {
-            inner.flows.removeValue(forKey: inner.flowOrder[inner.orderHead])
-            inner.orderHead += 1
-        }
-        if inner.flowOrder.count - inner.orderHead > 2 * flowCacheLimit || inner.orderHead > flowCacheLimit {
-            let flows = inner.flows
-            inner.flowOrder = inner.flowOrder[inner.orderHead...].filter { flows[$0] != nil }
-            inner.orderHead = 0
-        }
     }
 }

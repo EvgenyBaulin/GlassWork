@@ -177,6 +177,11 @@ struct FlowDeciderTests {
         #expect(decider.decide(query, now: now, appLastSeen: now, resolveSource: { .systemResolver }) == .allow)
         #expect(decider.decide(query, now: now, appLastSeen: now, resolveSource: { .other }) == .drop)
         #expect(decider.decide(query, now: now, appLastSeen: now, resolveSource: { .thisApp }) == .drop)
+        // Only plain DNS: the resolver's DNS over HTTPS or TLS follows the rules.
+        for port in [443, 853] {
+            let encrypted = flow(nil, address: "9.9.9.9", port: port)
+            #expect(decider.decide(encrypted, now: now, appLastSeen: now, resolveSource: { .systemResolver }) == .drop)
+        }
     }
 
     @Test func sourceIsResolvedOnlyWhenItMatters() {
@@ -234,7 +239,9 @@ struct FlowDeciderTests {
         #expect(allowOnly.dataDecision(
             for: allowOnly.classify(unconnected), now: now, appLastSeen: now, pathChangedAt: nil
         ) == .drop)
-        #expect(allowOnly.decide(unconnected, now: now, appLastSeen: now, resolveSource: { .systemResolver }) == .allow)
+        // The resolver's unconnected sockets are judged per datagram too (exempt only to port 53).
+        #expect(allowOnly
+            .decide(unconnected, now: now, appLastSeen: now, resolveSource: { .systemResolver }) == .inspect)
         let blockListed = FlowDecider(snapshot: snap(mode: .blockListed, blocked: true))
         #expect(blockListed.decide(unconnected, now: now, appLastSeen: now) == .inspect)
         // Once a datagram shows its destination, that decides.

@@ -90,8 +90,8 @@ public struct RuleSet: Sendable {
             case "regexp":
                 let pattern = value.trimmingCharacters(in: junk)
                 guard !pattern.isEmpty else { fail(.emptyValue); continue }
-                guard RegexSafety.isSafe(pattern) else { fail(.unsafeRegex); continue }
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { fail(.invalidRegex); continue }
+                guard RegexSafety.isSafe(pattern) else { fail(.unsafeRegex); continue }
                 set.regexes.append(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
             default:
                 fail(.unknownPrefix(prefix))
@@ -150,6 +150,8 @@ public struct RuleSet: Sendable {
         for keyword in keywords where normalizedHost.contains(keyword.value) {
             return keyword.rule
         }
+        // Regular expressions only run on names of a valid length (see `RegexSafety`).
+        guard normalizedHost.utf8.count <= RegexSafety.maxSubject else { return nil }
         let range = NSRange(normalizedHost.startIndex..., in: normalizedHost)
         for matchedRule in regexes where matchedRule.regex.firstMatch(in: normalizedHost, range: range) != nil {
             return matchedRule.rule

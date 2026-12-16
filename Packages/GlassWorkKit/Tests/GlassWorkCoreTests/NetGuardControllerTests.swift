@@ -101,3 +101,23 @@ struct NetGuardDisplayTests {
         #expect(NetGuardController.makeIfAvailable() == nil)
     }
 }
+
+struct CountryCheckLaneTests {
+    @Test func everyFamilyIsCheckedDirectlyAndTheProxyIsAdded() {
+        let lanes = OverridableCountryChecker.lanes(families: [.ipv4, .ipv6], proxy: true, proxyOnlyNetwork: false)
+        #expect(lanes.map(\.family) == [.ipv4, .ipv6, nil])
+        let allRequired = lanes.allSatisfy(\.required)
+        #expect(allRequired)
+        let plain = OverridableCountryChecker.lanes(families: [.ipv4], proxy: false, proxyOnlyNetwork: true)
+        #expect(plain.map(\.family) == [.ipv4] && plain[0].required)
+    }
+
+    @Test func aDeclaredProxyOnlyNetworkMakesDirectLanesOptional() {
+        let lanes = OverridableCountryChecker.lanes(families: [.ipv4], proxy: true, proxyOnlyNetwork: true)
+        #expect(lanes.map(\.required) == [false, true])
+    }
+
+    @Test func unknownFamiliesAndNoProxyMeanNoLanes() {
+        #expect(OverridableCountryChecker.lanes(families: [], proxy: false, proxyOnlyNetwork: false).isEmpty)
+    }
+}

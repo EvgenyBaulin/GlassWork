@@ -27,10 +27,15 @@ public struct NetGuardSettingsSection: View {
             Text(loc("""
             Checks the country of your public IP address and pauses traffic when it is not one you allowed, \
             for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed \
-            traffic after 30 seconds.
+            traffic after a few seconds.
             """))
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
+            if !NetGuardText.hasEnoughSources(settings) {
+                Text(NetGuardText.tooFewSources)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.orange)
+            }
             filterRow
         } header: {
             Text(loc("Network Protection"))

@@ -25,6 +25,10 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     /// Not stored: the settings file exists but could not be read, so protection stays on and pauses
     /// everything until the file is fixed or replaced (any edit replaces it).
     public var unreadable = false
+    /// With a system proxy set: accept the country seen through the proxy when the direct IPv4/IPv6 checks
+    /// cannot connect at all (a network where only the proxy works). Off: the direct path must be confirmed
+    /// too, so such a network stays paused. Direct answers must agree with the proxy either way.
+    public var proxyOnlyNetwork = false
     /// How often downloaded site lists are checked for changes, in minutes. See `listRefreshChoices`.
     public var listRefreshMinutes = GuardSettings.defaultListRefreshMinutes
 
@@ -45,7 +49,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         case protectionEnabled, allowedCountries, mode, rulesText, intervalAllowed, intervalBlocked
         case quickConfirmDelay, badChecksToBlock, goodChecksToUnblock, strictMode, blockWhenUnknown
         case sources, hideIP, tunnelWatch, proxyWatch, freshnessSeconds, appAbsentPolicy, launchAtLogin
-        case listRefreshMinutes
+        case listRefreshMinutes, proxyOnlyNetwork
     }
 
     /// Lenient for most fields: a missing or invalid value falls back to that field's default. A present but
@@ -84,6 +88,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         proxyWatch = get(.proxyWatch, proxyWatch)
         appAbsentPolicy = get(.appAbsentPolicy, appAbsentPolicy)
         launchAtLogin = get(.launchAtLogin, launchAtLogin)
+        proxyOnlyNetwork = get(.proxyOnlyNetwork, proxyOnlyNetwork)
         let minutes = get(.listRefreshMinutes, listRefreshMinutes)
         listRefreshMinutes = Self.listRefreshChoices.contains(minutes) ? minutes : Self.defaultListRefreshMinutes
         // An explicit null means "freshness check off"; a missing key means default.
@@ -117,6 +122,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(launchAtLogin, forKey: .launchAtLogin)
         try container.encode(listRefreshMinutes, forKey: .listRefreshMinutes)
+        try container.encode(proxyOnlyNetwork, forKey: .proxyOnlyNetwork)
     }
 
     /// Never throws: data that is not a settings object yields `unreadableFile`.

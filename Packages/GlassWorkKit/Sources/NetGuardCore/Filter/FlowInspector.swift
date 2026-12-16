@@ -10,12 +10,25 @@ public struct TrackedFlow: Equatable, Sendable {
     public var countedUndetermined = false
     /// Unconnected UDP: each datagram is judged by the destination it shows at that moment.
     public let followsEndpoint: Bool
+    /// The name was read from the flow's own bytes: it cannot be learned again from the flow later.
+    public var nameFromBytes = false
+    /// The class became known after the flow started (its name was still to be read): its first data
+    /// is held to the new-flow rules, freshness included.
+    public var authorizationPending: Bool
+    /// Outbound bytes held while the name is read (at most `ServerNameSniffer.maxBytes`).
+    public var prefix = Data()
 
     public init(info: FlowInfo, flowClass: FlowClass, generation: UInt64) {
         self.info = info
         self.flowClass = flowClass
         self.generation = generation
         followsEndpoint = info.unconnected
+        authorizationPending = !info.nameFinal
+    }
+
+    /// Whether the next data is a first authorization (see `FlowDecider.dataDecision`).
+    public var firstAuthorization: Bool {
+        authorizationPending || followsEndpoint
     }
 }
 
@@ -26,34 +39,34 @@ public enum FlowInspector {
     public enum Step: Equatable, Sendable {
         /// The class is current; judge the data with `FlowDecider.dataDecision`.
         case ready
-        /// Hold the data: show the filter at least this many bytes from the start of the flow.
+        /// Hold the data and ask to be shown this many bytes from the start of this chunk.
         case waitForBytes(Int)
     }
 
-    /// What arrived: `outbound` carries the bytes and their offset for outbound data, nil for inbound
-    /// data. `refreshed` is the flow's current endpoint info, passed for unconnected UDP whose destination
-    /// changes per datagram.
+    /// What arrived. `outbound` carries outbound bytes and their offset from the start of the flow, nil for
+    /// inbound data. `refreshed` is the flow's current endpoint, passed for unconnected UDP whose
+    /// destination changes per datagram. `end` marks the end of the outbound data (no more bytes will come).
     public struct Chunk {
         public var outbound: (bytes: Data, offset: Int)?
         public var refreshed: FlowInfo?
+        public var end: Bool
 
-        public init(outbound: (bytes: Data, offset: Int)?, refreshed: FlowInfo? = nil) {
+        public init(outbound: (bytes: Data, offset: Int)?, refreshed: FlowInfo? = nil, end: Bool = false) {
             self.outbound = outbound
             self.refreshed = refreshed
+            self.end = end
         }
     }
 
-    /// Returns the step and whether the flow should now be counted as having no determinable name.
     public static func prepare(
         _ entry: inout TrackedFlow,
         _ chunk: Chunk,
         decider: FlowDecider,
         generation: UInt64,
         resolveSource: () -> FlowSource
-    ) -> (step: Step, countUndetermined: Bool) {
-        let outbound = chunk.outbound, refreshed = chunk.refreshed
+    ) -> Step {
         var reclassify = entry.generation != generation
-        if entry.followsEndpoint, let refreshed {
+        if entry.followsEndpoint, let refreshed = chunk.refreshed {
             entry.info.remoteIP = refreshed.remoteIP
             entry.info.remotePort = refreshed.remotePort
             if entry.info.host == nil {
@@ -61,19 +74,18 @@ public enum FlowInspector {
             }
             reclassify = true
         }
-        if entry.flowClass == .awaitingName || !entry.info.nameFinal {
-            if let outbound {
-                if outbound.offset == 0 {
-                    switch ServerNameSniffer.sniff(outbound.bytes) {
-                    case let .name(name):
-                        entry.info.host = name
-                    case let .needMore(count) where count <= ServerNameSniffer.maxBytes:
-                        return (.waitForBytes(count), false)
-                    case .needMore, .none:
-                        break
-                    }
+        if !entry.info.nameFinal {
+            if chunk.end {
+                // No more bytes: whatever the held prefix says is final.
+                if case let .name(name) = ServerNameSniffer.sniff(entry.prefix) {
+                    learn(name, &entry)
                 }
-                entry.info.nameFinal = true
+                settleName(&entry)
+                reclassify = true
+            } else if let outbound = chunk.outbound {
+                if let wait = readName(&entry, outbound: outbound) {
+                    return wait
+                }
                 reclassify = true
             } else {
                 // Inbound data before the name is known (a server that speaks first): judge this chunk
@@ -82,20 +94,48 @@ public enum FlowInspector {
                 unnamed.nameFinal = true
                 entry.flowClass = decider.classify(unnamed, resolveSource: resolveSource)
                 entry.generation = generation
-                return (.ready, false)
+                return .ready
             }
         }
         if reclassify {
             entry.flowClass = decider.classify(entry.info, resolveSource: resolveSource)
             entry.generation = generation
         }
-        var count = false
-        if !entry.countedUndetermined, entry.info.nameFinal,
-           decider.isUndeterminedName(entry.info, class: entry.flowClass)
-        {
-            entry.countedUndetermined = true
-            count = true
+        return .ready
+    }
+
+    /// Adds the chunk to the held prefix and reads the name. The system may show the held bytes again
+    /// from offset 0 or only the bytes after them; both are handled. A gap (bytes that were never shown)
+    /// ends the attempt: the flow has no name. Returns a wait step while more bytes are needed.
+    private static func readName(_ entry: inout TrackedFlow, outbound: (bytes: Data, offset: Int)) -> Step? {
+        let held = entry.prefix.count
+        let end = outbound.offset + outbound.bytes.count
+        if outbound.offset > held {
+            settleName(&entry)
+            return nil
         }
-        return (.ready, count)
+        if end > held {
+            entry.prefix.append(outbound.bytes.suffix(end - held))
+        }
+        switch ServerNameSniffer.sniff(entry.prefix) {
+        case let .name(name):
+            learn(name, &entry)
+        case let .needMore(count) where count <= ServerNameSniffer.maxBytes:
+            return .waitForBytes(max(outbound.bytes.count + 1, count - outbound.offset))
+        case .needMore, .none:
+            break
+        }
+        settleName(&entry)
+        return nil
+    }
+
+    private static func learn(_ name: String, _ entry: inout TrackedFlow) {
+        entry.info.host = name
+        entry.nameFromBytes = true
+    }
+
+    private static func settleName(_ entry: inout TrackedFlow) {
+        entry.info.nameFinal = true
+        entry.prefix = Data()
     }
 }

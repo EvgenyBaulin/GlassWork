@@ -135,13 +135,19 @@ public struct FlowDecider: Sendable {
         let base = baseClass(flow)
         guard base == .affected || base == .awaitingName else { return base }
         switch flow.source ?? resolveSource() {
-        case .systemResolver:
+        case .systemResolver where isPlainDNS(flow):
             return .exempt
         case .thisApp where isCountryCheck(flow):
             return .exempt
-        case .thisApp, .other:
+        case .systemResolver, .thisApp, .other:
             return base
         }
+    }
+
+    /// DNS over TCP or UDP port 53. The system resolver's other traffic (DNS over HTTPS or TLS) follows
+    /// the rules like any other flow.
+    private func isPlainDNS(_ flow: FlowInfo) -> Bool {
+        flow.remotePort == 53 && (flow.transport == .tcp || flow.transport == .udp)
     }
 
     private func baseClass(_ flow: FlowInfo) -> FlowClass {
@@ -221,16 +227,31 @@ public struct FlowDecider: Sendable {
         }
     }
 
-    /// Verdict for data of a flow that is being inspected. Freshness is a new-flow rule; a network change
-    /// not yet confirmed by a good check pauses existing affected flows too.
-    public func dataDecision(for flowClass: FlowClass, now: Date, appLastSeen: Date?, pathChangedAt: Date?)
-        -> DataDecision
-    {
+    /// Verdict for data of a flow that is being inspected. A network change not yet confirmed by a good
+    /// check pauses existing affected flows too. `firstAuthorization` marks the first data of a flow whose
+    /// class became known only now (its name came from its first bytes, or an unconnected socket's
+    /// datagram shows a new destination): the new-flow freshness rule applies to it.
+    public func dataDecision(
+        for flowClass: FlowClass,
+        now: Date,
+        appLastSeen: Date?,
+        pathChangedAt: Date?,
+        firstAuthorization: Bool = false
+    ) -> DataDecision {
         guard flowClass == .affected else { return .pass }
         if effectivelyBlocked(now: now, appLastSeen: appLastSeen) {
             return .drop
         }
-        return pathStale(pathChangedAt) ? .pause : .pass
+        if pathStale(pathChangedAt) || (firstAuthorization && freshnessStale(now: now)) {
+            return .pause
+        }
+        return .pass
+    }
+
+    /// Traffic is paused in allow-only mode: every flow that is not exempt must go, including open ones to
+    /// listed hosts (a reused connection can carry requests for other sites).
+    public func strictPause(now: Date, appLastSeen: Date?) -> Bool {
+        snapshot.enabled && snapshot.mode == .allowOnlyListed && effectivelyBlocked(now: now, appLastSeen: appLastSeen)
     }
 
     public func effectivelyBlocked(now: Date, appLastSeen: Date?) -> Bool {

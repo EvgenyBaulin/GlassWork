@@ -23949,12 +23949,22 @@
         }
       }
     },
-    "Checks the country of your public IP address and pauses traffic when it is not one you allowed, for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed traffic after 30 seconds.": {
+    "Checks the country of your public IP address and pauses traffic when it is not one you allowed, for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed traffic after a few seconds.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через 30 секунд приостанавливает трафик из списка."
+            "value": "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через несколько секунд приостанавливает трафик из списка."
+          }
+        }
+      }
+    },
+    "At least two country sources are needed. With fewer, the country stays unknown.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно не меньше двух источников страны. Иначе страна остаётся неизвестной."
           }
         }
       }

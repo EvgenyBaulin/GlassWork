@@ -132,6 +132,20 @@ struct ModelTests {
         }
     }
 
+    @Test func unknownSnapshotKeepsNoExceptions() throws {
+        // A newer snapshot listing a site: closing up must not turn its list into an allow-list.
+        var snapshot = GuardSnapshot.unconfigured
+        snapshot.rules = ["domain:listed.test"]
+        snapshot.exemptHosts = ["check.test"]
+        snapshot.dnsResolvers = ["203.0.113.53"]
+        snapshot.schemaVersion = GuardSnapshot.currentSchema + 1
+        let back = try JSONDecoder().decode(GuardSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(back.rules.isEmpty && back.exemptHosts.isEmpty && back.dnsResolvers.isEmpty)
+        let decider = FlowDecider(snapshot: back)
+        let listed = FlowInfo(host: "www.listed.test", remoteIP: "203.0.113.5", remotePort: 443)
+        #expect(decider.decide(listed, now: Date(), appLastSeen: Date()) == .drop)
+    }
+
     @Test func newerSchemaFailsClosed() throws {
         var snapshot = GuardSnapshot.unconfigured
         snapshot.schemaVersion = GuardSnapshot.currentSchema + 1

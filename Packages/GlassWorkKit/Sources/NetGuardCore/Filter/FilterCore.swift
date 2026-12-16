@@ -57,6 +57,8 @@ public struct FilterCore: Sendable {
     public private(set) var generation: UInt64 = 0
 
     private var ordering = SnapshotOrdering()
+    /// Whether the last `enterStrictPause` saw traffic paused in allow-only mode.
+    private var strictPauseActive = false
     private var path: PathSignature?
 
     public var snapshot: GuardSnapshot {
@@ -148,6 +150,14 @@ public struct FilterCore: Sendable {
         guard let previous = path, previous != signature else { return false }
         pathChangedAt = now
         return true
+    }
+
+    /// True exactly when traffic has just become paused in allow-only mode since the last call: every
+    /// existing flow that is not exempt must then be dropped, whatever its host.
+    public mutating func enterStrictPause(now: Date) -> Bool {
+        let active = decider.strictPause(now: now, appLastSeen: appLastSeen)
+        defer { strictPauseActive = active }
+        return active && !strictPauseActive
     }
 
     public func effectivelyBlocked(now: Date) -> Bool {

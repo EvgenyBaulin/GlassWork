@@ -43,6 +43,7 @@ public final class NetGuardController {
     @ObservationIgnored private var tunnelBaseline: DefaultRoute?
     @ObservationIgnored private var currentRoute: DefaultRoute?
     @ObservationIgnored private var currentGateways: [String] = []
+    @ObservationIgnored private var currentFamilies: [IPFamily]?
     @ObservationIgnored private var proxyTask: Task<Void, Never>?
     @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
     @ObservationIgnored private var proxyReportedDown = false
@@ -69,6 +70,7 @@ public final class NetGuardController {
         self.store = store
         self.siteLists = siteLists
         let checker = OverridableCountryChecker(sources: store.settings.sources)
+        checker.setProxyOnlyNetwork(store.settings.proxyOnlyNetwork)
         self.checker = checker
         let link = FilterLink(names: names)
         self.link = link
@@ -114,9 +116,7 @@ public final class NetGuardController {
         link.start()
 
         pathWatcher.onChange = { [weak self] route, gateways, families in
-            self?.checker.setFamilies(families)
-            self?.coordinator.setDNSResolvers(SystemDNSResolvers.current())
-            self?.routeChanged(route, gateways: gateways)
+            self?.pathChanged(route, gateways: gateways, families: families)
         }
         pathWatcher.start()
         reconfigureProxyWatch()
@@ -133,6 +133,7 @@ public final class NetGuardController {
         let new = store.update(edit)
         guard new != old else { return }
         checker.setSources(new.sources)
+        checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
         if new.rulesText != old.rulesText {
             // Before the settings reach the coordinator, so one snapshot carries both.
             coordinator.setListRules(
@@ -323,6 +324,19 @@ public final class NetGuardController {
     }
 
     // MARK: Network path
+
+    /// A change of the routable IP families alone (IPv6 appearing on the same Wi-Fi) is a network change:
+    /// a check that ran without that family must not count.
+    private func pathChanged(_ route: DefaultRoute, gateways: [String], families: [IPFamily]) {
+        let previous = currentFamilies
+        currentFamilies = families
+        checker.setFamilies(families)
+        coordinator.setDNSResolvers(SystemDNSResolvers.current())
+        if let previous, previous != families, currentRoute == route, currentGateways == gateways {
+            coordinator.handle(.networkChanged)
+        }
+        routeChanged(route, gateways: gateways)
+    }
 
     private func routeChanged(_ route: DefaultRoute, gateways: [String]) {
         let previous = currentRoute

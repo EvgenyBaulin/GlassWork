@@ -119,15 +119,22 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         try container.encode(rulesHaveProblems, forKey: .rulesHaveProblems)
     }
 
-    /// Pauses everything that is not exempt.
+    /// Pauses everything that is not exempt by address: the policy fields become those of `closed`, so no
+    /// list, exempt host or resolver of a snapshot this build cannot interpret survives as an exception.
+    /// Only the ordering fields (schema, revision) are kept.
     private mutating func closeUp() {
-        enabled = true
-        blocked = true
-        mode = .allowOnlyListed
-        appAbsentPolicy = .block
-        if reason == nil {
-            reason = .countryUnknown
-        }
+        let closed = Self.closed
+        enabled = closed.enabled
+        blocked = closed.blocked
+        reason = closed.reason
+        mode = closed.mode
+        rules = closed.rules
+        exemptHosts = closed.exemptHosts
+        lastGoodCheckAt = closed.lastGoodCheckAt
+        freshnessSeconds = closed.freshnessSeconds
+        appAbsentPolicy = closed.appAbsentPolicy
+        dnsResolvers = closed.dnsResolvers
+        rulesHaveProblems = closed.rulesHaveProblems
     }
 
     /// Fail-closed stance when protection was configured but the stored snapshot cannot be read, or the

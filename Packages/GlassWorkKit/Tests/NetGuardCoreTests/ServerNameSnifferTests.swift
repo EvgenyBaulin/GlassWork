@@ -122,6 +122,20 @@ struct ServerNameSnifferTests {
         #expect(ServerNameSniffer.sniff(split.prefix(400)) == .needMore(5 + 100 + 5 + 700))
     }
 
+    @Test(arguments: [1, 2, 3])
+    func handshakeHeaderSplitOverRecords(firstRecordBytes: Int) {
+        let message = Captured.system.dropFirst(5)
+        var split = Data()
+        for part in [message.prefix(firstRecordBytes), message.dropFirst(firstRecordBytes)] {
+            split.append(contentsOf: [0x16, 0x03, 0x01, UInt8(part.count >> 8), UInt8(part.count & 0xFF)])
+            split.append(part)
+        }
+        #expect(ServerNameSniffer.sniff(split) == .name("localhost"))
+        if case .none = ServerNameSniffer.sniff(split.prefix(5 + firstRecordBytes + 5)) {
+            Issue.record("gave up before the second record arrived")
+        }
+    }
+
     @Test func outerNameOfEncryptedClientHello() {
         // A ClientHello with an ECH extension (0xfe0d): only the outer, public name can be read.
         var body = Data([0x03, 0x03]) + Data(repeating: 7, count: 32) + Data([0])
@@ -158,6 +172,22 @@ struct ServerNameSnifferTests {
             }
             _ = ServerNameSniffer.sniff(bytes) // must not crash
         }
+    }
+
+    @Test func httpAuthorityMustBeUnambiguous() {
+        func sniff(_ text: String) -> ServerNameSniffer.Result {
+            ServerNameSniffer.sniff(Data(text.utf8))
+        }
+        // The request target names the authority a proxy or server routes by.
+        #expect(sniff("GET http://Blocked.test/x HTTP/1.1\r\nHost: blocked.test\r\n\r\n") == .name("Blocked.test"))
+        #expect(sniff("GET http://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
+        #expect(sniff("GET http://blocked.test:8080/ HTTP/1.1\r\n\r\n") == .name("blocked.test"))
+        #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\nHost: allowed.test:443\r\n\r\n") == .none)
+        #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\n\r\n") == .name("blocked.test"))
+        #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test\r\n\r\n") == .none)
+        // A name is only accepted once the whole head has arrived (a second Host could follow).
+        #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\n") == .needMore(31))
+        #expect(sniff("GET http://user@blocked.test/ HTTP/1.1\r\n\r\n") == .none)
     }
 
     @Test func badNamesAreRejected() {
