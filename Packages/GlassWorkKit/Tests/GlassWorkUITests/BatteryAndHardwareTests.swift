@@ -110,7 +110,8 @@ struct FanTooltipTests {
         #expect(lines[0] == "Fans · \(loc("Curve: Balanced"))")
         #expect(lines[1].contains("L 3400") && lines[1].contains("R 3380"))
         #expect(lines[2].contains("2380") && lines[2].contains("3620"))
-        #expect(lines[3].contains("62"))
+        // The unit follows the machine's region, so compare with the formatter, not with a Celsius figure.
+        #expect(lines[3].contains(Format.temperature(62)))
     }
 
     @Test func tooltipWithoutContextOrHistoryIsJustTheFigures() {
