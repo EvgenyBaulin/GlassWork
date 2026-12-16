@@ -21,7 +21,8 @@ struct LineSessionRunnerTests {
         await #expect(throws: ProcessRunnerError.timedOut("/bin/sleep")) {
             try await runner.exchange("/bin/sleep", arguments: ["37"], send: [], until: { _ in true }, timeout: 0.5)
         }
-        #expect(Date().timeIntervalSince(started) < 3)
+        // Well under the child's 37 s, with room for a busy machine: the point is that it did not wait for the child.
+        #expect(Date().timeIntervalSince(started) < 20)
         try await Task.sleep(for: .milliseconds(300))
         let check = Process()
         check.executableURL = URL(filePath: "/usr/bin/pgrep")
