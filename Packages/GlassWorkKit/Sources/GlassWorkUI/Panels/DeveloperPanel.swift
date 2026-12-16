@@ -32,7 +32,12 @@ struct DeveloperPanel: View {
             )
         case .ping: PingPanel(log: store.ping, host: store.options.pingHost)
         case .vpn: VPNPanel(reading: store.vpn, since: store.vpnSince)
-        case .wifi: WiFiPanel(reading: store.wifi, signal: store.wifiLastMinute)
+        case .wifi:
+            WiFiPanel(
+                reading: store.wifi, signal: store.wifiLastMinute,
+                ethernet: store.ethernet, ethernetPing: store.ethernetProbes.latest,
+                ethernetLoss: store.ethernetProbes.loss
+            )
         default: EmptyView()
         }
     }

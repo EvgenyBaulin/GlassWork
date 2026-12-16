@@ -108,6 +108,9 @@ struct VPNPanel: View {
 struct WiFiPanel: View {
     let reading: WiFiReading?
     let signal: [History<Double>.Point]
+    var ethernet: EthernetReading?
+    var ethernetPing: Double?
+    var ethernetLoss: Double?
     @Environment(\.panelActions) private var actions
 
     private static let settings = URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension")
@@ -119,6 +122,7 @@ struct WiFiPanel: View {
             footerTitle: loc("Wi-Fi Settings…"),
             footerAction: { Self.settings.map(actions.openURL) }
         ) {
+            if ethernet?.isPrimary == true { ethernetRow }
             switch reading {
             case let .connected(link): connected(link)
             case .notConnected: PanelMessage(symbol: "wifi", title: loc("Not connected"))
@@ -126,6 +130,17 @@ struct WiFiPanel: View {
             case .noHardware: PanelMessage(symbol: "wifi.slash", title: loc("No Wi-Fi on this Mac"))
             case nil: PanelMessage(symbol: "wifi", title: loc("Checking…"))
             }
+            if ethernet?.isPrimary != true { ethernetRow }
+        }
+    }
+
+    @ViewBuilder
+    private var ethernetRow: some View {
+        if let ethernet, ethernet.link.isActive {
+            InfoRow(
+                title: loc("Ethernet"),
+                value: EthernetText.summary(ethernet, ping: ethernetPing, loss: ethernetLoss)
+            )
         }
     }
 

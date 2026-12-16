@@ -23,6 +23,9 @@ public final class DeveloperStore {
     /// Round trip to the Wi-Fi router in ms, nil when unknown. Measured at most every 30 seconds.
     public private(set) var wifiPing: Double?
     private var wifiPingAt: Date?
+    public private(set) var ethernet: EthernetReading?
+    public private(set) var ethernetProbes = GatewayProbeLog()
+    private var ethernetPingAt: Date?
 
     /// What the menu bar and the panel draw: the last minute.
     public var wifiLastMinute: [History<Double>.Point] {
@@ -70,6 +73,8 @@ public final class DeveloperStore {
     /// their quicker pace.
     public func tick(at date: Date = Date(), demand: Set<ModuleID>, live: Bool = true) {
         isLive = live
+        var demand = demand
+        if demand.remove(.network) != nil { demand.insert(.wifi) }
         lastDemand = demand
         watchNetwork(demand.contains(.vpn) || demand.contains(.wifi))
         for module in demand where isDue(module, at: date) {
@@ -264,23 +269,39 @@ public final class DeveloperStore {
 
     private func readWiFi(at date: Date) {
         let collector = GatewayPingCollector(runner: runner)
+        let wiredCollector = EthernetCollector(runner: runner)
         let measure = wifiPingAt.map { date.timeIntervalSince($0) >= 30 } ?? true
+        let wiredDue = ethernetPingAt.map { date.timeIntervalSince($0) >= 30 } ?? true
+        let previousInterface = ethernet?.link.interfaceName
         load(.wifi) {
             let reading = WiFiReader.read()
+            let wired = await wiredCollector.read()
             let ping = measure ? await collector.read(interface: reading.link?.interfaceName) : nil
-            return (reading, ping)
+            let probe = wired?.link.isActive == true
+                && (wiredDue || previousInterface != wired?.link.interfaceName)
+            let wiredPing = probe ? await collector.read(interface: wired?.link.interfaceName) : nil
+            return (reading, ping, wired, probe, wiredPing)
         } apply: { store, value in
-            let (reading, ping) = value
+            let (reading, ping, wired, probe, wiredPing) = value
             store.wifi = reading
-            guard let link = reading.link else {
+            if let link = reading.link {
+                store.wifiSignal.append(WiFiSignal.plotted(link.rssi), at: date)
+                if measure {
+                    store.wifiPing = ping
+                    store.wifiPingAt = date
+                }
+            } else {
                 store.wifiPing = nil
                 store.wifiPingAt = nil
-                return
             }
-            store.wifiSignal.append(WiFiSignal.plotted(link.rssi), at: date)
-            if measure {
-                store.wifiPing = ping
-                store.wifiPingAt = date
+            if wired?.link.interfaceName != store.ethernet?.link.interfaceName || wired?.link.isActive != true {
+                store.ethernetProbes = GatewayProbeLog()
+                store.ethernetPingAt = nil
+            }
+            store.ethernet = wired
+            if probe {
+                store.ethernetProbes.append(wiredPing, at: date)
+                store.ethernetPingAt = date
             }
         }
     }

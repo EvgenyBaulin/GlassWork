@@ -26312,6 +26312,56 @@
           }
         }
       }
+    },
+    "Ethernet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet"
+          }
+        }
+      }
+    },
+    "Gbit/s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гбит/с"
+          }
+        }
+      }
+    },
+    "Mbit/s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мбит/с"
+          }
+        }
+      }
+    },
+    "Full duplex" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полный дуплекс"
+          }
+        }
+      }
+    },
+    "Half duplex" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полудуплекс"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

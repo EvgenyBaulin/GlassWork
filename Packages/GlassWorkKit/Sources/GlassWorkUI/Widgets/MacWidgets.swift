@@ -169,7 +169,9 @@ struct WiFiSignalWidget: View {
     }
 
     var body: some View {
-        if let link {
+        if let ethernet = context.snapshot.ethernet, ethernet.isPrimary {
+            EthernetSignalWidget(context: context, reading: ethernet, chartHover: chartHover)
+        } else if let link {
             switch context.size {
             case .small:
                 VStack(alignment: .leading, spacing: 3) {

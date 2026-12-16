@@ -11,7 +11,7 @@ extension ItemContent {
         case .docker: docker(store.docker, options: options)
         case .ping: ping(store.ping, options: options)
         case .vpn: vpn(store.vpn, options: options)
-        case .wifi: wifi(store.wifi, signal: store.wifiLastMinute.map(\.value), options: options)
+        case .wifi: connection(store, options: options)
         default: ItemContent(figure: "—", template: "—")
         }
     }
@@ -132,6 +132,19 @@ extension ItemContent {
         item.glyph = .symbol
         item.isDimmed = reading?.isConnecting == true || reading?.isConfigured != true
         item.detail = reading?.connectedService?.name
+        return item
+    }
+
+    private static func connection(_ store: DeveloperStore, options: [String: String]) -> ItemContent {
+        guard let wired = store.ethernet, wired.isPrimary else {
+            return wifi(store.wifi, signal: store.wifiLastMinute.map(\.value), options: options)
+        }
+        var item = ItemContent(figure: EthernetText.speed(wired.link), template: "999 Gbit/s")
+        item.symbol = "arrow.up.arrow.down"
+        item.label = loc("Ethernet")
+        item.values = store.ethernetProbes.history.map(\.value)
+        item.isDimmed = !wired.link.isActive
+        item.detail = EthernetText.summary(wired, ping: store.ethernetProbes.latest, loss: store.ethernetProbes.loss)
         return item
     }
 

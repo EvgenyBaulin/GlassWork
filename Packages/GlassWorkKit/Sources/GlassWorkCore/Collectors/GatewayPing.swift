@@ -12,7 +12,7 @@ public enum GatewayParser {
     }
 }
 
-/// Round-trip time to the Wi-Fi router: the Wi-Fi widget's "ping".
+/// Round-trip time to the router through the requested physical interface.
 public struct GatewayPingCollector: Sendable {
     private let runner: ProcessRunning
 
@@ -27,7 +27,9 @@ public struct GatewayPingCollector: Sendable {
         guard let output = try? await runner.run("/sbin/route", arguments: arguments, timeout: 3),
               let gateway = GatewayParser.gateway(output, interface: interface)
         else { return nil }
-        if case let .reply(milliseconds) = await PingCollector(runner: runner).read(host: gateway, timeoutSeconds: 1) {
+        if case let .reply(milliseconds) = await PingCollector(runner: runner).read(
+            host: gateway, timeoutSeconds: 1, interface: interface
+        ) {
             return milliseconds
         }
         return nil

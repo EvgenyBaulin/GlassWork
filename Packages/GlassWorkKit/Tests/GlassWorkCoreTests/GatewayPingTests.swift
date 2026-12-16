@@ -38,7 +38,21 @@ struct GatewayPingTests {
         #expect(await GatewayPingCollector(runner: runner).read(interface: "en0") == 3.812)
         #expect(runner.calls == [
             ["/sbin/route", "-n", "get", "-ifscope", "en0", "default"],
-            ["/sbin/ping", "-n", "-c", "1", "-t", "1", "--", "192.168.1.1"],
+            ["/sbin/ping", "-n", "-c", "1", "-t", "1", "-b", "en0", "--", "192.168.1.1"],
+        ])
+    }
+
+    @Test func ethernetProbeIsBoundEvenWhenTheRouterIsSharedWithWiFi() async throws {
+        let route = try textFixture("route-get-ifscope-en0-default.txt")
+            .replacingOccurrences(of: "en0", with: "en42")
+        let reply = try textFixture("ping-gateway-reply.txt")
+        let runner = FakeRunner { path, _ in
+            ProcessOutput(status: 0, stdout: path == "/sbin/route" ? route : reply, stderr: "")
+        }
+        #expect(await GatewayPingCollector(runner: runner).read(interface: "en42") == 3.812)
+        #expect(runner.calls == [
+            ["/sbin/route", "-n", "get", "-ifscope", "en42", "default"],
+            ["/sbin/ping", "-n", "-c", "1", "-t", "1", "-b", "en42", "--", "192.168.1.1"],
         ])
     }
 

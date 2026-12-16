@@ -143,7 +143,11 @@ extension ItemContent {
         }
     }
 
-    static func network(_ sample: NetworkSample?, style: NumberStyle, options: [String: String]) -> ItemContent {
+    static func network(
+        _ sample: NetworkSample?, style: NumberStyle, options: [String: String],
+        ethernet: EthernetReading? = nil, ping: Double? = nil, loss: Double? = nil,
+        wifi: WiFiReading? = nil
+    ) -> ItemContent {
         let template = style == .compact ? "↓ 999M/s" : "↓ 999.9 Mbit/s"
         guard let sample, !sample.isOffline else {
             var item = ItemContent(figure: sample == nil ? "—" : loc("Offline"), template: template)
@@ -159,11 +163,18 @@ extension ItemContent {
         }
         let download = "↓ \(text(sample.download))"
         let upload = "↑ \(text(sample.upload))"
-        return switch options.choice(ItemOption.networkDirection, default: NetworkDirection.both) {
+        var item = switch options.choice(ItemOption.networkDirection, default: NetworkDirection.both) {
         case .both: ItemContent(figure: download, secondLine: upload, metric: .download, template: template)
         case .download: ItemContent(figure: download, metric: .download, template: template)
         case .upload: ItemContent(figure: upload, metric: .upload, template: template)
         }
+        if let ethernet, ethernet.link.isActive {
+            let wired = "\(loc("Ethernet")) · \(EthernetText.summary(ethernet, ping: ping, loss: loss))"
+            let wireless = wifi?.link.map { "\(loc("Wi-Fi")) · \(DeveloperText.decibels($0.rssi))" }
+            item.detail = (ethernet.isPrimary ? [wired, wireless] : [wireless, wired])
+                .compactMap(\.self).joined(separator: "\n")
+        }
+        return item
     }
 
     static func battery(_ sample: BatterySample?, style: NumberStyle, options: [String: String]) -> ItemContent {
