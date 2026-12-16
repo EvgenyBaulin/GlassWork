@@ -69,6 +69,15 @@ struct UpNextFormat {
         date.formatted(style(Date.FormatStyle(date: .omitted, time: .shortened)))
     }
 
+    /// "4:19 – 4:50 PM": the two times of an event, with the day period once when it is the same.
+    func timeRange(_ start: Date, _ end: Date) -> String {
+        var interval = Date.IntervalFormatStyle(date: .omitted, time: .shortened)
+        interval.locale = locale
+        interval.calendar = calendar
+        interval.timeZone = calendar.timeZone
+        return (start ..< end).formatted(interval)
+    }
+
     func weekday(_ date: Date) -> String {
         date.formatted(style(Date.FormatStyle().weekday(.wide))).uppercased(with: locale)
     }

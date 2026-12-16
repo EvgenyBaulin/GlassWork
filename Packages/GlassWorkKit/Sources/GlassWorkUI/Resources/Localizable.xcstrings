@@ -26612,6 +26612,66 @@
           }
         }
       }
+    },
+    "Join call" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Присоединиться"
+          }
+        }
+      }
+    },
+    "Starts in %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начнётся через %@"
+          }
+        }
+      }
+    },
+    "Now · started %@ ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас · началось %@ назад"
+          }
+        }
+      }
+    },
+    "See your next events" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увидьте ближайшие события"
+          }
+        }
+      }
+    },
+    "GlassWork needs access to Calendar. Events never leave this Mac." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GlassWork нужен доступ к Календарю. События не покидают этот Mac."
+          }
+        }
+      }
+    },
+    "Allow Calendar access in GlassWork." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите доступ к Календарю в GlassWork."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

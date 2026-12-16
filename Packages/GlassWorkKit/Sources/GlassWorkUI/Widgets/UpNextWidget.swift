@@ -20,20 +20,46 @@ struct UpNextWidget: View {
         let ink = UpNextInk(scheme: scheme)
         let format = UpNextFormat(now: now, calendar: calendar, locale: locale)
         ZStack(alignment: .topLeading) {
-            switch size {
-            case .small: UpNextSmall(sections: sections, format: format, ink: ink)
-            case .medium: UpNextMedium(sections: sections, format: format, ink: ink)
-            case .large: UpNextLarge(sections: sections, format: format, ink: ink)
-            case .extraLarge: UpNextExtraLarge(sections: sections, format: format, ink: ink)
+            if (snapshot.eventsAccess ?? .granted) != .granted {
+                noAccess(sections: sections, format: format, ink: ink)
+            } else {
+                events(sections: sections, format: format, ink: ink)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .padding(-Self.margin)
     }
+
+    /// Without access to Calendar the design draws the medium widget; the other sizes get a short message.
+    @ViewBuilder
+    private func noAccess(sections: AgendaSections, format: UpNextFormat, ink: UpNextInk) -> some View {
+        if size == .medium {
+            UpNextNeedsPermission(sections: sections, format: format, ink: ink)
+        } else {
+            UpNextNeedsPermissionBrief(ink: ink)
+                .frame(width: size.width, height: size.height)
+        }
+    }
+
+    private func events(sections: AgendaSections, format: UpNextFormat, ink: UpNextInk) -> some View {
+        ZStack(alignment: .topLeading) {
+            switch size {
+            case .small: UpNextSmall(sections: sections, format: format, ink: ink)
+            case .medium:
+                if let call = CallStarting.entry(in: sections, now: now) {
+                    UpNextCallStarting(entry: call, sections: sections, format: format, ink: ink)
+                } else {
+                    UpNextMedium(sections: sections, format: format, ink: ink)
+                }
+            case .large: UpNextLarge(sections: sections, format: format, ink: ink)
+            case .extraLarge: UpNextExtraLarge(sections: sections, format: format, ink: ink)
+            }
+        }
+    }
 }
 
 /// The weekday and the day number, which the small and medium widgets start with.
-private struct UpNextDayMark: View {
+struct UpNextDayMark: View {
     let sections: AgendaSections
     let format: UpNextFormat
     let ink: UpNextInk

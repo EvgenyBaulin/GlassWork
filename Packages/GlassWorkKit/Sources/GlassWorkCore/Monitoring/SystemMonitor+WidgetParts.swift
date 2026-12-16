@@ -10,3 +10,16 @@ extension SystemMonitor {
         WidgetRates(quotes: rates.snapshot.quotes, updatedAt: rates.snapshot.updatedAt, isStale: rates.isStale)
     }
 }
+
+extension SystemMonitor {
+    /// Events, to-dos and the access state the calendar widgets need.
+    func addAgenda(to snapshot: inout WidgetSnapshot) {
+        snapshot.events = agenda.events
+        snapshot.outlook = agenda.outlook
+        let todos = WidgetTodoSummary.capped(agenda.todos)
+        snapshot.todos = todos.items
+        snapshot.todoSummary = todos.summary
+        snapshot.eventsAccess = agenda.eventsAccess
+        snapshot.remindersAccess = agenda.remindersAccess
+    }
+}

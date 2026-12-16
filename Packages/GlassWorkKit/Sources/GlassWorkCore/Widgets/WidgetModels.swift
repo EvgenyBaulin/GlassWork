@@ -71,6 +71,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     /// How many reminders there are in all, since `todos` is capped. Nil in snapshots from earlier versions.
     public var todoSummary: WidgetTodoSummary?
     /// Nil in snapshots from earlier versions, which the widgets read as granted.
+    public var eventsAccess: DataAccess?
+    /// Nil in snapshots from earlier versions, which the widgets read as granted.
     public var remindersAccess: DataAccess?
     public var bootTime: Date?
     public var screenTime = ScreenTimeLog()
