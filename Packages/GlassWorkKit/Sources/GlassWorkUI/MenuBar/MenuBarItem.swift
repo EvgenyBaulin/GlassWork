@@ -234,7 +234,7 @@ public struct ItemContent {
         let now = Date()
         switch module {
         case .timers:
-            return timers(store.data.timers, at: now, options: options)
+            return timers(store.data.timers, finished: store.data.finishedTimers, at: now, options: options)
         case .stopwatch:
             return ItemContent(figure: store.data.stopwatch.elapsed(at: now).clockText, template: "88:88:88")
         case .countdown:
