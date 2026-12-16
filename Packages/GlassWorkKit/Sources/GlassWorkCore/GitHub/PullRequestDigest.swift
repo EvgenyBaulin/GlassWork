@@ -230,3 +230,60 @@ public extension GitHubParser {
         }
     }
 }
+
+private struct RequestEvent: Decodable {
+    struct Reviewer: Decodable {
+        let isViewer: Bool?
+    }
+
+    let createdAt: Date?
+    let requestedReviewer: Reviewer?
+}
+
+private struct RequestRow: Decodable {
+    struct Timeline: Decodable {
+        let nodes: [RequestEvent]
+    }
+
+    let url: String?
+    let timelineItems: Timeline?
+}
+
+private struct RequestSearch: Decodable {
+    let nodes: [RequestRow]
+}
+
+private struct RequestPayload: Decodable {
+    let requested: RequestSearch
+}
+
+private struct RequestRoot: Decodable {
+    let data: RequestPayload
+}
+
+public extension GitHubParser {
+    /// When each review was asked of the user, by pull request address: the first of the events
+    /// that name the user, else the latest request of any kind (a team request has no user to name).
+    static let reviewRequestQuery = """
+    query{requested:search(query:"is:open is:pr archived:false review-requested:@me",type:ISSUE,first:50)\
+    {nodes{...on PullRequest{url timelineItems(last:30,itemTypes:[REVIEW_REQUESTED_EVENT])\
+    {nodes{...on ReviewRequestedEvent{createdAt requestedReviewer{...on User{isViewer}}}}}}}}}
+    """
+
+    /// The answer to `reviewRequestQuery`. Empty for anything else, so the wait falls back to the opening date.
+    static func reviewRequestDates(_ json: Data) -> [String: Date] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let root = try? decoder.decode(RequestRoot.self, from: json) else { return [:] }
+        var dates: [String: Date] = [:]
+        for row in root.data.requested.nodes {
+            guard let url = row.url, let events = row.timelineItems?.nodes else { continue }
+            // The latest request that names the user: an earlier one may have been answered already.
+            let own = events.filter { $0.requestedReviewer?.isViewer == true }.compactMap(\.createdAt).max()
+            if let date = own ?? events.compactMap(\.createdAt).max() {
+                dates[url] = date
+            }
+        }
+        return dates
+    }
+}

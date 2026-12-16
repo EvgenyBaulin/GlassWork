@@ -40,6 +40,12 @@ struct ShortcutActionTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    @Test func pauseUpdatesIsListedAndStartsWithoutKeys() {
+        #expect(ShortcutAction.all.contains(.pauseUpdates))
+        #expect(ShortcutAction.pauseUpdates.id == "pauseUpdates")
+        #expect(ShortcutAction.pauseUpdates.defaultShortcut == nil)
+    }
+
     @Test func everyActionHasItsOwnDefault() {
         let shortcuts = ShortcutAction.all.compactMap(\.defaultShortcut)
         #expect(Set(shortcuts).count == shortcuts.count)

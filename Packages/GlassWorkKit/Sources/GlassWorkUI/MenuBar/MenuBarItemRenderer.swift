@@ -15,6 +15,8 @@ public final class MenuBarItemRenderer {
     /// The look of the bar, needed by items that are not template images.
     public var appearance: NSAppearance?
     public var options: [String: String]
+    /// Fan mode and preset for the Fans tooltip. Set by the owner, who knows the fan control.
+    public var fanContext: FanTooltipContext?
     private var bounds = CGRect.zero
     private var lastSignature: String?
     /// The fan glyph turns one step per refresh. A real animation would cost far more than it shows.
@@ -69,6 +71,7 @@ public final class MenuBarItemRenderer {
     /// Current value, the range seen since the first reading kept and one line of context.
     public func tooltip() -> String {
         let content = ItemContent.content(module, monitor: monitor, style: .precise)
+        if module == .fans { return fansTooltip() }
         var extremes: ItemTooltip.Extremes?
         if let metric = content.metric {
             // The coarse day tier reaches furthest back; the fine minute tier keeps the true peaks of now.
@@ -82,6 +85,19 @@ public final class MenuBarItemRenderer {
             format: content.format,
             secondLine: content.secondLine,
             detail: content.detail
+        )
+    }
+
+    private func fansTooltip() -> String {
+        let fans = monitor.sensors?.fans ?? []
+        let values = fans.indices.flatMap { monitor.fanPoints($0, in: .hour).map(\.value) }
+        let range = values.min().flatMap { low in values.max().map { low ... $0 } }
+        return ItemTooltip.fans(
+            context: fanContext,
+            average: monitor.sensors?.averageFanRPM,
+            eachFan: fans.map(\.rpm),
+            range: range,
+            averageCPU: monitor.sensors?.celsius(for: .averageCPU)
         )
     }
 

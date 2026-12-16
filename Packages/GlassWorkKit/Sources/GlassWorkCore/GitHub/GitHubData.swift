@@ -14,6 +14,13 @@ public struct PullRequest: Codable, Sendable, Equatable, Identifiable {
     public var updatedAt: Date
     /// When the request was opened. Optional so reviews saved before it existed still decode.
     public var createdAt: Date?
+    /// When the review was asked of the user. Optional: older saved reviews, and a failed lookup, have none.
+    public var requestedAt: Date?
+
+    /// How long the review has been waiting counts from the request, and from the opening when it is not known.
+    public var waitingSince: Date? {
+        requestedAt ?? createdAt
+    }
 }
 
 public enum WorkflowState: String, Codable, Sendable {

@@ -335,6 +335,10 @@ public extension ModuleOptionSpec {
             toggle(.endsIn, Key.showsFree, "Show “Free” when no event is on", "Показывать «Свободно»", fallback: true),
             toggle(.timers, Key.showsSeconds, "Show seconds", "Показывать секунды", fallback: true),
             toggle(
+                .timers, Key.showsEveryTimer, "Show several timers in the menu bar",
+                "Показывать несколько таймеров в строке меню", fallback: false
+            ),
+            toggle(
                 .worldClocks, Key.showsTwoCities, "Show two cities in the menu bar",
                 "Показывать два города в строке меню", fallback: false
             ),

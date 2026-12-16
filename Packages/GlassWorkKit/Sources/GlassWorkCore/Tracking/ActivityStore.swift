@@ -162,6 +162,7 @@ public final class ActivityStore {
         githubAvailable = true
         githubAccess = .ready
         reviews = GitHubParser.pullRequests(Data(output.stdout.utf8))
+        await addRequestDates(tool)
         let query = GitHubParser.contributionsQuery
         let graph = try? await runner.run(tool, arguments: ["api", "graphql", "-f", "query=\(query)"], timeout: 20)
         let graphData = Data((graph?.stdout ?? "").utf8)
@@ -172,6 +173,17 @@ public final class ActivityStore {
         }
         if includesRuns {
             await refreshRuns(tool, at: date)
+        }
+    }
+
+    /// The wait counts from the request, which `gh search prs` does not report. A failed call keeps the opening date.
+    private func addRequestDates(_ tool: String) async {
+        let arguments = ["api", "graphql", "-f", "query=\(GitHubParser.reviewRequestQuery)"]
+        let answer = try? await runner.run(tool, arguments: arguments, timeout: 20)
+        guard let answer, answer.status == 0 else { return }
+        let dates = GitHubParser.reviewRequestDates(Data(answer.stdout.utf8))
+        for index in reviews.indices {
+            reviews[index].requestedAt = dates[reviews[index].url]
         }
     }
 

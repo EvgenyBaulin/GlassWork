@@ -17,6 +17,15 @@ extension AppModel {
         }
         shortcuts.bind(.searchMenuBar) { [weak self] in self?.statusBar.showSearch() }
         shortcuts.setActive(.searchMenuBar, true)
+        shortcuts.bind(.pauseUpdates) { [weak self] in
+            guard let pause = self?.updatePause else { return }
+            if pause.isPaused {
+                pause.resume()
+            } else {
+                pause.pause(.indefinitely)
+            }
+        }
+        shortcuts.setActive(.pauseUpdates, true)
         for module in ModuleID.shortcutModules {
             shortcuts.bind(.openModule(module)) { [weak self] in self?.showPanelAtPointer(module) }
             shortcuts.setActive(.openModule(module), true)

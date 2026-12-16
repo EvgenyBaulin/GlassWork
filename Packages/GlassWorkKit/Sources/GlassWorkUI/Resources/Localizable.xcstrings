@@ -27290,6 +27290,66 @@
           }
         }
       }
+    },
+    "Curve: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кривая: %@"
+          }
+        }
+      }
+    },
+    "min %@ · max %@ (last hour)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "мин %@ · макс %@ (за час)"
+          }
+        }
+      }
+    },
+    "avg CPU %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU в среднем %@"
+          }
+        }
+      }
+    },
+    "Pause or resume updates" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приостановить или возобновить обновления"
+          }
+        }
+      }
+    },
+    "Hottest" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Самый горячий"
+          }
+        }
+      }
+    },
+    "Show several timers in the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать несколько таймеров в строке меню"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

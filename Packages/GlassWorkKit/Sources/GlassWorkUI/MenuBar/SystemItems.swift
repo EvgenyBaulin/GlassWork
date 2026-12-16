@@ -273,7 +273,8 @@ extension ItemContent {
         return item
     }
 
-    /// The soonest running timer, with how many there are when several do. Paused timers dim the item.
+    /// The soonest running timer, with how many there are when several do, or every timer up to three when asked.
+    /// Paused timers dim the item.
     static func timers(
         _ timers: [CountdownTimer],
         finished: [FinishedTimer] = [],
@@ -291,7 +292,13 @@ extension ItemContent {
         let running = timers.filter { !$0.isPaused }.min(by: byRemaining)
         let shown = running ?? timers.min(by: byRemaining)
         var item = Self.timers(shown?.remaining(at: now), options: options)
-        if timers.count >= 2 {
+        if timers.count >= 2, options.flag(ItemOption.showsEveryTimer, default: false) {
+            // Up to three, soonest first, so the item stays narrow enough for a menu bar.
+            let listed = timers.sorted(by: byRemaining).prefix(3)
+            let each = listed.map { Self.timers($0.remaining(at: now), options: options) }
+            item.figure = each.map(\.figure).joined(separator: " · ")
+            item.template = each.map(\.template).joined(separator: " · ")
+        } else if timers.count >= 2 {
             item.figure = "\(timers.count) · \(item.figure)"
             item.template = "\(timers.count) · \(item.template)"
         }

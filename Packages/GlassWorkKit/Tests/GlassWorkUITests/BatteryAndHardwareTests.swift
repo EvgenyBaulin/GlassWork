@@ -95,3 +95,30 @@ struct BatteryAndHardwareTests {
         #expect(BatteryPanelContent.energyApps([apps[0], apps[8]]).isEmpty)
     }
 }
+
+struct FanTooltipTests {
+    @Test func curveTooltipNamesPresetSpeedsRangeAndCPU() {
+        let text = ItemTooltip.fans(
+            context: FanTooltipContext(mode: .curve, presetName: "Balanced"),
+            average: 3400,
+            eachFan: [3400, 3380],
+            range: 2380 ... 3620,
+            averageCPU: 62
+        )
+        let lines = text.split(separator: "\n").map(String.init)
+        #expect(lines.count == 4)
+        #expect(lines[0] == "Fans · \(loc("Curve: Balanced"))")
+        #expect(lines[1].contains("L 3400") && lines[1].contains("R 3380"))
+        #expect(lines[2].contains("2380") && lines[2].contains("3620"))
+        // The unit follows the machine's region, so compare with the formatter, not with a Celsius figure.
+        #expect(lines[3].contains(Format.temperature(62)))
+    }
+
+    @Test func tooltipWithoutContextOrHistoryIsJustTheFigures() {
+        let text = ItemTooltip.fans(context: nil, average: nil, eachFan: [], range: nil, averageCPU: nil)
+        #expect(text == "Fans\n—")
+        let max = FanTooltipContext(mode: .max, presetName: "Balanced")
+        #expect(ItemTooltip.fans(context: max, average: 5800, eachFan: [5800], range: nil, averageCPU: nil)
+            .hasPrefix("Fans · \(loc("Max"))"))
+    }
+}

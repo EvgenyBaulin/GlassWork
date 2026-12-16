@@ -11,6 +11,7 @@ public extension ShortcutAction {
         case .quickQuit: loc("Quit an app")
         case .hiddenBar: loc("Show hidden menu bar items")
         case .searchMenuBar: loc("Search menu bar items")
+        case .pauseUpdates: loc("Pause or resume updates")
         case let .tile(command): command.title
         case .fansMax: loc("Fans: Max")
         case let .openModule(module): loc("Open \(module.title)")
@@ -100,7 +101,10 @@ public struct ShortcutsPane: View {
         Form {
             Section {
                 ForEach(
-                    [ShortcutAction.hub, .quickPaste, .textCapture, .quickQuit, .hiddenBar, .searchMenuBar],
+                    [
+                        ShortcutAction.hub, .quickPaste, .textCapture, .quickQuit, .hiddenBar, .searchMenuBar,
+                        .pauseUpdates,
+                    ],
                     id: \.self
                 ) { row($0) }
             } header: {
