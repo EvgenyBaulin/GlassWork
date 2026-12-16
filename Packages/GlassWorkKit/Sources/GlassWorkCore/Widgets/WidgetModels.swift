@@ -62,6 +62,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var processes: [ProcessUsage] = []
     /// Apps with their helpers added up, under the name people know them by. Heaviest first.
     public var apps: [ProcessUsage]?
+    /// The same apps ranked by memory. `apps` is cut after the busiest ones, which hides a quiet but large app.
+    public var memoryApps: [ProcessUsage]?
     public var everyday = EverydayData()
     public var events: [AgendaEvent] = []
     /// Events over the next two weeks, for the days after today in Up Next. Nil in snapshots from earlier versions,

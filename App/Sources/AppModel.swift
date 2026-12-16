@@ -508,6 +508,10 @@ extension AppModel {
         case let .runCommand(id):
             runCommand(id, action: action)
             return
+        case let .setTopAppsRanking(ranking):
+            store.update(undoable: false) { settings in
+                settings.update(.cpu) { TopAppsOptions.set(ranking, in: &$0.options) }
+            }
         }
         widgetsChanged(by: action)
     }

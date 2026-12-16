@@ -25,6 +25,11 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
         count = options[ItemOption.topAppsCount].flatMap(Int.init).flatMap { Self.counts.contains($0) ? $0 : nil }
     }
 
+    /// Writes the ranking into a module's options, the way the settings pane does.
+    public static func set(_ ranking: TopAppsRanking, in options: inout [String: String]) {
+        options[ItemOption.topAppsRanking] = ranking.rawValue
+    }
+
     /// Rows for a widget size. Small and medium keep to what fits.
     public func limit(for size: WidgetSize) -> Int {
         let compact = size == .small || size == .medium
@@ -37,7 +42,7 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
     public func ranked(_ snapshot: WidgetSnapshot, limit: Int) -> [ProcessUsage] {
         let ordered = switch ranking {
         case .cpu: snapshot.topUsage.sorted { $0.cpu > $1.cpu }
-        case .memory: (snapshot.apps ?? snapshot.processes).sorted { $0.memory > $1.memory }
+        case .memory: (snapshot.memoryApps ?? snapshot.apps ?? snapshot.processes).sorted { $0.memory > $1.memory }
         }
         return Array(ordered.prefix(limit))
     }

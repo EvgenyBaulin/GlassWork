@@ -25529,6 +25529,16 @@
         }
       }
     },
+    "%@ in use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "занято %@"
+          }
+        }
+      }
+    },
     "%lld hr" : {
       "localizations" : {
         "ru" : {
@@ -26047,6 +26057,16 @@
         }
       }
     },
+    "Apps, not processes: helpers are added to their app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения, а не процессы: вспомогательные процессы учтены в своём приложении."
+          }
+        }
+      }
+    },
     "Drag to reorder. Drop an icon on another for a folder." : {
       "localizations" : {
         "ru" : {
@@ -26123,6 +26143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Значки растут под указателем"
+          }
+        }
+      }
+    },
+    "internal SSD" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "встроенный SSD"
           }
         }
       }
@@ -26323,6 +26353,16 @@
         }
       }
     },
+    "External drives and images · %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внешние диски и образы · %lld"
+          }
+        }
+      }
+    },
     "Gbit/s" : {
       "localizations" : {
         "ru" : {
@@ -26429,6 +26469,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Собирает свежую версию из main раз в %lld дн."
+          }
+        }
+      }
+    },
+    "By CPU · %@ in use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По процессору · занято %@"
+          }
+        }
+      }
+    },
+    "By memory" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По памяти"
+          }
+        }
+      }
+    },
+    "By memory · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По памяти · %@"
           }
         }
       }
@@ -26579,6 +26649,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frankfurter / ЕЦБ — курсы валют"
+          }
+        }
+      }
+    },
+    "Free space and disk health are informational. Finder handles all unmount and eject actions." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свободное место и состояние дисков — только справка. Извлечением занимается Finder."
           }
         }
       }
@@ -27091,6 +27171,16 @@
         }
       }
     },
+    "Disk image" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Образ диска"
+          }
+        }
+      }
+    },
     "This Mac has no internal battery. Accessories report their charge over Bluetooth." : {
       "localizations" : {
         "ru" : {
@@ -27157,6 +27247,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прокси: нет соединения"
+          }
+        }
+      }
+    },
+    "Purgeable" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно освободить"
+          }
+        }
+      }
+    },
+    "Purgeable %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно освободить: %@"
           }
         }
       }

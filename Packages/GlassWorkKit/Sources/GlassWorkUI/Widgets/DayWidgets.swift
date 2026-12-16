@@ -331,53 +331,6 @@ struct DaylightWidget: View {
     }
 }
 
-struct StorageWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-
-    var body: some View {
-        let main = snapshot.volumes.first
-        HStack(spacing: 16) {
-            RingGauge(
-                value: main?.freeShare ?? 0,
-                tint: Palette.cyan,
-                lineWidth: 10,
-                readout: RingReadout(
-                    usedTitle: loc("Free"),
-                    freeTitle: loc("Used"),
-                    usedValue: main.map { Format.bytes(Double($0.free)) },
-                    freeValue: main.map { Format.bytes(Double($0.total - min($0.free, $0.total))) }
-                )
-            ) {
-                Text(main.map { Format.bytes(Double($0.free)) } ?? "—")
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
-            }
-            .frame(width: 112, height: 112)
-            if size != .small {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(snapshot.volumes.dropFirst().prefix(4)) { volume in
-                        HStack(spacing: 6) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(volume.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                                ThinBar(value: 1 - volume.freeShare, tint: Palette.cyan)
-                            }
-                            if volume.isEjectable {
-                                WidgetActionButton(action: .eject(path: volume.path)) {
-                                    Image(systemName: "eject.fill")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 22, height: 22)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
 struct TemperatureWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
@@ -448,29 +401,6 @@ struct TemperatureWidget: View {
     private func list(columns: Int, height: CGFloat) -> some View {
         if let sample {
             WidgetSensorList(sample: sample, columns: columns, height: height)
-        }
-    }
-}
-
-struct TopAppsWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-
-    var body: some View {
-        let options = snapshot.topAppsOptions ?? TopAppsOptions()
-        let isMemory = options.ranking == .memory
-        VStack(alignment: .leading, spacing: 8) {
-            WidgetHeader(
-                title: loc("Top Apps"),
-                symbol: isMemory ? ModuleID.memory.symbol : "cpu",
-                tint: isMemory ? Palette.purple : Palette.blue
-            )
-            let limit = options.limit(for: size)
-            TopProcessRows(
-                processes: options.ranked(snapshot, limit: limit),
-                limit: limit,
-                ranking: options.ranking
-            )
         }
     }
 }

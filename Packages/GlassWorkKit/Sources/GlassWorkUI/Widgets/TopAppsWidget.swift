@@ -1,0 +1,188 @@
+import GlassWorkCore
+import SwiftUI
+import WidgetKit
+
+/// The busiest apps. The medium size lists the ranking chosen in Settings; the large one adds a CPU / Memory
+/// switch that the app applies, and the extra large one shows both rankings side by side.
+struct TopAppsWidget: View {
+    let size: WidgetSize
+    let snapshot: WidgetSnapshot
+
+    private var options: TopAppsOptions {
+        snapshot.topAppsOptions ?? TopAppsOptions()
+    }
+
+    var body: some View {
+        switch size {
+        case .large: large
+        case .extraLarge: extraLarge
+        default: compact
+        }
+    }
+
+    private var compact: some View {
+        let isMemory = options.ranking == .memory
+        return VStack(alignment: .leading, spacing: 8) {
+            WidgetHeader(
+                title: loc("Top Apps"),
+                symbol: isMemory ? ModuleID.memory.symbol : "cpu",
+                tint: isMemory ? Palette.purple : Palette.blue
+            )
+            let limit = options.limit(for: size)
+            TopProcessRows(
+                processes: options.ranked(snapshot, limit: limit),
+                limit: limit,
+                ranking: options.ranking
+            )
+        }
+    }
+
+    /// The tall sizes fit eight rows at most.
+    private func rows(_ ranking: TopAppsRanking) -> [ProcessUsage] {
+        var chosen = options
+        chosen.ranking = ranking
+        let limit = min(options.limit(for: size), 8)
+        return chosen.ranked(snapshot, limit: limit)
+    }
+
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetFrameHeader(module: .cpu, title: loc("Top Apps"), note: usageNote)
+            RankingSwitch(selected: options.ranking).padding(.top, 10)
+            AppRankRows(processes: rows(options.ranking), ranking: options.ranking, barWidth: 126, valueWidth: 67)
+                .padding(.top, 16)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var extraLarge: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                WidgetFrameHeader(module: .cpu, title: loc("Top Apps"))
+                    .frame(width: 348)
+                Spacer(minLength: 0)
+                Text(loc("Apps, not processes: helpers are added to their app."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(width: 348, alignment: .trailing)
+            }
+            HStack(alignment: .top, spacing: 0) {
+                column(.cpu, heading: loc("By CPU · \(cpuText) in use"), tint: Palette.blue)
+                Divider().padding(.horizontal, 16)
+                column(.memory, heading: memoryHeading, tint: Palette.green)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private func column(_ ranking: TopAppsRanking, heading: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(heading.uppercased())
+                .font(.system(size: 10.5, weight: .semibold))
+                .tracking(0.63)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+            AppRankRows(processes: rows(ranking), ranking: ranking, barWidth: 132, valueWidth: 70)
+                .padding(.top, 12)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var cpuText: String {
+        Format.percent(snapshot.cpu?.total ?? 0)
+    }
+
+    private var usageNote: String {
+        options.ranking == .cpu ? loc("\(cpuText) in use") : memoryUsage
+    }
+
+    private var memoryUsage: String {
+        guard let memory = snapshot.memory else { return "" }
+        let used = String(format: "%.1f", Double(memory.used) / 1e9)
+        let total = String(format: "%.0f GB", Double(memory.total) / 1e9)
+        return loc("\(used) of \(total)")
+    }
+
+    private var memoryHeading: String {
+        guard snapshot.memory != nil else { return loc("By memory") }
+        return loc("By memory · \(memoryUsage)")
+    }
+}
+
+/// CPU / Memory, as the segmented control of the design. A tap goes through the app, which saves the choice.
+private struct RankingSwitch: View {
+    let selected: TopAppsRanking
+
+    var body: some View {
+        HStack(spacing: 2) {
+            segment(.cpu, title: loc("CPU"))
+            segment(.memory, title: loc("Memory"))
+        }
+        .padding(2)
+        .background(.primary.opacity(0.08), in: .rect(cornerRadius: 10))
+    }
+
+    private func segment(_ ranking: TopAppsRanking, title: String) -> some View {
+        let isOn = ranking == selected
+        return WidgetActionButton(action: .setTopAppsRanking(ranking)) {
+            Text(title)
+                .font(.system(size: 12, weight: isOn ? .semibold : .medium))
+                .foregroundStyle(isOn ? .primary : .secondary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(isOn ? Color.primary.opacity(0.2) : .clear, in: .rect(cornerRadius: 8))
+        }
+    }
+}
+
+/// Rows of tile, name, bar and value. Apps have no icon here, as the extension cannot read other apps, so the
+/// tile carries the first letter.
+private struct AppRankRows: View {
+    let processes: [ProcessUsage]
+    let ranking: TopAppsRanking
+    let barWidth: CGFloat
+    let valueWidth: CGFloat
+
+    private static let tiles = [
+        Palette.blue, Palette.teal, Palette.pink, Palette.purple, Palette.red,
+        Color(red: 0.294, green: 0.333, blue: 0.388), Palette.cyan,
+    ]
+
+    var body: some View {
+        let peak = max(processes.first.map(value) ?? 1, ranking == .cpu ? 0.1 : 1)
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(processes.enumerated()), id: \.element.id) { index, process in
+                HStack(spacing: 10) {
+                    Text(String(process.name.prefix(1)).uppercased())
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(Self.tiles[index % Self.tiles.count], in: .rect(cornerRadius: 5))
+                    Text(process.name)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.green)
+                        .frame(width: barWidth)
+                    Text(text(process))
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .frame(width: valueWidth, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private func value(_ process: ProcessUsage) -> Double {
+        ranking == .cpu ? process.cpu : Double(process.memory)
+    }
+
+    private func text(_ process: ProcessUsage) -> String {
+        if ranking == .cpu {
+            return String(format: "%.1f%%", process.cpu)
+        }
+        return String(format: "%.1f GB", Double(process.memory) / 1e9)
+    }
+}
