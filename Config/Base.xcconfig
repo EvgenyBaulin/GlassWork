@@ -2,6 +2,8 @@
 // Put DEVELOPMENT_TEAM into Config/Local.xcconfig (not committed) to sign locally.
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
+// Set the public key from Sparkle's generate_keys in Local.xcconfig or a CI build setting.
+GW_SPARKLE_PUBLIC_KEY =
 BUNDLE_ID_PREFIX = io.github.evgenybaulin
 APP_GROUP_ID = $(TeamIdentifierPrefix)$(BUNDLE_ID_PREFIX).glasswork
 

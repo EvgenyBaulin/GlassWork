@@ -9,6 +9,7 @@ import WidgetKit
 /// Owns the app's long-lived objects and keeps them in step with settings.
 @MainActor
 final class AppModel {
+    let updates: UpdateController
     let store = SettingsStore()
     let island = IslandStore()
     let buildWatcher = BuildWatcher()
@@ -66,7 +67,8 @@ final class AppModel {
     /// Widgets in the system's desktop layer, as WidgetKit last reported them.
     private var systemWidgetKinds: Set<WidgetKind> = []
 
-    init() {
+    init(updates: UpdateController) {
+        self.updates = updates
         observeSleep()
         observeFrontApp()
         // First, so nothing takes the default keys of a shortcut the user changed.

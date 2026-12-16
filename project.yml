@@ -26,6 +26,9 @@ settings:
       STRIP_INSTALLED_PRODUCT: YES
       DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.10.1
   GlassWorkKit:
     path: Packages/GlassWorkKit
 targets:
@@ -41,6 +44,8 @@ targets:
             destination: wrapper
             subpath: Contents/Library/LaunchDaemons
     dependencies:
+      - package: Sparkle
+        product: Sparkle
       - package: GlassWorkKit
         product: GlassWorkCore
       - package: GlassWorkKit
@@ -84,6 +89,10 @@ targets:
         GWTeamIdentifierPrefix: $(TeamIdentifierPrefix)
         GWAppIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         GWNetGuard: $(GW_NETGUARD)
+        SUFeedURL: https://github.com/EvgenyBaulin/GlassWork/releases/latest/download/appcast.xml
+        SUPublicEDKey: $(GW_SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
         NSSystemExtensionUsageDescription: GlassWork installs a network filter that pauses traffic when your public IP address is in a country you did not allow.
         NSDownloadsFolderUsageDescription: Files you are downloading appear in the island at the notch with their progress.
         NSAppleEventsUsageDescription: GlassWork asks Finder to empty the Trash when you choose Empty Trash in its Dock.

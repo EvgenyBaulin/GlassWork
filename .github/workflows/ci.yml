@@ -37,5 +37,17 @@ jobs:
       - name: Script tests
         run: make test-scripts
 
+      - name: Appcast tests
+        run: |
+          bash -n scripts/appcast.sh scripts/tests/appcast-test.sh
+          scripts/tests/appcast-test.sh
+
       - name: Build app
         run: make build-unsigned
+
+      - name: Verify Sparkle embedding
+        run: |
+          SPARKLE=build/DerivedData/Build/Products/Debug/GlassWork.app/Contents/Frameworks/Sparkle.framework
+          test -d "$SPARKLE"
+          test -d "$SPARKLE/Versions/B/XPCServices/Installer.xpc"
+          test -d "$SPARKLE/Versions/B/XPCServices/Downloader.xpc"

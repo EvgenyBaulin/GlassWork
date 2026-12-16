@@ -46,6 +46,7 @@ EXPORT="$OUT/export"
 APP="$EXPORT/GlassWork.app"
 DMG="$OUT/GlassWork-$VERSION.dmg"
 NOTES="$OUT/release-notes.md"
+APPCAST="$OUT/appcast.xml"
 TAG_CREATED=0
 
 publish_checks() {
@@ -72,7 +73,7 @@ publish_checks() {
 }
 
 create_release() {
-    gh release create "$TAG" "$DMG" "$DMG.sha256" \
+    gh release create "$TAG" "$DMG" "$DMG.sha256" "$APPCAST" \
         --title "GlassWork $VERSION" --notes-file "$NOTES" "${GH_FLAGS[@]}"
 }
 
@@ -85,11 +86,11 @@ recovery() {
             printf '  gh release view %q\n' "$TAG"
             printf 'To finish if the release is absent:\n'
             printf '  git push origin %q\n' "refs/tags/$TAG"
-            printf '  gh release create %q %q %q --title %q --notes-file %q' \
-                "$TAG" "$DMG" "$DMG.sha256" "GlassWork $VERSION" "$NOTES"
+            printf '  gh release create %q %q %q %q --title %q --notes-file %q' \
+                "$TAG" "$DMG" "$DMG.sha256" "$APPCAST" "GlassWork $VERSION" "$NOTES"
             printf ' %q' "${GH_FLAGS[@]}"
             printf '\nIf the release exists, finish uploading the assets, replacing partial uploads:\n'
-            printf '  gh release upload %q %q %q --clobber\n' "$TAG" "$DMG" "$DMG.sha256"
+            printf '  gh release upload %q %q %q %q --clobber\n' "$TAG" "$DMG" "$DMG.sha256" "$APPCAST"
             printf 'To undo instead, delete the GitHub release if it exists, then the remote and local tag:\n'
             printf '  gh release delete %q --yes\n' "$TAG"
             printf '  git push origin %q\n' ":refs/tags/$TAG"
@@ -186,6 +187,10 @@ echo "release: $DMG"
 if (( PUBLISH )); then
     publish_checks
     scripts/changelog.sh --section "$VERSION" > "$NOTES"
+    # The update feed is signed before the tag exists, so a missing key stops the release early.
+    [[ -n "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$APP/Contents/Info.plist" 2>/dev/null)" ]] \
+        || fail "the app has no SUPublicEDKey; set GW_SPARKLE_PUBLIC_KEY in Config/Local.xcconfig"
+    scripts/appcast.sh "$DMG" "$VERSION" "$BUILD" "$NOTES" "$APPCAST"
     git tag -a "$TAG" "$REVISION" -m "GlassWork $VERSION"
     TAG_CREATED=1
     git push origin "refs/tags/$TAG"
