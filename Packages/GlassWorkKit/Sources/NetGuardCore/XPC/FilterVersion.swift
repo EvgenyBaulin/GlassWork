@@ -1,0 +1,32 @@
+import Foundation
+
+/// The extension reports its build in the ping reply; the app compares it with its own so an outdated
+/// extension (one that cannot read the app's snapshots) is replaced.
+public enum FilterVersion {
+    private static let marker = " version "
+
+    /// "1.4 (37)" from a bundle's Info.plist.
+    public static func of(_ bundle: Bundle) -> String {
+        let short = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return "\(short) (\(build))"
+    }
+
+    public static func pingReply(revision: Int, version: String) -> String {
+        "NetGuardFilter revision \(revision)\(marker)\(version)"
+    }
+
+    /// nil for a reply without a version (an extension older than this check).
+    public static func version(inPing reply: String) -> String? {
+        guard reply.hasPrefix("NetGuardFilter revision "), let range = reply.range(of: marker) else { return nil }
+        let version = reply[range.upperBound...]
+        return version.isEmpty ? nil : String(version)
+    }
+
+    /// True when the running extension is not the one bundled with the app. A superseded-connection reply
+    /// says nothing about the version.
+    public static func needsActivation(pingReply reply: String, appVersion: String) -> Bool {
+        guard reply.hasPrefix("NetGuardFilter revision ") else { return false }
+        return version(inPing: reply) != appVersion
+    }
+}

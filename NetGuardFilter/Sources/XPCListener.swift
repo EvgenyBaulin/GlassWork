@@ -6,9 +6,10 @@ import os
 /// Mach-service XPC endpoint for the app. Exports `FilterControl`, imports `AppControl`.
 final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchecked Sendable {
     private let state: FilterState
-    /// Called after a snapshot is adopted, with the paused flows to resume.
-    private let onApply: ([FilterState.Resume]) -> Void
+    /// Carries out the effects of a state change (resume, drop flows).
+    private let onEffects: (FilterState.Engine.Effects) -> Void
     private let listener: NSXPCListener
+    private let version = FilterVersion.of(.main)
     private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork.filter", category: "filter")
 
     /// Accepted connections, each with a monotonically increasing accept sequence number (from 1).
@@ -18,19 +19,17 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
         var nextSequence: UInt64 = 1
         var sequences: [ObjectIdentifier: UInt64] = [:]
         var current: NSXPCConnection?
-        /// Sequence of the newest authenticated connection. Not reset when it goes away, so an older
-        /// connection can never become current again.
-        var currentSequence: UInt64 = 0
+        var arbiter = ConnectionArbiter()
     }
 
     private let connectionLock = OSAllocatedUnfairLock<Connections>(uncheckedState: Connections())
 
     private let names: XPCNames
 
-    init(state: FilterState, names: XPCNames, onApply: @escaping ([FilterState.Resume]) -> Void) {
+    init(state: FilterState, names: XPCNames, onEffects: @escaping (FilterState.Engine.Effects) -> Void) {
         self.state = state
         self.names = names
-        self.onApply = onApply
+        self.onEffects = onEffects
         listener = NSXPCListener(machServiceName: names.machService)
         super.init()
         listener.delegate = self
@@ -61,17 +60,19 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
         newConnection.remoteObjectInterface = NSXPCInterface(with: AppControl.self)
         // Compared by identity: a weak reference may already be nil here.
         let id = ObjectIdentifier(newConnection)
-        connectionLock.withLockUnchecked { connections in
+        let sequence = connectionLock.withLockUnchecked { connections in
+            defer { connections.nextSequence += 1 }
             connections.sequences[id] = connections.nextSequence
-            connections.nextSequence += 1
+            return connections.nextSequence
         }
         newConnection.invalidationHandler = { [weak self] in
-            // appLastSeen is intentionally kept; the 30 s app-absent rule handles absence.
+            // The app's absence is handled by the liveness rule; a quitting app says so first.
             self?.connectionLock.withLockUnchecked { connections in
                 connections.sequences.removeValue(forKey: id)
                 if let cur = connections.current, ObjectIdentifier(cur) == id {
                     connections.current = nil
                 }
+                connections.arbiter.gone(sequence: sequence)
             }
         }
         // Not promoted to `current` here: the code-signing requirement only gates messages the peer
@@ -81,28 +82,30 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
         return true
     }
 
-    /// Called from inside authenticated messages (apply, heartbeat, ping): XPC has already checked the
-    /// sender against the code-signing requirement. Returns the sender's accept sequence, or nil when the
-    /// sender is older than the current connection (a delayed message from a superseded app process).
-    /// A newer sender becomes `current`; the previous connection is invalidated after the lock is released.
-    private func authorizeSender() -> UInt64? {
+    /// Called from inside authenticated messages: XPC has already checked the sender against the
+    /// code-signing requirement. Returns the sender's accept sequence, or nil when it may not speak for the
+    /// app: older than the current connection, or newer while the current one is alive (a second instance).
+    private func authorizeSender(now: Date = Date()) -> UInt64? {
         guard let sender = NSXPCConnection.current() else { return nil }
         let id = ObjectIdentifier(sender)
         let result: (sequence: UInt64?, old: NSXPCConnection?) = connectionLock.withLockUnchecked { connections in
-            guard let seq = connections.sequences[id], seq >= connections.currentSequence else { return (nil, nil) }
-            if seq == connections.currentSequence {
+            guard let seq = connections.sequences[id] else { return (nil, nil) }
+            switch connections.arbiter.authorize(sequence: seq, now: now) {
+            case .current:
                 return (seq, nil)
+            case .promote:
+                let old = connections.current
+                connections.current = sender
+                return (seq, old)
+            case .refuse:
+                return (nil, nil)
             }
-            let old = connections.current
-            connections.current = sender
-            connections.currentSequence = seq
-            return (seq, old)
         }
         if let old = result.old, old !== sender {
             old.invalidate()
         }
         if result.sequence == nil {
-            log.info("xpc: message from superseded connection ignored")
+            log.info("xpc: message from a connection that is not current ignored")
         }
         return result.sequence
     }
@@ -121,21 +124,22 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
     // MARK: FilterControl
 
     func apply(snapshot: Data, reply: @escaping (Bool) -> Void) {
-        guard let sequence = authorizeSender(), let resumes = state.apply(snapshot, connection: sequence) else {
+        guard let sequence = authorizeSender() else {
             reply(false)
             return
         }
-        onApply(resumes)
-        reply(true)
+        let (accepted, effects) = state.apply(snapshot, connection: sequence)
+        onEffects(effects)
+        reply(accepted)
     }
 
     func ping(reply: @escaping (String) -> Void) {
-        // A superseded connection gets a reply (so its reply block is not left dangling) but no promotion.
+        // A refused connection gets a reply (so its reply block is not left dangling) but no promotion.
         guard authorizeSender() != nil else {
             reply("NetGuardFilter superseded connection")
             return
         }
-        reply("NetGuardFilter revision \(state.revision)")
+        reply(FilterVersion.pingReply(revision: state.revision, version: version))
     }
 
     func stats(reply: @escaping (Int, Int) -> Void) {
@@ -144,7 +148,22 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
     }
 
     func heartbeat() {
-        guard authorizeSender() != nil else { return }
-        state.heartbeat()
+        guard let sequence = authorizeSender() else { return }
+        state.heartbeat(connection: sequence)
+    }
+
+    func appLeaving(reply: @escaping () -> Void) {
+        if let sequence = authorizeSender() {
+            onEffects(state.appLeaving(connection: sequence))
+        }
+        reply()
+    }
+
+    func undeterminedNames(reply: @escaping (Int) -> Void) {
+        guard authorizeSender() != nil else {
+            reply(0)
+            return
+        }
+        reply(state.undeterminedNames)
     }
 }

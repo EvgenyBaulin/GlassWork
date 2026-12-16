@@ -4,6 +4,8 @@ import NetGuardCore
 /// Why the network filter does not protect traffic right now.
 public enum NetGuardFilterIssue: Equatable, Sendable {
     case notInstalled, awaitingApproval, failed, notResponding
+    /// Installed, but switched off in System Settings.
+    case filterOff
 }
 
 /// What the UI shows: the guard state, overridden by a filter problem unless protection is off.

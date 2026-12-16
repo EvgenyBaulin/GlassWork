@@ -13,6 +13,14 @@ struct NetGuardPanelModel: Equatable {
     var installError: String?
     /// Names of the site lists a bare word may refer to.
     var knownLists: Set<String> = []
+    /// Some rule lines cannot be used.
+    var rulesHaveProblems = false
+    /// Flows whose name the filter could not determine (block-listed mode cannot match them).
+    var undeterminedNames = 0
+    /// Every country the sources reported in the last check, when they did not agree.
+    var disagreeingCountries: [String] = []
+    /// Ways of checking that could not connect to any source in the last check (nil: the proxy).
+    var unreachable: [IPFamily?] = []
 }
 
 struct NetGuardPanelActions {
@@ -53,6 +61,12 @@ struct NetGuardSection: View {
             if case let .unprotected(issue) = model.display {
                 issueRow(issue)
             }
+            if model.rulesHaveProblems, model.display != .off {
+                warningRow(loc("Some rules can’t be used. Check the list in Settings."))
+            }
+            if model.display != .off, !NetGuardText.hasEnoughSources(model.settings) {
+                warningRow(NetGuardText.tooFewSources)
+            }
             details
             QuickAddRow(
                 knownLists: model.knownLists,
@@ -88,8 +102,32 @@ struct NetGuardSection: View {
                 value: model.settings.allowedCountries.map(NetGuardText.flag).joined(separator: " ")
             )
         }
+        if model.disagreeingCountries.count > 1, model.display != .off {
+            InfoRow(
+                title: loc("Sources disagree"),
+                value: model.disagreeingCountries.map { NetGuardText.flag($0) + " " + $0 }.joined(separator: ", ")
+            )
+        }
+        if !model.unreachable.isEmpty, model.display != .off {
+            Text(model.unreachable.map(NetGuardText.noConnection).joined(separator: " · "))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            if model.display == .blocked(.countryUnknown) {
+                Text(loc("Traffic stays paused until every connection (IPv4, IPv6, proxy) confirms the country."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2, reservesSpace: true)
+            }
+        }
         if let blockedSince = model.blockedSince, model.display.isBlocked {
             InfoRow(title: loc("Paused for"), value: CompactDuration.format(now.timeIntervalSince(blockedSince)))
+        }
+        if model.undeterminedNames > 0, model.settings.mode == .blockListed, model.display != .off {
+            InfoRow(title: loc("Connections without a name"), value: "\(model.undeterminedNames)")
+            Text(loc("They can’t be matched to the list. “Everything except the listed sites” pauses them too."))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         HStack {
             Text(NetGuardText.checked(model.lastCheckAt, now: now))
@@ -99,6 +137,15 @@ struct NetGuardSection: View {
             Button(loc("Check Now"), action: actions.checkNow)
                 .controlSize(.small)
                 .disabled(!model.settings.protectionEnabled || model.settings.allowedCountries.isEmpty)
+        }
+    }
+
+    private func warningRow(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.orange)
+            Text(text).font(.system(size: 12))
         }
     }
 
@@ -133,7 +180,12 @@ struct LiveNetGuardSection: View {
                     lastCheckAt: coordinator.lastCheckAt,
                     blockedSince: coordinator.blockedSince,
                     installError: controller.installError,
-                    knownLists: Set(controller.siteLists.availableNames)
+                    knownLists: Set(controller.siteLists.availableNames),
+                    rulesHaveProblems: controller.rulesHaveProblems,
+                    undeterminedNames: controller.undeterminedNames,
+                    disagreeingCountries: coordinator.lastResult.map { $0.country == nil ? $0.reportedCountries : [] }
+                        ?? [],
+                    unreachable: coordinator.lastResult?.unreachable ?? []
                 ),
                 actions: NetGuardPanelActions(
                     checkNow: { Task { await controller.checkNow() } },
@@ -169,6 +221,7 @@ public enum NetGuardText {
         case .unprotected(.awaitingApproval): loc("Waiting for approval")
         case .unprotected(.failed): loc("Filter error")
         case .unprotected(.notResponding): loc("Filter not responding")
+        case .unprotected(.filterOff): loc("Filter switched off")
         }
     }
 
@@ -189,6 +242,7 @@ public enum NetGuardText {
                 let endpoint = "\(proxy.host):\(proxy.port)"
                 return loc("Proxy \(endpoint) is not responding")
             case .strictAfterNetworkChange: return loc("Network changed, checking…")
+            case .settingsUnreadable: return loc("The protection settings file can’t be read")
             }
         }
     }
@@ -199,6 +253,7 @@ public enum NetGuardText {
         case .awaitingApproval: loc("Allow the filter in System Settings → General → Login Items & Extensions.")
         case .failed: loc("The filter could not be installed.")
         case .notResponding: loc("GlassWork can’t reach the filter.")
+        case .filterOff: loc("The network filter is switched off in System Settings.")
         }
     }
 
@@ -207,7 +262,26 @@ public enum NetGuardText {
         case .notInstalled: loc("Install…")
         case .awaitingApproval: loc("Open Settings")
         case .failed, .notResponding: loc("Try Again")
+        case .filterOff: loc("Turn On")
         }
+    }
+
+    /// One source alone cannot confirm a country (see `GeoChecker.minimumSources`).
+    static func hasEnoughSources(_ settings: GuardSettings) -> Bool {
+        settings.sources.filter(\.enabled).count >= GeoChecker.minimumSources
+    }
+
+    /// A way of checking the country that reached no source.
+    static func noConnection(_ family: IPFamily?) -> String {
+        switch family {
+        case .ipv4: loc("IPv4: no connection")
+        case .ipv6: loc("IPv6: no connection")
+        case nil: loc("Proxy: no connection")
+        }
+    }
+
+    static var tooFewSources: String {
+        loc("At least two country sources are needed. With fewer, the country stays unknown.")
     }
 
     static func checked(_ date: Date?, now: Date) -> String {

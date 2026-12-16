@@ -47,6 +47,15 @@ struct NetGuardSectionSnapshotTests {
         draw(model(.unprotected(.notInstalled)), name: "netguard-not-installed", dark: dark)
     }
 
+    /// The sources disagree and IPv6 reached none of them: both are named under the state.
+    @Test(arguments: [true, false])
+    func unknownCountry(dark: Bool) {
+        var unknown = model(.blocked(.countryUnknown), country: nil)
+        unknown.disagreeingCountries = ["DE", "NL"]
+        unknown.unreachable = [.ipv6]
+        draw(unknown, name: "netguard-unknown", dark: dark)
+    }
+
     @Test func off() {
         var off = model(.off, country: nil)
         off.settings.allowedCountries = []

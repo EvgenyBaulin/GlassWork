@@ -28,15 +28,17 @@ public extension HTTPFetching {
     }
 }
 
+/// Each request runs in its own ephemeral session, invalidated afterwards, so a check never rides a
+/// connection opened on an earlier network path.
 public struct URLSessionFetcher: HTTPFetching {
-    private let session: URLSession
+    public init() {}
 
-    public init() {
+    private static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
-        session = URLSession(configuration: configuration)
+        return URLSession(configuration: configuration)
     }
 
     public func get(_ url: URL, timeout: Duration) async throws -> (body: Data, status: Int) {
@@ -50,6 +52,8 @@ public struct URLSessionFetcher: HTTPFetching {
         for (name, value) in headers {
             req.setValue(value, forHTTPHeaderField: name)
         }
+        let session = Self.makeSession()
+        defer { session.invalidateAndCancel() }
         let (data, resp) = try await session.data(for: req)
         let http = resp as? HTTPURLResponse
         return HTTPReply(

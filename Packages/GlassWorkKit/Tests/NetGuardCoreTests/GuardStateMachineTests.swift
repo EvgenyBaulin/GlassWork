@@ -56,15 +56,24 @@ struct GuardStateMachineTests {
         #expect(effects == [.scheduleCheck(after: .seconds(30))])
     }
 
-    @Test func twoBadChecksBlock() {
+    @Test func firstBadCheckPausesAtOnce() {
         var machine = allowedMachine()
-        let fx1 = machine.handle(.checkCompleted(country: "RU"), now: start)
-        #expect(fx1 == [.scheduleCheck(after: .seconds(2))])
-        #expect(machine.state == .allowed)
-        let fx2 = machine.handle(.checkCompleted(country: "RU"), now: start)
+        let effects = machine.handle(.checkCompleted(country: "RU"), now: start)
         #expect(machine.state == .blocked(.countryNotAllowed))
         #expect(machine.trafficBlocked)
-        #expect(fx2 == [.scheduleCheck(after: .seconds(5))])
+        #expect(effects == [.scheduleCheck(after: .seconds(5))])
+    }
+
+    @Test func firstUnknownCheckPausesAtOnce() {
+        var machine = allowedMachine()
+        _ = machine.handle(.checkCompleted(country: nil), now: start)
+        #expect(machine.state == .blocked(.countryUnknown))
+    }
+
+    @Test func liftingThePauseIsConfirmedQuickly() {
+        var machine = blockedMachine()
+        #expect(machine.handle(.checkCompleted(country: "NL"), now: start) == [.scheduleCheck(after: .seconds(2))])
+        #expect(machine.state == .blocked(.countryNotAllowed))
     }
 
     @Test func twoGoodChecksUnblock() {
@@ -75,12 +84,12 @@ struct GuardStateMachineTests {
         #expect(machine.state == .allowed)
     }
 
-    @Test func oneGoodBetweenBadsResetsCounter() {
-        var machine = allowedMachine()
-        _ = machine.handle(.checkCompleted(country: "RU"), now: start)
+    @Test func badCheckBetweenGoodsResetsUnblockCounter() {
+        var machine = blockedMachine()
         _ = machine.handle(.checkCompleted(country: "NL"), now: start)
         _ = machine.handle(.checkCompleted(country: "RU"), now: start)
-        #expect(machine.state == .allowed)
+        _ = machine.handle(.checkCompleted(country: "NL"), now: start)
+        #expect(machine.state == .blocked(.countryNotAllowed))
     }
 
     @Test func unknownBlocksWhenEnabled() {
@@ -95,9 +104,6 @@ struct GuardStateMachineTests {
         _ = machine.handle(.checkCompleted(country: nil), now: start)
         _ = machine.handle(.checkCompleted(country: nil), now: start)
         #expect(machine.state == .allowed)
-        // does not reset a pending bad counter either
-        _ = machine.handle(.checkCompleted(country: "RU"), now: start)
-        _ = machine.handle(.checkCompleted(country: nil), now: start)
         _ = machine.handle(.checkCompleted(country: "RU"), now: start)
         #expect(machine.state == .blocked(.countryNotAllowed))
     }
@@ -228,13 +234,60 @@ struct GuardStateMachineTests {
         #expect(machine.state == .allowed)
     }
 
-    @Test func firstBadCheckWhileCheckingStaysChecking() {
+    @Test func firstBadCheckWhileCheckingPauses() {
         var machine = GuardStateMachine(settings: settings())
         _ = machine.handle(.started, now: start)
         let effects = machine.handle(.checkCompleted(country: "RU"), now: start)
+        #expect(machine.state == .blocked(.countryNotAllowed))
+        #expect(effects == [.scheduleCheck(after: .seconds(5))])
+    }
+
+    @Test func nonStrictStartIsPausedUntilFirstGoodCheck() {
+        var machine = GuardStateMachine(settings: settings { $0.strictMode = false })
+        _ = machine.handle(.started, now: start)
         #expect(machine.state == .checking)
         #expect(machine.trafficBlocked)
-        #expect(effects == [.scheduleCheck(after: .seconds(2))])
+        #expect(machine.snapshot(revision: 1, exemptHosts: []).blocked)
+        _ = machine.handle(.checkCompleted(country: "NL"), now: start)
+        #expect(!machine.trafficBlocked)
+        // Later network changes follow the non-strict setting again.
+        _ = machine.handle(.networkChanged, now: start)
+        #expect(!machine.trafficBlocked)
+    }
+
+    @Test func turningProtectionOnAgainStartsPaused() {
+        var machine = blockedMachine()
+        var off = settings { $0.strictMode = false }
+        off.protectionEnabled = false
+        _ = machine.handle(.settingsChanged(off), now: start)
+        #expect(machine.state == .off)
+        _ = machine.handle(.settingsChanged(settings { $0.strictMode = false }), now: start)
+        #expect(machine.trafficBlocked)
+    }
+
+    @Test func unreadableSettingsPauseEverything() {
+        var machine = GuardStateMachine(settings: .unreadableFile)
+        #expect(machine.handle(.started, now: start) == [.checkNow])
+        #expect(machine.state == .blocked(.settingsUnreadable))
+        _ = machine.handle(.checkCompleted(country: "NL"), now: start)
+        _ = machine.handle(.checkCompleted(country: "NL"), now: start)
+        #expect(machine.state == .blocked(.settingsUnreadable))
+        let snap = machine.snapshot(revision: 1, exemptHosts: [])
+        #expect(snap.enabled && snap.blocked)
+        #expect(snap.mode == .allowOnlyListed)
+        #expect(snap.rules.isEmpty)
+        #expect(snap.appAbsentPolicy == .block)
+        // An edit replaces the file; normal operation resumes.
+        _ = machine.handle(.settingsChanged(settings()), now: start)
+        #expect(machine.state != .blocked(.settingsUnreadable))
+    }
+
+    @Test func rulesProblemsAreCarried() {
+        var machine = allowedMachine { $0.rulesText = "domain:a.com" }
+        #expect(!machine.snapshot(revision: 1, exemptHosts: []).rulesHaveProblems)
+        _ = machine.handle(.settingsChanged(settings { $0.rulesText = "domain:a.com\nbogus:x" }), now: start)
+        #expect(machine.rulesHaveProblems)
+        #expect(machine.snapshot(revision: 1, exemptHosts: []).rulesHaveProblems)
     }
 
     @Test func intervalsByState() {

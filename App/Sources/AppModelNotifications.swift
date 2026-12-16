@@ -37,6 +37,17 @@ extension AppModel {
     /// Network protection pausing or resuming traffic, when the user did not see it happen.
     func checkTrafficPause() {
         guard let netGuard = monitor.netGuard else { return }
+        let isFilterOff = netGuard.display == .unprotected(.filterOff)
+        if isFilterOff != wasFilterOff {
+            wasFilterOff = isFilterOff
+            if isFilterOff {
+                Task { await Self.notifyIfAllowed(
+                    title: loc("Network filter switched off"),
+                    body: loc("Traffic is not protected until the filter is on again."),
+                    identifier: "netguard.filter"
+                ) }
+            }
+        }
         let isPaused = netGuard.display.isBlocked
         guard isPaused != wasTrafficPaused else { return }
         wasTrafficPaused = isPaused

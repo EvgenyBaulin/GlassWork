@@ -7,7 +7,9 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public var rulesText = ""
     public var intervalAllowed = 30
     public var intervalBlocked = 5
+    /// Delay of the confirming check while a pause is being lifted.
     public var quickConfirmDelay = 2
+    /// Kept for the file format only: the first bad or unknown result pauses at once.
     public var badChecksToBlock = 2
     public var goodChecksToUnblock = 2
     public var strictMode = true
@@ -20,6 +22,13 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public var freshnessSeconds: Int? = 60
     public var appAbsentPolicy: AppAbsentPolicy = .block
     public var launchAtLogin = true
+    /// Not stored: the settings file exists but could not be read, so protection stays on and pauses
+    /// everything until the file is fixed or replaced (any edit replaces it).
+    public var unreadable = false
+    /// With a system proxy set: accept the country seen through the proxy when the direct IPv4/IPv6 checks
+    /// cannot connect at all (a network where only the proxy works). Off: the direct path must be confirmed
+    /// too, so such a network stays paused. Direct answers must agree with the proxy either way.
+    public var proxyOnlyNetwork = false
     /// How often downloaded site lists are checked for changes, in minutes. See `listRefreshChoices`.
     public var listRefreshMinutes = GuardSettings.defaultListRefreshMinutes
 
@@ -29,24 +38,43 @@ public struct GuardSettings: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Settings standing in for a file that exists but cannot be read.
+    public static var unreadableFile: GuardSettings {
+        var settings = GuardSettings()
+        settings.unreadable = true
+        return settings
+    }
+
     private enum CodingKeys: String, CodingKey {
         case protectionEnabled, allowedCountries, mode, rulesText, intervalAllowed, intervalBlocked
         case quickConfirmDelay, badChecksToBlock, goodChecksToUnblock, strictMode, blockWhenUnknown
         case sources, hideIP, tunnelWatch, proxyWatch, freshnessSeconds, appAbsentPolicy, launchAtLogin
-        case listRefreshMinutes
+        case listRefreshMinutes, proxyOnlyNetwork
     }
 
-    /// Lenient: a missing or invalid value falls back to that field's default.
+    /// Lenient for most fields: a missing or invalid value falls back to that field's default. A present but
+    /// invalid value of a field that decides what is protected (on/off, countries, mode, rules) cannot be
+    /// replaced by a default without opening traffic, so it marks the settings `unreadable`.
     public init(from decoder: Decoder) throws {
         self.init()
         let container = try decoder.container(keyedBy: CodingKeys.self)
         func get<T: Decodable>(_ key: CodingKeys, _ current: T) -> T {
             (try? container.decodeIfPresent(T.self, forKey: key)) ?? current
         }
-        protectionEnabled = get(.protectionEnabled, protectionEnabled)
-        allowedCountries = get(.allowedCountries, allowedCountries)
-        mode = get(.mode, mode)
-        rulesText = get(.rulesText, rulesText)
+        var damaged = false
+        func critical<T: Decodable>(_ key: CodingKeys, _ current: T) -> T {
+            guard container.contains(key) else { return current }
+            guard let value = try? container.decode(T.self, forKey: key) else {
+                damaged = true
+                return current
+            }
+            return value
+        }
+        protectionEnabled = critical(.protectionEnabled, protectionEnabled)
+        allowedCountries = critical(.allowedCountries, allowedCountries)
+        mode = critical(.mode, mode)
+        rulesText = critical(.rulesText, rulesText)
+        unreadable = damaged
         intervalAllowed = get(.intervalAllowed, intervalAllowed)
         intervalBlocked = get(.intervalBlocked, intervalBlocked)
         quickConfirmDelay = get(.quickConfirmDelay, quickConfirmDelay)
@@ -60,6 +88,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         proxyWatch = get(.proxyWatch, proxyWatch)
         appAbsentPolicy = get(.appAbsentPolicy, appAbsentPolicy)
         launchAtLogin = get(.launchAtLogin, launchAtLogin)
+        proxyOnlyNetwork = get(.proxyOnlyNetwork, proxyOnlyNetwork)
         let minutes = get(.listRefreshMinutes, listRefreshMinutes)
         listRefreshMinutes = Self.listRefreshChoices.contains(minutes) ? minutes : Self.defaultListRefreshMinutes
         // An explicit null means "freshness check off"; a missing key means default.
@@ -93,10 +122,11 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(launchAtLogin, forKey: .launchAtLogin)
         try container.encode(listRefreshMinutes, forKey: .listRefreshMinutes)
+        try container.encode(proxyOnlyNetwork, forKey: .proxyOnlyNetwork)
     }
 
-    /// Never throws: garbage yields defaults.
+    /// Never throws: data that is not a settings object yields `unreadableFile`.
     public static func decode(_ data: Data) -> GuardSettings {
-        (try? JSONDecoder().decode(GuardSettings.self, from: data)) ?? GuardSettings()
+        (try? JSONDecoder().decode(GuardSettings.self, from: data)) ?? .unreadableFile
     }
 }

@@ -32,4 +32,13 @@ public struct SnapshotOrdering: Sendable {
         self.revision = revision
         return .adopt
     }
+
+    /// A connection whose snapshot could not be read takes ownership without a revision, so an older
+    /// connection cannot replace the fail-closed state. Returns false for a sender older than the owner.
+    public mutating func claim(connection: UInt64) -> Bool {
+        guard connection >= owner else { return false }
+        owner = connection
+        revision = nil
+        return true
+    }
 }

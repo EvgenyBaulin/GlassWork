@@ -8,6 +8,10 @@ import Foundation
     /// (allowedCount, droppedCount)
     func stats(reply: @escaping (Int, Int) -> Void)
     func heartbeat()
+    /// The app is quitting: its absence applies at once. Replies once recorded.
+    func appLeaving(reply: @escaping () -> Void)
+    /// Flows in block-listed mode whose host name could not be determined (they cannot match a rule).
+    func undeterminedNames(reply: @escaping (Int) -> Void)
 }
 
 /// Exported by the app; called by the filter extension.

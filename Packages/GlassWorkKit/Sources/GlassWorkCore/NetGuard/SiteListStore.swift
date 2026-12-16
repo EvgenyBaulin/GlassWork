@@ -131,6 +131,14 @@ public final class SiteListStore {
         return result
     }
 
+    /// A referenced list (or one it includes) is not downloaded, failed its last refresh, or was cut short.
+    public func expansionProblems(forRules text: String) -> Bool {
+        RuleSet.listReferences(in: text).contains { reference in
+            let result = expansion(of: reference)
+            return !result.missing.isEmpty || result.truncated || failedNames.contains(reference.name)
+        }
+    }
+
     /// References in the rule text whose list is not downloaded.
     public func missingReferences(in text: String) -> [SiteListReference] {
         RuleSet.listReferences(in: text).filter { files[$0.name] == nil }
@@ -169,6 +177,7 @@ public final class SiteListStore {
             lastRefreshAt = now()
         }
         var changed = false
+        let failedBefore = failedNames
         var visited = Set<String>()
         var queue = Array(references.map(\.name).reversed())
         var errorsInRow = 0
@@ -196,6 +205,9 @@ public final class SiteListStore {
         revision += 1
         if changed {
             expansionCache.removeAll()
+        }
+        // A list that started or stopped failing changes the "rules have problems" flag.
+        if changed || failedNames != failedBefore {
             onChange?()
         }
         saveMeta()

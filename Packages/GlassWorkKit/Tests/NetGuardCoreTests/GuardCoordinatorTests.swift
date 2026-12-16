@@ -345,16 +345,17 @@ struct GuardCoordinatorTests {
         let now = TestNow()
         let (coordinator, _) = makeCoordinator(ScriptedChecker(["RU", "RU", "DE", "DE"]), now: now)
         coordinator.handle(.started)
-        await coordinator.checkNow()
         #expect(coordinator.blockedSince == nil)
-        now.advance(2)
         await coordinator.checkNow()
+        // The first bad result pauses at once.
         #expect(coordinator.blockedSince == now.date)
         let since = now.date
+        now.advance(2)
+        await coordinator.checkNow()
+        #expect(coordinator.blockedSince == since) // stays at the moment blocking began
         now.advance(5)
         await coordinator.checkNow()
-        #expect(coordinator.state == .blocked(.countryNotAllowed))
-        #expect(coordinator.blockedSince == since) // stays at the moment blocking began
+        #expect(coordinator.state == .blocked(.countryNotAllowed)) // one good result only starts confirmation
         now.advance(5)
         await coordinator.checkNow()
         #expect(coordinator.state == .allowed)
@@ -447,10 +448,128 @@ struct GuardCoordinatorTests {
         checker.release(1, with: "RU")
         try await waitUntil("result applied") { coordinator.history.count == 1 }
         #expect(coordinator.progressInvariantHolds)
-        if case .didWake = event {
-            #expect(coordinator.state == .checking) // one bad check only starts confirmation
-        } else if case .blocked = coordinator.state {} else {
+        if case .blocked = coordinator.state {} else {
             Issue.record("expected blocked, got \(coordinator.state)")
         }
+    }
+}
+
+private struct SplitChecker: CountryChecking {
+    func check() async -> CountryResult {
+        let url = URL(string: "https://s.test/")!
+        let outcomes = [
+            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .ipv4),
+            SourceOutcome(url: url, country: "RU", address: nil, latency: nil, failure: nil, family: .ipv6),
+        ]
+        return CountryResult(country: nil, address: nil, outcomes: outcomes)
+    }
+}
+
+@MainActor
+struct GuardCoordinatorConsensusTests {
+    /// Sources that disagree give an unknown country: "pause when unknown" decides.
+    @Test func disagreementIsUnknown() async {
+        var configuration = settings()
+        configuration.blockWhenUnknown = true
+        let (coordinator, sink) = makeCoordinator(SplitChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        await coordinator.settle()
+        #expect(coordinator.state == .blocked(.countryUnknown))
+        #expect(sink.snapshots.last?.blocked == true)
+    }
+
+    /// With unknown results ignored, a disagreement right after start still leaves traffic paused until
+    /// a first good check.
+    @Test func disagreementIsIgnoredWhenUnknownIsIgnored() async {
+        var configuration = settings()
+        configuration.blockWhenUnknown = false
+        let (coordinator, sink) = makeCoordinator(SplitChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        await coordinator.settle()
+        #expect(coordinator.state == .checking)
+        #expect(sink.snapshots.last?.blocked == true)
+    }
+
+    @Test func resolversAreSentWithSnapshots() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]))
+        coordinator.handle(.started)
+        coordinator.setDNSResolvers(["192.0.2.53"])
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.dnsResolvers == ["192.0.2.53"])
+    }
+}
+
+@MainActor
+struct GuardCoordinatorListProblemTests {
+    private func listSettings() -> GuardSettings {
+        var configuration = GuardSettings()
+        configuration.allowedCountries = ["DE"]
+        configuration.rulesText = "geosite:example"
+        return configuration
+    }
+
+    @Test func missingListSetsTheFlag() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
+        coordinator.handle(.started)
+        coordinator.setListRules(["geosite:example": []], problems: true)
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == true)
+        coordinator.setListRules(["geosite:example": ["domain:a.test"]], problems: false)
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == false)
+        #expect(sink.snapshots.last?.rules == ["domain:a.test"])
+    }
+
+    @Test func unusableUpstreamRegexSetsTheFlag() async {
+        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
+        coordinator.handle(.started)
+        // Go syntax that the system regex engine rejects, and a pattern with a repeated group.
+        coordinator.setListRules(["geosite:example": ["domain:a.test", "regexp:(?P<x>a)", "regexp:(a+)+b"]])
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.rulesHaveProblems == true)
+    }
+}
+
+private struct AllowedButDifferentChecker: CountryChecking {
+    func check() async -> CountryResult {
+        let url = URL(string: "https://s.test/")!
+        let outcomes = [
+            SourceOutcome(url: url, country: "DE", address: nil, latency: nil, failure: nil, family: .ipv4),
+            SourceOutcome(url: url, country: "NL", address: nil, latency: nil, failure: nil, family: nil),
+        ]
+        return CountryResult(country: nil, address: nil, outcomes: outcomes)
+    }
+}
+
+@MainActor
+struct GuardCoordinatorBindingTests {
+    /// The proxy and the direct path see two allowed countries: that is not a confirmation.
+    @Test func disagreementBetweenAllowedCountriesIsUnknown() async {
+        var configuration = GuardSettings()
+        configuration.allowedCountries = ["DE", "NL"]
+        configuration.blockWhenUnknown = true
+        let (coordinator, _) = makeCoordinator(AllowedButDifferentChecker(), settings: configuration)
+        coordinator.handle(.started)
+        await coordinator.checkNow()
+        #expect(coordinator.state == .blocked(.countryUnknown))
+        #expect(coordinator.lastResult?.reportedCountries == ["DE", "NL"])
+    }
+
+    /// A good result counts from when its check started, so a check begun before a network change never
+    /// looks newer than the change.
+    @Test func goodCheckIsDatedAtItsStart() async throws {
+        let now = TestNow()
+        let checker = GatedChecker()
+        let (coordinator, sink) = makeCoordinator(checker, now: now)
+        coordinator.handle(.started)
+        try await waitUntil("check started") { checker.calls == 1 }
+        let startedAt = now.date
+        now.advance(4)
+        checker.release(0, with: "DE")
+        try await waitUntil("result applied") { coordinator.history.count == 1 }
+        await coordinator.settle()
+        #expect(sink.snapshots.last?.lastGoodCheckAt == startedAt)
     }
 }

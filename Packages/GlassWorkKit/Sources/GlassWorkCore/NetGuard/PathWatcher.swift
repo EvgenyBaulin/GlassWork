@@ -8,7 +8,8 @@ import Network
 final class PathWatcher {
     /// The default route and the gateways of the path: a new Wi-Fi network on the same interface keeps
     /// the route but changes the gateways.
-    var onChange: (DefaultRoute, [String]) -> Void = { _, _ in }
+    /// Also the IP families the path can route, for the country check.
+    var onChange: (DefaultRoute, [String], [IPFamily]) -> Void = { _, _, _ in }
 
     private var monitor: NWPathMonitor?
     private let queue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.netguard.path")
@@ -30,12 +31,13 @@ final class PathWatcher {
         monitor.pathUpdateHandler = { @Sendable [weak self, weak monitor] path in
             let route = PathWatcher.route(for: path)
             let gateways = path.gateways.map(\.debugDescription)
+            let families = (path.supportsIPv4 ? [IPFamily.ipv4] : []) + (path.supportsIPv6 ? [IPFamily.ipv6] : [])
             // A serial queue hop keeps updates in order (a Task per update would not).
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     // Drop updates still queued from a monitor that was stopped meanwhile.
                     guard let self, let monitor, self.monitor === monitor else { return }
-                    self.onChange(route, gateways)
+                    self.onChange(route, gateways, families)
                 }
             }
         }

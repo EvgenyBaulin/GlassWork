@@ -43,6 +43,7 @@ public final class NetGuardController {
     @ObservationIgnored private var tunnelBaseline: DefaultRoute?
     @ObservationIgnored private var currentRoute: DefaultRoute?
     @ObservationIgnored private var currentGateways: [String] = []
+    @ObservationIgnored private var currentFamilies: [IPFamily]?
     @ObservationIgnored private var proxyTask: Task<Void, Never>?
     @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
     @ObservationIgnored private var proxyReportedDown = false
@@ -50,6 +51,8 @@ public final class NetGuardController {
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
     @ObservationIgnored private var linkHealthTask: Task<Void, Never>?
     @ObservationIgnored private var linkStaleTask: Task<Void, Never>?
+    /// An activation request for an outdated extension is sent at most once per launch.
+    @ObservationIgnored private var activationRequested = false
 
     /// The controller of this build, or nil when the build cannot run the network filter.
     public static func makeIfAvailable(bundle: Bundle = .main) -> NetGuardController? {
@@ -67,6 +70,7 @@ public final class NetGuardController {
         self.store = store
         self.siteLists = siteLists
         let checker = OverridableCountryChecker(sources: store.settings.sources)
+        checker.setProxyOnlyNetwork(store.settings.proxyOnlyNetwork)
         self.checker = checker
         let link = FilterLink(names: names)
         self.link = link
@@ -99,6 +103,8 @@ public final class NetGuardController {
         link.checkNowHandler = { [weak self] in
             await self?.coordinator.checkNow() ?? false
         }
+        link.onPing = { [weak self] reply in self?.pingReceived(reply) }
+        coordinator.setDNSResolvers(SystemDNSResolvers.current())
         #if DEBUG
             // `-NetGuardCountryOverride RU` on the command line fakes the country from the first check on.
             if let code = UserDefaults.standard.string(forKey: "NetGuardCountryOverride"), !code.isEmpty {
@@ -109,11 +115,14 @@ public final class NetGuardController {
         coordinator.handle(.started)
         link.start()
 
-        pathWatcher.onChange = { [weak self] route, gateways in self?.routeChanged(route, gateways: gateways) }
+        pathWatcher.onChange = { [weak self] route, gateways, families in
+            self?.pathChanged(route, gateways: gateways, families: families)
+        }
         pathWatcher.start()
         reconfigureProxyWatch()
         observeWake()
         observeLinkHealth()
+        installer.observeChanges()
         Task { await installer.refreshStatus() }
         log.info("netguard: started")
     }
@@ -124,9 +133,13 @@ public final class NetGuardController {
         let new = store.update(edit)
         guard new != old else { return }
         checker.setSources(new.sources)
+        checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
         if new.rulesText != old.rulesText {
             // Before the settings reach the coordinator, so one snapshot carries both.
-            coordinator.setListRules(siteLists.expansions(forRules: new.rulesText))
+            coordinator.setListRules(
+                siteLists.expansions(forRules: new.rulesText),
+                problems: siteLists.expansionProblems(forRules: new.rulesText)
+            )
         }
         coordinator.handle(.settingsChanged(new))
         if !new.tunnelWatch {
@@ -152,9 +165,15 @@ public final class NetGuardController {
     private func startSiteLists() {
         siteLists.onChange = { [weak self] in
             guard let self else { return }
-            coordinator.setListRules(siteLists.expansions(forRules: settings.rulesText))
+            coordinator.setListRules(
+                siteLists.expansions(forRules: settings.rulesText),
+                problems: siteLists.expansionProblems(forRules: settings.rulesText)
+            )
         }
-        coordinator.setListRules(siteLists.expansions(forRules: settings.rulesText))
+        coordinator.setListRules(
+            siteLists.expansions(forRules: settings.rulesText),
+            problems: siteLists.expansionProblems(forRules: settings.rulesText)
+        )
         siteLists.startSchedule(minutes: settings.listRefreshMinutes) { [weak self] in
             self.map { RuleSet.listReferences(in: $0.settings.rulesText) } ?? []
         }
@@ -185,6 +204,33 @@ public final class NetGuardController {
         await coordinator.checkNow()
     }
 
+    /// At quit: the filter applies the app-absent policy at once instead of after the heartbeat timeout.
+    public func prepareToQuit() {
+        link.leave()
+        link.stop()
+    }
+
+    /// Flows the filter could not name in block-listed mode (they cannot match a rule).
+    public var undeterminedNames: Int {
+        link.undeterminedNames
+    }
+
+    /// Some rule lines cannot be used.
+    public var rulesHaveProblems: Bool {
+        coordinator.lastSnapshot?.rulesHaveProblems ?? false
+    }
+
+    /// The running extension is not the bundled one (it may not read this app's snapshots): ask the
+    /// system to activate the bundled one, which replaces it.
+    private func pingReceived(_ reply: String) {
+        guard !activationRequested,
+              FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
+        else { return }
+        activationRequested = true
+        log.info("netguard: running filter is outdated, activating the bundled one")
+        installer.install()
+    }
+
     /// The local proxy macOS uses now, offered when the user turns on proxy watching.
     public func systemProxy() -> ProxyEndpoint? {
         SystemProxyDetector.current()
@@ -200,7 +246,12 @@ public final class NetGuardController {
         case .notInstalled: .notInstalled
         case .awaitingApproval: .awaitingApproval
         case .failed: .failed
-        case .installed: linkStale ? .notResponding : nil
+        case .installed:
+            if !installer.filterEnabled {
+                .filterOff
+            } else {
+                linkStale ? .notResponding : nil
+            }
         }
     }
 
@@ -223,6 +274,8 @@ public final class NetGuardController {
            let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
         {
             NSWorkspace.shared.open(url)
+        } else if filterIssue == .filterOff {
+            Task { await installer.enableFilter() }
         } else {
             installer.install()
         }
@@ -271,6 +324,19 @@ public final class NetGuardController {
     }
 
     // MARK: Network path
+
+    /// A change of the routable IP families alone (IPv6 appearing on the same Wi-Fi) is a network change:
+    /// a check that ran without that family must not count.
+    private func pathChanged(_ route: DefaultRoute, gateways: [String], families: [IPFamily]) {
+        let previous = currentFamilies
+        currentFamilies = families
+        checker.setFamilies(families)
+        coordinator.setDNSResolvers(SystemDNSResolvers.current())
+        if let previous, previous != families, currentRoute == route, currentGateways == gateways {
+            coordinator.handle(.networkChanged)
+        }
+        routeChanged(route, gateways: gateways)
+    }
 
     private func routeChanged(_ route: DefaultRoute, gateways: [String]) {
         let previous = currentRoute

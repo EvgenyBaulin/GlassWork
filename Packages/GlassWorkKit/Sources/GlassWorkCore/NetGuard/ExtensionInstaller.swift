@@ -23,8 +23,23 @@ final class ExtensionInstaller {
     @ObservationIgnored private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "netguard")
     @ObservationIgnored private var delegate: RequestDelegate?
 
+    @ObservationIgnored private var changeTask: Task<Void, Never>?
+
     init(filterIdentifier: String) {
         self.filterIdentifier = filterIdentifier
+    }
+
+    /// Re-reads the configuration whenever it changes, e.g. when the user switches the filter off in
+    /// System Settings.
+    func observeChanges() {
+        guard changeTask == nil else { return }
+        changeTask = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .NEFilterConfigurationDidChange) {
+                guard let self else { return }
+                log.info("installer: filter configuration changed")
+                await refreshStatus()
+            }
+        }
     }
 
     /// Submits an activation request. A newer bundled version replaces the installed one.
@@ -75,7 +90,8 @@ final class ExtensionInstaller {
         }
     }
 
-    private func enableFilter() async {
+    /// Saves the configuration enabled (also turns a filter switched off in System Settings back on).
+    func enableFilter() async {
         let manager = NEFilterManager.shared()
         do {
             try await manager.loadFromPreferences()

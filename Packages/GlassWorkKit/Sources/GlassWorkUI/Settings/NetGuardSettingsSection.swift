@@ -27,10 +27,15 @@ public struct NetGuardSettingsSection: View {
             Text(loc("""
             Checks the country of your public IP address and pauses traffic when it is not one you allowed, \
             for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed \
-            traffic after 30 seconds.
+            traffic after a few seconds.
             """))
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
+            if !NetGuardText.hasEnoughSources(settings) {
+                Text(NetGuardText.tooFewSources)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.orange)
+            }
             filterRow
         } header: {
             Text(loc("Network Protection"))
@@ -209,6 +214,8 @@ public struct NetGuardSettingsSection: View {
         case let .unknownPrefix(prefix): loc("Line \(line): unknown prefix “\(prefix)”")
         case .emptyValue: loc("Line \(line): empty value")
         case .invalidRegex: loc("Line \(line): invalid regular expression")
+        case .unsafeRegex: loc("Line \(line): regular expression is too long or repeats a repeated group")
+        case .nonASCIIRegex: loc("Line \(line): regular expression may use only Latin letters, digits and symbols")
         case let .unsupported(prefix): loc("Line \(line): “\(prefix)” is not supported")
         case let .invalidListName(name): loc("Line \(line): “\(name)” is not a valid list name")
         }
