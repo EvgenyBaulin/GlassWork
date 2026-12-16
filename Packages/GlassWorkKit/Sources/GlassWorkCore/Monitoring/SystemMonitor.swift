@@ -285,15 +285,7 @@ public final class SystemMonitor {
         }
         snapshot.network = network
         snapshot.sensors = sensors?.cappedForWidgets()
-        if !kinds.isDisjoint(with: [.activity, .topApps]) {
-            snapshot.processes = Array(processes.sorted { $0.cpu > $1.cpu }.prefix(12))
-            snapshot.apps = apps.apps.sorted(by: .cpu).prefix(12).map {
-                ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
-            }
-            snapshot.memoryApps = apps.apps.sorted(by: .memory).prefix(12).map {
-                ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
-            }
-        }
+        if !kinds.isDisjoint(with: [.activity, .topApps]) { addRankings(to: &snapshot) }
         snapshot.everyday = everyday.data
         addAgenda(to: &snapshot)
         snapshot.bootTime = SystemClock.bootTime()
@@ -302,6 +294,9 @@ public final class SystemMonitor {
         }
         snapshot.commandResults = activity.commandResults
         snapshot.endpointChecks = activity.endpointChecks
+        snapshot.commandRuns = activity.runStarts
+        snapshot.endpointStats = activity.endpointStats()
+        snapshot.endpointsOffline = activity.endpointsOffline
         snapshot.copyLists(from: activity)
         if kinds.contains(.github) {
             snapshot.github = activity.github

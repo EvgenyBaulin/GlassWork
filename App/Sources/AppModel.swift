@@ -59,6 +59,8 @@ final class AppModel {
     private var visibleSection: MainSection?
     private var isQuickQuitOpen = false
     var timer: Timer?
+    /// The repository picked in the XL Git widget, written to the snapshot.
+    var widgetGitSelection: String?
     var heartbeatSeconds = 0
     var thresholds = ThresholdTracker()
     var usageAlerts = AIUsageAlertTracker()
@@ -444,6 +446,7 @@ final class AppModel {
         var snapshot = monitor.widgetSnapshot(for: kinds)
         snapshot.commands = store.settings.widgets.commands
         snapshot.endpoints = store.settings.widgets.endpoints
+        snapshot.gitSelected = widgetGitSelection
         snapshot.gitOptions = store.settings.widgets.git.resolved(
             reading: snapshot.git,
             moduleSelection: monitor.developer.options.gitRepository
@@ -458,80 +461,11 @@ final class AppModel {
     }
 
     @discardableResult
-    private func writeWidgetSnapshot() -> Bool {
+    func writeWidgetSnapshot() -> Bool {
         var snapshot = makeWidgetSnapshot()
         // Has its own file, which changes with the track.
         snapshot.nowPlaying = nil
         return (try? SnapshotStore().write(snapshot, for: WidgetSnapshot.key)) != nil
-    }
-}
-
-/// Actions that widgets ask for.
-extension AppModel {
-    /// Commands from WidgetKit arrive through the shared container; a leftover from before launch is dropped.
-    private func observeWidgetCommands() {
-        _ = WidgetCommandInbox().drain()
-        WidgetCommandSignal.observe { [weak self] in
-            MainActor.assumeIsolated { self?.handleWidgetCommands() }
-        }
-    }
-
-    private func handleWidgetCommands() {
-        for command in WidgetCommandInbox().drain() {
-            perform(command.action)
-        }
-    }
-
-    /// Does what a widget button asks. Nothing here trusts the request: each case checks it against current state.
-    func perform(_ action: WidgetCommand.Action) {
-        switch action {
-        case .toggleFanMax, .setFanMode, .selectFanPreset, .setFanCustom:
-            fans.perform(action)
-        case let .setTodo(id, completed):
-            if let item = monitor.agenda.todos.first(where: { $0.id == id }) {
-                monitor.agenda.setCompleted(item, completed)
-            }
-        case let .startTimer(seconds):
-            if (1 ... 86400).contains(seconds) {
-                monitor.everyday.startTimer(title: loc("Timer"), duration: seconds)
-            }
-        case let .toggleTimer(id):
-            monitor.everyday.update { data in
-                if let index = data.timers.firstIndex(where: { $0.id == id }) {
-                    data.timers[index].togglePause(at: Date())
-                }
-            }
-        case let .eject(path):
-            if monitor.ejectableVolumes.contains(where: { $0.path == path }) {
-                try? NSWorkspace.shared.unmountAndEjectDevice(at: URL(filePath: path))
-            }
-        case let .runCommand(id):
-            runCommand(id, action: action)
-            return
-        case let .setTopAppsRanking(ranking):
-            store.update(undoable: false) { settings in
-                settings.update(.cpu) { TopAppsOptions.set(ranking, in: &$0.options) }
-            }
-        }
-        widgetsChanged(by: action)
-    }
-
-    /// A command marked "ask first" never runs from a widget, where a stray click would be enough.
-    private func runCommand(_ id: UUID, action: WidgetCommand.Action) {
-        guard let command = store.settings.widgets.commands.first(where: { $0.id == id && !$0.asksFirst })
-        else { return }
-        Task {
-            await monitor.activity.run(command)
-            widgetsChanged(by: action)
-        }
-    }
-
-    /// Without this the widget would keep showing the old state until the next minute.
-    private func widgetsChanged(by action: WidgetCommand.Action) {
-        guard writeWidgetSnapshot() else { return }
-        for kind in action.affectedKinds {
-            WidgetCenter.shared.reloadTimelines(ofKind: kind.rawValue)
-        }
     }
 }
 

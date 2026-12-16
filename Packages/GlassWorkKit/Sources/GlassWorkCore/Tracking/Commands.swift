@@ -21,6 +21,39 @@ public struct CommandResult: Codable, Sendable, Equatable {
     public var duration: TimeInterval
     public var tail: String
     public var finishedAt: Date
+    /// The end of the output, capped so the widget snapshot stays small. Nil in results from earlier versions.
+    public var output: String?
+    /// The user stopped it from a widget, so a non-zero status is not a failure. Nil in earlier results.
+    public var wasStopped: Bool?
+
+    /// What is kept of a command's output for the widget to show and copy.
+    public static let outputLimit = 4000
+
+    /// The last characters of the output, cut at a line start when there is one.
+    public static func capped(_ output: String, limit: Int = outputLimit) -> String {
+        guard output.count > limit else { return output }
+        let tail = output.suffix(limit)
+        if let newline = tail.firstIndex(of: "\n") {
+            return String(tail[tail.index(after: newline)...])
+        }
+        return String(tail)
+    }
+
+    public init(
+        status: Int32,
+        duration: TimeInterval,
+        tail: String,
+        finishedAt: Date,
+        output: String? = nil,
+        wasStopped: Bool? = nil
+    ) {
+        self.status = status
+        self.duration = duration
+        self.tail = tail
+        self.finishedAt = finishedAt
+        self.output = output
+        self.wasStopped = wasStopped
+    }
 
     /// Last lines of output, enough to see why a command failed.
     public static func tail(of output: String, lines: Int = 4) -> String {
@@ -31,19 +64,31 @@ public struct CommandResult: Codable, Sendable, Equatable {
 public enum CommandRunner {
     public static func run(
         _ command: UserCommand,
-        using runner: ProcessRunning = ProcessRunner()
+        using runner: ProcessRunning = ProcessRunner(),
+        onStart: @escaping @Sendable (Int32) -> Void = { _ in }
     ) async -> CommandResult {
         let start = Date()
         // Quoting stops the shell from expanding `~`, so it is done here.
         let folder = command.directory.map { NSString(string: $0).expandingTildeInPath }
         let script = folder.map { "cd \(quoted($0)) && \(command.command)" } ?? command.command
-        let output = try? await runner.run("/bin/zsh", arguments: ["-lc", script], timeout: command.timeout)
+        let output = try? await runner.run(
+            "/bin/zsh", arguments: ["-lc", script], timeout: command.timeout, onStart: onStart
+        )
+        let text = (output?.stdout ?? "") + (output?.stderr ?? "")
         return CommandResult(
             status: output?.status ?? -1,
             duration: Date().timeIntervalSince(start),
-            tail: CommandResult.tail(of: (output?.stdout ?? "") + (output?.stderr ?? "")),
-            finishedAt: Date()
+            tail: CommandResult.tail(of: text),
+            finishedAt: Date(),
+            output: CommandResult.capped(text)
         )
+    }
+
+    /// A `.command` file that Terminal runs: the command in its folder, then a shell is left open to read the output.
+    public static func terminalScript(for command: UserCommand) -> String {
+        let folder = command.directory.map { NSString(string: $0).expandingTildeInPath }
+        let change = folder.map { "cd \(quoted($0)) || exit 1\n" } ?? ""
+        return "#!/bin/zsh -l\n\(change)\(command.command)\nexec zsh -l\n"
     }
 
     static func quoted(_ path: String) -> String {
@@ -101,7 +146,17 @@ public struct EndpointCheck: Codable, Sendable, Equatable {
 }
 
 public enum EndpointChecker {
+    /// Errors that say this Mac has no connection, not that the site is down.
+    private static let offlineCodes: [URLError.Code] = [
+        .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff,
+    ]
+
     public static func check(_ endpoint: Endpoint, session: URLSession = .shared) async -> EndpointCheck {
+        await probe(endpoint, session: session) ?? EndpointCheck(date: Date(), status: nil, milliseconds: nil)
+    }
+
+    /// Nil when this Mac is offline: nothing was learnt about the site, so nothing is recorded.
+    public static func probe(_ endpoint: Endpoint, session: URLSession = .shared) async -> EndpointCheck? {
         let start = Date()
         var request = URLRequest(
             url: endpoint.url,
@@ -111,7 +166,13 @@ public enum EndpointChecker {
             )
         )
         request.httpMethod = endpoint.method.rawValue
-        guard let (_, response) = try? await session.data(for: request) else {
+        let response: URLResponse
+        do {
+            (_, response) = try await session.data(for: request)
+        } catch {
+            if isOffline(error) {
+                return nil
+            }
             return EndpointCheck(date: start, status: nil, milliseconds: nil)
         }
         return EndpointCheck(
@@ -119,5 +180,10 @@ public enum EndpointChecker {
             status: (response as? HTTPURLResponse)?.statusCode,
             milliseconds: Date().timeIntervalSince(start) * 1000
         )
+    }
+
+    static func isOffline(_ error: any Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return offlineCodes.contains(code)
     }
 }

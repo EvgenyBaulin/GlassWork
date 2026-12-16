@@ -1,68 +1,6 @@
 import GlassWorkCore
 import SwiftUI
 
-struct CommandsWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            WidgetHeader(title: loc("Commands"), symbol: "terminal", tint: Palette.blue)
-            if snapshot.commands.isEmpty {
-                Text(loc("Add commands in Settings")).font(.system(size: 13)).foregroundStyle(.secondary)
-            }
-            ForEach(snapshot.commands.prefix(size == .small ? 2 : 6)) { command in
-                row(command, result: snapshot.commandResults[command.id])
-            }
-        }
-    }
-
-    private func row(_ command: UserCommand, result: CommandResult?) -> some View {
-        HStack(spacing: 8) {
-            // Commands that ask first run from Settings, where the question can be shown.
-            if !command.asksFirst {
-                WidgetActionButton(action: .runCommand(command.id)) {
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Palette.blue)
-                }
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(command.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                if let result {
-                    Text(loc("Exit \(Int(result.status)) · \(CompactDuration.format(result.duration))"))
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(result.status == 0 ? Palette.green : Palette.red)
-                }
-            }
-        }
-    }
-}
-
-struct EndpointsWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-
-    var body: some View {
-        let down = snapshot.endpoints.filter { endpoint in
-            snapshot.endpointChecks[endpoint.id]?.last?.isUp(expected: endpoint.expectedStatus) == false
-        }
-        VStack(alignment: .leading, spacing: 6) {
-            WidgetHeader(title: loc("Endpoints"), symbol: "dot.radiowaves.left.and.right", tint: Palette.teal)
-            Text("\(snapshot.endpoints.count - down.count)/\(snapshot.endpoints.count)")
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
-            if !down.isEmpty {
-                Text(loc("\(down.count) down")).font(.system(size: 13)).foregroundStyle(Palette.red)
-            }
-            ForEach(snapshot.endpoints.prefix(size == .small ? 0 : 4)) { endpoint in
-                Text(endpoint.url.host() ?? endpoint.url.absoluteString)
-                    .font(.system(size: 12))
-                    .lineLimit(1)
-            }
-        }
-    }
-}
-
 /// Weeks as columns; hovering a cell shows its date and count in the shared tooltip.
 struct HeatMap: View {
     let days: [ContributionDay]

@@ -3,6 +3,25 @@ import Foundation
 /// Runs external tools. Tests substitute their own implementation.
 public protocol ProcessRunning: Sendable {
     func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput
+    /// Same, and tells the caller the process ID as soon as the process exists, so it can be stopped early.
+    func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onStart: @escaping @Sendable (Int32) -> Void
+    ) async throws -> ProcessOutput
+}
+
+public extension ProcessRunning {
+    /// Runners that cannot report the process ID simply never call `onStart`.
+    func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onStart _: @escaping @Sendable (Int32) -> Void
+    ) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout)
+    }
 }
 
 public struct ProcessOutput: Sendable, Equatable {
@@ -29,19 +48,35 @@ public struct ProcessRunner: ProcessRunning {
     public init() {}
 
     public func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout, onStart: { _ in })
+    }
+
+    public func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onStart: @escaping @Sendable (Int32) -> Void
+    ) async throws -> ProcessOutput {
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw ProcessRunnerError.notFound(executable)
         }
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(with: Result {
-                    try autoreleasepool { try Self.execute(executable, arguments: arguments, timeout: timeout) }
+                    try autoreleasepool {
+                        try Self.execute(executable, arguments: arguments, timeout: timeout, onStart: onStart)
+                    }
                 })
             }
         }
     }
 
-    private static func execute(_ path: String, arguments: [String], timeout: TimeInterval) throws -> ProcessOutput {
+    private static func execute(
+        _ path: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onStart: @Sendable (Int32) -> Void
+    ) throws -> ProcessOutput {
         let process = Process()
         let out = Pipe()
         let err = Pipe()
@@ -51,6 +86,7 @@ public struct ProcessRunner: ProcessRunning {
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
         try process.run()
+        onStart(process.processIdentifier)
 
         let killer = DispatchWorkItem {
             if process.isRunning {

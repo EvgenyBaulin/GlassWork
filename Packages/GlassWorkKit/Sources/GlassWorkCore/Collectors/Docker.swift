@@ -8,14 +8,25 @@ public struct DockerContainer: Codable, Sendable, Equatable, Identifiable {
     public let isRunning: Bool
     /// Published ports, such as `5432→5432`.
     public let ports: [String]
+    /// The Compose project it belongs to. Nil when it was started on its own and in earlier snapshots.
+    public let project: String?
 
-    public init(id: String, name: String, image: String, status: String, isRunning: Bool, ports: [String]) {
+    public init(
+        id: String,
+        name: String,
+        image: String,
+        status: String,
+        isRunning: Bool,
+        ports: [String],
+        project: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.image = image
         self.status = status
         self.isRunning = isRunning
         self.ports = ports
+        self.project = project
     }
 }
 
@@ -42,9 +53,11 @@ private struct DockerLine: Decodable {
     let state: String
     let status: String
     let ports: String
+    let labels: String?
 
     enum CodingKeys: String, CodingKey {
         case id = "ID", names = "Names", image = "Image", state = "State", status = "Status", ports = "Ports"
+        case labels = "Labels"
     }
 }
 
@@ -59,9 +72,18 @@ public enum DockerParser {
                 image: row.image,
                 status: row.status,
                 isRunning: row.state == "running",
-                ports: ports(row.ports)
+                ports: ports(row.ports),
+                project: composeProject(row.labels)
             )
         }
+    }
+
+    /// `Labels` is one comma-separated `key=value` string; the Compose project is under one fixed key.
+    public static func composeProject(_ labels: String?) -> String? {
+        let key = "com.docker.compose.project="
+        guard let entry = labels?.split(separator: ",").first(where: { $0.hasPrefix(key) }) else { return nil }
+        let name = entry.dropFirst(key.count)
+        return name.isEmpty ? nil : String(name)
     }
 
     /// Published ports once each, because Docker lists IPv4 and IPv6 separately.

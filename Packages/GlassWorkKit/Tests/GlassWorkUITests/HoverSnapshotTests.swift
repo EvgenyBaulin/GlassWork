@@ -89,4 +89,16 @@ struct HoverSnapshotTests {
             .frame(width: 270, height: 68)
         snapshot(map, width: 360, height: 190, name: "heat-map")
     }
+
+    @Test func endpointDayBarsShowTheHalfHourUnderTheCursor() {
+        let bars = (0 ..< 48).map { slot in
+            EndpointStats.Bar(
+                milliseconds: 60 + 120 * abs(sin(Double(slot))),
+                isDown: slot >= 44,
+                isSlow: slot % 11 == 4
+            )
+        }
+        let chart = DayBars(bars: bars, initialHover: CGPoint(x: 120, y: 30)).frame(width: 348, height: 70)
+        snapshot(chart, width: 440, height: 190, name: "endpoint-day-bars")
+    }
 }
