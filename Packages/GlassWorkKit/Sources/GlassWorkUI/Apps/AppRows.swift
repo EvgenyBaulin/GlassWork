@@ -18,6 +18,8 @@ private enum RunningAppIcons {
 struct AppGlyph: View {
     let app: AppUsage
     let size: CGFloat
+    /// The Apps section draws the stand-in as a flat tile with a small corner, as its design does.
+    var isFlat = false
 
     private static let tints = [
         Palette.blue, Palette.teal, Palette.purple, Palette.green, Palette.red, Palette.orange, Palette.pink,
@@ -33,10 +35,13 @@ struct AppGlyph: View {
             Image(nsImage: icon).resizable().frame(width: size, height: size)
         } else {
             Text(app.name.prefix(1).uppercased())
-                .font(.system(size: size * 0.52, weight: .bold))
+                .font(.system(size: isFlat ? size / 2 : size * 0.52, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
-                .background(tint.gradient, in: .rect(cornerRadius: size / 4))
+                .background(
+                    isFlat ? AnyShapeStyle(tint) : AnyShapeStyle(tint.gradient),
+                    in: .rect(cornerRadius: isFlat ? size * 0.26 : size / 4)
+                )
         }
     }
 }
@@ -56,9 +61,9 @@ struct QuitCapsule: View {
             Text(isForced ?? startsForced ? loc("Force Quit") : loc("Quit"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 9)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(Palette.red, in: .rect(cornerRadius: 6))
+                .background(Color(red: 0xF0 / 255, green: 0x45 / 255, blue: 0x45 / 255), in: .rect(cornerRadius: 6))
                 .fixedSize()
         }
         .buttonStyle(.plain)

@@ -82,14 +82,20 @@ enum AppSamples {
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct AppsSnapshotTests {
-    private func section(hovered: AppUsage.ID? = nil, sparklineHover: Date? = nil) -> some View {
+    private func section(
+        sort: AppUsageSort = .memory,
+        hovered: AppUsage.ID? = nil,
+        sparklineHover: Date? = nil
+    ) -> some View {
         AppsSection(
             monitor: AppSamples.monitor(),
             now: AppSamples.now,
+            sort: sort,
             hoveredID: hovered,
             sparklineHover: sparklineHover
         ) { _ in }
-            .frame(width: 660, height: 440)
+            // The window's content area at the sizes of the design (632 wide, 568 high).
+            .frame(width: 632 + 48, height: 568 + 28)
     }
 
     private func detail(
@@ -111,6 +117,11 @@ struct AppsSnapshotTests {
     @Test(arguments: [true, false])
     func list(dark: Bool) {
         snapshotPanel(section(), name: "list", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func listByCPU(dark: Bool) {
+        snapshotPanel(section(sort: .cpu), name: "list-cpu", dark: dark)
     }
 
     @Test(arguments: [true, false])

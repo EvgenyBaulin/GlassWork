@@ -187,7 +187,7 @@ struct ClipboardRow: View {
 }
 
 /// ⌘1 to ⌘9 use the first recent entries.
-private struct NumberShortcut: ViewModifier {
+struct NumberShortcut: ViewModifier {
     let number: Int?
 
     func body(content: Content) -> some View {
@@ -196,6 +196,46 @@ private struct NumberShortcut: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// What stops the history from filling: it is off, macOS denied the pasteboard, or pasting is not allowed yet.
+struct ClipboardBanners: View {
+    let store: ClipboardStore
+    @Environment(\.panelActions) private var actions
+
+    var body: some View {
+        if !store.settings.isRecording {
+            recordingOff
+        }
+        if store.isAccessDenied {
+            PanelBanner(
+                symbol: "hand.raised",
+                title: loc("Pasteboard access is denied"),
+                message: loc("Allow GlassWork in System Settings to keep a history.")
+            )
+        }
+        if store.settings.pasteOnClick, !actions.isPasteAllowed() {
+            PanelBanner(
+                symbol: "lock",
+                title: loc("Allow pasting"),
+                message: loc("GlassWork needs Accessibility to paste. Until then, a click only copies."),
+                actionTitle: loc("Settings…"),
+                action: { actions.openSettings(.clipboard) }
+            )
+        }
+    }
+
+    /// The first read makes macOS show its pasteboard alert, so it waits for this button.
+    private var recordingOff: some View {
+        PanelBanner(
+            symbol: "pause.circle",
+            tint: Palette.teal,
+            title: loc("History is off"),
+            message: loc("macOS will ask to allow pasteboard access. Passwords are never saved."),
+            actionTitle: loc("Start"),
+            action: { actions.updateSettings { $0.clipboard.isRecording = true } }
+        )
     }
 }
 
@@ -228,25 +268,7 @@ struct ClipboardPanel: View {
             footerTitle: store.history.recent.isEmpty ? nil : loc("Clear all"),
             footerAction: { isConfirmingClear = true }
         ) {
-            if !store.settings.isRecording {
-                recordingOff
-            }
-            if store.isAccessDenied {
-                PanelBanner(
-                    symbol: "hand.raised",
-                    title: loc("Pasteboard access is denied"),
-                    message: loc("Allow GlassWork in System Settings to keep a history.")
-                )
-            }
-            if store.settings.pasteOnClick, !actions.isPasteAllowed() {
-                PanelBanner(
-                    symbol: "lock",
-                    title: loc("Allow pasting"),
-                    message: loc("GlassWork needs Accessibility to paste. Until then, a click only copies."),
-                    actionTitle: loc("Settings…"),
-                    action: { actions.openSettings(.clipboard) }
-                )
-            }
+            ClipboardBanners(store: store)
             if store.history.entries.isEmpty {
                 empty
             } else {
@@ -274,18 +296,6 @@ struct ClipboardPanel: View {
                 ? loc("Click to paste plain text · ⌥-click keeps formatting")
                 : loc("Click to paste · ⌥-click pastes plain text"))
             : loc("Click to copy")
-    }
-
-    /// The first read makes macOS show its pasteboard alert, so it waits for this button.
-    private var recordingOff: some View {
-        PanelBanner(
-            symbol: "pause.circle",
-            tint: Palette.teal,
-            title: loc("History is off"),
-            message: loc("macOS will ask to allow pasteboard access. Passwords are never saved."),
-            actionTitle: loc("Start"),
-            action: { actions.updateSettings { $0.clipboard.isRecording = true } }
-        )
     }
 
     private var empty: some View {

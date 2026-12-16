@@ -38,24 +38,30 @@ public struct WindowTilesPane: View {
                 if isEnabled, !takenShortcuts.isEmpty {
                     takenBanner
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 150, maximum: 150), spacing: 10)],
+                    alignment: .leading,
+                    spacing: 10
+                ) {
                     ForEach(TileLayout.allCases, id: \.self) { layout in
                         TileCard(layout: layout, shortcut: label(.place(layout)))
                     }
                 }
                 Text(footnote)
                     .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
                 Divider().padding(.vertical, 4)
                 Toggle(loc("Show a short preview"), isOn: $showsPreview)
                     .font(.system(size: 13))
                 Text(loc("A short preview shows where the window goes. Turning it off moves the window straight away."))
                     .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SetupStyle.note)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
     }
 
@@ -65,8 +71,8 @@ public struct WindowTilesPane: View {
                 Text(loc("Move windows from the keyboard"))
                     .font(.system(size: 14, weight: .semibold))
                 Text(loc("Sends the front window to a place on the screen. Needs Accessibility."))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SetupStyle.note)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
@@ -124,17 +130,19 @@ private struct TileCard: View {
             HStack(spacing: 6) {
                 Text(layout.title)
                     .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.primary.opacity(0.95))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
                 Text(verbatim: shortcut)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SetupStyle.note)
                     .fixedSize()
             }
         }
         .padding(10)
-        .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 10))
+        .frame(width: 150)
+        .background(SetupStyle.card, in: .rect(cornerRadius: 10))
     }
 }
 
@@ -145,7 +153,7 @@ private struct TileThumbnail: View {
     var body: some View {
         GeometryReader { proxy in
             RoundedRectangle(cornerRadius: 4)
-                .fill(Palette.blue.opacity(0.85))
+                .fill(Color(red: 0x3B / 255, green: 0x82 / 255, blue: 0xF5 / 255).opacity(0xD9 / 255))
                 .frame(
                     width: (region.right - region.left) * proxy.size.width,
                     height: (region.bottom - region.top) * proxy.size.height
@@ -153,7 +161,7 @@ private struct TileThumbnail: View {
                 .offset(x: region.left * proxy.size.width, y: region.top * proxy.size.height)
         }
         .frame(height: 70)
-        .background(Color.primary.opacity(0.08))
+        .background(SetupStyle.field)
         .clipShape(.rect(cornerRadius: 5))
     }
 }

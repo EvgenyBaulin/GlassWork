@@ -94,10 +94,7 @@ private struct MainWindowContent: View {
     var body: some View {
         switch route.section {
         case .apps: apps
-        case .clipboard:
-            ScrollView {
-                ModulePanel(module: .clipboard, monitor: model.monitor).frame(maxWidth: .infinity)
-            }
+        case .clipboard: ClipboardSection(store: model.monitor.clipboard)
         case .widgets:
             WidgetsSetupSection(
                 store: model.store,
