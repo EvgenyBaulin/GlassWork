@@ -26,8 +26,12 @@ build: generate ## Debug build, signed with the team from Config/Local.xcconfig
 build-unsigned: generate ## Debug build without code signing (what CI runs)
 	$(XCB) -configuration Debug build -quiet CODE_SIGNING_ALLOWED=NO
 
+# One package test run at a time on this Mac: UI snapshots measure AppKit controls, and their
+# heights come out 1-3 pt off when several test processes run side by side.
+TEST_LOCK := /tmp/glasswork-package-tests.lock
+
 test-core: ## Fast package tests (core logic and UI snapshots)
-	cd $(PACKAGE) && $(SWIFT) test --quiet
+	cd $(PACKAGE) && lockf -k $(TEST_LOCK) $(SWIFT) test --quiet
 
 test-scripts: ## Offline version and changelog tests
 	sh scripts/tests/version-test.sh
@@ -35,8 +39,8 @@ test-scripts: ## Offline version and changelog tests
 test: test-scripts test-core build-unsigned ## Script and package tests plus a full app build
 
 snapshots: ## Re-record UI snapshots after an intended visual change
-	cd $(PACKAGE) && GW_RECORD_SNAPSHOTS=1 $(SWIFT) test --quiet || true
-	cd $(PACKAGE) && $(SWIFT) test --quiet
+	cd $(PACKAGE) && GW_RECORD_SNAPSHOTS=1 lockf -k $(TEST_LOCK) $(SWIFT) test --quiet || true
+	cd $(PACKAGE) && lockf -k $(TEST_LOCK) $(SWIFT) test --quiet
 
 lint: ## SwiftLint and SwiftFormat checks
 	swiftlint lint --quiet --strict
