@@ -36,6 +36,42 @@ struct GitHubDetailParsingTests {
         #expect(list[1].createdAt == nil)
     }
 
+    @Test func reviewRequestDatesPreferTheEventThatNamesTheUser() {
+        let json = #"""
+        {"data": {"requested": {"nodes": [
+          {"url": "https://x/1", "timelineItems": {"nodes": [
+            {"createdAt": "2026-11-01T08:00:00Z", "requestedReviewer": {"isViewer": true}},
+            {"createdAt": "2026-11-02T08:00:00Z", "requestedReviewer": {"isViewer": false}},
+            {"createdAt": "2026-11-03T08:00:00Z", "requestedReviewer": {"isViewer": true}}]}},
+          {"url": "https://x/2", "timelineItems": {"nodes": [
+            {"createdAt": "2026-11-02T09:00:00Z", "requestedReviewer": {}}]}},
+          {"url": "https://x/3", "timelineItems": {"nodes": []}},
+          {}]}}}
+        """#
+        let dates = GitHubParser.reviewRequestDates(Data(json.utf8))
+        let formatter = ISO8601DateFormatter()
+        #expect(dates["https://x/1"] == formatter.date(from: "2026-11-03T08:00:00Z"))
+        #expect(dates["https://x/2"] == formatter.date(from: "2026-11-02T09:00:00Z"))
+        #expect(dates["https://x/3"] == nil)
+        #expect(GitHubParser.reviewRequestDates(Data("{}".utf8)).isEmpty)
+    }
+
+    @Test func theWaitCountsFromTheRequestNotTheOpening() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let pull = PullRequest(
+            title: "T",
+            repository: "me/app",
+            number: 1,
+            url: "https://x/1",
+            updatedAt: now,
+            createdAt: now.addingTimeInterval(-10 * 86400),
+            requestedAt: now.addingTimeInterval(-3600)
+        )
+        let wait = ReviewWait(reviews: [pull], now: now)
+        #expect(wait.fresh == 1)
+        #expect(wait.oldest == 3600)
+    }
+
     @Test func parsesTheContributionTotalsAndTopRepositories() throws {
         let json = #"""
         {"data": {"viewer": {"contributionsCollection": {

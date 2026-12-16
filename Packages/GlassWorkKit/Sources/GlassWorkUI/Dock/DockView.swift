@@ -201,6 +201,13 @@ public struct DockView: View {
         .onChange(of: space) { _, space in actions.needsSpace(space) }
         .onChange(of: state.openCard) { _, open in removeEmptyFolders(keeping: open) }
         .onChange(of: dropTarget) { _, target in startHold(on: target) }
+        .onChange(of: holdReady) { _, ready in springOpen(ready) }
+    }
+
+    /// Holding a dragged app over a folder opens its card before the drop, so the app can be put at a place in it.
+    private func springOpen(_ id: String?) {
+        guard let id, case .folder = settings.items.first(where: { $0.id == id }) else { return }
+        state.openCard = id
     }
 
     private func startHold(on target: String?) {
@@ -219,6 +226,10 @@ public struct DockView: View {
         switch item {
         case let .folder(folder):
             FolderCard(folder: folder, actions: actions) { state.openCard = nil }
+                // An app from the bar dropped on the open card joins the folder.
+                .dropDestination(for: String.self) { paths, _ in
+                    drop(paths) { dragged, items in DockLayout.drop(dragged, into: folder, in: items) }
+                }
         case let .stack(stack):
             let card = StackCard(
                 stack: stack,

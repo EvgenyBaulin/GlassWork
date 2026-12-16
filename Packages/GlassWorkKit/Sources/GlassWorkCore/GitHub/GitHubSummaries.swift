@@ -41,7 +41,7 @@ public struct ReviewWait: Equatable, Sendable {
 
     public init(reviews: [PullRequest], now: Date) {
         // Requests saved before the age was kept have no date and are left out rather than guessed.
-        let ages = reviews.compactMap { $0.createdAt.map { max(now.timeIntervalSince($0), 0) } }
+        let ages = reviews.compactMap { $0.waitingSince.map { max(now.timeIntervalSince($0), 0) } }
         oldest = ages.max()
         for age in ages {
             switch age {

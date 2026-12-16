@@ -59,6 +59,7 @@ public enum ItemOption {
     public static let showsFree = "showFree"
     public static let showsSeconds = "showSeconds"
     public static let showsTwoCities = "showTwoCities"
+    public static let showsEveryTimer = "showEveryTimer"
     public static let timerPresets = "presets"
     public static let letsDisplaySleep = "letDisplaySleep"
     public static let keepAwakeMinutes = "defaultMinutes"

@@ -27,6 +27,17 @@ struct MenuBarStateItemTests {
         #expect(item.template.hasPrefix("2 · "))
     }
 
+    @Test func everyTimerIsAnOptionAndCapsAtThree() {
+        let options = [ItemOption.showsEveryTimer: "true"]
+        let two = ItemContent.timers([timer(900), timer(252)], at: now, options: options)
+        #expect(two.figure == "4:12 · 15:00")
+        let many = ItemContent.timers([timer(900), timer(60), timer(252), timer(30)], at: now, options: options)
+        #expect(many.figure == "0:30 · 1:00 · 4:12")
+        #expect(many.template == "88:88 · 88:88 · 88:88")
+        let one = ItemContent.timers([timer(252)], at: now, options: options)
+        #expect(one.figure == "4:12")
+    }
+
     @Test func aPausedTimerDimsTheItem() {
         let item = ItemContent.timers([timer(252, paused: true)], at: now, options: [:])
         #expect(item.figure == "4:12")

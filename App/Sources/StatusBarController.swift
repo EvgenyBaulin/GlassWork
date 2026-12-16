@@ -443,6 +443,12 @@ final class ModuleItem: NSObject {
     private func updateTooltip(force: Bool = false) {
         guard force || Date().timeIntervalSince(tooltipBuiltAt) >= 10 else { return }
         tooltipBuiltAt = Date()
+        if module == .fans {
+            renderer.fanContext = FanTooltipContext(
+                mode: model.fans.mode,
+                presetName: model.fans.settings.selectedPreset.name
+            )
+        }
         item.button?.toolTip = renderer.tooltip()
     }
 

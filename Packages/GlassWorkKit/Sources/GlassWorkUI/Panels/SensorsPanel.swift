@@ -57,6 +57,8 @@ struct SensorsPanelContent: View {
     var showsKeys = true
     /// Starts a sparkline as if the cursor were on its newest point, for tests of the hover state.
     var hoveredKey: String?
+    /// Starts an average tile (by its title) as if the cursor were on it, for tests of the hover state.
+    var hoveredAverage: String?
     /// The span of the sparklines. The caller keeps it, so the panel opens on the range it was left on.
     var range = TieredHistory.Range.hour
     var setRange: (TieredHistory.Range) -> Void = { _ in }
@@ -91,20 +93,35 @@ struct SensorsPanelContent: View {
 
     private func averages(_ sample: SensorSample) -> some View {
         HStack(spacing: 8) {
-            average(loc("avg CPU"), sample.averageCPU, Palette.blue)
-            average(loc("avg GPU"), sample.averageGPU, Palette.purple)
-            average(loc("avg SoC"), sample.averageSoC, Palette.teal)
+            average(loc("avg CPU"), sample.averageCPU, Palette.blue, groups: [.cpuPerformance, .cpuEfficiency], sample)
+            average(loc("avg GPU"), sample.averageGPU, Palette.purple, groups: [.gpu], sample)
+            average(loc("avg SoC"), sample.averageSoC, Palette.teal, groups: [.soc], sample)
         }
     }
 
-    private func average(_ title: String, _ value: Double?, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func average(
+        _ title: String,
+        _ value: Double?,
+        _ tint: Color,
+        groups: [SensorGroup],
+        _ sample: SensorSample
+    ) -> some View {
+        let members = sample.readings.filter { groups.contains($0.group) }
+        let rows = TemperatureHover.rows(
+            celsius: value,
+            hottest: members.map(\.celsius).max(),
+            peak: members.compactMap { tracker.track(for: $0.key)?.maximum }.max()
+        )
+        return VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 11)).foregroundStyle(tint)
             Text(value.map(Format.temperature) ?? "—")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .hoverReadout(initialHover: hoveredAverage == title ? CGPoint(x: 8, y: 8) : nil) { _, _ in
+            rows.map(\.tooltipRow)
+        }
     }
 
     private func filtered(_ sample: SensorSample, _ group: SensorGroup) -> [SensorReading] {
@@ -174,6 +191,10 @@ private struct SensorRow: View {
                 .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
                 .frame(width: 42, alignment: .trailing)
+                .hoverReadout { _, _ in
+                    TemperatureHover.rows(celsius: reading.celsius, hottest: nil, peak: track?.maximum)
+                        .map(\.tooltipRow)
+                }
         }
         .onHover { isOver = $0 }
         .zIndex(isOver || hovered ? 1 : 0)
@@ -218,5 +239,20 @@ private struct SensorRow: View {
             initialHover: hovered ? points.last?.date : nil
         )
         .frame(width: 64)
+    }
+}
+
+/// What the shared tooltip says about a current temperature: its zone and the highest value seen.
+enum TemperatureHover {
+    static func rows(celsius: Double?, hottest: Double?, peak: Double?) -> [HoverRow] {
+        guard let celsius else { return [] }
+        var rows = [HoverRow(title: loc("Zone"), value: TemperatureZone(celsius: celsius).title)]
+        if let hottest {
+            rows.append(HoverRow(title: loc("Hottest"), value: Format.temperature(hottest), color: Palette.orange))
+        }
+        if let peak {
+            rows.append(HoverRow(title: loc("Peak"), value: Format.temperature(peak), color: Palette.red))
+        }
+        return rows
     }
 }
