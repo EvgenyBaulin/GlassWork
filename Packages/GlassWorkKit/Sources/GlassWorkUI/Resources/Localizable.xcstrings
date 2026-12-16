@@ -25766,6 +25766,366 @@
           }
         }
       }
+    },
+    "Dock Options…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметры Dock…"
+          }
+        }
+      }
+    },
+    "Start from a preset" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать с готового набора"
+          }
+        }
+      }
+    },
+    "GlassWork Dock is on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock GlassWork включён"
+          }
+        }
+      }
+    },
+    "GlassWork Dock is off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock GlassWork выключен"
+          }
+        }
+      }
+    },
+    "The macOS Dock is hidden while this one runs. It comes back as it was when you turn this off, quit GlassWork, or if GlassWork crashes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock macOS скрыт, пока работает этот. Он вернётся как был, когда вы выключите этот, выйдете из GlassWork или GlassWork упадёт."
+          }
+        }
+      }
+    },
+    "The macOS Dock works as usual. Turn this on and it hides until you turn this off, quit GlassWork, or GlassWork crashes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock macOS работает как обычно. Включите этот, и он скроется, пока вы не выключите этот, не выйдете из GlassWork или GlassWork не упадёт."
+          }
+        }
+      }
+    },
+    "Your Dock, live. Every change shows here at once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш Dock вживую. Каждое изменение видно здесь сразу."
+          }
+        }
+      }
+    },
+    "Preview only. You are using the macOS Dock now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только просмотр. Сейчас вы пользуетесь Dock macOS."
+          }
+        }
+      }
+    },
+    "%lld px" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld пикс."
+          }
+        }
+      }
+    },
+    "Bottom" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снизу"
+          }
+        }
+      }
+    },
+    "Behaviour" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поведение"
+          }
+        }
+      }
+    },
+    "Showing and hiding" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показ и скрытие"
+          }
+        }
+      }
+    },
+    "Hide automatically" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать автоматически"
+          }
+        }
+      }
+    },
+    "Comes back when the pointer reaches the edge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возвращается, когда указатель касается края"
+          }
+        }
+      }
+    },
+    "Open animation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Анимация открытия"
+          }
+        }
+      }
+    },
+    "Bounce" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прыжок"
+          }
+        }
+      }
+    },
+    "Minimize effect" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эффект сворачивания"
+          }
+        }
+      }
+    },
+    "Genie" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Джинн"
+          }
+        }
+      }
+    },
+    "What the Dock shows" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что показывает Dock"
+          }
+        }
+      }
+    },
+    "Dots under open apps" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точки под открытыми приложениями"
+          }
+        }
+      }
+    },
+    "Recent apps" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние приложения"
+          }
+        }
+      }
+    },
+    "When widgets do not fit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если виджеты не помещаются"
+          }
+        }
+      }
+    },
+    "Next page" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая страница"
+          }
+        }
+      }
+    },
+    "macOS Dock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock macOS"
+          }
+        }
+      }
+    },
+    "Bring it back if GlassWork stops" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть его, если GlassWork остановится"
+          }
+        }
+      }
+    },
+    "A small watchdog restores it after a crash" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Небольшой сторож вернёт его после сбоя"
+          }
+        }
+      }
+    },
+    "Always on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда включено"
+          }
+        }
+      }
+    },
+    "Apps and folders" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения и папки"
+          }
+        }
+      }
+    },
+    "Drag to reorder. Drop an icon on another for a folder." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите, чтобы поменять порядок. Бросьте значок на другой, чтобы сделать папку."
+          }
+        }
+      }
+    },
+    "A click runs the quick action, holding opens the card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клик запускает быстрое действие, удержание открывает карточку."
+          }
+        }
+      }
+    },
+    "Next to the Trash" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рядом с Корзиной"
+          }
+        }
+      }
+    },
+    "Folders and stacks." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки и стопки."
+          }
+        }
+      }
+    },
+    "Add app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить приложение"
+          }
+        }
+      }
+    },
+    "Add widget" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить виджет"
+          }
+        }
+      }
+    },
+    "Add folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить папку"
+          }
+        }
+      }
+    },
+    "Icons grow under the pointer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значки растут под указателем"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -24,24 +24,6 @@ public struct MenuBarTabs: View {
     }
 
     public var body: some View {
-        HStack(spacing: 2) {
-            ForEach(MenuBarTab.allCases) { tab in
-                let isSelected = tab == selection
-                Button {
-                    selection = tab
-                } label: {
-                    Text(tab.title)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.75))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 4)
-                        .background(isSelected ? SetupStyle.selectedSegment : .clear, in: .rect(cornerRadius: 8))
-                        .contentShape(.rect(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(2)
-        .background(SetupStyle.field, in: .rect(cornerRadius: 10))
+        SetupSegments(options: MenuBarTab.allCases, selection: $selection, title: \.title)
     }
 }

@@ -106,7 +106,10 @@ private struct MainWindowContent: View {
             ) {
                 WidgetsPane(store: model.store, personal: model.monitor.personal, activity: model.monitor.activity)
             }
-        case .dock: DockPane(store: model.store)
+        case .dock:
+            DockSetupSection(store: model.store, monitor: model.monitor) {
+                DockOptionsPane(store: model.store)
+            }
         case .unlock:
             SectionPlaceholder(
                 .unlock,
