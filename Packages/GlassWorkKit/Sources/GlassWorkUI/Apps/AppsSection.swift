@@ -50,7 +50,7 @@ struct AppSparkline: View, Equatable {
                 points: points,
                 format: format
             )],
-            height: 28,
+            height: 24,
             tooltipDate: Date.FormatStyle(date: .omitted, time: .shortened).regional,
             initialHover: hover
         )
@@ -65,10 +65,33 @@ extension AppUsagePoint {
 
 /// Column widths, shared by the header and the rows.
 private enum Column {
-    static let cpu: CGFloat = 52
-    static let memory: CGFloat = 72
+    static let name: CGFloat = 230
+    static let cpu: CGFloat = 54
+    static let memory: CGFloat = 78
     static let hour: CGFloat = 120
     static let quit: CGFloat = 84
+    static let spacing: CGFloat = 10
+}
+
+/// A figure on a card of the Apps section.
+private struct AppsFigureCard: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
+            Text(value)
+                .font(.system(size: 17, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SetupStyle.card, in: .rect(cornerRadius: 10))
+    }
 }
 
 /// What every app uses right now, heaviest first.
@@ -78,13 +101,14 @@ public struct AppsSection: View {
     private let now: Date?
     private let hoveredID: AppUsage.ID?
     private let sparklineHover: Date?
-    @State private var sort = AppUsageSort.memory
+    @State private var sort: AppUsageSort
     @State private var held: [AppUsage.ID]?
 
-    /// - Parameter now: A fixed moment for tests, and `hoveredID` and `sparklineHover` start them in the hover state.
+    /// - Parameter now: A fixed moment for tests, and `sort`, `hoveredID` and `sparklineHover` start them in a state.
     public init(
         monitor: SystemMonitor,
         now: Date? = nil,
+        sort: AppUsageSort = .memory,
         hoveredID: AppUsage.ID? = nil,
         sparklineHover: Date? = nil,
         open: @escaping (AppUsage) -> Void
@@ -94,6 +118,7 @@ public struct AppsSection: View {
         self.hoveredID = hoveredID
         self.sparklineHover = sparklineHover
         self.open = open
+        _sort = State(initialValue: sort)
     }
 
     private var apps: [AppUsage] {
@@ -102,20 +127,28 @@ public struct AppsSection: View {
     }
 
     public var body: some View {
-        MainSectionPage(
-            heading: loc("What your apps use"),
-            message: loc("Every running app, heaviest first. Helpers count with the app they belong to.")
-        ) {
-            cards
-            table
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(loc("What your apps use")).font(.system(size: 14, weight: .semibold))
+                Text(loc("Every running app, heaviest first. Helpers count with the app they belong to."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(SetupStyle.note)
+                    .frame(minHeight: 16, alignment: .topLeading)
+                cards
+                table
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var cards: some View {
         HStack(spacing: 10) {
-            SummaryCard(title: loc("CPU"), value: monitor.cpu.map { Format.percent($0.total) } ?? "–")
-            SummaryCard(title: loc("Memory"), value: memory)
-            SummaryCard(title: loc("Apps running"), value: "\(monitor.apps.apps.count)")
+            AppsFigureCard(title: loc("CPU"), value: monitor.cpu.map { Format.percent($0.total) } ?? "–")
+            AppsFigureCard(title: loc("Memory"), value: memory)
+            AppsFigureCard(title: loc("Apps running"), value: "\(monitor.apps.apps.count)")
         }
     }
 
@@ -139,23 +172,24 @@ public struct AppsSection: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+        .padding(.vertical, 6)
+        .background(SetupStyle.card, in: .rect(cornerRadius: 10))
         // Holding the order keeps a row from sliding away from under the pointer as Quit is clicked.
         .onHover { held = $0 ? apps.map(\.id) : nil }
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Text(loc("App")).frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: Column.spacing) {
+            Text(loc("App")).frame(width: Column.name, alignment: .leading)
             sortButton(loc("CPU"), .cpu).frame(width: Column.cpu, alignment: .trailing)
             sortButton(loc("Memory"), .memory).frame(width: Column.memory, alignment: .trailing)
             Text(loc("1 hour")).frame(width: Column.hour, alignment: .leading)
             Spacer().frame(width: Column.quit)
         }
         .font(.system(size: 12))
-        .foregroundStyle(.secondary)
-        .frame(height: 26)
+        .foregroundStyle(.primary.opacity(0.5))
+        .frame(height: 16)
+        .padding(.vertical, 5)
     }
 
     private func sortButton(_ title: String, _ value: AppUsageSort) -> some View {
@@ -202,17 +236,20 @@ private struct AppsTableRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Column.spacing) {
             HStack(spacing: 8) {
-                AppGlyph(app: app, size: 24)
-                Text(app.name).font(.system(size: 13)).lineLimit(1)
+                AppGlyph(app: app, size: 24, isFlat: true)
+                Text(app.name)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.primary.opacity(0.95))
+                    .lineLimit(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(width: Column.name, alignment: .leading)
             Text(Format.corePercent(app.cpu)).frame(width: Column.cpu, alignment: .trailing)
             Text(Format.size(Double(app.memory))).frame(width: Column.memory, alignment: .trailing)
             AppSparkline(points: points, sort: sort, hover: sparklineHover)
                 .equatable()
-                .frame(width: Column.hour, height: 28)
+                .frame(width: Column.hour, height: 24)
             // Keeps the column when there is no button, or the row would not line up with the others.
             Color.clear
                 .frame(width: Column.quit, height: 1)
@@ -222,7 +259,8 @@ private struct AppsTableRow: View {
                     }
                 }
         }
-        .font(.system(size: 12))
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.primary.opacity(0.9))
         .monospacedDigit()
         .frame(height: 32)
         .contentShape(.rect)

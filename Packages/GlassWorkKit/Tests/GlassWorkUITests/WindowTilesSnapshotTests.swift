@@ -50,6 +50,13 @@ struct WindowTilesSnapshotTests {
         )
     }
 
+    /// The window's content area at the sizes of the design (632 wide, 568 high).
+    @Test(arguments: [true, false])
+    func defaultInTheWindow(dark: Bool) {
+        let view = pane(enabled: true, trusted: true).frame(width: 632 + 48, height: 568 + 28)
+        snapshotPanel(view, name: "default", dark: dark)
+    }
+
     @Test(arguments: [true, false])
     func offAsOnFirstLaunch(dark: Bool) {
         assertPanel(pane(enabled: false, trusted: false), width: 680, height: 640, dark: dark, name: "pane-off")
