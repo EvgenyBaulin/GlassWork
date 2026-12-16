@@ -79,10 +79,18 @@ private final class Harness {
         outbound: Bool = true,
         offset: Int = 0,
         info: FlowInfo = Harness.unnamed,
-        at seconds: TimeInterval
+        at seconds: TimeInterval,
+        whileDescribing: () -> Void = {}
     ) -> Engine.DataAction {
         let chunk = Engine.Chunk(handle: handle, id: id(handle), outbound: outbound, offset: offset, bytes: bytes)
-        return engine.data(chunk, now: at(seconds)) { (info, nil) }.action
+        return engine.data(chunk, now: at(seconds)) {
+            whileDescribing()
+            return (info, nil)
+        }.action
+    }
+
+    var heldBytes: Int {
+        engine.lock.withLockUnchecked { $0.table.heldBytes }
     }
 
     static func request(_ host: String) -> Data {
@@ -170,40 +178,58 @@ struct FilterEngineTests {
 
     /// A client that sends part of a request and waits is not held forever: at the deadline its name
     /// is settled from what it sent, and the policy passes or drops it.
-    @Test func flowWaitingForItsNameIsSettledAtTheDeadline() {
+    /// A client sends part of a request and stops: at the deadline the flow is dropped, never taken as a
+    /// flow without a name, since the rest of the request could still name a listed site.
+    @Test(arguments: [BlockMode.blockListed, .allowOnlyListed])
+    func incompleteNameIsDroppedAtTheDeadline(mode: BlockMode) {
         let harness = Harness()
-        harness.send(.allowOnlyListed, at: 0)
+        harness.send(mode, blocked: mode == .blockListed, at: 0)
         #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
-        _ = harness.data(1, Harness.partialRequest, at: 0)
-        #expect(harness.engine.tick(now: harness.at(1)).releases.isEmpty)
-        let released = harness.engine.tick(now: harness.at(2.5)).releases
-        #expect(released.map(\.handle) == [1])
-        #expect(released.map(\.bytes) == [Harness.partialRequest.count])
+        #expect(harness.data(1, Harness.partialRequest, at: 0) == .wait(Harness.partialRequest.count + 1))
+        #expect(harness.engine.tick(now: harness.at(1)).drops.isEmpty)
+        #expect(harness.engine.tick(now: harness.at(2.5)).drops == [1])
+        #expect(harness.heldBytes == 0)
+        let rest = Data("st: listed.test\r\n\r\n".utf8)
+        #expect(harness.data(1, rest, offset: Harness.partialRequest.count, at: 2.6) == .drop)
     }
 
-    @Test func nameDeadlineFailsClosedForAffectedFlows() {
+    /// Inbound data while the name is still incomplete does not restart or end the wait.
+    @Test func inboundDataDoesNotEndTheNameWait() {
         let harness = Harness()
-        harness.send(.allowOnlyListed, at: 0)
-        let wired = PathSignature(satisfied: true, interfaces: ["en0"], gateways: ["g"], ipv4: true, ipv6: false)
-        _ = harness.engine.pathUpdate(wired, now: harness.at(0))
+        harness.send(.blockListed, at: 0)
         #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
         _ = harness.data(1, Harness.partialRequest, at: 0)
-        var wifi = wired
-        wifi.interfaces = ["en1"]
-        #expect(harness.engine.pathUpdate(wifi, now: harness.at(1))?.drops.isEmpty == true)
-        let effects = harness.engine.tick(now: harness.at(2.5))
-        #expect(effects.drops == [1])
-        #expect(effects.releases.isEmpty)
+        #expect(harness.data(1, Data("x".utf8), outbound: false, at: 1) == .pass(1))
+        #expect(harness.engine.tick(now: harness.at(2.5)).drops == [1])
     }
 
-    /// Past the global budget of held bytes, a name is settled from what has arrived instead of waiting.
-    @Test func heldBytesBudgetSettlesNamesEarly() {
+    /// Past the global budget of held bytes, a flow with an incomplete name is dropped.
+    @Test func incompleteNamePastTheBudgetIsDropped() {
         var limits = FilterEngine<Int>.Limits()
         limits.heldBytesBudget = 10
         let harness = Harness(limits: limits)
+        harness.send(.blockListed, blocked: true, at: 0)
+        #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
+        #expect(harness.data(1, Harness.partialRequest, at: 0) == .drop)
+        let rest = Data("st: listed.test\r\n\r\n".utf8)
+        #expect(harness.data(1, rest, offset: Harness.partialRequest.count, at: 0) == .drop)
+        #expect(harness.heldBytes == 0)
+    }
+
+    /// Two callbacks that each fit the budget alone must not both be held: the check and the reservation
+    /// happen together under the lock.
+    @Test func heldBytesAreReservedUnderTheLock() {
+        var limits = FilterEngine<Int>.Limits()
+        limits.heldBytesBudget = 30
+        let harness = Harness(limits: limits)
         harness.send(.blockListed, at: 0)
         #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
-        #expect(harness.data(1, Harness.partialRequest, at: 0) == .pass(Harness.partialRequest.count))
+        // Flow 2 is not tracked yet, so it is described outside the lock; flow 1 holds its bytes meanwhile.
+        let second = harness.data(2, Harness.partialRequest, at: 0) {
+            #expect(harness.data(1, Harness.partialRequest, at: 0) == .wait(Harness.partialRequest.count + 1))
+        }
+        #expect(second == .drop)
+        #expect(harness.heldBytes == Harness.partialRequest.count)
     }
 
     @Test func heldBytesAreCountedAndReleased() {
@@ -211,18 +237,39 @@ struct FilterEngineTests {
         harness.send(.blockListed, at: 0)
         #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
         _ = harness.data(1, Harness.partialRequest, at: 0)
-        #expect(harness.engine.lock.withLockUnchecked { $0.table.heldBytes } == Harness.partialRequest.count)
+        #expect(harness.heldBytes == Harness.partialRequest.count)
         _ = harness.data(1, Harness.request("x.test"), at: 0)
-        #expect(harness.engine.lock.withLockUnchecked { $0.table.heldBytes } == 0)
+        #expect(harness.heldBytes == 0)
     }
 
-    @Test func storageWritesAreOrdered() {
+    /// A request whose target may route elsewhere than its `Host` (here through an HTTP proxy) is treated
+    /// as possibly going to a listed site: it is dropped while traffic is paused, in both modes.
+    @Test(arguments: [BlockMode.blockListed, .allowOnlyListed])
+    func untrustedRequestTargetIsAffected(mode: BlockMode) {
         let harness = Harness()
-        let snapshot = GuardSnapshot.unconfigured
-        let data = (try? JSONEncoder().encode(snapshot)) ?? Data()
-        let first = harness.engine.apply(FilterCore.prepare(data), data: data, connection: 1, now: harness.at(0))
-        let second = harness.engine.apply(nil, data: Data(), connection: 1, now: harness.at(1))
-        #expect(first.sequence < second.sequence)
-        #expect(second.persist == .clearSnapshot)
+        harness.send(mode, blocked: true, at: 0)
+        #expect(harness.open(1, Harness.unnamed, at: 0) == .inspect)
+        let request = Data("GET ftp://listed.test/file HTTP/1.1\r\nHost: listed.test\r\n\r\n".utf8)
+        #expect(harness.data(1, request, at: 0) == .drop)
     }
+
+    /// Two applies whose writes run in the other order: the newer snapshot stays stored.
+    @Test func storageWritesAreOrdered() throws {
+        let harness = Harness()
+        let older = try JSONEncoder().encode(GuardSnapshot.unconfigured)
+        var newerSnapshot = GuardSnapshot.unconfigured
+        newerSnapshot.revision += 1
+        let newer = try JSONEncoder().encode(newerSnapshot)
+        let first = harness.engine.apply(FilterCore.prepare(older), data: older, connection: 1, now: harness.at(0))
+        let second = harness.engine.apply(FilterCore.prepare(newer), data: newer, connection: 1, now: harness.at(1))
+        let stored = StoredSnapshots()
+        let writer = SnapshotWriter { stored.writes.append($0) }
+        #expect(writer.persist(second.persist, sequence: second.sequence))
+        #expect(!writer.persist(first.persist, sequence: first.sequence))
+        #expect(stored.writes == [.store(newer, configured: newerSnapshot.enabled)])
+    }
+}
+
+private final class StoredSnapshots {
+    var writes: [FilterCore.Persist] = []
 }

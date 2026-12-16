@@ -213,11 +213,6 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         if !effects.drops.isEmpty {
             log.info("state: dropped \(effects.drops.count, privacy: .public) open flows")
         }
-        // Flows whose name wait ended: their held outbound bytes go out, inspection goes on.
-        for (flow, held) in effects.releases {
-            guard let socket = flow as? NEFilterSocketFlow else { continue }
-            update(socket, using: NEFilterDataVerdict(passBytes: held, peekBytes: Self.peek), for: .outbound)
-        }
         if effects.requestCheck {
             listener?.requestCheckNow()
         }

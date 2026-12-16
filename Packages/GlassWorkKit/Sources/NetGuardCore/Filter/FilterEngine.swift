@@ -15,10 +15,10 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         /// Inspected flows remembered at once; the oldest are forgotten first (and rebuilt from the flow,
         /// or dropped when their class cannot be rebuilt).
         public var flowCacheLimit = 10000
-        /// Outbound bytes held by all flows while their names are read; past it, a flow's name is settled
-        /// from what it has sent so far.
+        /// Outbound bytes held by all flows while their names are read; a flow whose wait would go past it
+        /// is dropped (an incomplete name is never taken as no name).
         public var heldBytesBudget = 8 * 1024 * 1024
-        /// A flow still waiting for its name after this long is settled from the bytes it has sent.
+        /// A flow still waiting for the rest of its name after this long is dropped.
         public var nameDeadline: TimeInterval = 2
         /// Paused flows older than this are resumed with a drop (UDP is dropped by the OS at 10 s anyway).
         public var pauseTimeout: Duration = .seconds(5)
@@ -82,8 +82,6 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         public var drops: [Handle] = []
         /// Paused flows to resume with a drop.
         public var expired: [(handle: Handle, kind: PauseKind)] = []
-        /// Flows whose name wait ended: pass this many held outbound bytes and keep inspecting.
-        public var releases: [(handle: Handle, bytes: Int)] = []
         public var requestCheck = false
 
         public init() {}
@@ -266,8 +264,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
                 return .refused(refused)
             }
             return .ready(Snapshot(
-                decider: state.core.decider, generation: state.core.generation, existing: state.table[id],
-                heldBytes: state.table.heldBytes
+                decider: state.core.decider, generation: state.core.generation, existing: state.table[id]
             ))
         }
         let snapshot: Snapshot
@@ -288,6 +285,10 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
             if snapshot.existing == nil, let refused = Self.rebuildRefusal(id, entry, &state, now: now) {
                 return refused
             }
+            guard state.table[id]?.revision == snapshot.existing?.revision else { return nil }
+            if case .waitForBytes = step, let refused = Self.overBudget(id, entry, &state) {
+                return refused
+            }
             guard state.table.commit(id, entry, expected: snapshot.existing?.revision, decider: state.core.decider),
                   let stored = state.table[id]
             else { return nil }
@@ -302,7 +303,6 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         let decider: FlowDecider
         let generation: UInt64
         let existing: FlowTable<Handle>.Entry?
-        let heldBytes: Int
     }
 
     enum Read {
@@ -310,8 +310,8 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         case ready(Snapshot)
     }
 
-    /// Brings the entry's class up to date for this chunk (outside the lock). A wait that would take the
-    /// held bytes over the budget settles the name from what has arrived instead.
+    /// Brings the entry's class up to date for this chunk (outside the lock). The name wait starts with the
+    /// first wait and ends only when the name is final (inbound data in between does not end it).
     private func prepare(
         _ entry: inout FlowTable<Handle>.Entry,
         _ chunk: Chunk,
@@ -325,22 +325,13 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
             outbound: chunk.outbound ? (chunk.bytes, chunk.offset) : nil,
             refreshed: entry.flow.followsEndpoint ? describe().info : nil
         )
-        let before = entry.flow.prefix.count
-        var step = FlowInspector.prepare(
+        let step = FlowInspector.prepare(
             &entry.flow, inspected, decider: snapshot.decider, generation: snapshot.generation,
             resolveSource: { resolve(token) }
         )
-        if case .waitForBytes = step,
-           snapshot.heldBytes + entry.flow.prefix.count - before > limits.heldBytesBudget
-        {
-            step = FlowInspector.prepare(
-                &entry.flow, FlowInspector.Chunk(outbound: nil, end: true), decider: snapshot.decider,
-                generation: snapshot.generation, resolveSource: { resolve(token) }
-            )
-        }
         if case .waitForBytes = step {
             entry.waitingSince = entry.waitingSince ?? now
-        } else {
+        } else if entry.flow.info.nameFinal {
             entry.waitingSince = nil
         }
         return step
@@ -355,8 +346,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
             let read = lock.withLockUnchecked { state -> Snapshot? in
                 guard Self.refusal(id, &state) == nil else { return nil }
                 return Snapshot(
-                    decider: state.core.decider, generation: state.core.generation, existing: state.table[id],
-                    heldBytes: state.table.heldBytes
+                    decider: state.core.decider, generation: state.core.generation, existing: state.table[id]
                 )
             }
             guard let read else { return .drop }
@@ -405,7 +395,7 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         }
         var effects = refresh ? stateChanged(now: now) : Effects()
         reclassifyPaused()
-        settleOverdueNames(now: now, into: &effects)
+        dropOverdueNames(now: now, into: &effects)
         lock.withLockUnchecked { state in
             for id in state.pausedOrder.expired(now: now, timeout: limits.pauseTimeout) {
                 if let paused = state.paused.removeValue(forKey: id) {

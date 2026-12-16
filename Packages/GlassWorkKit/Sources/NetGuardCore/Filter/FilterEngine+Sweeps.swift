@@ -3,45 +3,23 @@ import Foundation
 /// Work of `FilterEngine` over many flows at once: classification happens outside the lock and is stored
 /// only where nothing changed meanwhile.
 extension FilterEngine {
-    /// Flows that waited longer than `nameDeadline` for the rest of their name: the name is settled from
-    /// the held bytes and the policy decides (outside a callback a pause is a drop).
-    func settleOverdueNames(now: Date, into effects: inout Effects) {
+    /// Flows that waited longer than `nameDeadline` for the rest of their name are dropped: an incomplete
+    /// name may still turn out to be a listed one, so it is never taken as no name.
+    func dropOverdueNames(now: Date, into effects: inout Effects) {
         let deadline = limits.nameDeadline
-        let (decider, generation, overdue) = lock.withLockUnchecked { state in
+        lock.withLockUnchecked { state in
             let overdue = state.table.entries.filter { _, entry in
                 guard !entry.flow.info.nameFinal, let since = entry.waitingSince else { return false }
                 let age = now.timeIntervalSince(since)
                 return age < 0 || age >= deadline
             }
-            return (state.core.decider, state.core.generation, overdue)
-        }
-        guard !overdue.isEmpty else { return }
-        let resolve = resolveSource
-        var settled: [Settled] = []
-        for (id, entry) in overdue {
-            var entry = entry
-            let token = entry.token
-            let held = entry.flow.prefix.count
-            _ = FlowInspector.prepare(
-                &entry.flow, FlowInspector.Chunk(outbound: nil, end: true), decider: decider,
-                generation: generation, resolveSource: { resolve(token) }
-            )
-            entry.waitingSince = nil
-            settled.append(Settled(id: id, entry: entry, held: held))
-        }
-        lock.withLockUnchecked { state in
-            guard state.core.generation == generation else { return }
-            for item in settled where state.table[item.id]?.revision == item.entry.revision {
-                Self.release(item, &state, now: now, into: &effects)
+            for id in overdue.keys {
+                state.dropped += 1
+                if let handle = state.table.drop(id)?.handle {
+                    effects.drops.append(handle)
+                }
             }
         }
-    }
-
-    struct Settled {
-        let id: UUID
-        let entry: FlowTable<Handle>.Entry
-        /// Outbound bytes held before the name was settled.
-        let held: Int
     }
 
     /// Open flows classified under older rules get their class again, outside the lock.

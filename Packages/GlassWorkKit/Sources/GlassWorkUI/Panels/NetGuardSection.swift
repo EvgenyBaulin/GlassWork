@@ -112,6 +112,12 @@ struct NetGuardSection: View {
             Text(model.unreachable.map(NetGuardText.noConnection).joined(separator: " · "))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
+            if model.display == .blocked(.countryUnknown) {
+                Text(loc("Traffic stays paused until every connection (IPv4, IPv6, proxy) confirms the country."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2, reservesSpace: true)
+            }
         }
         if let blockedSince = model.blockedSince, model.display.isBlocked {
             InfoRow(title: loc("Paused for"), value: CompactDuration.format(now.timeIntervalSince(blockedSince)))

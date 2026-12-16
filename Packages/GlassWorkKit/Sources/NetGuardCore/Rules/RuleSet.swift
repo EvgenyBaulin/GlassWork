@@ -8,8 +8,10 @@ public struct RuleIssue: Equatable, Sendable {
         case unknownPrefix(String)
         case emptyValue
         case invalidRegex
-        /// Too long, or a quantified group that itself repeats (catastrophic backtracking).
+        /// Too long, or matching could take too long (catastrophic backtracking).
         case unsafeRegex
+        /// Characters outside ASCII: their case folding is not analysed, so the pattern cannot be proven safe.
+        case nonASCIIRegex
         case unsupported(String)
         /// A `geosite:` line whose list name or attribute is not valid.
         case invalidListName(String)
@@ -88,11 +90,10 @@ public struct RuleSet: Sendable {
                 guard !keyword.isEmpty else { fail(.emptyValue); continue }
                 set.keywords.append((keyword, "keyword:\(keyword)"))
             case "regexp":
-                let pattern = value.trimmingCharacters(in: junk)
-                guard !pattern.isEmpty else { fail(.emptyValue); continue }
-                guard let regex = try? NSRegularExpression(pattern: pattern) else { fail(.invalidRegex); continue }
-                guard RegexSafety.isSafe(pattern) else { fail(.unsafeRegex); continue }
-                set.regexes.append(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
+                switch compileRegex(value.trimmingCharacters(in: junk)) {
+                case let .success(compiled): set.regexes.append(compiled)
+                case let .failure(problem): fail(problem.kind)
+                }
             default:
                 fail(.unknownPrefix(prefix))
             }
@@ -129,6 +130,21 @@ public struct RuleSet: Sendable {
             text = String(text.dropFirst().dropLast()).trimmingCharacters(in: junk)
         }
         return text
+    }
+
+    private struct RegexProblem: Error {
+        let kind: RuleIssue.Kind
+    }
+
+    /// Checks in order: not empty, compiles, ASCII only, provably fast.
+    private static func compileRegex(_ pattern: String) -> Result<CompiledRegex, RegexProblem> {
+        guard !pattern.isEmpty else { return .failure(RegexProblem(kind: .emptyValue)) }
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return .failure(RegexProblem(kind: .invalidRegex))
+        }
+        guard RegexSafety.isASCII(pattern) else { return .failure(RegexProblem(kind: .nonASCIIRegex)) }
+        guard RegexSafety.isSafe(pattern) else { return .failure(RegexProblem(kind: .unsafeRegex)) }
+        return .success(CompiledRegex(rule: "regexp:\(pattern)", regex: regex))
     }
 
     /// Returns the normalized rule that matched, or nil. Order: full, domain, keyword, regexp.

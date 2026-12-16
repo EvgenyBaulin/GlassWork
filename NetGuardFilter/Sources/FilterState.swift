@@ -4,7 +4,7 @@ import Network
 import NetworkExtension
 import os
 
-// @unchecked: `engine` and `persisted` are lock-protected, `defaults` is thread-safe, the rest is immutable.
+// @unchecked: `engine` and `writer` are lock-protected, the rest is immutable.
 /// Connects NetworkExtension flows to the policy in `FilterEngine`: describes a flow for it, keeps the
 /// snapshot in the App Group storage, and logs.
 final class FilterState: @unchecked Sendable {
@@ -18,14 +18,14 @@ final class FilterState: @unchecked Sendable {
     static let usePauseVerdict = true
 
     let engine: Engine
-    private let defaults: UserDefaults?
-    /// Sequence of the last snapshot write, so writes done outside the engine's lock keep their order.
-    private let persisted = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+    /// Writes the snapshot to the App Group storage outside the engine's lock, in adoption order.
+    private let writer: SnapshotWriter
     let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork.filter", category: "filter")
 
     /// `appGroup` is nil only in a misconfigured build, which the provider refuses to start.
     init(appGroup: String?, identity: SourceIdentity) {
-        defaults = appGroup.flatMap { UserDefaults(suiteName: $0) }
+        let defaults = appGroup.flatMap { UserDefaults(suiteName: $0) }
+        writer = SnapshotWriter { Self.store($0, in: defaults) }
         let stored = defaults?.data(forKey: Self.snapshotKey)
         let configured = defaults?.object(forKey: Self.configuredKey) as? Bool
         let core = FilterCore(stored: stored, configured: configured)
@@ -44,7 +44,7 @@ final class FilterState: @unchecked Sendable {
     func apply(_ data: Data, connection: UInt64, now: Date = Date()) -> (accepted: Bool, effects: Engine.Effects) {
         let prepared = FilterCore.prepare(data, current: engine.core.decider)
         let applied = engine.apply(prepared, data: data, connection: connection, now: now)
-        persist(applied.persist, sequence: applied.sequence)
+        writer.persist(applied.persist, sequence: applied.sequence)
         switch applied.result {
         case .adopted:
             log.info("apply: revision \(prepared?.snapshot.revision ?? -1, privacy: .public)")
@@ -60,21 +60,15 @@ final class FilterState: @unchecked Sendable {
         }
     }
 
-    /// Writes outside the flow lock; a write older than one already done is skipped.
-    private func persist(_ persist: FilterCore.Persist?, sequence: UInt64) {
-        guard let persist else { return }
-        let defaults = defaults
-        persisted.withLockUnchecked { last in
-            guard sequence > last else { return }
-            last = sequence
-            switch persist {
-            case let .store(data, configured):
-                defaults?.set(data, forKey: Self.snapshotKey)
-                defaults?.set(configured, forKey: Self.configuredKey)
-            case .clearSnapshot:
-                defaults?.removeObject(forKey: Self.snapshotKey)
-                defaults?.set(true, forKey: Self.configuredKey)
-            }
+    /// Writes outside the flow lock (see `SnapshotWriter`).
+    private static func store(_ persist: FilterCore.Persist, in defaults: UserDefaults?) {
+        switch persist {
+        case let .store(data, configured):
+            defaults?.set(data, forKey: snapshotKey)
+            defaults?.set(configured, forKey: configuredKey)
+        case .clearSnapshot:
+            defaults?.removeObject(forKey: snapshotKey)
+            defaults?.set(true, forKey: configuredKey)
         }
     }
 

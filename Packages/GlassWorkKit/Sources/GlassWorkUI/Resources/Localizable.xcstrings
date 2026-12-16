@@ -27160,6 +27160,136 @@
           }
         }
       }
+    },
+    "Traffic stays paused until every connection (IPv4, IPv6, proxy) confirms the country." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик на паузе, пока страну не подтвердит каждое соединение (IPv4, IPv6, прокси)."
+          }
+        }
+      }
+    },
+    "Line %lld: regular expression may use only Latin letters, digits and symbols" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка %lld: в регулярном выражении можно использовать только латинские буквы, цифры и символы"
+          }
+        }
+      }
+    },
+    "The protection settings file can’t be read" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удаётся прочитать файл настроек защиты"
+          }
+        }
+      }
+    },
+    "Filter switched off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фильтр выключен"
+          }
+        }
+      }
+    },
+    "The network filter is switched off in System Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сетевой фильтр выключен в Системных настройках."
+          }
+        }
+      }
+    },
+    "Some rules can’t be used. Check the list in Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часть правил не работает. Проверьте список в настройках."
+          }
+        }
+      }
+    },
+    "Connections without a name" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соединения без имени"
+          }
+        }
+      }
+    },
+    "They can’t be matched to the list. “Everything except the listed sites” pauses them too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Их нельзя сверить со списком. Режим «Всё, кроме сайтов из списка» приостанавливает и их."
+          }
+        }
+      }
+    },
+    "Network filter switched off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сетевой фильтр выключен"
+          }
+        }
+      }
+    },
+    "Traffic is not protected until the filter is on again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик не защищён, пока фильтр снова не включён."
+          }
+        }
+      }
+    },
+    "Checks the country of your public IP address and pauses traffic when it is not one you allowed, for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed traffic after a few seconds." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через несколько секунд приостанавливает трафик из списка."
+          }
+        }
+      }
+    },
+    "At least two country sources are needed. With fewer, the country stays unknown." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно не меньше двух источников страны. Иначе страна остаётся неизвестной."
+          }
+        }
+      }
+    },
+    "Line %lld: regular expression is too long or repeats a repeated group" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка %lld: регулярное выражение слишком длинное или повторяет повторяющуюся группу"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

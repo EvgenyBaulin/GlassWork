@@ -11,6 +11,9 @@ public enum ServerNameSniffer {
         case needMore(Int)
         /// No name can be read (not TLS/HTTP, no SNI, malformed, or too long to wait for).
         case none
+        /// An HTTP request whose destination cannot be pinned down: these are the names it shows (empty
+        /// when one of them is not a valid name). It must be treated as possibly going to any of them.
+        case ambiguous([String])
     }
 
     /// The most the filter holds back while waiting for a complete ClientHello or request head.
@@ -148,6 +151,7 @@ public enum ServerNameSniffer {
     /// The authority an HTTP/1.x request goes to. Accepted only once the whole head has arrived, and only
     /// when it is unambiguous: the absolute-form or CONNECT target and the single `Host` header must agree
     /// (a server or proxy routes by the target, so a different `Host` could hide the real destination).
+    /// A request whose destination cannot be pinned down gives `.ambiguous` with the names it shows.
     private static func http(_ bytes: UnsafeRawBufferPointer) -> Result {
         let isRequest = methods.contains { method in
             let count = min(method.count, bytes.count)
@@ -158,20 +162,41 @@ public enum ServerNameSniffer {
         guard let first = lines.first else { return .needMore(bytes.count + 1) }
         // A line protocol that merely starts like HTTP ("GET key" to a cache server) waits for a reply
         // after its first line; holding its data for more would stall it.
-        guard let target = requestTarget(first) else { return .none }
+        let target = requestTarget(first)
+        if case .notRequest = target {
+            return .none
+        }
         guard lines.count > 1, lines.last?.isEmpty == true else { return .needMore(bytes.count + 1) }
         var hosts: [String] = []
         for line in lines.dropFirst() where line.lowercased().hasPrefix("host:") {
-            hosts.append(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces))
+            hosts.append(hostPart(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)))
         }
-        guard hosts.count <= 1 else { return .none }
-        let fromTarget = target.map(hostPart)
-        let fromHeader = hosts.first.map(hostPart)
-        if let fromTarget, let fromHeader, fromTarget.lowercased() != fromHeader.lowercased() {
+        switch target {
+        case .notRequest:
             return .none
+        case .origin:
+            guard hosts.count == 1 else { return hosts.isEmpty ? .none : ambiguous(hosts) }
+            return validName(Array(hosts[0].utf8)).map(Result.name) ?? ambiguous(hosts)
+        case let .authority(authority):
+            let name = hostPart(authority)
+            guard hosts.allSatisfy({ $0.lowercased() == name.lowercased() }), hosts.count <= 1 else {
+                return ambiguous([name] + hosts)
+            }
+            return validName(Array(name.utf8)).map(Result.name) ?? ambiguous([name])
+        case let .untrusted(name):
+            return ambiguous([name].compactMap(\.self) + hosts)
         }
-        guard let name = fromTarget ?? fromHeader else { return .none }
-        return validName(Array(name.utf8)).map(Result.name) ?? .none
+    }
+
+    /// The names a request shows when they cannot be told apart from its destination; empty when one of
+    /// them is not a valid name (then nothing can be proven about the destination).
+    private static func ambiguous(_ names: [String]) -> Result {
+        var valid: [String] = []
+        for name in names {
+            guard let checked = validName(Array(name.utf8)) else { return .ambiguous([]) }
+            valid.append(checked)
+        }
+        return .ambiguous(valid)
     }
 
     /// Complete lines of the head, ended by CRLF or a bare LF (which recipients may accept, RFC 9112
@@ -190,24 +215,44 @@ public enum ServerNameSniffer {
         return lines
     }
 
-    /// For a request line ending in HTTP/1.0 or 1.1: the authority of an absolute-form or CONNECT target
-    /// (inner nil for origin-form), or nil when the line is not such a request or the authority is unusable.
-    private static func requestTarget(_ line: String) -> String?? {
+    private enum Target {
+        /// Not an HTTP/1.0 or 1.1 request line.
+        case notRequest
+        /// Origin-form ("/path") or asterisk-form ("*"): the `Host` header names the destination.
+        case origin
+        /// The authority of an http(s) absolute-form or CONNECT target.
+        case authority(String)
+        /// A target that may route elsewhere than `Host` (another scheme, a bare authority, userinfo), with
+        /// the host it names if one can be read.
+        case untrusted(String?)
+    }
+
+    private static func requestTarget(_ line: String) -> Target {
         let parts = line.split(separator: " ", omittingEmptySubsequences: false)
-        guard parts.count == 3, parts[2] == "HTTP/1.1" || parts[2] == "HTTP/1.0" else { return nil }
-        let target = parts[1]
+        guard parts.count == 3, parts[2] == "HTTP/1.1" || parts[2] == "HTTP/1.0" else { return .notRequest }
+        let target = String(parts[1])
         if parts[0] == "CONNECT" {
-            return target.isEmpty || target.contains("@") ? nil : .some(String(target))
+            return target.isEmpty || target.contains("@") ? .untrusted(authorityHost(target)) : .authority(target)
+        }
+        if target.hasPrefix("/") || target == "*" {
+            return .origin
         }
         let lower = target.lowercased()
-        for scheme in ["http://", "https://"] where lower.hasPrefix(scheme) {
-            let rest = target.dropFirst(scheme.count)
-            let authority = rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" }
-            return authority.isEmpty || authority.contains("@") ? nil : .some(String(authority))
+        var rest = Substring(target)
+        if let separator = target.range(of: "://") {
+            rest = target[separator.upperBound...]
         }
-        // Origin-form ("/path") or asterisk-form ("*"); any other target (another scheme, a bare
-        // authority) may name a destination of its own, so the request has no unambiguous name.
-        return target.hasPrefix("/") || target == "*" ? .some(nil) : nil
+        let authority = String(rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" })
+        let trusted = lower.hasPrefix("http://") || lower.hasPrefix("https://")
+        guard trusted, !authority.isEmpty, !authority.contains("@") else { return .untrusted(authorityHost(authority)) }
+        return .authority(authority)
+    }
+
+    /// The host of an authority, after any userinfo; nil when empty.
+    private static func authorityHost(_ authority: String) -> String? {
+        let afterUser = authority.split(separator: "@", omittingEmptySubsequences: false).last.map(String.init)
+        let host = hostPart(afterUser ?? authority)
+        return host.isEmpty ? nil : host
     }
 
     /// "host:port" → "host", "[v6]:port" → "v6".

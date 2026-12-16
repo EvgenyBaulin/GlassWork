@@ -13,8 +13,7 @@ public struct SourceOutcome: Equatable, Sendable {
 }
 
 /// Thrown by a lane's fetch when no connection to the source could be opened at all (no route, refused,
-/// or nothing answered before the timeout). A lane that gets this from every source cannot carry traffic
-/// either, so it is not required to answer, as long as another IP family connects directly.
+/// or nothing answered before the timeout). Only reported: a lane stays required whatever its failure.
 public struct GeoNoConnection: Error, Equatable, Sendable {
     public init() {}
 }
@@ -25,7 +24,7 @@ public struct CountryResult: Equatable, Sendable {
     public let country: String?
     public let address: String?
     public let outcomes: [SourceOutcome]
-    /// Lanes that could not connect to any source; nil stands for the proxy lane.
+    /// Lanes that could not connect to any source (shown to the user); nil stands for the proxy lane.
     public let unreachable: [IPFamily?]
 
     public init(country: String?, address: String?, outcomes: [SourceOutcome], unreachable: [IPFamily?] = []) {
@@ -90,12 +89,10 @@ public struct GeoChecker: Sendable {
         }
         let address = outcomes.first { $0.family != .ipv6 && $0.address != nil }?.address
             ?? outcomes.compactMap(\.address).first
+        // A lane that reached no source stays required: failing to reach the check sources does not show
+        // that the lane cannot carry other traffic. It is reported, so the panel can say why.
         let unreachable = Self.unreachable(lanes.map(\.family), outcomes)
-        // Excused only while a direct family is reachable: when no direct connection works at all, the
-        // network is proxy-only, which has to be declared (the lanes then come in as optional).
-        let directReached = lanes.contains { $0.family != nil && !unreachable.contains($0.family) }
-        let excused = directReached ? unreachable : []
-        let required = lanes.filter { $0.required && !excused.contains($0.family) }.map(\.family)
+        let required = lanes.filter(\.required).map(\.family)
         let country = Self.consensus(outcomes, sourceCount: enabled.count, families: required)
         return CountryResult(country: country, address: address, outcomes: outcomes, unreachable: unreachable)
     }

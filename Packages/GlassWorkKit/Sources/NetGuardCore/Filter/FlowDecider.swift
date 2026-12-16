@@ -24,6 +24,9 @@ public struct FlowInfo: Equatable, Sendable {
     public var source: FlowSource?
     /// False while the name may still be read from the flow's first outbound bytes.
     public var nameFinal: Bool
+    /// The flow's first bytes are an HTTP request whose destination cannot be pinned down; these are the
+    /// names it shows (empty when one is not valid).
+    public var ambiguousNames: [String]?
 
     public init(
         host: String?,
@@ -152,6 +155,12 @@ public struct FlowDecider: Sendable {
 
     private func baseClass(_ flow: FlowInfo) -> FlowClass {
         guard snapshot.enabled else { return .unaffected }
+        if let names = flow.ambiguousNames {
+            // Possibly going to any of the names: never listed in allow-only mode; in block-listed mode
+            // unaffected only when every name is known and none is listed.
+            guard snapshot.mode == .blockListed, !names.isEmpty else { return .affected }
+            return names.contains { rules.match($0) != nil } ? .affected : .unaffected
+        }
         guard flow.hasName, let host = flow.host else {
             if !flow.nameFinal, flow.transport == .tcp, !flow.inbound {
                 return .awaitingName
@@ -178,6 +187,7 @@ public struct FlowDecider: Sendable {
     /// The flow has no name the rules could match, in block-listed mode (shown to the user as a count).
     public func isUndeterminedName(_ flow: FlowInfo, class flowClass: FlowClass) -> Bool {
         snapshot.enabled && snapshot.mode == .blockListed && !flow.inbound && !flow.hasName
+            && flow.ambiguousNames == nil
             && (flowClass == .affected || flowClass == .unaffected)
     }
 

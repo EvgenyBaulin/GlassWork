@@ -100,7 +100,7 @@ struct ServerNameSnifferTests {
                     #expect(count > length && count <= capture.count, "length \(length)")
                 case let .name(name):
                     #expect(.name(name) == full, "length \(length)")
-                case .none:
+                case .none, .ambiguous:
                     Issue.record("prefix of \(length) bytes gave up")
                 }
             }
@@ -179,19 +179,21 @@ struct ServerNameSnifferTests {
         func sniff(_ text: String) -> ServerNameSniffer.Result {
             ServerNameSniffer.sniff(Data(text.utf8))
         }
-        // The request target names the authority a proxy or server routes by.
+        // The request target names the authority a proxy or server routes by. When it and `Host` differ,
+        // or the target is not plain http(s), the request may go to either name.
+        let both = ServerNameSniffer.Result.ambiguous(["blocked.test", "allowed.test"])
         #expect(sniff("GET http://Blocked.test/x HTTP/1.1\r\nHost: blocked.test\r\n\r\n") == .name("Blocked.test"))
-        #expect(sniff("GET http://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
+        #expect(sniff("GET http://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
         #expect(sniff("GET http://blocked.test:8080/ HTTP/1.1\r\n\r\n") == .name("blocked.test"))
-        #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\nHost: allowed.test:443\r\n\r\n") == .none)
+        #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\nHost: allowed.test:443\r\n\r\n") == both)
         #expect(sniff("CONNECT blocked.test:443 HTTP/1.1\r\n\r\n") == .name("blocked.test"))
-        #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test\r\n\r\n") == .none)
+        #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\nHost: b.test\r\n\r\n") == .ambiguous(["a.test", "b.test"]))
         // A name is only accepted once the whole head has arrived (a second Host could follow).
         #expect(sniff("GET / HTTP/1.1\r\nHost: a.test\r\n") == .needMore(31))
-        #expect(sniff("GET http://user@blocked.test/ HTTP/1.1\r\n\r\n") == .none)
+        #expect(sniff("GET http://user@blocked.test/ HTTP/1.1\r\n\r\n") == .ambiguous(["blocked.test"]))
         // Another scheme or a bare authority as the target may route elsewhere than `Host`.
-        #expect(sniff("GET ftp://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
-        #expect(sniff("GET blocked.test:80 HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .none)
+        #expect(sniff("GET ftp://blocked.test/ HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
+        #expect(sniff("GET blocked.test:80 HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == both)
         #expect(sniff("OPTIONS * HTTP/1.1\r\nHost: allowed.test\r\n\r\n") == .name("allowed.test"))
     }
 
@@ -201,7 +203,7 @@ struct ServerNameSnifferTests {
         }
         #expect(sniff("GET / HTTP/1.1\nHost: blocked.test\n\n") == .name("blocked.test"))
         #expect(sniff("GET / HTTP/1.1\r\nHost: blocked.test\n\r\n") == .name("blocked.test"))
-        #expect(sniff("GET / HTTP/1.1\nHost: a.test\r\nHost: b.test\n\n") == .none)
+        #expect(sniff("GET / HTTP/1.1\nHost: a.test\r\nHost: b.test\n\n") == .ambiguous(["a.test", "b.test"]))
         #expect(sniff("GET / HTTP/1.1\nHost: blocked.test\n") == .needMore(35))
     }
 
@@ -270,7 +272,7 @@ struct ServerNameSnifferTests {
         #expect(ServerNameSniffer.sniff(Data("GET / HTTP/1.1\r\nAcc".utf8)) == .needMore(20))
         #expect(ServerNameSniffer.sniff(Data("GE".utf8)) == .needMore(3))
         #expect(ServerNameSniffer.sniff(Data("HELLO world\r\n".utf8)) == .none)
-        #expect(ServerNameSniffer.sniff(Data("GET / HTTP/1.1\r\nHost: bad host\r\n\r\n".utf8)) == .none)
+        #expect(ServerNameSniffer.sniff(Data("GET / HTTP/1.1\r\nHost: bad host\r\n\r\n".utf8)) == .ambiguous([]))
         // A cache server's "GET key" waits for a reply after one line: never hold it.
         #expect(ServerNameSniffer.sniff(Data("GET session:42\r\n".utf8)) == .none)
     }

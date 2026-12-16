@@ -373,3 +373,29 @@ struct FlowDeciderTests {
         #expect(pausedFlows.count == 1)
     }
 }
+
+struct AmbiguousRequestTests {
+    private func decider(_ mode: BlockMode) -> FlowDecider {
+        FlowDecider(snapshot: GuardSnapshot(
+            revision: 1, enabled: true, blocked: false, reason: nil, mode: mode, rules: ["domain:listed.test"],
+            exemptHosts: [], lastGoodCheckAt: nil, freshnessSeconds: nil, appAbsentPolicy: .keepLast
+        ))
+    }
+
+    private func flow(_ names: [String]) -> FlowInfo {
+        var info = FlowInfo(host: nil, remoteIP: "203.0.113.9", remotePort: 8080)
+        info.ambiguousNames = names
+        return info
+    }
+
+    /// A request that may go to any of its names passes block-listed mode only when none is listed, and
+    /// is never taken as listed in allow-only mode.
+    @Test func ambiguousRequestsAreAffectedUnlessProvenUnlisted() {
+        let blockListed = decider(.blockListed)
+        #expect(blockListed.classify(flow(["a.test", "b.test"])) == .unaffected)
+        #expect(blockListed.classify(flow(["a.test", "listed.test"])) == .affected)
+        #expect(blockListed.classify(flow([])) == .affected)
+        #expect(decider(.allowOnlyListed).classify(flow(["listed.test"])) == .affected)
+        #expect(!blockListed.isUndeterminedName(flow(["a.test"]), class: .unaffected))
+    }
+}

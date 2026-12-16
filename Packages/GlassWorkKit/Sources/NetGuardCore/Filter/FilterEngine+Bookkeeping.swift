@@ -159,26 +159,16 @@ extension FilterEngine {
         return .release(held)
     }
 
-    /// A flow whose name wait ended outside a callback: its held bytes are passed when the policy lets
-    /// its first data through, otherwise it is dropped.
-    static func release(_ item: Settled, _ state: inout State, now: Date, into effects: inout Effects) {
-        let core = state.core
-        var entry = item.entry
-        let decision = core.decider.dataDecision(
-            for: entry.flow.flowClass, now: now, appLastSeen: core.appLastSeen, pathChangedAt: core.pathChangedAt,
-            firstAuthorization: true
-        )
-        guard decision == .pass, let handle = entry.handle else {
-            state.table.remove(item.id)
-            state.dropped += 1
-            if let handle = entry.handle {
-                effects.drops.append(handle)
-            }
-            return
-        }
-        entry.flow.authorizationPending = false
-        state.table.commit(item.id, entry, expected: item.entry.revision, decider: core.decider)
-        effects.releases.append((handle, item.held))
+    /// A wait that would take the held bytes of all flows over the budget: the flow is dropped. Checked
+    /// and reserved under the lock, so concurrent callbacks cannot overshoot together.
+    static func overBudget(_ id: UUID, _ entry: FlowTable<Handle>.Entry, _ state: inout State)
+        -> Outcome<DataAction>?
+    {
+        let added = entry.flow.prefix.count - (state.table[id]?.flow.prefix.count ?? 0)
+        guard state.table.heldBytes + added > state.limits.heldBytesBudget else { return nil }
+        state.table.drop(id)
+        state.dropped += 1
+        return Outcome(action: .drop, evicted: state.table.takeEvicted())
     }
 
     /// Re-decides paused flows older than the grace period. Those still pausing (or whose class is from

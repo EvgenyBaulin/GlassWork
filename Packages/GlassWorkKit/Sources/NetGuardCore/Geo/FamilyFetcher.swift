@@ -53,7 +53,11 @@ public struct FamilyFetcher: Sendable {
                 exchange.cancel()
             }
         } catch {
-            // Never ready: no route, refused, or nothing answered in time on this family.
+            // Never ready: no route, refused, or nothing answered in time on this family. A TLS failure
+            // means the connection itself was made, so it is not "no connection".
+            if case NWError.tls = error {
+                throw error
+            }
             if !Task.isCancelled, !exchange.connected {
                 throw GeoNoConnection()
             }

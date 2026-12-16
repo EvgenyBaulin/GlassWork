@@ -77,9 +77,7 @@ public enum FlowInspector {
         if !entry.info.nameFinal {
             if chunk.end {
                 // No more bytes: whatever the held prefix says is final.
-                if case let .name(name) = ServerNameSniffer.sniff(entry.prefix) {
-                    learn(name, &entry)
-                }
+                learn(ServerNameSniffer.sniff(entry.prefix), &entry)
                 settleName(&entry)
                 reclassify = true
             } else if let outbound = chunk.outbound {
@@ -117,20 +115,25 @@ public enum FlowInspector {
         if end > held {
             entry.prefix.append(outbound.bytes.suffix(end - held))
         }
-        switch ServerNameSniffer.sniff(entry.prefix) {
-        case let .name(name):
-            learn(name, &entry)
-        case let .needMore(count) where count <= ServerNameSniffer.maxBytes:
+        let result = ServerNameSniffer.sniff(entry.prefix)
+        if case let .needMore(count) = result, count <= ServerNameSniffer.maxBytes {
             return .waitForBytes(max(outbound.bytes.count + 1, count - outbound.offset))
-        case .needMore, .none:
-            break
         }
+        learn(result, &entry)
         settleName(&entry)
         return nil
     }
 
-    private static func learn(_ name: String, _ entry: inout TrackedFlow) {
-        entry.info.host = name
+    /// Takes the name, or the candidate names of an ambiguous request, from what the sniffer read.
+    private static func learn(_ result: ServerNameSniffer.Result, _ entry: inout TrackedFlow) {
+        switch result {
+        case let .name(name):
+            entry.info.host = name
+        case let .ambiguous(names):
+            entry.info.ambiguousNames = names
+        case .needMore, .none:
+            return
+        }
         entry.nameFromBytes = true
     }
 

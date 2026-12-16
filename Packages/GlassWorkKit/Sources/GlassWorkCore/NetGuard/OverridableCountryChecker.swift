@@ -62,8 +62,8 @@ final class OverridableCountryChecker: CountryChecking {
 
     /// Direct lanes for every routable family; plus the proxy lane when a proxy is set. Direct lanes are
     /// optional only on a declared proxy-only network. Without the families (no path update yet) there are
-    /// no lanes, so the result is "unknown": the proxy alone must not decide. A lane that cannot connect to
-    /// any source is dropped from the required ones by `GeoChecker`.
+    /// no lanes, so the result is "unknown": the proxy alone must not decide. Every other lane must answer;
+    /// one that cannot connect makes the result "unknown".
     static func lanes(families: [IPFamily]?, proxy: Bool, proxyOnlyNetwork: Bool) -> [GeoLane] {
         guard let families else { return [] }
         var lanes = families.map { family in
@@ -84,11 +84,10 @@ final class OverridableCountryChecker: CountryChecking {
         return lanes
     }
 
-    /// Errors meaning the request through the proxy never got anywhere (the proxy is unreachable, or the
-    /// filter holds its connection during a pause).
+    /// Errors meaning the request through the proxy could not even connect (shown to the user; the lane
+    /// stays required whatever the failure).
     static let noConnectionCodes: Set<URLError.Code> = [
-        .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet, .networkConnectionLost,
-        .timedOut, .secureConnectionFailed,
+        .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
     ]
 
     /// The state once the families are known (or after `pathWait`).

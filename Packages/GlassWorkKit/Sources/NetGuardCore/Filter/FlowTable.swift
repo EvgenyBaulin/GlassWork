@@ -100,6 +100,21 @@ public struct FlowTable<Handle> {
         return evicted
     }
 
+    /// Removes a flow the filter has dropped; any data it still shows is dropped too (it is never rebuilt
+    /// from the flow, which would lose what was read from its bytes).
+    @discardableResult
+    public mutating func drop(_ id: UUID) -> Entry? {
+        remember(id)
+        return remove(id)
+    }
+
+    private mutating func remember(_ id: UUID) {
+        if forgotten.count >= Self.forgottenLimit {
+            forgotten.removeAll(keepingCapacity: true)
+        }
+        forgotten.insert(id)
+    }
+
     /// The flow was forgotten although it could not be rebuilt: any data it still shows is dropped.
     public func wasForgotten(_ id: UUID) -> Bool {
         forgotten.contains(id)
@@ -118,10 +133,7 @@ public struct FlowTable<Handle> {
             if let handle = old.handle {
                 evicted.append(handle)
             }
-            if forgotten.count >= Self.forgottenLimit {
-                forgotten.removeAll(keepingCapacity: true)
-            }
-            forgotten.insert(id)
+            remember(id)
         }
         // The order list keeps ids of finished flows until they reach its head or it is compacted, so
         // this stays O(1) amortized.

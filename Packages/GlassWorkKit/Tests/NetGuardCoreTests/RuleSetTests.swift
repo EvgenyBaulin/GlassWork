@@ -137,9 +137,11 @@ struct RegexSafetyTests {
         "(a+)+", "(\\w*)*", "(a|aa)+", "(a|a)*", "((ab)*)+", "(x+){3}", "(.*a){20}",
         // Adjacent overlapping repetitions: no nesting, but each one multiplies the work.
         "^" + String(repeating: "a*", count: 12) + "b$", "a*a*a*b", "^a*a*a*a*b",
+        // Cubic: each split of the first two is scanned again by the third.
+        "^a*a*a*b", "^[a.]*[a.]*[a.]*b$",
         // Chains of alternatives that cannot be told apart double the work with each group.
-        String(repeating: "(a|a)", count: 5) + "b", String(repeating: "(a|a)", count: 20) + "b",
-        "^" + String(repeating: "(a|ab)", count: 5) + "c",
+        String(repeating: "(a|a)", count: 10) + "b", String(repeating: "(a|a)", count: 20) + "b",
+        "^" + String(repeating: "(a|ab)", count: 20) + "c",
         // Not analysed: backreferences, lookaround, nested sets, free-spacing mode, code points.
         "(a)\\1", "^(?=a)a", "[[a]]", "(?x)a", "\\x41+", "\\p{L}+",
     ])
@@ -154,7 +156,7 @@ struct RegexSafetyTests {
         "^(www\\.)?example\\.com$", "\\.ru$", "^[a-z]+\\.test$", "(ab)?c", "^a+b*c", "[(+)]+",
         "^(api|cdn)\\.x\\.com$", "^(.+\\.)?google\\.com$", "^ad[0-9]{1,3}\\.", "(^|\\.)tracker\\.net$",
         // The next character decides where each repetition ends.
-        "a+b*c", "\\(a+\\)+", "^a*a*a*b", "(a|b){2,}",
+        "a+b*c", "\\(a+\\)+", "(a|b){2,}",
     ])
     func ordinaryPatternsAccepted(pattern: String) {
         #expect(RegexSafety.isSafe(pattern))
@@ -209,8 +211,16 @@ struct RegexSafetyTests {
 
     /// Chains of alternatives that take seconds per match on a long host are refused.
     @Test func alternationChainsAreRejected() {
-        for count in [5, 16, 22, 50] {
+        for count in [10, 16, 22, 50] {
             #expect(!RegexSafety.isSafe(String(repeating: "(a|a)", count: count) + "b"), "\(count)")
+        }
+    }
+
+    /// Unicode case folding is not modelled: the Kelvin sign matches `k` without the analysis knowing.
+    @Test func nonASCIIPatternsAreRejected() {
+        for pattern in ["(?i)^(k*\u{212A})*b$", "café", "^\\é$"] {
+            #expect(!RegexSafety.isSafe(pattern), "\(pattern)")
+            #expect(RuleSet.parse("regexp:\(pattern)").issues == [RuleIssue(line: 1, kind: .nonASCIIRegex)])
         }
     }
 
