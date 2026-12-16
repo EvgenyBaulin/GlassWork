@@ -79,8 +79,8 @@ struct WidgetSnapshotTests {
         return snapshot
     }
 
-    /// With no data of their own these show their empty states. One widget is tested in its own folder.
-    @Test(arguments: WidgetKind.allCases.filter { $0 != .aiUsage })
+    /// With no data of their own these show their empty states. AI Usage and Up Next are tested in their own suites.
+    @Test(arguments: WidgetKind.allCases.filter { $0 != .aiUsage && $0 != .upNext })
     func rendersEverySize(kind: WidgetKind) {
         for size in WidgetSize.allCases {
             let view = WidgetFace(kind: kind, size: size, snapshot: sample, now: Self.now)

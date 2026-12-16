@@ -293,6 +293,7 @@ public final class SystemMonitor {
         }
         snapshot.everyday = everyday.data
         snapshot.events = agenda.events
+        snapshot.outlook = agenda.outlook
         let todos = WidgetTodoSummary.capped(agenda.todos)
         snapshot.todos = todos.items
         snapshot.todoSummary = todos.summary
