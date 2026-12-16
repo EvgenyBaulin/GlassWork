@@ -24,29 +24,122 @@ public struct DiagnosticLogSection: View {
     }
 
     public var body: some View {
-        Section(loc("Diagnostics")) {
-            Toggle(isOn: $isOn) {
-                Text(loc("Keep diagnostic log"))
-                Text(loc("Off by default. Local file only; nothing is sent unless you click Send."))
-            }
+        SettingsGroup(loc("Diagnostics")) {
+            SettingsToggleRow(
+                loc("Keep diagnostic log"),
+                caption: loc("Off by default. Local file only; nothing is sent unless you click Send."),
+                isOn: $isOn
+            )
             if isOn {
+                SettingsDivider()
                 Text(verbatim: details)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(PageStyle.caption)
                     .lineLimit(2)
-                HStack {
-                    Button(loc("Reveal log"), action: reveal)
-                    Button(loc("Send to developer…"), action: send)
-                    Spacer()
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SettingsDivider()
+                SettingsButtonRow {
+                    SettingsButton(loc("Reveal log"), action: reveal)
+                    SettingsButton(loc("Send to developer…"), action: send)
+                    Spacer(minLength: 0)
+                    Text(loc("Turning this off deletes the log."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
                 }
-                Text(loc("Turning this off deletes the log."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private var details: String {
         "\(path) · \(Format.size(Double(size))) · \(loc("keeps \(DiagnosticLog.keepDays) days"))"
+    }
+}
+
+/// One saved copy of the settings and the button that brings it back.
+public struct SettingsBackupRow: Identifiable {
+    public let id: String
+    public let title: String
+    public let restore: @MainActor () -> Void
+
+    public init(id: String, title: String, restore: @escaping @MainActor () -> Void) {
+        self.id = id
+        self.title = title
+        self.restore = restore
+    }
+}
+
+/// Where settings.json is, and reading, writing, backing up and resetting it.
+public struct SettingsFileSection: View {
+    private let path: String
+    private let backups: [SettingsBackupRow]
+    private let error: String?
+    private let reveal: () -> Void
+    private let reload: () -> Void
+    private let export: () -> Void
+    private let importFile: () -> Void
+    private let reset: () -> Void
+
+    public init(
+        path: String,
+        backups: [SettingsBackupRow],
+        error: String?,
+        reveal: @escaping () -> Void,
+        reload: @escaping () -> Void,
+        export: @escaping () -> Void,
+        importFile: @escaping () -> Void,
+        reset: @escaping () -> Void
+    ) {
+        self.path = path
+        self.backups = backups
+        self.error = error
+        self.reveal = reveal
+        self.reload = reload
+        self.export = export
+        self.importFile = importFile
+        self.reset = reset
+    }
+
+    public var body: some View {
+        SettingsGroup(loc("Settings file")) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: path)
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .padding(.horizontal, 7)
+                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                    .background(PageStyle.field, in: .rect(cornerRadius: 10))
+                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(PageStyle.fieldBorder, lineWidth: 1) }
+                HStack(spacing: 12) {
+                    SettingsButton(loc("Reveal in Finder"), action: reveal)
+                    SettingsButton(loc("Reload"), action: reload)
+                    SettingsButton(loc("Export…"), action: export)
+                    SettingsButton(loc("Import…"), action: importFile)
+                    Spacer(minLength: 0)
+                    Text(loc("Edits to the file apply live"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
+                }
+            }
+            .padding(.top, 6)
+            .padding(.bottom, 0)
+            ForEach(backups) { backup in
+                SettingsDivider().padding(.top, 6)
+                SettingsRow(backup.title) {
+                    SettingsButton(loc("Restore")) { backup.restore() }
+                }
+            }
+            if let error {
+                Text(error).font(.system(size: 11)).foregroundStyle(PageStyle.red).padding(.vertical, 6)
+            }
+        }
+        SettingsGroup(loc("Reset")) {
+            SettingsButtonRow {
+                SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
+                Spacer(minLength: 0)
+                Text(loc("Everything returns to its defaults. ⌘Z takes it back."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(PageStyle.caption)
+            }
+        }
     }
 }

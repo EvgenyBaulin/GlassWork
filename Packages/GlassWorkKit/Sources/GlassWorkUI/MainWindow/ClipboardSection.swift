@@ -66,8 +66,8 @@ public struct ClipboardSection: View {
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+        .mainHeaderAccessory {
+            HStack(spacing: 8) {
                 Button(store.settings.isRecording ? loc("Pause") : loc("Start")) {
                     actions.updateSettings { $0.clipboard.isRecording.toggle() }
                 }
@@ -79,6 +79,8 @@ public struct ClipboardSection: View {
                 } label: {
                     Text("⋯")
                 }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
         }
         .confirmationDialog(loc("Clear the history?"), isPresented: $isConfirmingClear) {

@@ -39,15 +39,29 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The sidebar tile's asset, exported from the design.
+    var glyphAsset: String {
+        switch self {
+        case .overview: "MainNavOverview"
+        case .apps: "MainNavApps"
+        case .clipboard: "MainNavClipboard"
+        case .windowTiles: "MainNavWindowTiles"
+        case .unlock: "MainNavUnlock"
+        case .menuBar: "MainNavMenuBar"
+        case .widgets: "MainNavWidgets"
+        case .dock: "MainNavDock"
+        case .settings: "MainNavSettings"
+        }
+    }
+
     var tint: Color {
         switch self {
         case .overview, .settings: Palette.gray
         case .apps, .menuBar: Palette.blue
-        case .clipboard: Palette.orange
-        case .windowTiles: Palette.teal
+        case .clipboard, .windowTiles: Palette.teal
         case .unlock: Palette.red
         case .widgets: Palette.purple
-        case .dock: Palette.green
+        case .dock: Color(red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)
         }
     }
 

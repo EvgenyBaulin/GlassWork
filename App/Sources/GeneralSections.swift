@@ -26,6 +26,15 @@ struct GeneralRegionalSection: View {
                 get: { store.settings.regional },
                 set: { value in store.update { $0.regional = value } }
             ),
+            temperature: Binding(
+                get: {
+                    let options = store.settings.module(.sensors)?.options
+                    return options?.choice(ItemOption.temperatureUnit, default: .system) ?? .system
+                },
+                set: { value in
+                    store.update { $0.update(.sensors) { $0.options[ItemOption.temperatureUnit] = value.rawValue } }
+                }
+            ),
             runningLanguage: LaunchLanguage.value
         )
     }

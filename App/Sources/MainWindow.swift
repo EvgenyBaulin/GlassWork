@@ -31,7 +31,7 @@ final class MainWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = MainWindowView(navigation: navigation) {
+        let view = MainWindowView(navigation: navigation, blursBehindWindow: true) {
             MainWindowContent(route: $0, model: self.model, navigation: self.navigation)
         }
         .environment(\.panelActions, model.actions)
@@ -39,7 +39,12 @@ final class MainWindowController {
         let created = NSWindow(contentViewController: NSHostingController(rootView: view))
         created.title = "GlassWork"
         created.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        created.toolbarStyle = .unified
+        // The sidebar and header are drawn by the view, over a window that shows only the blurred wallpaper.
+        created.titlebarAppearsTransparent = true
+        created.titleVisibility = .hidden
+        created.isOpaque = false
+        created.backgroundColor = .clear
+        created.isMovableByWindowBackground = true
         created.contentMinSize = CGSize(width: 760, height: 540)
         created.setContentSize(CGSize(width: 900, height: 640))
         created.center()

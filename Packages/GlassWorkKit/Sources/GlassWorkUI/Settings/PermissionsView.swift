@@ -114,7 +114,134 @@ public struct PermissionRow: View {
     }
 }
 
-/// The Permissions page: every permission the app may use, most pressing first.
+/// A permission of the Permissions page: a tile, what uses it, its state and the way to System Settings.
+struct PermissionPageRow: View {
+    private let model: PermissionRowModel
+    private let open: () -> Void
+
+    init(_ model: PermissionRowModel, open: @escaping () -> Void) {
+        self.model = model
+        self.open = open
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PermissionTile(permission: model.permission)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.permission.title).font(.system(size: 13, weight: .medium))
+                Text(model.permission.purpose)
+                    .font(.system(size: 11))
+                    .foregroundStyle(PageStyle.caption)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            status
+            switch model.state {
+            case .granted: SettingsButton(loc("Open"), action: open)
+            case .notGranted: SettingsButton(loc("Open System Settings"), kind: .primary, action: open)
+            case .notNeeded: EmptyView()
+            }
+        }
+        .frame(height: 51)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var status: some View {
+        HStack(spacing: 5) {
+            Image(dot, bundle: .module).resizable().frame(width: 6, height: 6)
+            Text(stateText).font(.system(size: 11, weight: .medium))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(tint.opacity(0x2E / 255), in: .rect(cornerRadius: 8))
+    }
+
+    private var stateText: String {
+        switch model.state {
+        case .granted: loc("Granted")
+        case .notGranted: loc("Not granted")
+        case .notNeeded: notNeededText
+        }
+    }
+
+    /// Full Disk Access is asked for only by a rare setup, so it is not "yet" needed but simply not needed.
+    private var notNeededText: String {
+        let isRare = model.permission == .fullDiskAccess
+        return isRare ? loc("Not needed") : loc("Not needed yet")
+    }
+
+    private var dot: String {
+        switch model.state {
+        case .granted: "PermDotGreen"
+        case .notGranted: "PermDotOrange"
+        case .notNeeded: "PermDotGray"
+        }
+    }
+
+    private var tint: Color {
+        switch model.state {
+        case .granted: PageStyle.green
+        case .notGranted: Palette.orange
+        case .notNeeded: PermissionTile.gray
+        }
+    }
+}
+
+/// The 28 × 28 tile of a permission. Those the design draws use its glyphs; the rest keep the system symbol.
+struct PermissionTile: View {
+    static let gray = Color(red: 0x8E / 255, green: 0x8E / 255, blue: 0x9A / 255)
+    let permission: Permission
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            glyph
+        }
+        .frame(width: 28, height: 28)
+        .background(color, in: .rect(cornerRadius: 7))
+    }
+
+    private var color: Color {
+        switch permission {
+        case .calendars: Palette.red
+        case .reminders, .location, .accessibility: Palette.blue
+        default: Self.gray
+        }
+    }
+
+    /// The exports of Calendar and Reminders are cropped to their strokes, so they sit at an offset.
+    @ViewBuilder
+    private var glyph: some View {
+        switch permission {
+        case .calendars: asset("PermCalendar", size: CGSize(width: 13.4667, height: 13.4667), at: 7.2667)
+        case .reminders: asset("PermReminders", size: CGSize(width: 12.1334, height: 12.1333), x: 7.9333, y: 8.6)
+        case .contacts: asset("PermContacts", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
+        case .location: asset("PermLocation", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
+        case .accessibility: asset("PermAccessibility", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
+        case .fullDiskAccess: asset("PermFullDisk", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
+        case .screenRecording, .notifications, .photos:
+            Image(systemName: permission.symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+        }
+    }
+
+    private func asset(_ name: String, size: CGSize, at origin: CGFloat) -> some View {
+        asset(name, size: size, x: origin, y: origin)
+    }
+
+    private func asset(_ name: String, size: CGSize, x: CGFloat, y: CGFloat) -> some View {
+        Image(name, bundle: .module)
+            .renderingMode(.template)
+            .resizable()
+            .frame(width: size.width, height: size.height)
+            .foregroundStyle(.white)
+            .offset(x: x, y: y)
+    }
+}
+
+/// The Permissions page: every permission the app may use.
 public struct PermissionsPaneView: View {
     private let rows: [PermissionRowModel]
     private let open: (Permission) -> Void
@@ -125,15 +252,25 @@ public struct PermissionsPaneView: View {
     }
 
     public var body: some View {
-        Form {
-            Section {
-                ForEach(rows) { row in
-                    PermissionRow(row) { open(row.permission) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(loc("GlassWork asks only when you turn on something that needs it."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.primary.opacity(0x99 / 255))
+                SettingsCard {
+                    ForEach(rows) { row in
+                        if row.id != rows.first?.id { SettingsDivider() }
+                        PermissionPageRow(row) { open(row.permission) }
+                    }
                 }
-            } footer: {
                 Text(loc("Not needed means no enabled module uses it. The list updates when you return from Settings."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(PageStyle.caption)
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .formStyle(.grouped)
     }
 }

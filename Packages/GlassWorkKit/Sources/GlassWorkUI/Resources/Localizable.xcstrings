@@ -26362,6 +26362,256 @@
           }
         }
       }
+    },
+    "Startup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запуск"
+          }
+        }
+      }
+    },
+    "Adds GlassWork to Login Items" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляет GlassWork в объекты входа"
+          }
+        }
+      }
+    },
+    "Language and formats" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Язык и форматы"
+          }
+        }
+      }
+    },
+    "First day of week" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый день недели"
+          }
+        }
+      }
+    },
+    "System (%@)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системный (%@)"
+          }
+        }
+      }
+    },
+    "Update automatically" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновлять автоматически"
+          }
+        }
+      }
+    },
+    "Builds the latest version from main every %lld days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собирает свежую версию из main раз в %lld дн."
+          }
+        }
+      }
+    },
+    "Status: on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Состояние: включено"
+          }
+        }
+      }
+    },
+    "Status: off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Состояние: выключено"
+          }
+        }
+      }
+    },
+    "Rebuild now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пересобрать сейчас"
+          }
+        }
+      }
+    },
+    "Show log" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать журнал"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перечитать"
+          }
+        }
+      }
+    },
+    "Edits to the file apply live" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правки файла применяются сразу"
+          }
+        }
+      }
+    },
+    "Reset all settings…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить все настройки…"
+          }
+        }
+      }
+    },
+    "Not needed yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока не нужно"
+          }
+        }
+      }
+    },
+    "GlassWork asks only when you turn on something that needs it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GlassWork спрашивает только тогда, когда вы включаете то, что этого требует."
+          }
+        }
+      }
+    },
+    "GitHub ↗" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ↗"
+          }
+        }
+      }
+    },
+    "Acknowledgements" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Благодарности"
+          }
+        }
+      }
+    },
+    "Menu bar, desktop widgets and a Dock for macOS 26." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка меню, виджеты рабочего стола и Dock для macOS 26."
+          }
+        }
+      }
+    },
+    "© 2026 Evgeny Baulin · MIT License" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© 2026 Евгений Баулин · лицензия MIT"
+          }
+        }
+      }
+    },
+    "Open-Meteo — weather data (CC BY 4.0)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Meteo — данные о погоде (CC BY 4.0)"
+          }
+        }
+      }
+    },
+    "Frankfurter / ECB — exchange rates" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frankfurter / ЕЦБ — курсы валют"
+          }
+        }
+      }
+    },
+    "Bank of Russia daily rates via cbr-xml-daily.ru" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ежедневные курсы Банка России через cbr-xml-daily.ru"
+          }
+        }
+      }
+    },
+    "CoinGecko — crypto prices" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CoinGecko — цены криптовалют"
+          }
+        }
+      }
+    },
+    "MediaRemote adapter — Now Playing (BSD-3)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адаптер MediaRemote — «Сейчас играет» (BSD-3)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

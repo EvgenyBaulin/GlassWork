@@ -81,10 +81,8 @@ public struct WidgetsSetupSection<Options: View>: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 16)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(loc("Widget Options…")) { showsOptions = true }
-            }
+        .mainHeaderAccessory {
+            Button(loc("Widget Options…")) { showsOptions = true }
         }
         .sheet(isPresented: $showsOptions) {
             VStack(spacing: 0) {

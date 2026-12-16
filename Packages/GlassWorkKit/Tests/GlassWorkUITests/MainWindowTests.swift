@@ -116,7 +116,7 @@ struct MainWindowSnapshotTests {
     @Test(arguments: [true, false])
     func sidebar(dark: Bool) {
         let rows = VStack(alignment: .leading, spacing: 10) {
-            ForEach(MainSection.allCases) { MainSidebarRow(section: $0) }
+            ForEach(MainSection.allCases) { MainSidebarRow(section: $0, isSelected: $0 == .clipboard) }
         }
         .padding(12)
         .frame(width: 220, alignment: .leading)

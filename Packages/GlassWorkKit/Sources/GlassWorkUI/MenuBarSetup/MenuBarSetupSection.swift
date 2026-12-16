@@ -53,10 +53,8 @@ public struct MenuBarSetupSection: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 16)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                MenuBarTabs(selection: $tab)
-            }
+        .mainHeaderAccessory {
+            MenuBarTabs(selection: $tab)
         }
     }
 }

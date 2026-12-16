@@ -10,17 +10,15 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct DiagnosticLogSnapshotTests {
     private func view(isOn: Bool) -> some View {
-        Form {
-            DiagnosticLogSection(
-                isOn: .constant(isOn),
-                path: "~/Library/Logs/GlassWork/diagnostic.log",
-                size: 184_000,
-                reveal: {},
-                send: {}
-            )
-        }
-        .formStyle(.grouped)
-        .frame(width: 620, height: isOn ? 240 : 130)
+        DiagnosticLogSection(
+            isOn: .constant(isOn),
+            path: "~/Library/Logs/GlassWork/diagnostic.log",
+            size: 184_000,
+            reveal: {},
+            send: {}
+        )
+        .padding(24)
+        .frame(width: 680, height: isOn ? 220 : 120, alignment: .top)
     }
 
     @Test(arguments: [true, false])
