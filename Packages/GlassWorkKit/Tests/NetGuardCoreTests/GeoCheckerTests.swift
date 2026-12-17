@@ -11,7 +11,7 @@ private struct FakeFetcher: HTTPFetching {
         case let .ok(body): return (Data(body.utf8), 200)
         case let .status(statusCode, body): return (Data(body.utf8), statusCode)
         case .fail: throw Boom()
-        case .hang: try await Task.sleep(for: .seconds(30)); return (Data(), 200)
+        case .hang: try await Task.sleep(for: .seconds(3600)); return (Data(), 200)
         }
     }
 }
@@ -150,15 +150,15 @@ struct GeoCheckerTests {
         #expect(result.address == "9.9.9.9"); #expect(result.country == "DE")
     }
 
-    @Test func timeoutIsFailure() async {
+    /// The hanging source would block for an hour, so finishing inside the time limit proves it was abandoned;
+    /// no tight wall-clock bound is asserted, because a loaded runner can stretch the grace period.
+    @Test(.timeLimit(.minutes(1))) func timeoutIsFailure() async {
         let fetcher = FakeFetcher(replies: [
             "https://s1.test/": .hang,
             "https://s2.test/": .ok("DE"),
             "https://s3.test/": .ok("DE"),
         ])
-        let start = ContinuousClock.now
         let result = await GeoChecker(fetcher: fetcher, timeout: .milliseconds(50)).check([src(1), src(2), src(3)])
-        #expect(ContinuousClock.now - start < .seconds(5))
         #expect(result.country == "DE")
         #expect(result.outcomes.first { $0.url.host == "s1.test" }?.failure != nil)
     }
