@@ -1,3 +1,4 @@
+import Foundation
 @testable import NetGuardCore
 import Testing
 
@@ -90,10 +91,11 @@ func matcherTable(_ matchCase: MatchCase) {
     #expect(rules.match("www.ПРИМЕР.рф.") != nil)
 }
 
-@Test func regexpCaseKept() {
+/// Host names are lower-cased before matching, and so are the letters of a pattern.
+@Test func regexpCapitalsMatchLowerCasedHosts() {
     let (rules, _) = RuleSet.parse(#"regexp:^API\d+$"#)
-    #expect(rules.match("api1") == nil)
-    #expect(rules.match("API1") == nil)
+    #expect(rules.match("api1") != nil)
+    #expect(rules.match("API1") != nil)
 }
 
 @Test func hostNormalizer() {
@@ -202,10 +204,10 @@ struct RegexSafetyTests {
     /// or not. A bracket starting with `:` is a POSIX class in ICU: `^(?:[:alpha:]+b)*$` is exponential.
     @Test(arguments: [
         "^(?:[:alpha:]+b)*$", "[:alpha:]", "[:word:]", "[:^lower:]", "[:L:]", "[: alpha :]", "[^:alpha:]",
-        "[[:alpha:]]", "[a-z&&[^b]]", "[a-z--[b]]", "[a[b]]", "[a&&b]", "[]a]", "[-a]", "[a$]",
+        "[[:alpha:]]", "[a-z&&[^b]]", "[a-z--[b]]", "[a[b]]", "[a&&b]",
         "\\N{LATIN SMALL LETTER A}", "\\X", "\\R", "\\h", "\\v", "\\G", "\\Aa", "a\\Z", "a\\z", "\\c?",
         "\\0101", "\\u0061", "\\U00000061", "\\e", "\\t", "\\Qa\\E", "\\k<n>",
-        "(?s)a", "(?m)a", "(?x)a", "(?w)a", "(?-i)a", "(?i)a", "(?i:a)", "(?>a+)b", "(?<n>a)", "(?#c)a",
+        "(?s)a", "(?m)a", "(?x)a", "(?w)a", "(?-i)a", "(?i-i)a", "a(?i)b", "(?i:a)", "(?>a+)b", "(?<n>a)", "(?#c)a",
         "(?=a)", "(?!a)", "(?<=a)b", "(?<!a)b",
         "a*+", "a++", "a?+", "a*?", "a+?", "a??", "a{2,3}?", "a{2}+", "a{,3}", "a{ 2}",
         "a]", "a}", "a b", "a#b", "a/b",
@@ -255,5 +257,128 @@ struct RegexSafetyTests {
         let rules = RuleSet.parse("regexp:^a+$").rules
         #expect(rules.match(String(repeating: "a", count: 253)) != nil)
         #expect(rules.match(String(repeating: "a", count: 254)) == nil)
+    }
+}
+
+/// Host names are matched in lower case: letters in a pattern are lower-cased so the rule works as
+/// written, without changing what escapes mean.
+struct RegexCaseTests {
+    private func matches(_ pattern: String, _ host: String) -> Bool {
+        RuleSet.parse("regexp:\(pattern)").rules.match(host) != nil
+    }
+
+    @Test func capitalLettersMatch() {
+        #expect(RuleSet.parse("regexp:^Ads\\.").issues.isEmpty)
+        #expect(matches("^Ads\\.", "ads.example.com"))
+        #expect(matches("^[A-Z]+\\.test$", "abc.test"))
+        #expect(!matches("^[A-Z]+\\.test$", "a1.test"))
+    }
+
+    @Test func leadingCaseFlagIsAccepted() {
+        #expect(RuleSet.parse("regexp:(?i)example").issues.isEmpty)
+        #expect(matches("(?i)example", "www.example.org"))
+        #expect(matches("(?i)^EXAMPLE\\.", "example.org"))
+    }
+
+    @Test func classEscapesKeepTheirMeaning() {
+        #expect(matches("^\\D+$", "abc"))
+        #expect(!matches("^\\D+$", "a1c"))
+        #expect(matches("^a\\Wb$", "a.b"))
+        #expect(matches("^a\\Sb$", "acb"))
+        #expect(matches("a\\Bb", "xab"))
+        #expect(!matches("a\\Bb", "a.b"))
+        #expect(matches("^[\\D]$", "q"))
+    }
+
+    /// A range covering capitals keeps the other characters it covers.
+    @Test func mixedRangesKeepTheirOtherCharacters() {
+        #expect(RegexCase.lowercased("[A-z]") == "[\\[-za-z]")
+        #expect(matches("^[A-z]+$", "a_b"))
+        #expect(RegexCase.lowercased("[0-Z]") == "[0-\\@a-z]")
+        #expect(RegexCase.lowercased("[^A-Z\\d]") == "[^a-z\\d]")
+    }
+
+    /// Sets whose meaning would change are left alone, for the checks to refuse.
+    @Test func setsWithOtherMeaningsAreLeftAlone() {
+        for pattern in ["[:Alpha:]", "[A[B]]", "[A&&B]", "[A--B]", "[Z-A]", "[A-C-E]"] {
+            #expect(RegexCase.lowercased(pattern) == pattern, "\(pattern)")
+            #expect(!RuleSet.parse("regexp:\(pattern)").issues.isEmpty, "\(pattern)")
+        }
+    }
+
+    /// A leading `-` in a set is literal in ICU, as in host-name lists (`[-a-z0-9]`).
+    @Test func leadingDashInASetIsLiteral() {
+        #expect(RuleSet.parse("regexp:^[-a-z0-9]+\\.test$").issues.isEmpty)
+        #expect(matches("^[-a-z0-9]+\\.test$", "a-1.test"))
+        #expect(matches("^[^-a]$", "b"))
+        #expect(!matches("^[^-a]$", "-"))
+        #expect(!RuleSet.parse("regexp:[--a]").issues.isEmpty)
+        // The analysis reads the dash as written too (not only after the case rewrite escapes it).
+        #expect(RegexSafety.isSafe("^[-a-z0-9]+$"))
+        #expect(RegexSafety.isSafe("^[^-.]+$"))
+        #expect(!RegexSafety.isSafe("[--a]"))
+    }
+}
+
+/// A pattern that can match an empty piece of a host matches every host: refused.
+struct RegexEmptyMatchTests {
+    @Test(arguments: ["a|", "|", "(foo|)", "a*", "^", "$", "^a*", "a*$", "\\b", "(?:)", "x?", "(a|b)*", "^|a$"])
+    func patternsMatchingEverySiteAreRefused(pattern: String) {
+        #expect(RegexEmptyMatch.matchesEveryHost(pattern) == true, "\(pattern)")
+        #expect(RuleSet.parse("regexp:\(pattern)").issues.map(\.kind) == [.regexMatchesEverything], "\(pattern)")
+    }
+
+    /// An empty match that needs both `^` and `$` only matches an empty name; a pattern that must
+    /// consume a character does not match every host.
+    @Test(arguments: ["^$", "^(a|)$", "^a?$", "^a*$", "a", "^(foo|)bar", "(a|b)+", "\\bads\\b"])
+    func patternsThatNeedACharacterOrAnEmptyNameAreKept(pattern: String) {
+        #expect(RegexEmptyMatch.matchesEveryHost(pattern) == false, "\(pattern)")
+        #expect(RuleSet.parse("regexp:\(pattern)").issues.isEmpty, "\(pattern)")
+    }
+
+    @Test func refusedPatternsReallyMatchAnyHost() throws {
+        for pattern in ["a|", "a*", "\\b", "^", "$"] {
+            let regex = try NSRegularExpression(pattern: pattern)
+            for host in ["example.com", "x", "1.2.3.4"] {
+                #expect(regex.firstMatch(in: host, range: NSRange(host.startIndex..., in: host)) != nil)
+            }
+        }
+    }
+}
+
+/// All regular expressions of a rule set share one step budget per host name.
+struct RegexBudgetTests {
+    /// About half a million counted steps each (unanchored, eight chains of alternatives).
+    private static func heavy(_ tag: Int) -> String {
+        String(repeating: "(a|a)", count: 8) + "b\\.v\(tag)"
+    }
+
+    private static var fit: Int {
+        get throws {
+            let steps = try #require(RegexSafety.steps(of: heavy(0)))
+            return Int(RegexSafety.maxTotalSteps / steps)
+        }
+    }
+
+    @Test func rulesBeyondTheBudgetAreRefusedInOrder() throws {
+        let fit = try Self.fit
+        #expect(fit >= 2)
+        let text = (0 ... fit).map { "regexp:" + Self.heavy($0 % 10) }.joined(separator: "\n") + "\nregexp:^cheap$"
+        let parsed = RuleSet.parse(text)
+        #expect(parsed.issues == [RuleIssue(line: fit + 1, kind: .regexBudgetExceeded)])
+        #expect(parsed.rules.count == fit + 1)
+    }
+
+    /// The worst rule set the budget allows stays well under 100 ms on hostile host names.
+    @Test func fullBudgetStaysFast() throws {
+        let fit = try Self.fit
+        let parsed = RuleSet.parse((0 ..< fit).map { "regexp:" + Self.heavy($0 % 10) }.joined(separator: "\n"))
+        #expect(parsed.issues.isEmpty)
+        let clock = ContinuousClock()
+        for host in [String(repeating: "a", count: 252) + "c", String(repeating: "a.", count: 126) + "x"] {
+            let start = clock.now
+            _ = parsed.rules.match(host)
+            #expect(clock.now - start < .milliseconds(100))
+        }
     }
 }

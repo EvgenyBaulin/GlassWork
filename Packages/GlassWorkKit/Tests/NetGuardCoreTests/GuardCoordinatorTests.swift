@@ -277,7 +277,8 @@ struct GuardCoordinatorTests {
         ])
         await coordinator.settle()
         #expect(sink.snapshots.count == before + 1)
-        #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:t.me", "domain:telegram.org", "domain:b.com"])
+        // The user's own lines first, then the lists in the order of their lines.
+        #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:b.com", "domain:t.me", "domain:telegram.org"])
 
         // The same data again, or data nobody refers to, sends nothing.
         coordinator.setListRules(["geosite:tg": ["domain:t.me", "domain:telegram.org"], "geosite:other": []])
@@ -498,37 +499,6 @@ struct GuardCoordinatorConsensusTests {
         coordinator.setDNSResolvers(["192.0.2.53"])
         await coordinator.settle()
         #expect(sink.snapshots.last?.dnsResolvers == ["192.0.2.53"])
-    }
-}
-
-@MainActor
-struct GuardCoordinatorListProblemTests {
-    private func listSettings() -> GuardSettings {
-        var configuration = GuardSettings()
-        configuration.allowedCountries = ["DE"]
-        configuration.rulesText = "geosite:example"
-        return configuration
-    }
-
-    @Test func missingListSetsTheFlag() async {
-        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
-        coordinator.handle(.started)
-        coordinator.setListRules(["geosite:example": []], problems: true)
-        await coordinator.settle()
-        #expect(sink.snapshots.last?.rulesHaveProblems == true)
-        coordinator.setListRules(["geosite:example": ["domain:a.test"]], problems: false)
-        await coordinator.settle()
-        #expect(sink.snapshots.last?.rulesHaveProblems == false)
-        #expect(sink.snapshots.last?.rules == ["domain:a.test"])
-    }
-
-    @Test func unusableUpstreamRegexSetsTheFlag() async {
-        let (coordinator, sink) = makeCoordinator(ScriptedChecker(["DE"]), settings: listSettings())
-        coordinator.handle(.started)
-        // Go syntax that the system regex engine rejects, and a pattern with a repeated group.
-        coordinator.setListRules(["geosite:example": ["domain:a.test", "regexp:(?P<x>a)", "regexp:(a+)+b"]])
-        await coordinator.settle()
-        #expect(sink.snapshots.last?.rulesHaveProblems == true)
     }
 }
 

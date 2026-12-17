@@ -24,6 +24,9 @@ public enum RegexSafety {
     public static let maxSubject = 253
     static let subject = Double(maxSubject)
     static let maxSteps = 16 * subject * subject
+    /// All regular expressions of a rule set together, for one host name: two rules at the per-rule bound.
+    /// Measured worst cases take up to about 20 ns per counted step, so this stays near 40 ms.
+    static let maxTotalSteps = 2 * maxSteps
 
     public static func isSafe(_ pattern: String) -> Bool {
         guard let steps = steps(of: pattern) else { return false }
@@ -42,7 +45,7 @@ public enum RegexSafety {
         guard isASCII(pattern), !parser.chars.isEmpty, parser.chars.count <= maxLength,
               let nodes = parser.parse(), let cost = cost(nodes, follow: .empty)
         else { return nil }
-        if case .anchor(start: true) = nodes.first {
+        if case .anchor(.start) = nodes.first {
             return cost.work
         }
         return cost.work * subject
