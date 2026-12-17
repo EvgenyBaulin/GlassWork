@@ -5,6 +5,8 @@ import WidgetKit
 
 /// Actions that widgets ask for.
 extension AppModel {
+    var commandOutputs: CommandOutputFiles { CommandOutputFiles() }
+
     /// Dock-only widgets have no page of their own: the Endpoints list is edited with the widgets.
     func showSettingsForDockOnly(_ module: ModuleID) {
         settingsNavigation.selection = module == .endpoints ? .widgets : .dock
@@ -13,6 +15,10 @@ extension AppModel {
 
     /// Commands from WidgetKit arrive through the shared container; a leftover from before launch is dropped.
     func observeWidgetCommands() {
+        monitor.activity.onCommandOutput = { [weak self] id, output in
+            guard let self, store.settings.widgets.commands.contains(where: { $0.id == id }) else { return }
+            commandOutputs.save(output, for: id)
+        }
         _ = WidgetCommandInbox().drain()
         WidgetCommandSignal.observe { [weak self] in
             MainActor.assumeIsolated { self?.handleWidgetCommands() }
@@ -51,7 +57,8 @@ extension AppModel {
         case let .runCommand(id):
             runCommand(id, action: action)
             return
-        case .stopCommand, .copyCommandOutput, .openCommandInTerminal, .checkEndpoints, .refreshDocker,
+        case .stopCommand, .copyCommandOutput, .showCommandOutput, .openCommandInTerminal, .checkEndpoints,
+             .refreshDocker,
              .selectGitRepository, .copyDevServer, .revealDevServer:
             performDeveloper(action)
             return
@@ -69,8 +76,15 @@ extension AppModel {
         case let .stopCommand(id):
             monitor.activity.stop(id)
         case let .copyCommandOutput(id):
-            if let output = monitor.activity.commandResults[id]?.output, !output.isEmpty {
+            guard store.settings.widgets.commands.contains(where: { $0.id == id }) else { return }
+            if let output = commandOutputs.read(id) ?? monitor.activity.commandResults[id]?.output {
                 clipboard.copy(output)
+            }
+        case let .showCommandOutput(id):
+            guard store.settings.widgets.commands.contains(where: { $0.id == id }) else { return }
+            let file = commandOutputs.url(for: id)
+            if FileManager.default.fileExists(atPath: file.path) {
+                NSWorkspace.shared.open(file)
             }
         case let .openCommandInTerminal(id):
             openInTerminal(id)

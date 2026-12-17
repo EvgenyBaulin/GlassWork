@@ -205,7 +205,8 @@ struct DeveloperWidgetActionTests {
     @Test func newActionsSurviveTheIntentParameter() {
         let id = UUID()
         let actions: [WidgetCommand.Action] = [
-            .stopCommand(id), .copyCommandOutput(id), .openCommandInTerminal(id), .checkEndpoints, .refreshDocker,
+            .stopCommand(id), .copyCommandOutput(id), .showCommandOutput(id), .openCommandInTerminal(id),
+            .checkEndpoints, .refreshDocker,
             .selectGitRepository(path: "/tmp/site"), .copyDevServer(id: "1:3000"), .revealDevServer(id: "1:3000"),
         ]
 

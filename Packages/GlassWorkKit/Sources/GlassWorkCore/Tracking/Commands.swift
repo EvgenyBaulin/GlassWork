@@ -26,7 +26,7 @@ public struct CommandResult: Codable, Sendable, Equatable {
     /// The user stopped it from a widget, so a non-zero status is not a failure. Nil in earlier results.
     public var wasStopped: Bool?
 
-    /// What is kept of a command's output for the widget to show and copy.
+    /// What is kept of a command's output for the widget to show.
     public static let outputLimit = 4000
 
     /// The last characters of the output, cut at a line start when there is one.
@@ -65,16 +65,26 @@ public enum CommandRunner {
     public static func run(
         _ command: UserCommand,
         using runner: ProcessRunning = ProcessRunner(),
+        onOutput: @escaping @Sendable (String) async -> Void = { _ in },
         onStart: @escaping @Sendable (Int32) -> Void = { _ in }
     ) async -> CommandResult {
         let start = Date()
         // Quoting stops the shell from expanding `~`, so it is done here.
         let folder = command.directory.map { NSString(string: $0).expandingTildeInPath }
         let script = folder.map { "cd \(quoted($0)) && \(command.command)" } ?? command.command
-        let output = try? await runner.run(
-            "/bin/zsh", arguments: ["-lc", script], timeout: command.timeout, onStart: onStart
-        )
+        let output: ProcessOutput?
+        do {
+            output = try await runner.run(
+                "/bin/zsh", arguments: ["-lc", script], timeout: command.timeout, onStart: onStart
+            )
+        } catch let ProcessRunnerError.timedOut(_, captured) {
+            // Stopped and timed-out processes can still have useful diagnostic output.
+            output = captured.map { ProcessOutput(status: -1, stdout: $0.stdout, stderr: $0.stderr) }
+        } catch {
+            output = nil
+        }
         let text = (output?.stdout ?? "") + (output?.stderr ?? "")
+        await onOutput(text)
         return CommandResult(
             status: output?.status ?? -1,
             duration: Date().timeIntervalSince(start),

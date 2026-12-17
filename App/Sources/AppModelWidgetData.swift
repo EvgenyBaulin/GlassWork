@@ -16,6 +16,7 @@ extension AppModel {
     func applyWidgetData() {
         applySunAppearance()
         let widgets = store.settings.widgets
+        commandOutputs.keepOnly(Set(widgets.commands.map(\.id)))
         monitor.activity.onScreenTimeReset = { [weak self] in
             Task { @MainActor in await self?.publishSystemWidgets() }
         }

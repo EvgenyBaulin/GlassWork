@@ -25909,6 +25909,16 @@
         }
       }
     },
+    "[Earlier output truncated]" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Начало вывода обрезано]"
+          }
+        }
+      }
+    },
     "%lld more today" : {
       "localizations" : {
         "ru" : {
@@ -28109,6 +28119,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось прочитать команды"
+          }
+        }
+      }
+    },
+    "Show full output" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать полный вывод"
           }
         }
       }

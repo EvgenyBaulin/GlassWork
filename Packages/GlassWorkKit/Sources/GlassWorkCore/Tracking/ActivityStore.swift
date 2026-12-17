@@ -35,6 +35,9 @@ public final class ActivityStore {
     /// Called after the data was deleted, so widgets can be written again at once.
     @ObservationIgnored public var onScreenTimeReset: (() -> Void)?
 
+    /// Lets the host save output without putting it into the widget snapshot.
+    @ObservationIgnored public var onCommandOutput: ((UUID, String) -> Void)?
+
     @ObservationIgnored private let runner: ProcessRunning
     @ObservationIgnored private let locateGH: @Sendable () -> String?
     @ObservationIgnored private let probe: @Sendable (Endpoint) async -> EndpointCheck?
@@ -143,7 +146,9 @@ public final class ActivityStore {
         runStarts[command.id] = date
         let processes = startedProcesses
         let id = command.id
-        var result = await CommandRunner.run(command, using: runner) { pid in processes.set(pid, for: id) }
+        var result = await CommandRunner.run(command, using: runner, onOutput: { [weak self] output in
+            await self?.receiveCommandOutput(output, for: id)
+        }) { pid in processes.set(pid, for: id) }
         processes.remove(id)
         if stopRequested.remove(id) != nil {
             result.wasStopped = true
@@ -151,6 +156,10 @@ public final class ActivityStore {
         commandResults[id] = result
         running.remove(id)
         runStarts[id] = nil
+    }
+
+    private func receiveCommandOutput(_ output: String, for id: UUID) {
+        onCommandOutput?(id, output)
     }
 
     /// Asks a command that this app started to end, with SIGTERM. Does nothing for any other process.

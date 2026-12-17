@@ -176,7 +176,7 @@ struct CommandsWidget: View {
             }
             Divider()
             WidgetSection(title: loc("Output"))
-            // The widget keeps only the end of the output; Copy output and Open in Terminal give the app's copy.
+            // Only a short tail belongs in the snapshot; the app keeps the saved output.
             Text(result?.output.flatMap { $0.isEmpty ? nil : $0 } ?? loc("No output yet."))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(result?.output?.isEmpty == false ? .primary : .tertiary)
@@ -189,10 +189,13 @@ struct CommandsWidget: View {
                 } else if !command.asksFirst {
                     action(loc("Run again"), .runCommand(command.id), tint: Palette.blue)
                 }
-                if result?.output?.isEmpty == false {
-                    action(loc("Copy output"), .copyCommandOutput(command.id), tint: nil)
-                }
                 action(loc("Open in Terminal"), .openCommandInTerminal(command.id), tint: nil)
+            }
+            if result != nil {
+                HStack(spacing: 6) {
+                    action(loc("Copy output"), .copyCommandOutput(command.id), tint: nil)
+                    action(loc("Show full output"), .showCommandOutput(command.id), tint: nil)
+                }
             }
         }
     }
