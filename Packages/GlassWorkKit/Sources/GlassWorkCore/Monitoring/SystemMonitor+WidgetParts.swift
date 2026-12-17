@@ -2,6 +2,22 @@ import Foundation
 
 /// Pieces of the widget snapshot that come from one store each.
 extension SystemMonitor {
+    func addHistories(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>, at date: Date) {
+        if kinds.contains(.fans) {
+            let since = date.addingTimeInterval(-600)
+            snapshot.fanHistory = fanHistories.mapValues { history in
+                history.points(in: .hour, now: date).filter { $0.date >= since }
+            }
+        }
+        if kinds.contains(.macHealth) {
+            snapshot.memoryHistory = histories[.memory]?.points(in: .hour, now: date)
+            snapshot.memoryPressureHistory = histories[.memoryPressure]?.points(in: .hour, now: date)
+        }
+        if kinds.contains(.temperature) {
+            snapshot.temperatureHistory = histories[.temperature]?.points(in: .hour, now: date)
+        }
+    }
+
     var widgetWeather: WidgetWeather {
         WidgetWeather(reports: weather.reports, isStale: weather.isStale, hasPlaces: !weather.places.isEmpty)
     }

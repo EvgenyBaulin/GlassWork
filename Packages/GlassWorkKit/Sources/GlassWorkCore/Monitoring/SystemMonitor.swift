@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 public enum Metric: String, CaseIterable, Sendable {
-    case cpu, memory, download, upload, diskRead, diskWrite, gpu, temperature, fan
+    case cpu, memory, memoryPressure, download, upload, diskRead, diskWrite, gpu, temperature, fan
 }
 
 /// What the current UI needs. Anything not requested is not read at all.
@@ -322,15 +322,7 @@ public final class SystemMonitor {
 
     private func fillDetails(of snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>, at date: Date) {
         snapshot.regional = RegionalFormat.settings
-        if kinds.contains(.fans) {
-            let since = date.addingTimeInterval(-600)
-            snapshot.fanHistory = fanHistories.mapValues { history in
-                history.points(in: .hour, now: date).filter { $0.date >= since }
-            }
-        }
-        if kinds.contains(.macHealth) {
-            snapshot.memoryHistory = histories[.memory]?.points(in: .hour, now: date)
-        }
+        addHistories(to: &snapshot, for: kinds, at: date)
         if kinds.contains(.diskActivity) {
             snapshot.diskActivity = diskActivity
             snapshot.diskMinute = diskHistory(.minute, seconds: 60, at: date)
@@ -471,7 +463,7 @@ public final class SystemMonitor {
         }
     }
 
-    private func apply(_ reading: Sampler.Reading, at date: Date) {
+    func apply(_ reading: Sampler.Reading, at date: Date) {
         applyCompute(reading, at: date)
         applyStorage(reading, at: date)
         if let value = reading.battery {
@@ -493,6 +485,9 @@ public final class SystemMonitor {
         if let value = reading.memory {
             memory = value
             record(.memory, value.usedShare, date)
+        }
+        if let value = reading.memoryPressure {
+            record(.memoryPressure, value.percentage / 100, date)
         }
         if let value = reading.gpus {
             gpus = value.startingWith(gpuName)

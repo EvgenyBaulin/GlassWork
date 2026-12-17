@@ -73,17 +73,16 @@ public struct VMCounters: Sendable, Equatable {
 }
 
 public enum MemoryReader {
-    public static func sample() -> MemorySample? {
+    public static func sample(pressure: MemoryPressure? = nil) -> MemorySample? {
         guard let counters = counters() else { return nil }
         var swap = xsw_usage()
         var size = MemoryLayout<xsw_usage>.size
         sysctlbyname("vm.swapusage", &swap, &size, nil, 0)
-        let level = Sysctl.int("kern.memorystatus_vm_pressure_level") ?? 1
         return counters.sample(
             total: ProcessInfo.processInfo.physicalMemory,
             swapUsed: swap.xsu_used,
             swapTotal: swap.xsu_total,
-            pressure: MemoryPressure(level: level)
+            pressure: pressure ?? MemoryPressure(level: Sysctl.int("kern.memorystatus_vm_pressure_level") ?? 1)
         )
     }
 
