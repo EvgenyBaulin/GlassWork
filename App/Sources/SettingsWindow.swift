@@ -101,7 +101,9 @@ struct SettingsRoot: View {
                 openMore: { showsAllMenuBarSettings = true },
                 didMove: { message in
                     show(SettingsToast(message: message, actionTitle: loc("Undo"), isUndo: true))
-                }
+                },
+                isAllowedInMenuBar: { MenuBarAllowanceReader.isAllowed },
+                openMenuBarSettings: { PermissionReader.openSettings(.menuBar) }
             )
         }
     }

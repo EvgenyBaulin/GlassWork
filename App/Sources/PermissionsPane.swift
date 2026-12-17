@@ -12,6 +12,9 @@ import UserNotifications
 enum PermissionReader {
     static func granted() async -> Set<Permission> {
         var result = Set<Permission>()
+        if MenuBarAllowanceReader.isAllowed {
+            result.insert(.menuBar)
+        }
         if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
             result.insert(.calendars)
         }
@@ -54,6 +57,24 @@ enum PermissionReader {
 
     static func openSettings(_ permission: Permission) {
         NSWorkspace.shared.open(permission.settingsURL)
+    }
+}
+
+/// Whether macOS shows GlassWork's items in the menu bar.
+///
+/// "Allow in the Menu Bar" off in System Settings hides every item of the app. Its window then stays out of
+/// sight. Asking Control Center's own records would mean reading another app's data, which macOS guards with a
+/// prompt, so the app looks at its own GlassWork icon instead.
+@MainActor
+enum MenuBarAllowanceReader {
+    /// The GlassWork icon's window, set by the status bar.
+    static var hubWindow: () -> NSWindow? = { nil }
+
+    static var isAllowed: Bool {
+        guard let window = hubWindow() else { return true }
+        // The menu bar is out of sight in a full-screen space; nothing can be told then.
+        guard !(NSApp.keyWindow?.styleMask.contains(.fullScreen) ?? false) else { return true }
+        return window.occlusionState.contains(.visible)
     }
 }
 

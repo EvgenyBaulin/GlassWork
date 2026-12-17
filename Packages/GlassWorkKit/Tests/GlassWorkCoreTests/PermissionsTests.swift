@@ -59,7 +59,7 @@ struct PermissionsTests {
     @Test func theDefaultModulesNeedOnlyWhatTheHubOnesAsk() {
         let needed = PermissionNeeds.needed(in: settings { $0.shortcuts.set(.textCapture, to: nil) })
         // Hub-only modules count as on: Calendar and Ends In, To-Do, Timers.
-        #expect(needed == [.calendars, .reminders, .notifications])
+        #expect(needed == [.menuBar, .calendars, .reminders, .notifications])
     }
 
     @Test func everyPermissionHasASettingsLink() {

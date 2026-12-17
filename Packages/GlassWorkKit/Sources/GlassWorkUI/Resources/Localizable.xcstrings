@@ -26697,6 +26697,16 @@
         }
       }
     },
+    "macOS hides GlassWork in the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS скрывает GlassWork в строке меню"
+          }
+        }
+      }
+    },
     "Bring it back if GlassWork stops" : {
       "localizations" : {
         "ru" : {
@@ -28123,6 +28133,16 @@
         }
       }
     },
+    "GlassWork's items in the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значки GlassWork в строке меню"
+          }
+        }
+      }
+    },
     "Allow Calendar access in GlassWork." : {
       "localizations" : {
         "ru" : {
@@ -28901,6 +28921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обрезать"
+          }
+        }
+      }
+    },
+    "Turn on GlassWork in System Settings → Menu Bar → Allow in the Menu Bar." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите GlassWork в Системных настройках → Строка меню → «Разрешить в строке меню»."
           }
         }
       }
