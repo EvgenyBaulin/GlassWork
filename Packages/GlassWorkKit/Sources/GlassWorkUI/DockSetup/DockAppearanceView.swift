@@ -58,6 +58,8 @@ struct DockAppearanceView: View {
                     label: loc("Magnified size")
                 )
             }
+            .disabled(!dock.magnifies)
+            .opacity(dock.magnifies ? 1 : 0.5)
             DockSettingRow(title: loc("Position")) {
                 SetupSegments(
                     options: DockPosition.allCases,

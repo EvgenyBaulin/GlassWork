@@ -145,6 +145,7 @@ struct DockPane: View {
                 Slider(value: dock.iconSize, in: 32 ... 96) { Text(loc("Icon size")) }
                 Toggle(loc("Magnification"), isOn: dock.magnifies)
                 Slider(value: dock.magnifiedSize, in: 48 ... 128) { Text(loc("Magnified size")) }
+                    .disabled(!store.settings.dock.magnifies)
                 Toggle(loc("Show Recent Apps"), isOn: dock.showsRecents)
                 Toggle(loc("Show Running Indicators"), isOn: dock.showsRunningIndicators)
             } header: {

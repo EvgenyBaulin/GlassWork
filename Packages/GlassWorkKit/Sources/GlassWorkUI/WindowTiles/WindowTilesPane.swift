@@ -39,7 +39,7 @@ public struct WindowTilesPane: View {
                     takenBanner
                 }
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 150, maximum: 150), spacing: 10)],
+                    columns: [GridItem(.adaptive(minimum: 150), spacing: 10)],
                     alignment: .leading,
                     spacing: 10
                 ) {
@@ -141,7 +141,7 @@ private struct TileCard: View {
             }
         }
         .padding(10)
-        .frame(width: 150)
+        .frame(maxWidth: .infinity)
         .background(SetupStyle.card, in: .rect(cornerRadius: 10))
     }
 }

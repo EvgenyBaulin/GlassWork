@@ -152,7 +152,7 @@ struct ClipboardCard: View {
             actions
         }
         .padding(12)
-        .frame(width: 300, alignment: .leading)
+        .frame(maxWidth: 300, alignment: .leading)
         .background {
             // The shadow belongs to the glass only: on the card it would blur the text through the fill.
             RoundedRectangle(cornerRadius: 16)
@@ -246,7 +246,9 @@ struct ClipboardCard: View {
         case .text:
             let words = entry.text.split(whereSeparator: \.isWhitespace).count
             let lines = entry.text.components(separatedBy: .newlines).count
-            return loc("\(words) words") + " · " + loc("\(lines) lines")
+            let wordCount = CountedText.choose(words, singular: loc("1 word"), plural: loc("\(words) words"))
+            let lineCount = CountedText.choose(lines, singular: loc("1 line"), plural: loc("\(lines) lines"))
+            return wordCount + " · " + lineCount
         case .link: return URL(string: entry.text)?.host() ?? entry.title
         case .image: return Format.bytes(Double(entry.byteCount), style: .precise)
         case .file: return entry.title

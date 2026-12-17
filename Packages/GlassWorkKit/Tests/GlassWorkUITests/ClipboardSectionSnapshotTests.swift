@@ -62,12 +62,12 @@ struct ClipboardSectionSnapshotTests {
         _ store: ClipboardStore,
         selecting kind: ClipboardKind? = nil,
         query: String = "",
+        width: CGFloat = 680,
         dark: Bool
     ) -> some View {
         let selection = kind.flatMap { kind in store.history.entries.first { $0.kind == kind }?.id }
         return ClipboardSection(store: store, now: now, query: query, selection: selection)
-            // The window's content area at the sizes of the design (632 wide, 568 high).
-            .frame(width: 632 + 48, height: 568 + 28, alignment: .top)
+            .frame(width: width, height: 596, alignment: .top)
             .background(
                 dark
                     ? Color(red: 0x24 / 255, green: 0x20 / 255, blue: 0x32 / 255)
@@ -95,6 +95,18 @@ struct ClipboardSectionSnapshotTests {
     @Test(arguments: [true, false])
     func noMatches(dark: Bool) {
         snapshotPanel(harness(store(), query: "zzz", dark: dark), name: "no-matches", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func widerWindow(dark: Bool) {
+        snapshotPanel(harness(store(), width: 1000, dark: dark), name: "wide", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func singleWordAndLine(dark: Bool) {
+        let store = store(empty: true)
+        store.add(ClipboardCapture(entry: entry(.text, "Hello", app: "TextEdit", age: 60)))
+        snapshotPanel(harness(store, dark: dark), name: "singular", dark: dark)
     }
 
     @Test func newestEntryIsChosenFirst() {

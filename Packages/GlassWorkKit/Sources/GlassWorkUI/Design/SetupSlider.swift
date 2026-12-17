@@ -6,6 +6,7 @@ struct SetupSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let label: String
+    @Environment(\.isEnabled) private var isEnabled
     private static let length = 190.0
     private static let knob = 16.0
 
@@ -34,6 +35,7 @@ struct SetupSlider: View {
         .frame(width: Self.length, height: Self.knob, alignment: .leading)
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+            guard isEnabled else { return }
             let share = min(max(drag.location.x / Self.length, 0), 1)
             value = (range.lowerBound + share * (range.upperBound - range.lowerBound)).rounded()
         })
@@ -41,6 +43,7 @@ struct SetupSlider: View {
         .accessibilityLabel(label)
         .accessibilityValue(Text(value, format: .number))
         .accessibilityAdjustableAction { direction in
+            guard isEnabled else { return }
             let step = direction == .increment ? 1.0 : -1.0
             value = min(max(value + step, range.lowerBound), range.upperBound)
         }

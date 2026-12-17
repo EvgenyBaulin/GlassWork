@@ -42,16 +42,20 @@ struct GeneralRegionalSection: View {
 
 /// The General page's view of the background rebuild. It reads files and never runs the script.
 struct GeneralUpdatesSection: View {
+    let updates: UpdateController
     @State private var status = Self.read()
 
     var body: some View {
         AutoUpdateSection(
             status: status,
             hasLog: FileManager.default.fileExists(atPath: AutoUpdate.logURL().path(percentEncoded: false)),
+            usesLocalBuild: updates.usesLocalBuild,
             viewLog: {
                 NSWorkspace.shared.open(AutoUpdate.logURL())
             }
-        )
+        ) {
+            SoftwareUpdatesSection(updates: updates)
+        }
         .onAppear { status = Self.read() }
     }
 

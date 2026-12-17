@@ -50,7 +50,7 @@ public struct ClipboardSection: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            column.frame(width: 320)
+            column.frame(maxWidth: .infinity)
             if let entry = selected {
                 ClipboardCard(
                     entry: entry,
@@ -161,7 +161,9 @@ public struct ClipboardSection: View {
             }
             .padding(.horizontal, 6)
         }
-        .scrollIndicators(.never)
+        .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+        .scrollIndicators(.automatic)
     }
 
     private func chip(_ title: String, _ value: ClipboardKind?) -> some View {
@@ -172,6 +174,7 @@ public struct ClipboardSection: View {
             Text(title)
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.75))
                 .padding(.horizontal, 9)
                 .padding(.top, 5)

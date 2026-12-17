@@ -42,7 +42,7 @@ struct SettingsPagesSnapshotTests {
                 temperature: .constant(.system),
                 runningLanguage: .system
             )
-            AutoUpdateSection(status: updates, hasLog: true) {}
+            AutoUpdateSection(status: updates, hasLog: true, usesLocalBuild: true, viewLog: {}) {}
         }
         snapshotPanel(page(content, dark: dark), name: "general", dark: dark)
     }

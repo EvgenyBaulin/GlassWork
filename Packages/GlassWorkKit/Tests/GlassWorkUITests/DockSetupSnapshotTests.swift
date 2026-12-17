@@ -11,7 +11,7 @@ struct DockSetupSnapshotTests {
     private let locale = Locale(identifier: "en_US")
     private let timeZone = TimeZone.gmt
 
-    private func store(isOn: Bool) -> SettingsStore {
+    private func store(isOn: Bool, magnifies: Bool) -> SettingsStore {
         let folder = FileManager.default.temporaryDirectory.appending(path: "GlassWorkDockSetup-\(UUID().uuidString)")
         let store = SettingsStore(file: SettingsFile(url: folder.appending(path: "settings.json")))
         store.update { settings in
@@ -20,7 +20,7 @@ struct DockSetupSnapshotTests {
             dock.isEnabled = isOn
             dock.hasSeenIntro = true
             dock.iconSize = 48
-            dock.magnifies = true
+            dock.magnifies = magnifies
             dock.magnifiedSize = 96
             dock.showsRecents = true
             dock.activePreset = DockPresetID.everyday.rawValue
@@ -34,10 +34,10 @@ struct DockSetupSnapshotTests {
     }
 
     /// The window's content area with the tabs above it, at the sizes of the design (632 wide, 568 high).
-    private func harness(_ tab: DockTab, isOn: Bool, dark: Bool) -> some View {
+    private func harness(_ tab: DockTab, isOn: Bool, magnifies: Bool = true, dark: Bool) -> some View {
         VStack(alignment: .trailing, spacing: 16) {
             SetupSegments(options: DockTab.allCases, selection: .constant(tab), title: \.title).padding(.trailing, 10)
-            DockSetupView(store: store(isOn: isOn), monitor: SystemMonitor(), tab: tab)
+            DockSetupView(store: store(isOn: isOn, magnifies: magnifies), monitor: SystemMonitor(), tab: tab)
                 .frame(width: 632, height: 568, alignment: .top)
         }
         .frame(width: 632, height: 612, alignment: .top)
@@ -54,6 +54,15 @@ struct DockSetupSnapshotTests {
     @Test(arguments: [true, false])
     func appearance(dark: Bool) {
         snapshotPanel(harness(.appearance, isOn: true, dark: dark), name: "appearance", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func magnificationOff(dark: Bool) {
+        snapshotPanel(
+            harness(.appearance, isOn: true, magnifies: false, dark: dark),
+            name: "magnification-off",
+            dark: dark
+        )
     }
 
     @Test(arguments: [true, false])
