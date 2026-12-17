@@ -15,7 +15,7 @@ public extension ModuleID {
     /// Cards that exist only in the Dock: no menu bar item, Hub tile or panel shortcut.
     var isDockOnly: Bool {
         switch self {
-        case .sound, .micCamera, .counter, .breathe, .screenTime: true
+        case .sound, .micCamera, .counter, .breathe, .screenTime, .qrCode, .generator, .textTools: true
         default: false
         }
     }

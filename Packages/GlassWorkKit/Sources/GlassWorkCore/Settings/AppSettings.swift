@@ -16,6 +16,8 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
     case sound, micCamera
     /// Dock-only focus widgets.
     case counter, breathe, screenTime
+    /// Dock-only everyday tools.
+    case qrCode, generator, textTools
 
     public var id: String {
         rawValue

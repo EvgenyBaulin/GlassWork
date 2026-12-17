@@ -4,6 +4,7 @@ import WidgetKit
 
 /// Accent colors shared by panels, tiles, charts and widgets.
 public enum Palette {
+    public static let indigo = Color(red: 0.388, green: 0.400, blue: 0.949)
     public static let blue = Color(red: 0.231, green: 0.510, blue: 0.965)
     public static let green = Color(red: 0.357, green: 0.831, blue: 0.373)
     public static let purple = Color(red: 0.659, green: 0.333, blue: 0.969)
@@ -66,6 +67,9 @@ public extension ModuleID {
         case .counter: loc("Counter")
         case .breathe: loc("Breathe")
         case .screenTime: loc("Screen Time")
+        case .qrCode: loc("QR Code")
+        case .generator: loc("Generator")
+        case .textTools: loc("Text Tools")
         default: rawValue
         }
     }
@@ -113,6 +117,9 @@ public extension ModuleID {
         case .counter: "number.circle"
         case .breathe: "wind"
         case .screenTime: "hourglass.bottomhalf.filled"
+        case .qrCode: "qrcode"
+        case .generator: "key"
+        case .textTools: "textformat"
         default: "square.dashed"
         }
     }
@@ -141,6 +148,9 @@ public extension ModuleID {
         case .sound: Palette.pink
         case .micCamera, .breathe: Palette.teal
         case .counter: Palette.orange
+        case .qrCode: Palette.indigo
+        case .generator: Palette.green
+        case .textTools: Palette.purple
         default: Palette.gray
         }
     }
