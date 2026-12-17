@@ -70,7 +70,8 @@ extension AppModel {
             snapshot.networkDetails?.usesBits = options.choice(ItemOption.rateUnit, default: RateUnit.bytes) == .bits
         }
         if kinds.contains(.topApps) {
-            snapshot.topAppsOptions = TopAppsOptions(options: store.settings.module(.cpu)?.options ?? [:])
+            let options = TopAppsOptions(options: store.settings.module(.cpu)?.options ?? [:])
+            monitor.addTopApps(options: options, to: &snapshot)
         }
     }
 }

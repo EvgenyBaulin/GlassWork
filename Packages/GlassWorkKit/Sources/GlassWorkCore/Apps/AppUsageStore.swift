@@ -18,6 +18,7 @@ public final class AppUsageStore {
             // Quitting shows at once. A new app waits for the next read.
             let pids = Set(running.map(\.pid))
             apps.removeAll { !pids.contains($0.pid) }
+            averages.retain(pids: pids)
             refresh()
         }
     }
@@ -39,6 +40,7 @@ public final class AppUsageStore {
     @ObservationIgnored private var lastCompaction = Date()
     /// CPU needs two reads, so the first is followed up soon.
     @ObservationIgnored private var hasCPU = false
+    @ObservationIgnored private var averages = AppUsageAverages()
 
     public init(reader: AppUsageReader = AppUsageReader(), log: AppUsageLog = AppUsageLog()) {
         self.reader = reader
@@ -76,11 +78,12 @@ public final class AppUsageStore {
         }
     }
 
-    private func apply(_ reading: AppUsageReading, at date: Date) {
+    func apply(_ reading: AppUsageReading, at date: Date) {
         hasCPU = reading.hasCPU
         // An app that quit during the read stays gone.
         let pids = Set(running.map(\.pid))
         apps = reading.apps.filter { pids.contains($0.pid) }
+        averages.record(apps, hasCPU: reading.hasCPU, at: date)
         guard reading.hasCPU, let record = history.record(reading.apps, at: date) else { return }
         save(record, at: date)
     }
@@ -110,6 +113,12 @@ public final class AppUsageStore {
     public func show(_ apps: [AppUsage], history: AppUsageHistory = AppUsageHistory()) {
         self.apps = apps
         self.history = history
+        averages = AppUsageAverages()
+        averages.record(apps, hasCPU: true, at: Date())
+    }
+
+    public func averaged(over window: TopAppsAverage, at date: Date) -> [AppUsage] {
+        averages.averaged(apps, over: window, at: date)
     }
 
     /// Oldest first, thinned to what a chart can use.
