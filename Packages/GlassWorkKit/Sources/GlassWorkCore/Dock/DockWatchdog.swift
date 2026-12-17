@@ -16,9 +16,21 @@ public enum DockWatchdog: Sendable, Equatable {
     /// The command-line flag that turns the executable into the helper.
     public static let flag = "--dock-watchdog"
 
-    public static func decide(parentIsGone: Bool, hasSavedSettings: Bool) -> DockWatchdog {
+    /// `takeoverOwner`: the process written in the takeover marker. When the app is killed and started again at
+    /// once, the new run owns the hidden Dock and the saved settings, and the old run's helper must leave both
+    /// alone. A marker without an owner counts as the parent's own.
+    public static func decide(
+        parentIsGone: Bool,
+        hasSavedSettings: Bool,
+        parentPID: Int32,
+        takeoverOwner: Int32?
+    ) -> DockWatchdog {
         guard parentIsGone else { return .keepWaiting }
-        return hasSavedSettings ? .restoreAndLeaveNote : .exitQuietly
+        guard hasSavedSettings else { return .exitQuietly }
+        if let takeoverOwner, takeoverOwner != parentPID {
+            return .exitQuietly
+        }
+        return .restoreAndLeaveNote
     }
 
     /// The parent's process id when the arguments ask for the helper, otherwise nil (a normal launch).

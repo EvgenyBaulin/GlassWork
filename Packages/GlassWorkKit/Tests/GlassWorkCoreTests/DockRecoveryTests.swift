@@ -29,16 +29,31 @@ struct DockRecoveryTests {
 
 struct DockWatchdogDecisionTests {
     @Test func aRunningParentKeepsTheWatchdogWaiting() {
-        #expect(DockWatchdog.decide(parentIsGone: false, hasSavedSettings: true) == .keepWaiting)
-        #expect(DockWatchdog.decide(parentIsGone: false, hasSavedSettings: false) == .keepWaiting)
+        #expect(decide(parentIsGone: false, hasSavedSettings: true) == .keepWaiting)
+        #expect(decide(parentIsGone: false, hasSavedSettings: false) == .keepWaiting)
     }
 
     @Test func aParentThatLeftTheDockHiddenGetsItRestored() {
-        #expect(DockWatchdog.decide(parentIsGone: true, hasSavedSettings: true) == .restoreAndLeaveNote)
+        #expect(decide(parentIsGone: true, hasSavedSettings: true) == .restoreAndLeaveNote)
+        #expect(decide(parentIsGone: true, hasSavedSettings: true, takeoverOwner: nil) == .restoreAndLeaveNote)
+    }
+
+    /// Killed and started again at once: the new run holds the Dock, the old run's helper leaves it alone.
+    @Test func aTakeoverOwnedByANewerRunIsLeftAlone() {
+        #expect(decide(parentIsGone: true, hasSavedSettings: true, takeoverOwner: 5151) == .exitQuietly)
     }
 
     @Test func aCleanQuitLeavesNothingToDo() {
-        #expect(DockWatchdog.decide(parentIsGone: true, hasSavedSettings: false) == .exitQuietly)
+        #expect(decide(parentIsGone: true, hasSavedSettings: false) == .exitQuietly)
+    }
+
+    private func decide(parentIsGone: Bool, hasSavedSettings: Bool, takeoverOwner: Int32? = 4242) -> DockWatchdog {
+        DockWatchdog.decide(
+            parentIsGone: parentIsGone,
+            hasSavedSettings: hasSavedSettings,
+            parentPID: 4242,
+            takeoverOwner: takeoverOwner
+        )
     }
 
     @Test func theParentPIDComesFromTheFlag() {
