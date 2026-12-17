@@ -36,6 +36,7 @@ struct ReviewsWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
     var now: Date = .now
+    @Environment(\.widgetSlack) private var slack
 
     private static let symbol = "arrow.triangle.pull"
 
@@ -66,12 +67,12 @@ struct ReviewsWidget: View {
         }
     }
 
+    /// A row is two lines and a gap, about 37 pt. The small size shows one whatever its room.
     private var rows: Int {
         switch size {
         case .small: 1
-        case .medium: 3
-        case .large: 6
-        case .extraLarge: 6
+        case .medium: slack.rows(base: 3, pitch: 37)
+        case .large, .extraLarge: slack.rows(base: 6, pitch: 37)
         }
     }
 

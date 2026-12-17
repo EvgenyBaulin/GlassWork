@@ -36,19 +36,61 @@ struct WidgetInk {
     }
 }
 
+/// How much more room (positive) or less room (negative) a widget has than the size it was designed for.
+///
+/// The design sizes are 170, 364 and 760 wide and 170 and 382 high. What macOS offers depends on the display: on
+/// some Macs a large widget is 360 by 360. `WidgetFace` measures the room it is given and passes the difference
+/// down, so a widget can stretch its flexible parts, move what sits at the bottom or the right edge, and drop
+/// what no longer fits. At the design size the difference is zero and nothing changes.
+struct WidgetSlack: Equatable {
+    var width: CGFloat = 0
+    var height: CGFloat = 0
+
+    static let none = WidgetSlack()
+
+    /// How many rows a list shows when the design has `base` of them, each `pitch` tall with its gap. Whole rows
+    /// only: a list gives up its last rows when the widget lacks the room, and takes another when it has plenty.
+    /// A few points either way are not enough to change it.
+    func rows(base: Int, pitch: CGFloat) -> Int {
+        max(base + Int(((height + 4) / pitch).rounded(.down)), 1)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var widgetSlack: WidgetSlack = .none
+}
+
 /// A canvas the size of the widget whose children are put at the design's own coordinates.
+///
+/// The positions are the design's, so a canvas has no flexible parts. Where the widget is given less room than the
+/// design it was drawn for, the whole canvas is made smaller to fit, from its top left corner: the last resort,
+/// and never done the other way round. Where there is more room, the canvas stays at the corner and the extra
+/// stays free at the bottom and the right, which `slack` lets a footer or a right-hand column take up.
 struct FrameLayout<Content: View>: View {
     let size: WidgetSize
     @ViewBuilder let content: Content
+    @Environment(\.widgetSlack) private var slack
 
     /// WidgetKit leaves this much around its content; the design counts from the widget's own edge.
     static var margin: CGFloat {
         16
     }
 
+    /// The share of the design that fits: its content, 16 pt in from every edge, is what has to fit.
+    static func scale(for size: WidgetSize, slack: WidgetSlack) -> CGFloat {
+        let inner = (width: CGFloat(size.width) - margin, height: CGFloat(size.height) - margin)
+        let wide = (inner.width + min(slack.width, 0)) / inner.width
+        let high = (inner.height + min(slack.height, 0)) / inner.height
+        return min(1, wide, high)
+    }
+
     var body: some View {
+        let scale = Self.scale(for: size, slack: slack)
+        let canvas = CGSize(width: size.width, height: size.height)
         ZStack(alignment: .topLeading) { content }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: canvas.width * scale, height: canvas.height * scale, alignment: .topLeading)
             .padding(-Self.margin)
     }
 }

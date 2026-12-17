@@ -20,13 +20,19 @@ struct WidgetHeader: View {
 
 struct CalendarMonthWidget: View {
     let now: Date
+    @Environment(\.widgetSlack) private var slack
+
+    /// A month takes up to six rows, so the room a widget lacks is taken off the height of each of them.
+    private var cellHeight: CGFloat {
+        24 + min(slack.height, 0) / CGFloat(max(MonthRows.rows(for: now).count, 1))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(now.formatted(.dateTime.month(.wide)).uppercased())
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.red)
-            MonthGrid(month: now)
+            MonthGrid(month: now, cellHeight: cellHeight)
         }
     }
 }
