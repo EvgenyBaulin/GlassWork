@@ -57,12 +57,17 @@ struct ReviewsWidget: View {
             ForEach(snapshot.reviews.prefix(rows)) { pull in
                 row(pull)
             }
-            if size == .large || size == .extraLarge, let oldest = wait.oldest {
+            if size == .large || size == .extraLarge, wait.oldest != nil || snapshot.reviewedDays != nil {
                 Spacer(minLength: 0)
-                Divider()
-                Text(loc("Oldest wait: \(CompactDuration.format(oldest))"))
-                    .font(.system(size: 12, weight: .medium))
-                buckets(wait)
+                if let oldest = wait.oldest {
+                    Divider()
+                    Text(loc("Oldest wait: \(CompactDuration.format(oldest))"))
+                        .font(.system(size: 12, weight: .medium))
+                    buckets(wait)
+                }
+                if let days = snapshot.reviewedDays {
+                    reviewedHistory(days)
+                }
             }
         }
     }
@@ -72,7 +77,23 @@ struct ReviewsWidget: View {
         switch size {
         case .small: 1
         case .medium: slack.rows(base: 3, pitch: 37)
-        case .large, .extraLarge: slack.rows(base: 6, pitch: 37)
+        case .large, .extraLarge: slack.rows(base: snapshot.reviewedDays == nil ? 6 : 4, pitch: 37)
+        }
+    }
+
+    private func reviewedHistory(_ days: [ReviewDay]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            WidgetSection(title: loc("Reviewed · 7 days"))
+            InteractiveChart(
+                series: [ChartSeries(
+                    id: "reviewed", title: loc("Reviewed"), color: Palette.purple,
+                    points: days.map { .init(date: $0.date, value: Double($0.count)) },
+                    format: { String(Int($0)) }
+                )],
+                height: 52,
+                tooltipDate: .init(date: .abbreviated, time: .omitted).regional,
+                style: .bars(unit: .day)
+            )
         }
     }
 

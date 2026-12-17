@@ -19,6 +19,7 @@ public final class ActivityStore {
     /// The addresses of the last round of checks, for the Dock's Endpoints card.
     public private(set) var watchedEndpoints: [Endpoint] = []
     public private(set) var reviews: [PullRequest] = []
+    public private(set) var reviewedDays: [ReviewDay]?
     public private(set) var runs: [WorkflowRun] = []
     public private(set) var contributions: [ContributionDay] = []
     public private(set) var contributionSummary: ContributionSummary?
@@ -221,6 +222,9 @@ public final class ActivityStore {
         githubAccess = .ready
         reviews = GitHubParser.pullRequests(Data(output.stdout.utf8))
         await addRequestDates(tool)
+        if let days = await ReviewHistoryCollector(runner: runner).read(tool: tool, at: date) {
+            reviewedDays = days
+        }
         let query = GitHubParser.contributionsQuery
         let graph = try? await runner.run(tool, arguments: ["api", "graphql", "-f", "query=\(query)"], timeout: 20)
         let graphData = Data((graph?.stdout ?? "").utf8)

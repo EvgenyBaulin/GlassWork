@@ -12,6 +12,8 @@ public final class DeveloperStore {
     public private(set) var git: GitReading?
     public private(set) var devServers: DevServerReading?
     public private(set) var docker: DockerReading?
+    public private(set) var dockerInventory: DockerInventory?
+    @ObservationIgnored private var dockerRead: Task<Void, Never>?
     public private(set) var dockerContexts: [DockerContext] = []
     public private(set) var ping = PingLog()
     public private(set) var vpn: VPNReading?
@@ -222,13 +224,26 @@ public final class DeveloperStore {
         }
     }
 
+    /// Retry waits for the actual read, including one already in flight, before publishing the widget.
+    public func refreshDocker() async {
+        refresh(.docker)
+        await dockerRead?.value
+    }
+
     private func readDocker() {
         let collector = dockerCollector()
-        load(.docker) {
-            await (collector.read(), collector.contexts())
+        dockerRead = load(.docker) {
+            let reading = await collector.read()
+            let contexts = await collector.contexts()
+            var inventory: DockerInventory?
+            if case .containers = reading {
+                inventory = await collector.inventory()
+            }
+            return (reading, contexts, inventory)
         } apply: { store, value in
             store.docker = value.0
             store.dockerContexts = value.1
+            store.dockerInventory = value.2
         }
     }
 
@@ -308,13 +323,14 @@ public final class DeveloperStore {
         }
     }
 
+    @discardableResult
     private func load<Value: Sendable>(
         _ module: ModuleID,
         work: @escaping @Sendable () async -> Value,
         apply: @escaping @MainActor (DeveloperStore, Value) -> Void
-    ) {
+    ) -> Task<Void, Never> {
         reading.insert(module)
-        Task { [weak self] in
+        return Task { [weak self] in
             let value = await work()
             if module == .aiUsage {
                 await Task.detached(priority: .utility) { MemoryRelief.trim() }.value

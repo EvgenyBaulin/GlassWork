@@ -160,6 +160,12 @@ struct DeveloperWidgetGapSnapshotTests {
                 : container
         }
         snapshot.docker = .containers(grouped, context: context)
+        snapshot.dockerInventory = DockerInventory(
+            images: DockerParser.images(
+                #"{"ID":"lantern","Repository":"lantern/api","Tag":"dev","Size":"1.25GB"}"#
+            ),
+            volumes: DockerParser.volumes(#"{"Name":"lantern_data","Driver":"local"}"#)
+        )
         render(.containers, snapshot, "compose", sizes: [.large, .extraLarge])
     }
 

@@ -78,10 +78,8 @@ extension AppModel {
             checkEndpointsNow(action: action)
             return
         case .refreshDocker:
-            monitor.developer.refresh(.docker)
-            // The read takes a moment; the widget is written again once it has had it.
             Task {
-                try? await Task.sleep(for: .seconds(2))
+                await monitor.developer.refreshDocker()
                 widgetsChanged(by: action)
             }
             return

@@ -1,0 +1,3 @@
+{"Name":"lantern_data","Driver":"local","Labels":"com.docker.compose.project=lantern"}
+{"Name":"meadow_cache","Driver":"local"}
+{"Name":"lantern_data","Driver":"local"}
