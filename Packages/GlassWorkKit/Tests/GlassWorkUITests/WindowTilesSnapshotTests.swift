@@ -85,6 +85,12 @@ struct WindowTilesSnapshotTests {
     }
 
     @Test(arguments: [true, false])
+    func fillsAWideWindow(dark: Bool) {
+        let view = pane(enabled: true, trusted: true).frame(width: 1000, height: 700)
+        snapshotPanel(view, name: "wide", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
     func previewOfAHalf(dark: Bool) {
         let view = WindowTilesPreview(title: TileLayout.leftHalf.title, shortcut: "⌃⌥←")
         assertPanel(view, width: 756, height: 596, dark: dark, name: "preview-left-half")

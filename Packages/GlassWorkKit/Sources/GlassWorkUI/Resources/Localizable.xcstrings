@@ -25859,6 +25859,16 @@
         }
       }
     },
+    "1 line" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 строка"
+          }
+        }
+      }
+    },
     "1 thing needs a look: %@." : {
       "localizations" : {
         "ru" : {
@@ -26183,16 +26193,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновления устанавливаются локальной сборкой"
-          }
-        }
-      }
-    },
-    "Software Updates" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обновления приложения"
           }
         }
       }
@@ -28881,6 +28881,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Доступен"
+          }
+        }
+      }
+    },
+    "Read-only status. Manage in Terminal: make auto-update-on / make auto-update-off." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только просмотр состояния. Управление в Терминале: make auto-update-on / make auto-update-off."
           }
         }
       }

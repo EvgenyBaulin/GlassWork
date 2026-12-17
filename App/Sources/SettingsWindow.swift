@@ -433,8 +433,7 @@ struct GeneralPane: View {
             SettingsGroup(loc("Notifications")) {
                 SettingsToggleRow(loc("Notify about low battery and high temperature"), isOn: alertsEnabled)
             }
-            SoftwareUpdatesSection(updates: updates)
-            GeneralUpdatesSection()
+            GeneralUpdatesSection(updates: updates)
             DiagnosticLogSection(
                 isOn: keepsLog,
                 path: (DiagnosticLog.defaultURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath,

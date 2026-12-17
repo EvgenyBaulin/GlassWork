@@ -81,54 +81,79 @@ public struct RegionalSection: View {
 
 /// The background rebuild: whether it is on, when it last built and when it checks next.
 /// The switch shows the state and does not change it: it is turned on from Terminal.
-public struct AutoUpdateSection: View {
+public struct AutoUpdateSection<SoftwareUpdates: View>: View {
     private let status: AutoUpdateStatus
     private let hasLog: Bool
+    private let usesLocalBuild: Bool
     private let viewLog: () -> Void
+    private let softwareUpdates: SoftwareUpdates
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
 
-    public init(status: AutoUpdateStatus, hasLog: Bool, viewLog: @escaping () -> Void) {
+    public init(
+        status: AutoUpdateStatus,
+        hasLog: Bool,
+        usesLocalBuild: Bool,
+        viewLog: @escaping () -> Void,
+        @ViewBuilder softwareUpdates: () -> SoftwareUpdates
+    ) {
         self.status = status
         self.hasLog = hasLog
+        self.usesLocalBuild = usesLocalBuild
         self.viewLog = viewLog
+        self.softwareUpdates = softwareUpdates()
     }
 
     public var body: some View {
-        SettingsGroup(loc("Updates")) {
-            SettingsToggleRow(
-                loc("Update automatically"),
-                caption: status.isInstalled
-                    ? loc("Builds the latest version from main every \(AutoUpdate.intervalDays) days")
-                    : loc("Turn it on in Terminal: make auto-update-on"),
-                isOn: .constant(status.isInstalled),
-                help: loc("Not available yet")
-            )
-            .disabled(true)
-            SettingsDivider()
-            SettingsRow(loc("Last build")) {
-                Text(status.lastBuild.map { text($0, time: true) } ?? loc("Never"))
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundStyle(PageStyle.value)
-            }
-            if status.isInstalled {
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsGroup(loc("Updates")) {
+                softwareUpdates
+                SettingsToggleRow(
+                    loc("Update automatically"),
+                    caption: status.isInstalled
+                        ? loc("Builds the latest version from main every \(AutoUpdate.intervalDays) days")
+                        : loc("Turn it on in Terminal: make auto-update-on"),
+                    isOn: .constant(status.isInstalled)
+                )
+                .disabled(true)
                 SettingsDivider()
-                SettingsRow(loc("Next check")) {
-                    Text(text(status.nextCheck, time: false)).font(.system(size: 12)).foregroundStyle(PageStyle.value)
+                SettingsRow(loc("Last build")) {
+                    Text(status.lastBuild.map { text($0, time: true) } ?? loc("Never"))
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(PageStyle.value)
+                }
+                if status.isInstalled {
+                    SettingsDivider()
+                    SettingsRow(loc("Next check")) {
+                        Text(text(status.nextCheck, time: false)).font(.system(size: 12))
+                            .foregroundStyle(PageStyle.value)
+                    }
+                }
+                SettingsDivider()
+                SettingsButtonRow {
+                    SettingsButton(loc("Rebuild now")) {}
+                        .disabled(true)
+                        .help(loc("Not available yet"))
+                    SettingsButton(loc("Show log"), action: viewLog).disabled(!hasLog)
+                    Spacer(minLength: 0)
+                    Text(status.isInstalled ? loc("Status: on") : loc("Status: off"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(status.isInstalled ? PageStyle.green : PageStyle.caption)
                 }
             }
-            SettingsDivider()
-            SettingsButtonRow {
-                SettingsButton(loc("Rebuild now")) {}
-                    .disabled(true)
-                    .help(loc("Not available yet"))
-                SettingsButton(loc("Show log"), action: viewLog).disabled(!hasLog)
-                Spacer(minLength: 0)
-                Text(status.isInstalled ? loc("Status: on") : loc("Status: off"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(status.isInstalled ? PageStyle.green : PageStyle.caption)
-            }
+            Text(footer)
+                .font(.system(size: 11))
+                .foregroundStyle(PageStyle.caption)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
         }
+    }
+
+    private var footer: String {
+        let explanation = loc("Read-only status. Manage in Terminal: make auto-update-on / make auto-update-off.")
+        return usesLocalBuild
+            ? loc("Updates are installed by the local build") + ". " + explanation
+            : explanation
     }
 
     /// "Sat 31 Oct, 03:12" or "Thu 5 Nov", in the user's clock.
