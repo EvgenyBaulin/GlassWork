@@ -66,6 +66,7 @@ public struct InteractiveChart: View {
     private let reference: Double?
     private let emphasized: Date?
     private let showsTotal: Bool
+    private let sharedScale: Bool
     @State private var hover: Date?
     /// The segment of a stacked bar under the cursor.
     @State private var hoverSeries: String?
@@ -73,6 +74,7 @@ public struct InteractiveChart: View {
 
     /// `reference` draws a dashed line at that value, such as an average.
     /// `emphasized` keeps one bar in full color and tones down the rest, for today among other days.
+    /// `sharedScale` draws a mirrored pair on one scale, so a small series stays small next to a large one.
     /// `initialHover` starts the chart as if the cursor were there, for tests of the hover state, and
     /// `initialHoverSeries` picks the segment of a stacked bar. `showsTotal` puts the sum of a stacked bar in the
     /// tooltip's heading.
@@ -86,6 +88,7 @@ public struct InteractiveChart: View {
         reference: Double? = nil,
         emphasized: Date? = nil,
         showsTotal: Bool = false,
+        sharedScale: Bool = false,
         initialHover: Date? = nil,
         initialHoverSeries: String? = nil
     ) {
@@ -98,6 +101,7 @@ public struct InteractiveChart: View {
         self.reference = reference
         self.emphasized = emphasized
         self.showsTotal = showsTotal
+        self.sharedScale = sharedScale
         _hover = State(initialValue: initialHover)
         _hoverSeries = State(initialValue: initialHoverSeries)
     }
@@ -247,10 +251,14 @@ public struct InteractiveChart: View {
         return 0 ... max((plottedSeries.flatMap(\.points).map(\.value).max() ?? 1) * 1.1, 0.000_1)
     }
 
-    /// Mirrored series are normalized separately, otherwise the smaller one lies flat on the axis.
+    /// Mirrored series are normalized separately, otherwise the smaller one lies flat on the axis; `sharedScale`
+    /// keeps one scale for both.
     private func plotted(_ value: Double, index: Int) -> Double {
         guard mirrored else { return value }
-        let peak = max(plottedSeries[index].points.map(\.value).max() ?? 1, 0.000_1)
+        let peak = max(
+            (sharedScale ? plottedSeries.flatMap(\.points) : plottedSeries[index].points).map(\.value).max() ?? 1,
+            0.000_1
+        )
         return value / peak * (index == 0 ? 1 : -1)
     }
 

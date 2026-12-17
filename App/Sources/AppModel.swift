@@ -85,6 +85,7 @@ final class AppModel {
         Task { await monitor.clipboard.load() }
         Task { await monitor.shelf.load() }
         Task { await monitor.apps.load() }
+        monitor.keepNetworkDay(in: NetworkDayLog())
         _ = runningApps
         _ = quickQuit
         SystemDockGuard.recoverAtLaunch(dockIsOn: store.settings.dock.isEnabled)
@@ -454,9 +455,7 @@ final class AppModel {
         if kinds.contains(.fans) {
             snapshot.fans = fans.widgetState
         }
-        if kinds.contains(.topApps) {
-            snapshot.topAppsOptions = TopAppsOptions(options: store.settings.module(.cpu)?.options ?? [:])
-        }
+        addModuleOptions(to: &snapshot, for: kinds)
         return snapshot
     }
 

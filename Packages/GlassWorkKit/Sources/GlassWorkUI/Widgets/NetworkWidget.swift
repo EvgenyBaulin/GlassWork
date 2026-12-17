@@ -1,0 +1,392 @@
+import GlassWorkCore
+import SwiftUI
+
+/// Download and upload speeds with a mirrored graph; connection details on the larger sizes.
+///
+/// Positions are the widget's own: the content area starts 16 pt in, and the layout notes below use coordinates
+/// measured from the widget's corner, so `place` takes those and removes the margin.
+struct NetworkWidget: View {
+    let size: WidgetSize
+    let snapshot: WidgetSnapshot
+    var chartHover: Date?
+    @Environment(\.colorScheme) private var scheme
+
+    private var ink: WidgetInk { WidgetInk(scheme: scheme) }
+    private var rule: Color { scheme == .dark ? ink.divider : ink.plate }
+
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")
+
+    private var details: WidgetNetwork { snapshot.networkDetails ?? WidgetNetwork() }
+    private var usesBits: Bool { details.usesBits ?? false }
+    private var isCompact: Bool { size == .small || size == .medium }
+
+    var body: some View {
+        if snapshot.network?.isOffline == true {
+            NetworkOfflineWidget(size: size, snapshot: snapshot)
+        } else {
+            ZStack(alignment: .topLeading) {
+                if isCompact {
+                    compactHeader
+                } else {
+                    NetworkLargeHeader(
+                        note: linkTitle, right: size == .extraLarge ? 364 : 348
+                    )
+                }
+                switch size {
+                case .small: small
+                case .medium: medium
+                case .large: large
+                case .extraLarge: extraLarge
+                }
+            }
+        }
+    }
+
+    // MARK: Sizes
+
+    @ViewBuilder
+    private var small: some View {
+        figure(.download, x: 16, y: 32, number: 30, arrowY: 41)
+        figure(.upload, x: 16, y: 72, number: 30, arrowY: 81)
+        chart(details.minute, height: 34, bars: 13).place(16, 122, width: 138)
+    }
+
+    @ViewBuilder
+    private var medium: some View {
+        figure(.download, x: 16, y: 40, number: 30, arrowY: 49)
+        figure(.upload, x: 16, y: 90, number: 30, arrowY: 99)
+        chart(details.minute, height: 124, bars: 16).place(178, 18, width: 170)
+        axis(loc("1 min"), loc("Now"), left: 178, right: 348, y: 140)
+    }
+
+    @ViewBuilder
+    private var large: some View {
+        caption(loc("Download"), x: 16, y: 58)
+        figure(.download, x: 16, y: 74, number: 30, arrowY: 83)
+        caption(loc("Upload"), x: 190, y: 58)
+        figure(.upload, x: 190, y: 74, number: 30, arrowY: 83)
+        chart(details.longer, height: 120, bars: 31).place(16, 124, width: 332)
+        axis(loc("5 min ago"), loc("Now"), left: 16, right: 348, y: 250)
+        Rectangle().fill(rule).frame(height: 1).place(16, 272, width: 332)
+        fact(loc("Local IP"), details.localIP ?? "—", x: 16, y: 284, width: 332)
+        fact(loc("Today"), todayText, x: 16, y: 310, width: 332)
+        fact(loc("Peak today"), peakText, x: 16, y: 336, width: 332)
+    }
+
+    @ViewBuilder
+    private var extraLarge: some View {
+        Rectangle().fill(rule).frame(width: 1, height: 350).place(380, 16)
+        caption(loc("Download"), x: 16, y: 58)
+        figure(.download, x: 16, y: 74, number: 34, arrowY: 84.2)
+        caption(loc("Upload"), x: 196, y: 58)
+        figure(.upload, x: 196, y: 74, number: 34, arrowY: 84.2)
+        chart(details.longer, height: 190, bars: 33).place(16, 130, width: 348)
+        axis(loc("5 min ago"), loc("Now"), left: 16, right: 364, y: 330)
+        Text(
+            usesBits
+                ? loc("Bits per second. Settings can switch to bytes.")
+                : loc("Bytes per second. Settings can switch to bits.")
+        )
+        .font(.system(size: 11)).foregroundStyle(ink.faint).place(16, 350)
+        caption(loc("Connection"), x: 398, y: 22)
+        // The design lists "Using the network now" under a divider at y 170 (three app rows with share bars).
+        // The app has no per-app network source, so the block is left out and the Connection rows take its
+        // room: they keep the design's first position and are spread 44 pt apart instead of 24.
+        ForEach(Array(connectionRows.enumerated()), id: \.offset) { index, row in
+            fact(row.title, row.value, x: 398, y: 42 + CGFloat(index) * 44, width: 346)
+        }
+        Text(loc("No public IP lookup: this widget never contacts a server."))
+            .font(.system(size: 11)).foregroundStyle(ink.faint).place(398, 342, width: 346)
+    }
+
+    // MARK: Parts
+
+    private enum Direction { case download, upload }
+
+    @ViewBuilder
+    private var compactHeader: some View {
+        Image("NetworkHeaderGlyph", bundle: .module).widgetAccentable().place(16 + 1.52, 14 + 1.52)
+        Text(loc("Network").uppercased())
+            .font(.system(size: 11, weight: .semibold)).tracking(0.44)
+            .foregroundStyle(networkHeaderTint(scheme)).widgetAccentable().place(34, 13)
+    }
+
+    private func caption(_ title: String, x: CGFloat, y: CGFloat) -> some View {
+        Text(title.uppercased())
+            .font(.system(size: 10.5, weight: .semibold)).tracking(0.63)
+            .foregroundStyle(ink.strong.opacity(0x8C / 255)).place(x, y)
+    }
+
+    private func figure(
+        _ direction: Direction, x: CGFloat, y: CGFloat, number: CGFloat, arrowY: CGFloat
+    ) -> some View {
+        let value = direction == .download ? snapshot.network?.download : snapshot.network?.upload
+        let parts = Format.rateParts(value ?? 0, bits: usesBits)
+        return ZStack(alignment: .topLeading) {
+            Image(direction == .download ? "NetworkArrowDown" : "NetworkArrowUp", bundle: .module)
+                .widgetAccentable().place(x + 2.8, arrowY + 2.2)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(parts.value)
+                    .font(.system(size: number, weight: .heavy, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(ink.strong)
+                    .frame(height: number + 5)
+                Text(parts.unit).font(.system(size: 12)).foregroundStyle(ink.normal)
+            }
+            .lineLimit(1).place(x + 18, y)
+        }
+    }
+
+    private func fact(_ title: String, _ value: String, x: CGFloat, y: CGFloat, width: CGFloat) -> some View {
+        HStack {
+            Text(title).foregroundStyle(ink.normal)
+            Spacer(minLength: 8)
+            Text(value).fontWeight(.medium).monospacedDigit().foregroundStyle(ink.strong)
+        }
+        .font(.system(size: 12)).lineLimit(1).place(x, y, width: width)
+    }
+
+    private func axis(_ start: String, _ end: String, left: CGFloat, right: CGFloat, y: CGFloat) -> some View {
+        HStack {
+            Text(start)
+            Spacer(minLength: 0)
+            Text(end)
+        }
+        .font(.system(size: 10)).foregroundStyle(ink.faint).place(left, y, width: right - left)
+    }
+
+    /// The design draws one bar every 10.6 pt, 7.5 pt wide, with both directions on one scale.
+    private func chart(_ history: WidgetRateHistory, height: CGFloat, bars: Int) -> some View {
+        InteractiveChart(
+            series: [
+                ChartSeries(
+                    id: "download", title: loc("Download"), color: Palette.teal,
+                    points: Self.bucketed(history.download, count: bars), format: rateText
+                ),
+                ChartSeries(
+                    id: "upload", title: loc("Upload"), color: Palette.blue,
+                    points: Self.bucketed(history.upload, count: bars), format: rateText
+                ),
+            ],
+            mirrored: true,
+            height: height,
+            style: .bars(width: 7.5),
+            sharedScale: true,
+            initialHover: chartHover
+        )
+    }
+
+    /// At most `count` points, evenly spaced from the first reading to the last: consecutive readings are averaged,
+    /// so every bar stands for the same stretch of time and none overlaps its neighbour.
+    static func bucketed(_ points: [History<Double>.Point], count: Int) -> [History<Double>.Point] {
+        guard count > 1, points.count > count, let first = points.first?.date, let last = points.last?.date else {
+            return points
+        }
+        let step = last.timeIntervalSince(first) / Double(count - 1)
+        return (0 ..< count).map { index in
+            let group = points[(index * points.count / count) ..< ((index + 1) * points.count / count)]
+            return History<Double>.Point(
+                date: first.addingTimeInterval(step * Double(index)),
+                value: group.map(\.value).reduce(0, +) / Double(group.count)
+            )
+        }
+    }
+
+    private func rateText(_ value: Double) -> String {
+        usesBits ? Format.bitRate(value, style: .precise) : Format.rate(value, style: .precise)
+    }
+
+    private var connectionRows: [(title: String, value: String)] {
+        [
+            (loc("Interface"), interfaceText), (loc("Local IP"), details.localIP ?? "—"),
+            (loc("Router"), details.router ?? "—"), (loc("Today"), todayText), (loc("Peak today"), peakText),
+        ]
+    }
+
+    private var linkTitle: String {
+        switch details.link {
+        case .wifi: [loc("Wi-Fi"), details.interface].compactMap(\.self).joined(separator: " · ")
+        case .ethernet: [loc("Ethernet"), details.interface].compactMap(\.self).joined(separator: " · ")
+        case .other, nil: details.interface ?? ""
+        }
+    }
+
+    private var interfaceText: String {
+        guard let interface = details.interface else { return "—" }
+        switch details.link {
+        case .wifi: return "\(loc("Wi-Fi")) (\(interface))"
+        case .ethernet: return "\(loc("Ethernet")) (\(interface))"
+        case .other, nil: return interface
+        }
+    }
+
+    private var todayText: String {
+        NetworkWidget.totals(details.today)
+    }
+
+    private var peakText: String {
+        "↓ \(usesBits ? Format.bitRate(details.today.peakDownload, style: .precise) : Format.rate(details.today.peakDownload, style: .precise))"
+    }
+
+    static func totals(_ day: NetworkDay) -> String {
+        "↓ \(Format.size(Double(day.received))) · ↑ \(Format.size(Double(day.sent)))"
+    }
+}
+
+/// Tile, title and the connection on the right, as the large sizes open.
+struct NetworkLargeHeader: View {
+    let note: String
+    /// Where the right-hand note ends, measured from the widget's corner.
+    let right: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Image("NetworkTileGlyph", bundle: .module)
+                .frame(width: 28, height: 28)
+                .widgetSolid(Palette.teal, in: .rect(cornerRadius: 7))
+                .place(16, 16)
+            Text(loc("Network")).font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(WidgetInk(scheme: scheme).strong).place(54, 21)
+            Text(note).font(.system(size: 12)).foregroundStyle(WidgetInk(scheme: scheme).normal).lineLimit(1)
+                .place(right - 260, 23, width: 260, alignment: .trailing)
+        }
+    }
+}
+
+/// The heading colour of the small sizes: the accent on dark glass, its deeper shade on light.
+func networkHeaderTint(_ scheme: ColorScheme) -> Color {
+    scheme == .dark ? Palette.teal : Color(hex: "#0F766E")
+}
+
+extension View {
+    /// Puts a view at `x`, `y` measured from the widget's corner. The content area starts 16 pt in.
+    func place(
+        _ x: CGFloat, _ y: CGFloat, width: CGFloat? = nil, alignment: Alignment = .leading
+    ) -> some View {
+        frame(width: width, alignment: alignment).fixedSize(horizontal: width == nil, vertical: true)
+            .offset(x: x - 16, y: y - 16)
+    }
+}
+
+/// No route out: a centred notice, and a tap opens the Network pane of System Settings on the larger sizes.
+struct NetworkOfflineWidget: View {
+    let size: WidgetSize
+    let snapshot: WidgetSnapshot
+    @Environment(\.colorScheme) private var scheme
+
+    private var isCompact: Bool { size == .small || size == .medium }
+    private var width: CGFloat { size == .extraLarge ? 760 : size == .small ? 170 : 364 }
+    private var today: NetworkDay? {
+        guard let day = snapshot.networkDetails?.today, day.received > 0 || day.sent > 0 else { return nil }
+        return day
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if isCompact {
+                Image("NetworkHeaderGlyph", bundle: .module).widgetAccentable().place(16 + 1.52, 14 + 1.52)
+                Text(loc("Network").uppercased())
+                    .font(.system(size: 11, weight: .semibold)).tracking(0.44)
+                    .foregroundStyle(networkHeaderTint(scheme)).widgetAccentable().place(34, 13)
+            } else {
+                NetworkLargeHeader(note: loc("Offline"), right: width - 16)
+            }
+            notice
+        }
+    }
+
+    /// Where the pieces sit, from the widget's corner.
+    private struct Layout {
+        let circle: CGFloat
+        let circleY: CGFloat
+        let titleY: CGFloat
+        let detailY: CGFloat
+        let titleSize: CGFloat
+        let detailSize: CGFloat
+        let line: CGFloat
+        let box: CGFloat
+    }
+
+    private var layout: Layout {
+        switch size {
+        case .small:
+            Layout(
+                circle: 34,
+                circleY: 61,
+                titleY: 103,
+                detailY: 123,
+                titleSize: 13,
+                detailSize: 11,
+                line: 14,
+                box: 146
+            )
+        case .medium:
+            Layout(
+                circle: 34,
+                circleY: 34,
+                titleY: 76,
+                detailY: 96,
+                titleSize: 13,
+                detailSize: 11,
+                line: 14,
+                box: 300
+            )
+        case .large, .extraLarge:
+            Layout(
+                circle: 52,
+                circleY: 126,
+                titleY: 190,
+                detailY: 213,
+                titleSize: 16,
+                detailSize: 13,
+                line: 18,
+                box: 300
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var notice: some View {
+        if size == .small {
+            message
+        } else if let url = NetworkWidget.settingsURL {
+            Link(destination: url) { message }.buttonStyle(.plain)
+        }
+    }
+
+    private var message: some View {
+        let layout = layout
+        let center = width / 2
+        return ZStack(alignment: .topLeading) {
+            Image(layout.circle == 34 ? "NetworkOfflineSmall" : "NetworkOfflineLarge", bundle: .module)
+                .frame(width: layout.circle, height: layout.circle)
+                .background(Palette.orange.opacity(0x2E / 255), in: .circle)
+                .widgetAccentable()
+                .place(center - layout.circle / 2, layout.circleY)
+            Text(isCompact ? loc("Offline") : loc("You’re offline"))
+                .font(.system(size: layout.titleSize, weight: .semibold))
+                .foregroundStyle(WidgetInk(scheme: scheme).strong)
+                .place(center - 170, layout.titleY, width: 340, alignment: .center)
+            Text(detailText)
+                .font(.system(size: layout.detailSize)).foregroundStyle(WidgetInk(scheme: scheme).normal)
+                .lineSpacing(layout.line - layout.detailSize * 1.2)
+                .multilineTextAlignment(.center)
+                .place(center - layout.box / 2, layout.detailY, width: layout.box, alignment: .center)
+        }
+        // The pieces are wider than the content area, so they hang from its left edge rather than its middle.
+        .frame(width: width - 32, alignment: .topLeading)
+    }
+
+    private var detailText: String {
+        switch size {
+        case .small: loc("No network connection")
+        case .medium: loc("No network connection. Speeds resume when you reconnect.")
+        case .large, .extraLarge:
+            if let today {
+                loc("Wi-Fi and Ethernet are not connected. Today’s totals are kept: \(NetworkWidget.totals(today)).")
+            } else {
+                loc("Wi-Fi and Ethernet are not connected.")
+            }
+        }
+    }
+}

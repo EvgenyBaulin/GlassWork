@@ -61,3 +61,16 @@ final class DictionaryCatalog {
         }
     }
 }
+
+extension AppModel {
+    /// What the widgets take from module settings: the rate unit of Network and the ranking of Top Apps.
+    func addModuleOptions(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>) {
+        if kinds.contains(.network) {
+            let options = store.settings.module(.network)?.options ?? [:]
+            snapshot.networkDetails?.usesBits = options.choice(ItemOption.rateUnit, default: RateUnit.bytes) == .bits
+        }
+        if kinds.contains(.topApps) {
+            snapshot.topAppsOptions = TopAppsOptions(options: store.settings.module(.cpu)?.options ?? [:])
+        }
+    }
+}

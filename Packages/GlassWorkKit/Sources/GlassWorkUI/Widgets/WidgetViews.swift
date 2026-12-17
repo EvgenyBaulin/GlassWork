@@ -188,7 +188,7 @@ public struct WidgetFace: View {
             case .storage: StorageWidget(size: size, snapshot: snapshot)
             case .temperature: TemperatureWidget(size: size, snapshot: snapshot)
             case .topApps: TopAppsWidget(size: size, snapshot: snapshot)
-            case .network: NetworkWidget(snapshot: snapshot)
+            case .network: NetworkWidget(size: size, snapshot: snapshot)
             case .nowPlaying:
                 NowPlayingWidget(size: size, data: snapshot.nowPlaying, now: now, isSystemTimed: !showsSeconds)
             case .lyrics:
