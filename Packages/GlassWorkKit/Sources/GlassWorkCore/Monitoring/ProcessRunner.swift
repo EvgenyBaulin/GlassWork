@@ -38,7 +38,7 @@ public struct ProcessOutput: Sendable, Equatable {
 
 public enum ProcessRunnerError: Error, Equatable {
     case notFound(String)
-    case timedOut(String)
+    case timedOut(String, output: ProcessOutput? = nil)
     /// A session ended before the line it waited for.
     case endedWithoutAnswer(String)
 }
@@ -99,14 +99,11 @@ public struct ProcessRunner: ProcessRunning {
         process.waitUntilExit()
         let timedOut = killer.isCancelled == false && process.terminationReason == .uncaughtSignal
         killer.cancel()
+        let output = ProcessOutput(status: process.terminationStatus, stdout: stdout, stderr: stderr)
         if timedOut {
-            throw ProcessRunnerError.timedOut(path)
+            throw ProcessRunnerError.timedOut(path, output: output)
         }
-        return ProcessOutput(
-            status: process.terminationStatus,
-            stdout: stdout,
-            stderr: stderr
-        )
+        return output
     }
 
     /// Keep the returned text without also retaining a whole output-sized Data buffer.

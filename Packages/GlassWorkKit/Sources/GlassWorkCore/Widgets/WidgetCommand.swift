@@ -16,6 +16,7 @@ public struct WidgetCommand: Codable, Sendable, Equatable, Identifiable {
         case setTopAppsRanking(TopAppsRanking)
         case stopCommand(UUID)
         case copyCommandOutput(UUID)
+        case showCommandOutput(UUID)
         case openCommandInTerminal(UUID)
         case checkEndpoints
         case refreshDocker
@@ -61,7 +62,7 @@ public extension WidgetCommand.Action {
         case .setTodo: [.todo]
         case .startTimer, .toggleTimer: [.timer]
         case .eject: [.storage]
-        case .runCommand, .stopCommand, .copyCommandOutput, .openCommandInTerminal: [.commands]
+        case .runCommand, .stopCommand, .copyCommandOutput, .showCommandOutput, .openCommandInTerminal: [.commands]
         case .checkEndpoints: [.endpoints]
         case .refreshDocker: [.containers]
         case .selectGitRepository: [.git]
