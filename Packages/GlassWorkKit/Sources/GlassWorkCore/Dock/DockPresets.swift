@@ -237,18 +237,6 @@ public extension DockLayout {
     static func addingFolder(_ folder: AppFolder, to items: [DockItem]) -> [DockItem] {
         items + [.folder(folder)]
     }
-
-    /// An empty folder has no reason to stay once its card closes.
-    ///
-    /// - Parameter open: The card open now, by item id. A folder just made is empty until apps are dragged in.
-    static func removingEmptyFolders(from items: [DockItem], keeping open: String? = nil) -> [DockItem] {
-        items.filter { item in
-            if case let .folder(folder) = item {
-                return !folder.apps.isEmpty || item.id == open
-            }
-            return true
-        }
-    }
 }
 
 public extension DockSettings {

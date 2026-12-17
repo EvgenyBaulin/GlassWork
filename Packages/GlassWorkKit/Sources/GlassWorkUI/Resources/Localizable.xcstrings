@@ -26757,6 +26757,26 @@
         }
       }
     },
+    "Building…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сборка…"
+          }
+        }
+      }
+    },
+    "Builds from the source checkout above and installs over this app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собирает из папки с исходниками выше и устанавливает поверх этого приложения."
+          }
+        }
+      }
+    },
     "A small watchdog restores it after a crash" : {
       "localizations" : {
         "ru" : {
@@ -27549,6 +27569,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновлять автоматически"
+          }
+        }
+      }
+    },
+    "Update failed. Show log for details." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось обновить. Подробности в журнале."
+          }
+        }
+      }
+    },
+    "Update timed out. Show log for details." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время обновления истекло. Подробности в журнале."
           }
         }
       }
@@ -29275,6 +29315,16 @@
         }
       }
     },
+    "Source checkout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исходный репозиторий"
+          }
+        }
+      }
+    },
     "Source folder" : {
       "localizations" : {
         "ru" : {
@@ -29321,6 +29371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сетевой фильтр выключен"
+          }
+        }
+      }
+    },
+    "New app folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая папка приложений"
           }
         }
       }

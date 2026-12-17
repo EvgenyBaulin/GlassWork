@@ -40,29 +40,28 @@ struct GeneralRegionalSection: View {
     }
 }
 
-/// The General page's view of the background rebuild. It reads files and never runs the script.
+/// The General page's view of the background rebuild.
 struct GeneralUpdatesSection: View {
     let updates: UpdateController
-    @State private var status = Self.read()
 
     var body: some View {
+        let local = updates.localBuild
         AutoUpdateSection(
-            status: status,
-            hasLog: FileManager.default.fileExists(atPath: AutoUpdate.logURL().path(percentEncoded: false)),
+            status: local.status,
+            hasLog: local.hasLog,
             usesLocalBuild: updates.usesLocalBuild,
+            checkoutPath: local.checkout?.path(percentEncoded: false),
+            control: local.control,
+            setEnabled: { enabled in
+                Task { await local.perform(enabled ? .enable : .disable) }
+            },
+            rebuild: { Task { await local.perform(.rebuild) } },
             viewLog: {
                 NSWorkspace.shared.open(AutoUpdate.logURL())
             }
         ) {
             SoftwareUpdatesSection(updates: updates)
         }
-        .onAppear { status = Self.read() }
-    }
-
-    private static func read() -> AutoUpdateStatus {
-        let manager = FileManager.default
-        let installed = manager.fileExists(atPath: AutoUpdate.agentURL().path(percentEncoded: false))
-        let stamp = try? manager.attributesOfItem(atPath: AutoUpdate.stampURL().path(percentEncoded: false))
-        return AutoUpdate.status(isInstalled: installed, lastBuild: stamp?[.modificationDate] as? Date)
+        .onAppear { local.refresh() }
     }
 }

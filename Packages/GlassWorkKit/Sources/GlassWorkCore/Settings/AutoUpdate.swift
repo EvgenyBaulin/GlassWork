@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the background rebuild (`scripts/auto-update.sh`) has left on disk. The app only reads it.
+/// What the background rebuild (`scripts/auto-update.sh`) has left on disk.
 public struct AutoUpdateStatus: Sendable, Equatable {
     public var isInstalled: Bool
     public var lastBuild: Date?
