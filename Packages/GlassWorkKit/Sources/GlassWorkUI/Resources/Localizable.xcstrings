@@ -26447,6 +26447,16 @@
         }
       }
     },
+    "Hide items" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть значки"
+          }
+        }
+      }
+    },
     "Comes back when the pointer reaches the edge" : {
       "localizations" : {
         "ru" : {
@@ -28089,6 +28099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось прочитать команды"
+          }
+        }
+      }
+    },
+    "Show hidden items" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать скрытые значки"
           }
         }
       }

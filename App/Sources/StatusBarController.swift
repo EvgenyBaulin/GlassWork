@@ -18,6 +18,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         position: alwaysHiddenPosition
     )
     private let hidden = HiddenBarDriver()
+    private lazy var separatorFit = SeparatorFitter(item: separator, thin: Self.separatorLength)
+    private lazy var alwaysHiddenFit = SeparatorFitter(item: alwaysHiddenSeparator, thin: Self.separatorLength)
+    private var fitObservers: [NSObjectProtocol] = []
+    private let separatorMark = PassThroughImageView()
     private lazy var search = MenuBarSearchController(
         model: model,
         geometry: { [weak self] in self?.searchGeometry() ?? .init() },
@@ -32,8 +36,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     }
 
     private static let separatorLength: CGFloat = 16
-    /// Wider than any screen, so everything left of the separator moves off-screen.
-    private static let collapsedLength: CGFloat = 10000
     private static let hubName = "GlassWorkHub"
     private static let separatorName = "GlassWorkSeparator"
     private static let alwaysHiddenName = "GlassWorkAlwaysHiddenSeparator"
@@ -63,6 +65,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         configureAlwaysHiddenSeparator()
         hidden.placement = { [weak self] in self?.separatorPlacement() }
         hidden.onChange = { [weak self] machine in self?.applyLayout(machine) }
+        observeFit()
     }
 
     func apply(_ settings: AppSettings) {
@@ -116,8 +119,12 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
 
     /// Only our visible status items on the island's display can constrain its right wing.
     func leftmostItemX(on screen: NSScreen) -> CGFloat? {
-        let windows = [hub.button?.window, separator.button?.window, alwaysHiddenSeparator.button?.window] + items
-            .values.map(\.window)
+        // A wide separator is empty room, not an item in the way.
+        let separators = [
+            separatorFit.isWide ? nil : separator.button?.window,
+            alwaysHiddenFit.isWide ? nil : alwaysHiddenSeparator.button?.window,
+        ]
+        let windows = [hub.button?.window] + separators + items.values.map(\.window)
         return windows.compactMap { window -> CGFloat? in
             guard let window, window.isVisible, window.screen == screen,
                   window.frame.minX >= screen.frame.midX, window.frame.width < screen.frame.width else { return nil }
@@ -198,7 +205,24 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         button.toolTip = loc("Click to show or hide. Hold ⌘ and drag an item across ‹ to choose.")
         separator.length = Self.separatorLength
-        button.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
+        // Not the button's own image: that is centred, and the mark has to stay at the right end when the
+        // separator widens to hide what is left of it.
+        separatorMark.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(separatorMark)
+        NSLayoutConstraint.activate([
+            separatorMark.trailingAnchor.constraint(equalTo: button.trailingAnchor),
+            separatorMark.widthAnchor.constraint(equalToConstant: Self.separatorLength),
+            separatorMark.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+        ])
+        setSeparatorMark("chevron.right")
+    }
+
+    private func setSeparatorMark(_ symbol: String) {
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        image?.isTemplate = true
+        separatorMark.image = image
+        // Read by VoiceOver and by the menu bar search, as the button's own image was.
+        separator.button?.setAccessibilityLabel(symbol == "chevron.left" ? loc("Show hidden items") : loc("Hide items"))
     }
 
     @objc private func hubClicked() {
@@ -217,7 +241,16 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         alwaysHiddenSeparator.isVisible = false
     }
 
+    /// A wide separator is mostly empty room: only its mark at the right end answers a click.
+    private var clickIsOnSeparatorMark: Bool {
+        guard separatorFit.isWide, let button = separator.button, let event = NSApp.currentEvent,
+              event.window === button.window else { return true }
+        let point = button.convert(event.locationInWindow, from: nil)
+        return point.x >= button.bounds.maxX - Self.separatorLength - 12
+    }
+
     @objc private func separatorClicked() {
+        guard clickIsOnSeparatorMark else { return }
         if NSApp.currentEvent?.type == .rightMouseUp {
             showSeparatorMenu()
             return
@@ -230,16 +263,42 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         let layout = machine.layout
         guard layout != appliedLayout else { return }
         appliedLayout = layout
-        separator.length = Self.length(layout.separator)
-        if let alwaysHidden = layout.alwaysHidden {
-            alwaysHiddenSeparator.length = Self.length(alwaysHidden)
-        }
+        separatorFit.set(layout.separator)
+        alwaysHiddenFit.set(layout.alwaysHidden ?? .thin)
         let name = machine.isCollapsed ? "chevron.left" : "chevron.right"
-        separator.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        setSeparatorMark(name)
     }
 
-    private static func length(_ length: HiddenBarSeparatorLength) -> CGFloat {
-        length == .wide ? collapsedLength : separatorLength
+    /// A wide separator is sized to the room it has, and that room changes with the displays and, where the
+    /// app menus reach the status items, with the app in front.
+    private func observeFit() {
+        let screens = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.separatorFit.refit()
+                self?.alwaysHiddenFit.refit()
+            }
+        }
+        let front = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recheckFitSoon() }
+        }
+        fitObservers = [screens, front]
+    }
+
+    private func recheckFitSoon() {
+        Task { [weak self] in
+            // The menu bar lays out for the new app first.
+            try? await Task.sleep(for: .milliseconds(500))
+            self?.separatorFit.recheck()
+            self?.alwaysHiddenFit.recheck()
+        }
     }
 
     private func separatorPlacement() -> HiddenBarDriver.Placement? {
@@ -516,5 +575,12 @@ final class ModuleItem: NSObject {
         } else {
             model.togglePanel(module, from: button)
         }
+    }
+}
+
+/// Drawn inside a status bar button without taking its clicks.
+private final class PassThroughImageView: NSImageView {
+    override func hitTest(_: NSPoint) -> NSView? {
+        nil
     }
 }
