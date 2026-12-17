@@ -404,19 +404,3 @@ struct TemperatureWidget: View {
         }
     }
 }
-
-struct NetworkWidget: View {
-    let snapshot: WidgetSnapshot
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            WidgetHeader(title: loc("Network"), symbol: "arrow.up.arrow.down", tint: Palette.teal)
-            Spacer()
-            Text("↓ \(Format.rate(snapshot.network?.download ?? 0, style: .precise))")
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
-            Text("↑ \(Format.rate(snapshot.network?.upload ?? 0, style: .precise))")
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
-        }
-    }
-}

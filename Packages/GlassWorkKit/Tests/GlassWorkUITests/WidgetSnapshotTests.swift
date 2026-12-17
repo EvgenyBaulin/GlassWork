@@ -44,7 +44,7 @@ struct WidgetSnapshotTests {
         snapshot.network = NetworkSample(
             download: 2_400_000,
             upload: 300_000,
-            interfaces: [],
+            interfaces: [NetworkSample.Interface(name: "en0", download: 2_400_000, upload: 300_000)],
             sessionReceived: 0,
             sessionSent: 0
         )

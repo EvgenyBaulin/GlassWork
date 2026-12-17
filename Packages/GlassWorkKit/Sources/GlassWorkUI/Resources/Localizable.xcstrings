@@ -25639,12 +25639,32 @@
         }
       }
     },
+    "No network connection. Speeds resume when you reconnect." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет подключения к сети. Скорость появится после восстановления связи."
+          }
+        }
+      }
+    },
     "No output yet." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вывода пока нет."
+          }
+        }
+      }
+    },
+    "No public IP lookup: this widget never contacts a server." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публичный IP не запрашивается: виджет никогда не обращается к серверам."
           }
         }
       }
@@ -26117,6 +26137,16 @@
         }
       }
     },
+    "Bits per second. Settings can switch to bytes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Биты в секунду. В настройках можно переключить на байты."
+          }
+        }
+      }
+    },
     "Showing and hiding" : {
       "localizations" : {
         "ru" : {
@@ -26153,6 +26183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Возвращается, когда указатель касается края"
+          }
+        }
+      }
+    },
+    "Connection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение"
           }
         }
       }
@@ -26253,6 +26293,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если виджеты не помещаются"
+          }
+        }
+      }
+    },
+    "Wi-Fi and Ethernet are not connected." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi и Ethernet не подключены."
+          }
+        }
+      }
+    },
+    "Wi-Fi and Ethernet are not connected. Today’s totals are kept: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi и Ethernet не подключены. Итоги за сегодня сохранены: %@."
           }
         }
       }
@@ -26953,6 +27013,16 @@
         }
       }
     },
+    "Bytes per second. Settings can switch to bits." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Байты в секунду. В настройках можно переключить на биты."
+          }
+        }
+      }
+    },
     "Status: on" : {
       "localizations" : {
         "ru" : {
@@ -27099,6 +27169,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "перезагрузите Mac"
+          }
+        }
+      }
+    },
+    "Router" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роутер"
           }
         }
       }
@@ -28217,6 +28297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Приостановить или возобновить обновления"
+          }
+        }
+      }
+    },
+    "Peak today" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пик за сегодня"
           }
         }
       }

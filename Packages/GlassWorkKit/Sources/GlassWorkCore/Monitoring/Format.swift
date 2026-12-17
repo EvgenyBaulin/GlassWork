@@ -54,6 +54,14 @@ public enum Format {
         }
     }
 
+    /// A speed split into its number and unit, for a large figure with a small unit beside it:
+    /// `("4.2", "MB/s")` or, in bits, `("33.6", "Mbit/s")`.
+    public static func rateParts(_ bytesPerSecond: Double, bits: Bool = false) -> (value: String, unit: String) {
+        let (scaled, unit) = scale(bits ? bytesPerSecond * 8 : bytesPerSecond)
+        let value = String(format: scaled < 100 ? "%.1f" : "%.0f", scaled)
+        return (value, bits ? "\(unit.dropLast())bit/s" : "\(unit)/s")
+    }
+
     /// The same speed in bits, the way network providers quote it.
     public static func bitRate(_ bytesPerSecond: Double, style: NumberStyle = .compact) -> String {
         let (scaled, unit) = scale(bytesPerSecond * 8)

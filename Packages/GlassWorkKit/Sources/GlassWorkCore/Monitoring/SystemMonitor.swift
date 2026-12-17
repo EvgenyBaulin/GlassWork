@@ -167,6 +167,7 @@ public final class SystemMonitor {
     @ObservationIgnored var loop: Task<Void, Never>?
     @ObservationIgnored var isWatchingStores = false
     @ObservationIgnored private var pausedLoop: Task<Void, Never>?
+    @ObservationIgnored var networkTracker = NetworkWidgetTracker()
     /// How often timers and Keep Awake are looked at while nothing else is read.
     @ObservationIgnored var pausedInterval: TimeInterval = 5
     @ObservationIgnored let sleeper = LoopSleeper()
@@ -331,6 +332,7 @@ public final class SystemMonitor {
             snapshot.diskMinute = diskHistory(.minute, seconds: 60, at: date)
             snapshot.diskLonger = diskHistory(.hour, seconds: 300, at: date)
         }
+        if kinds.contains(.network) { snapshot.networkDetails = widgetNetwork(at: date) }
         if kinds.contains(.weather) {
             snapshot.weather = widgetWeather
         }
@@ -368,14 +370,6 @@ public final class SystemMonitor {
             snapshot.ethernetPing = developer.ethernetProbes.latest
             snapshot.ethernetLoss = developer.ethernetProbes.loss
         }
-    }
-
-    private func diskHistory(_ range: TieredHistory.Range, seconds: TimeInterval, at date: Date) -> WidgetDiskHistory {
-        let since = date.addingTimeInterval(-seconds)
-        func points(_ metric: Metric) -> [History<Double>.Point] {
-            (histories[metric]?.points(in: range, now: date) ?? []).filter { $0.date >= since }
-        }
-        return WidgetDiskHistory(read: points(.diskRead), write: points(.diskWrite))
     }
 
     /// Reads right away, for example when a panel opens.
@@ -518,6 +512,7 @@ public final class SystemMonitor {
     }
 
     private func applyStorage(_ reading: Sampler.Reading, at date: Date) {
+        if let total = reading.network { networkTracker.record(total, at: date) }
         if let value = reading.network?.only(networkInterface) {
             network = value
             record(.download, value.download, date)

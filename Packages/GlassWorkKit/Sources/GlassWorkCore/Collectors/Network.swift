@@ -114,8 +114,8 @@ public enum NetworkReader {
         }
     }
 
-    /// IPv4 address of the first active physical interface.
-    public static func localAddress() -> String? {
+    /// IPv4 address of the first active physical interface, or of the one called `name`.
+    public static func localAddress(of name: String? = nil) -> String? {
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0, let first = head else { return nil }
         defer { freeifaddrs(head) }
@@ -123,6 +123,7 @@ public enum NetworkReader {
             let interface = entry.pointee
             guard let address = interface.ifa_addr, address.pointee.sa_family == UInt8(AF_INET),
                   NetworkSample.isPhysical(String(cString: interface.ifa_name)),
+                  name == nil || String(cString: interface.ifa_name) == name,
                   interface.ifa_flags & UInt32(IFF_UP) != 0
             else { continue }
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))

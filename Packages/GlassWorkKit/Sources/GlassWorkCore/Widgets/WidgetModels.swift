@@ -58,6 +58,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var battery: BatterySample?
     public var volumes: [DiskVolume] = []
     public var network: NetworkSample?
+    /// Address, totals and histories behind the Network widget. Nil in snapshots from earlier versions.
+    public var networkDetails: WidgetNetwork?
     public var sensors: SensorSample?
     public var processes: [ProcessUsage] = []
     /// Apps with their helpers added up, under the name people know them by. Heaviest first.
