@@ -7,6 +7,7 @@ import WidgetKit
 struct TopAppsWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
+    @Environment(\.widgetSlack) private var slack
 
     private var options: TopAppsOptions {
         snapshot.topAppsOptions ?? TopAppsOptions()
@@ -32,16 +33,18 @@ struct TopAppsWidget: View {
             TopProcessRows(
                 processes: options.ranked(snapshot, limit: limit),
                 limit: limit,
-                ranking: options.ranking
+                ranking: options.ranking,
+                showsBar: size != .small
             )
         }
     }
 
-    /// The tall sizes fit eight rows at most.
+    /// The tall sizes fit eight rows in the design. Each row is 22 pt with 14 between, so a widget with less room
+    /// gives rows up, whole ones, and one with more room can take another.
     private func rows(_ ranking: TopAppsRanking) -> [ProcessUsage] {
         var chosen = options
         chosen.ranking = ranking
-        let limit = min(options.limit(for: size), 8)
+        let limit = min(options.limit(for: size), slack.rows(base: 8, pitch: AppRankRows.pitch))
         return chosen.ranked(snapshot, limit: limit)
     }
 
@@ -144,6 +147,9 @@ struct AppRankRows: View {
     let ranking: TopAppsRanking
     let barWidth: CGFloat
     let valueWidth: CGFloat
+
+    /// The height of a row and the gap below it.
+    static let pitch: CGFloat = 22 + 14
 
     private static let tiles = [
         Palette.blue, Palette.teal, Palette.pink, Palette.purple, Palette.red,

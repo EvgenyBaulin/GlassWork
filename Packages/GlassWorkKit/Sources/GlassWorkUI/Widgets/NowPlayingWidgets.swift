@@ -11,13 +11,20 @@ struct NowPlayingWidget: View {
     /// True in WidgetKit, where the system moves the progress.
     let isSystemTimed: Bool
     @Environment(\.nowPlayingButton) private var maker
+    @Environment(\.widgetSlack) private var slack
+
+    /// Three queue rows in the design. Each is about 32 pt with its gap, so a widget with less room gives up rows,
+    /// the last first, and one with more room shows another. The player alone is left when none fit.
+    static func queueRows(slack: WidgetSlack) -> Int {
+        min(slack.rows(base: 3, pitch: 32), 6)
+    }
 
     var body: some View {
         if let data {
             switch size {
             case .small: small(data)
             case .medium: medium(data)
-            case .large: large(data)
+            case .large: large(data, queueRows: Self.queueRows(slack: slack))
             case .extraLarge: extraLarge(data)
             }
         } else {
@@ -62,8 +69,9 @@ struct NowPlayingWidget: View {
         }
     }
 
-    private func large(_ data: NowPlayingWidgetData) -> some View {
+    private func large(_ data: NowPlayingWidgetData, queueRows: Int) -> some View {
         let hasQueue = !data.session.queue.isEmpty
+        let rows = hasQueue ? data.session.queue.prefix(queueRows) : []
         return VStack(alignment: .leading, spacing: 10) {
             MediaHeader(title: loc("Now Playing"), source: data.session.sourceName)
             HStack(spacing: 14) {
@@ -73,12 +81,12 @@ struct NowPlayingWidget: View {
             }
             PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
             TransportRow(session: data.session)
-            if hasQueue {
+            if !rows.isEmpty {
                 Divider()
                 Text(loc("Up Next").uppercased())
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                ForEach(Array(data.session.queue.prefix(3).enumerated()), id: \.offset) { _, track in
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, track in
                     QueueRow(track: track)
                 }
             }

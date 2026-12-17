@@ -10,6 +10,7 @@ struct NetworkWidget: View {
     let snapshot: WidgetSnapshot
     var chartHover: Date?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetSlack) private var slack
 
     private var ink: WidgetInk { WidgetInk(scheme: scheme) }
     private var rule: Color { scheme == .dark ? ink.divider : ink.plate }
@@ -29,7 +30,7 @@ struct NetworkWidget: View {
                     compactHeader
                 } else {
                     NetworkLargeHeader(
-                        note: linkTitle, right: size == .extraLarge ? 364 : 348
+                        note: linkTitle, right: size == .extraLarge ? 364 + half : 348 + wider
                     )
                 }
                 switch size {
@@ -44,59 +45,83 @@ struct NetworkWidget: View {
 
     // MARK: Sizes
 
+    // The coordinates are the design's. What a widget has more or less room than that is `slack`: the graph takes
+    // it up, and what sits below or to the right of the graph moves with it.
+
+    /// The change of width, and half of it for the two columns of the extra large size.
+    private var wider: CGFloat { slack.width }
+    private var half: CGFloat { slack.width / 2 }
+
+    /// The change of height, held to what a graph can lose before it stops being one.
+    private func graph(_ height: CGFloat, least: CGFloat) -> CGFloat {
+        max(height + slack.height, least)
+    }
+
+    /// How far what sits below the graph moves: as far as the graph changed.
+    private func shift(_ height: CGFloat, least: CGFloat) -> CGFloat {
+        graph(height, least: least) - height
+    }
+
     @ViewBuilder
     private var small: some View {
         figure(.download, x: 16, y: 32, number: 30, arrowY: 41)
         figure(.upload, x: 16, y: 72, number: 30, arrowY: 81)
-        chart(details.minute, height: 34, bars: 13).place(16, 122, width: 138)
+        chart(details.minute, height: graph(34, least: 14), bars: 13).place(16, 122, width: 138 + wider)
     }
 
     @ViewBuilder
     private var medium: some View {
+        let lift = shift(124, least: 60)
         figure(.download, x: 16, y: 40, number: 30, arrowY: 49)
         figure(.upload, x: 16, y: 90, number: 30, arrowY: 99)
-        chart(details.minute, height: 124, bars: 16).place(178, 18, width: 170)
-        axis(loc("1 min"), loc("Now"), left: 178, right: 348, y: 140)
+        chart(details.minute, height: graph(124, least: 60), bars: 16).place(
+            178 + wider / 2,
+            18,
+            width: 170 + wider / 2
+        )
+        axis(loc("1 min"), loc("Now"), left: 178 + wider / 2, right: 348 + wider, y: 140 + lift)
     }
 
     @ViewBuilder
     private var large: some View {
+        let lift = shift(120, least: 60)
         caption(loc("Download"), x: 16, y: 58)
         figure(.download, x: 16, y: 74, number: 30, arrowY: 83)
-        caption(loc("Upload"), x: 190, y: 58)
-        figure(.upload, x: 190, y: 74, number: 30, arrowY: 83)
-        chart(details.longer, height: 120, bars: 31).place(16, 124, width: 332)
-        axis(loc("5 min ago"), loc("Now"), left: 16, right: 348, y: 250)
-        Rectangle().fill(rule).frame(height: 1).place(16, 272, width: 332)
-        fact(loc("Local IP"), details.localIP ?? "—", x: 16, y: 284, width: 332)
-        fact(loc("Today"), todayText, x: 16, y: 310, width: 332)
-        fact(loc("Peak today"), peakText, x: 16, y: 336, width: 332)
+        caption(loc("Upload"), x: 190 + half, y: 58)
+        figure(.upload, x: 190 + half, y: 74, number: 30, arrowY: 83)
+        chart(details.longer, height: graph(120, least: 60), bars: 31).place(16, 124, width: 332 + wider)
+        axis(loc("5 min ago"), loc("Now"), left: 16, right: 348 + wider, y: 250 + lift)
+        Rectangle().fill(rule).frame(height: 1).place(16, 272 + lift, width: 332 + wider)
+        fact(loc("Local IP"), details.localIP ?? "—", x: 16, y: 284 + lift, width: 332 + wider)
+        fact(loc("Today"), todayText, x: 16, y: 310 + lift, width: 332 + wider)
+        fact(loc("Peak today"), peakText, x: 16, y: 336 + lift, width: 332 + wider)
     }
 
     @ViewBuilder
     private var extraLarge: some View {
-        Rectangle().fill(rule).frame(width: 1, height: 350).place(380, 16)
+        let lift = shift(190, least: 80)
+        Rectangle().fill(rule).frame(width: 1, height: 350 + slack.height).place(380 + half, 16)
         caption(loc("Download"), x: 16, y: 58)
         figure(.download, x: 16, y: 74, number: 34, arrowY: 84.2)
-        caption(loc("Upload"), x: 196, y: 58)
-        figure(.upload, x: 196, y: 74, number: 34, arrowY: 84.2)
-        chart(details.longer, height: 190, bars: 33).place(16, 130, width: 348)
-        axis(loc("5 min ago"), loc("Now"), left: 16, right: 364, y: 330)
+        caption(loc("Upload"), x: 196 + half / 2, y: 58)
+        figure(.upload, x: 196 + half / 2, y: 74, number: 34, arrowY: 84.2)
+        chart(details.longer, height: graph(190, least: 80), bars: 33).place(16, 130, width: 348 + half)
+        axis(loc("5 min ago"), loc("Now"), left: 16, right: 364 + half, y: 330 + lift)
         Text(
             usesBits
                 ? loc("Bits per second. Settings can switch to bytes.")
                 : loc("Bytes per second. Settings can switch to bits.")
         )
-        .font(.system(size: 11)).foregroundStyle(ink.faint).place(16, 350)
-        caption(loc("Connection"), x: 398, y: 22)
+        .font(.system(size: 11)).foregroundStyle(ink.faint).place(16, 350 + lift)
+        caption(loc("Connection"), x: 398 + half, y: 22)
         // The design lists "Using the network now" under a divider at y 170 (three app rows with share bars).
         // The app has no per-app network source, so the block is left out and the Connection rows take its
         // room: they keep the design's first position and are spread 44 pt apart instead of 24.
         ForEach(Array(connectionRows.enumerated()), id: \.offset) { index, row in
-            fact(row.title, row.value, x: 398, y: 42 + CGFloat(index) * 44, width: 346)
+            fact(row.title, row.value, x: 398 + half, y: 42 + CGFloat(index) * 44, width: 346 + half)
         }
         Text(loc("No public IP lookup: this widget never contacts a server."))
-            .font(.system(size: 11)).foregroundStyle(ink.faint).place(398, 342, width: 346)
+            .font(.system(size: 11)).foregroundStyle(ink.faint).place(398 + half, 342 + slack.height, width: 346 + half)
     }
 
     // MARK: Parts
@@ -274,8 +299,9 @@ struct NetworkOfflineWidget: View {
     let snapshot: WidgetSnapshot
     @Environment(\.colorScheme) private var scheme
 
+    @Environment(\.widgetSlack) private var slack
     private var isCompact: Bool { size == .small || size == .medium }
-    private var width: CGFloat { size == .extraLarge ? 760 : size == .small ? 170 : 364 }
+    private var width: CGFloat { (size == .extraLarge ? 760 : size == .small ? 170 : 364) + slack.width }
     private var today: NetworkDay? {
         guard let day = snapshot.networkDetails?.today, day.received > 0 || day.sent > 0 else { return nil }
         return day

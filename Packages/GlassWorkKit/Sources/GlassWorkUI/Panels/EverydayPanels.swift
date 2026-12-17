@@ -270,6 +270,8 @@ struct MonthGrid: View {
     let month: Date
     var eventDays: Set<Int> = []
     var showsWeeks = false
+    /// The height of a day. A widget with less room than its design makes it smaller.
+    var cellHeight: CGFloat = 24
 
     private static let weekWidth: CGFloat = 20
 
@@ -288,7 +290,7 @@ struct MonthGrid: View {
                         .font(.system(size: 10))
                         .monospacedDigit()
                         .foregroundStyle(.tertiary)
-                        .frame(width: Self.weekWidth, height: 24)
+                        .frame(width: Self.weekWidth, height: cellHeight)
                 case let .day(day):
                     cell(day, isToday: day == today)
                 }
@@ -312,7 +314,7 @@ struct MonthGrid: View {
         Text(day.map(String.init) ?? "")
             .font(.system(size: 12, weight: isToday ? .bold : .regular))
             .monospacedDigit()
-            .frame(width: 24, height: 24)
+            .frame(width: 24, height: cellHeight)
             .background(isToday ? Palette.red : .clear, in: Circle())
             .overlay(alignment: .bottom) {
                 if let day, eventDays.contains(day) {

@@ -140,6 +140,7 @@ struct DigitalClockWidget: View {
                 .environment(\.locale, RegionalFormat.locale)
                 .font(.system(size: 38, weight: .semibold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(now.formatted(.dateTime.day().month(.wide)))
                 .font(.system(size: 13))

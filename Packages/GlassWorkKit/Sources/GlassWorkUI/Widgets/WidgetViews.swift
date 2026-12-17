@@ -154,6 +154,24 @@ public struct WidgetFace: View {
     }
 
     public var body: some View {
+        // What the system offers decides the layout. It is read here once and handed down as the difference from
+        // the design size (see `WidgetSlack`).
+        GeometryReader { proxy in
+            face
+                .environment(\.widgetSlack, slack(offered: proxy.size))
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func slack(offered: CGSize) -> WidgetSlack {
+        let margin = FrameLayout<EmptyView>.margin * 2
+        return WidgetSlack(
+            width: offered.width + margin - CGFloat(size.width),
+            height: offered.height + margin - CGFloat(size.height)
+        )
+    }
+
+    private var face: some View {
         Group {
             switch kind {
             case .activity: ActivityWidget(size: size, snapshot: snapshot)
@@ -260,6 +278,8 @@ struct TopProcessRows: View {
     let processes: [ProcessUsage]
     let limit: Int
     var ranking = TopAppsRanking.cpu
+    /// False where the row is too narrow for a name and a bar both: the name is what matters.
+    var showsBar = true
 
     var body: some View {
         let top = ranked.prefix(limit)
@@ -268,8 +288,10 @@ struct TopProcessRows: View {
             ForEach(Array(top)) { process in
                 HStack(spacing: 8) {
                     Text(process.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.purple)
-                        .frame(width: 90)
+                    if showsBar {
+                        ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.purple)
+                            .frame(minWidth: 0, maxWidth: 90)
+                    }
                     Text(text(process)).monospacedDigit().frame(width: 56, alignment: .trailing)
                 }
                 .font(.system(size: 12))
