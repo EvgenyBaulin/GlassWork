@@ -150,36 +150,38 @@ struct DigitalClockWidget: View {
     }
 
     private var medium: some View {
-        FrameLayout(size: .medium) {
+        FrameLayout(size: .medium, give: CGSize(width: 8, height: 0)) { shift in
             date(11, tracking: 0.44, y: 18)
-            clock(72, x: 16, y: 34, limit: 332)
-            FrameText(text: "\(localCity) · \(utcText)", x: 16, y: 140, size: 11, color: ink.faint)
+            clock(72, x: 16, y: 34, limit: 332 + shift.wide)
+            FrameText(text: "\(localCity) · \(utcText)", x: 16, y: 140 + shift.high, size: 11, color: ink.faint)
             FrameText(
-                text: loc("Day \(Format.percent(dayShare))"), x: 268, y: 140, size: 11, weight: .semibold,
+                text: loc("Day \(Format.percent(dayShare))"), x: 268 + shift.wide, y: 140 + shift.high, size: 11,
+                weight: .semibold,
                 color: dateTint, width: 80, alignment: .trailing
             )
         }
     }
 
     private var large: some View {
-        FrameLayout(size: .large) {
+        // The design leaves 38 pt under the cities: a lower widget takes that, a higher one spreads the rows.
+        FrameLayout(size: .large, give: CGSize(width: 8, height: 38)) { shift in
             date(11, tracking: 0.44, y: 18)
-            clock(80, x: 16, y: 34, limit: 332)
+            clock(80, x: 16, y: 34, limit: 332 + shift.wide)
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2).fill(ink.track)
-                RoundedRectangle(cornerRadius: 2).fill(Palette.orange).frame(width: 332 * dayShare)
+                RoundedRectangle(cornerRadius: 2).fill(Palette.orange).frame(width: (332 + shift.wide) * dayShare)
             }
-            .frame(width: 332, height: 6)
+            .frame(width: 332 + shift.wide, height: 6)
             .offset(x: 16, y: 148)
             ForEach(Array(["0", "6", "12", "18", "24"].enumerated()), id: \.offset) { index, label in
                 FrameText(
-                    text: label, x: 16 + 83 * CGFloat(index) - 15, y: 160, size: 10, color: ink.faint,
-                    width: 30, alignment: .center
+                    text: label, x: 16 + (83 + shift.wide / 4) * CGFloat(index) - 15, y: 160, size: 10,
+                    color: ink.faint, width: 30, alignment: .center
                 )
             }
-            Rectangle().fill(ink.divider).frame(width: 332, height: 1).offset(x: 16, y: 190)
+            Rectangle().fill(ink.divider).frame(width: 332 + shift.wide, height: 1).offset(x: 16, y: 190)
             ForEach(Array(cities.prefix(3).enumerated()), id: \.element.id) { index, city in
-                let y = 204 + CGFloat(index) * 52
+                let y = 204 + CGFloat(index) * (52 + max(shift.high, 0) / 3)
                 let time = cityTime(city)
                 FrameText(text: city.name, x: 16, y: y, size: 14, weight: .semibold, color: ink.strong, width: 180)
                 FrameText(
@@ -188,7 +190,7 @@ struct DigitalClockWidget: View {
                 )
                 FrameText(
                     text: [time.time, time.period].compactMap(\.self).joined(separator: " "),
-                    x: 168, y: y + 2, size: 22, weight: .heavy, design: .rounded, color: ink.strong,
+                    x: 168 + shift.wide, y: y + 2, size: 22, weight: .heavy, design: .rounded, color: ink.strong,
                     width: 180, alignment: .trailing
                 )
             }
@@ -196,38 +198,39 @@ struct DigitalClockWidget: View {
     }
 
     private var extraLarge: some View {
-        FrameLayout(size: .extraLarge) {
+        FrameLayout(size: .extraLarge, give: CGSize(width: 48, height: 24)) { shift in
             date(12, tracking: 0.48, y: 20)
             clock(116, x: 16, y: 40, limit: 356)
             FrameText(
                 text: weekDay + " · " + localCity, x: 16, y: 200, size: 14, color: ink.normal
             )
             FrameText(
-                text: loc("Today").uppercased(), x: 16, y: 262, size: 11, weight: .semibold, color: ink.faint,
-                tracking: 0.44
+                text: loc("Today").uppercased(), x: 16, y: 262 + shift.high, size: 11, weight: .semibold,
+                color: ink.faint, tracking: 0.44
             )
             FrameText(
-                text: Format.percent(dayShare), x: 304, y: 261, size: 12, weight: .semibold, color: dateTint,
-                width: 60, alignment: .trailing
+                text: Format.percent(dayShare), x: 304, y: 261 + shift.high, size: 12, weight: .semibold,
+                color: dateTint, width: 60, alignment: .trailing
             )
-            FrameDotBar(value: dayShare, tint: Palette.orange, width: 177, ink: ink).offset(x: 16, y: 284)
-            FrameText(text: leftToday, x: 16, y: 304, size: 12, color: ink.normal)
-            Rectangle().fill(ink.divider).frame(width: 1, height: 350).offset(x: 380, y: 16)
+            FrameDotBar(value: dayShare, tint: Palette.orange, width: 177, ink: ink).offset(x: 16, y: 284 + shift.high)
+            FrameText(text: leftToday, x: 16, y: 304 + shift.high, size: 12, color: ink.normal)
+            Rectangle().fill(ink.divider).frame(width: 1, height: 350 + shift.high).offset(x: 380, y: 16)
             ForEach(Array(cities.prefix(6).enumerated()), id: \.element.id) { index, city in
-                let x = 400 + CGFloat(index % 2) * 178
-                let y = 16 + CGFloat(index / 2) * 118
+                let slot = FrameCardSlot(column: index % 2, row: index / 2, shift: shift)
+                let (x, y) = (slot.x, slot.y)
                 let time = cityTime(city)
-                FramePlate(x: x, y: y, width: 166, height: 108, ink: ink)
+                FramePlate(x: x, y: y, width: slot.width, height: slot.height, ink: ink)
                 FrameText(
-                    text: city.name, x: x + 12, y: y + 12, size: 13, weight: .semibold, color: ink.strong, width: 142
+                    text: city.name, x: x + 12, y: y + 12, size: 13, weight: .semibold, color: ink.strong,
+                    width: slot.width - 24
                 )
                 FrameText(
                     text: time.time, x: x + 12, y: y + 34, size: 32, weight: .heavy, design: .rounded,
-                    color: ink.strong, width: 142
+                    color: ink.strong, width: slot.width - 24
                 )
                 FrameText(
                     text: [time.period, offsetText(cityOffset(city))].compactMap(\.self).joined(separator: " · "),
-                    x: x + 12, y: y + 80, size: 11, color: ink.normal, width: 142
+                    x: x + 12, y: y + 80, size: 11, color: ink.normal, width: slot.width - 24
                 )
             }
         }

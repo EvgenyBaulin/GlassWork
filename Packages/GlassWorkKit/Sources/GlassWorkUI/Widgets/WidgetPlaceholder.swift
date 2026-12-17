@@ -71,15 +71,39 @@ public struct WidgetPlaceholder: View {
         return bars + Self.lines([[396, 300, 348, 40, 10]])
     }
 
+    /// What the layout can give up in width and height before the whole picture has to shrink.
+    private var give: CGSize {
+        CGSize(width: size == .extraLarge ? 48 : 8, height: size == .small ? 0 : 24)
+    }
+
+    /// A bar as the room asks for it: bars keep their height (a divider takes the extra), rows are spread over the
+    /// height, and what ends at
+    /// the right edge moves with it (a bar in the right half) or grows to it (one that spans from the left).
+    private func fitted(_ bar: Bar, _ shift: FrameShift) -> Bar {
+        let width = CGFloat(size.width)
+        let reachesRight = bar.x + bar.width > width - 40
+        let spreads = bar.x + bar.width / 2 > width / 2
+        let rows = 1 + shift.high / (CGFloat(size.height) - FrameLayout<EmptyView>.margin)
+        return Bar(
+            x: reachesRight && spreads ? bar.x + shift.wide : bar.x,
+            y: 16 + (bar.y - 16) * rows,
+            width: reachesRight && !spreads ? bar.width + shift.wide : bar.width,
+            height: bar.width == 1 ? bar.height + shift.high : bar.height,
+            radius: bar.radius
+        )
+    }
+
     public var body: some View {
         let ink = WidgetInk(scheme: scheme)
-        FrameLayout(size: size) {
-            ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
+        FrameLayout(size: size, give: give) { shift in
+            ForEach(Array(bars.enumerated()), id: \.offset) { _, source in
+                let bar = fitted(source, shift)
                 RoundedRectangle(cornerRadius: bar.radius)
                     .fill(bar.width == 1 ? ink.divider : ink.track)
                     .frame(width: bar.width, height: bar.height)
                     .offset(x: bar.x, y: bar.y)
             }
         }
+        .measuringSlack(for: size, alignment: .topLeading)
     }
 }

@@ -26,9 +26,10 @@ struct CountdownWidget: View {
     /// A date that has gone by and does not repeat: a full green ring with a tick and how long ago it was.
     private func passed(_ date: ImportantDate, daysAgo: Int) -> some View {
         let ink = WidgetInk(scheme: scheme)
-        let width = size.width
-        let top = (size.height - 170) / 2
-        return FrameLayout(size: size) {
+        // The picture sits in the middle of the widget, whatever size it is given; the title keeps the corner.
+        return FrameLayout(size: size, give: CGSize(width: 12, height: 24)) { shift in
+            let width = CGFloat(size.width) + shift.wide
+            let top = (CGFloat(size.height) + shift.high - 170) / 2
             ModuleIcon(.countdown, size: 18).offset(x: 14, y: 14)
             FrameText(
                 text: date.title, x: 38, y: 15, size: 12, weight: .semibold, color: Palette.orange,

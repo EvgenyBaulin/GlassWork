@@ -154,21 +154,9 @@ public struct WidgetFace: View {
     }
 
     public var body: some View {
-        // What the system offers decides the layout. It is read here once and handed down as the difference from
-        // the design size (see `WidgetSlack`).
-        GeometryReader { proxy in
-            face
-                .environment(\.widgetSlack, slack(offered: proxy.size))
-                .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-    }
-
-    private func slack(offered: CGSize) -> WidgetSlack {
-        let margin = FrameLayout<EmptyView>.margin * 2
-        return WidgetSlack(
-            width: offered.width + margin - CGFloat(size.width),
-            height: offered.height + margin - CGFloat(size.height)
-        )
+        // What the system offers decides the layout. It is read once and handed down as the difference from the
+        // design size (see `WidgetSlack`).
+        face.measuringSlack(for: size)
     }
 
     private var face: some View {

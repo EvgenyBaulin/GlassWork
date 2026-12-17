@@ -83,10 +83,15 @@ struct AccessoryBatteries: View {
         loc("Accessories · \(devices.count), lowest first")
     }
 
+    /// How many rows of a list the height allows: whole rows only, a few points either way change nothing.
+    private static func rows(base: Int, pitch: CGFloat, shift: FrameShift) -> Int {
+        max(base + Int(((shift.high + 4) / pitch).rounded(.down)), 1)
+    }
+
     // MARK: Sizes
 
     private var small: some View {
-        FrameLayout(size: .small) {
+        FrameLayout(size: .small) { shift in
             if let lowest = sorted.first {
                 header(x: 16, y: 13)
                 glyph(lowest, size: 22).offset(x: 16, y: 40)
@@ -95,70 +100,79 @@ struct AccessoryBatteries: View {
                     color: ink.strong, width: 140
                 )
                 FrameText(
-                    text: lowest.name, x: 16, y: 122, size: 13, weight: .semibold, color: ink.strong, width: 138
+                    text: lowest.name, x: 16, y: 122 + shift.high, size: 13, weight: .semibold, color: ink.strong,
+                    width: 138 + shift.wide
                 )
-                FrameText(text: loc("Lowest accessory"), x: 16, y: 140, size: 12, color: ink.normal, width: 138)
+                FrameText(
+                    text: loc("Lowest accessory"), x: 16, y: 140 + shift.high, size: 12, color: ink.normal,
+                    width: 138 + shift.wide
+                )
             }
         }
     }
 
     private var medium: some View {
-        FrameLayout(size: .medium) {
+        FrameLayout(size: .medium, give: CGSize(width: 8, height: 0)) { shift in
             Image("AccessoryDesktop26", bundle: .module)
                 .renderingMode(.template)
                 .foregroundStyle(ink.strong)
                 .frame(width: 26, height: 26)
                 .offset(x: 16, y: 18)
-            FrameText(text: loc("No battery"), x: 16, y: 92, size: 15, weight: .semibold, color: ink.strong)
+            FrameText(
+                text: loc("No battery"), x: 16, y: 92 + shift.high, size: 15, weight: .semibold, color: ink.strong
+            )
             Text(loc("Desktop Mac · showing your accessories"))
                 .font(.system(size: 12))
                 .foregroundStyle(ink.normal)
                 .frame(width: 150, alignment: .leading)
-                .offset(x: 16, y: 114)
-            Rectangle().fill(ink.divider).frame(width: 1, height: 138).offset(x: 174, y: 16)
+                .offset(x: 16, y: 114 + shift.high)
+            Rectangle().fill(ink.divider).frame(width: 1, height: 138 + shift.high).offset(x: 174, y: 16)
             ForEach(Array(sorted.prefix(3).enumerated()), id: \.element.id) { index, device in
-                let y = 20 + CGFloat(index) * 46
+                let y = 20 + CGFloat(index) * (46 + shift.high / 2)
                 glyph(device, size: 14).offset(x: 188, y: y + 1)
                 FrameText(
                     text: device.name, x: 208, y: y, size: 13, weight: .medium, color: ink.strong, width: 90
                 )
                 if device.isCharging {
-                    bolt(x: 296, y: y + 2)
+                    bolt(x: 296 + shift.wide, y: y + 2)
                 }
                 FrameText(
-                    text: percent(device), x: 288, y: y, size: 13, weight: .semibold, color: ink.strong,
+                    text: percent(device), x: 288 + shift.wide, y: y, size: 13, weight: .semibold, color: ink.strong,
                     width: 60, alignment: .trailing
                 )
-                bar(device, x: 188, y: y + 21, width: 160)
+                bar(device, x: 188, y: y + 21, width: 160 + shift.wide)
             }
         }
     }
 
-    private var footer: some View {
+    private func footer(_ shift: FrameShift) -> some View {
         ZStack(alignment: .topLeading) {
-            Rectangle().fill(ink.divider).frame(width: 332, height: 1).offset(x: 16, y: 286)
+            Rectangle().fill(ink.divider).frame(width: 332 + shift.wide, height: 1).offset(x: 16, y: 286 + shift.high)
             Image("AccessoryDesktop18", bundle: .module)
                 .renderingMode(.template)
                 .foregroundStyle(ink.strong)
                 .frame(width: 18, height: 18)
-                .offset(x: 16, y: 300)
+                .offset(x: 16, y: 300 + shift.high)
             Text(loc("This Mac has no internal battery. Accessories report their charge over Bluetooth."))
                 .font(.system(size: 12))
                 .lineSpacing(17 - 14.5)
                 .foregroundStyle(ink.normal)
-                .frame(width: 304, alignment: .leading)
-                .offset(x: 44, y: 300)
+                .frame(width: 304 + shift.wide, alignment: .leading)
+                .offset(x: 44, y: 300 + shift.high)
         }
     }
 
     private var large: some View {
-        FrameLayout(size: .large) {
+        FrameLayout(size: .large, give: CGSize(width: 8, height: 24)) { shift in
             tileHeader
             FrameText(
-                text: loc("Accessories"), x: 248, y: 23, size: 12, color: ink.normal, width: 100, alignment: .trailing
+                text: loc("Accessories"), x: 248 + shift.wide, y: 23, size: 12, color: ink.normal, width: 100,
+                alignment: .trailing
             )
             caption(accessoriesCaption, x: 16, y: 58)
-            ForEach(Array(sorted.prefix(5).enumerated()), id: \.element.id) { index, device in
+            ForEach(
+                Array(sorted.prefix(Self.rows(base: 5, pitch: 40, shift: shift)).enumerated()), id: \.element.id
+            ) { index, device in
                 let y = 80 + CGFloat(index) * 40
                 glyph(device, size: 14).offset(x: 16, y: y + 1)
                 HStack(spacing: 8) {
@@ -171,22 +185,22 @@ struct AccessoryBatteries: View {
                 .frame(width: 240, alignment: .leading)
                 .offset(x: 36, y: y)
                 FrameText(
-                    text: percent(device), x: 288, y: y, size: 13, weight: .semibold, color: ink.strong,
+                    text: percent(device), x: 288 + shift.wide, y: y, size: 13, weight: .semibold, color: ink.strong,
                     width: 60, alignment: .trailing
                 )
-                bar(device, x: 16, y: y + 21, width: 332)
+                bar(device, x: 16, y: y + 21, width: 332 + shift.wide)
             }
-            footer
+            footer(shift)
         }
     }
 
     private var extraLarge: some View {
-        FrameLayout(size: .extraLarge) {
+        FrameLayout(size: .extraLarge, give: CGSize(width: 48, height: 24)) { shift in
             tileHeader
             FrameText(
                 text: loc("Desktop Mac"), x: 264, y: 23, size: 12, color: ink.normal, width: 100, alignment: .trailing
             )
-            Rectangle().fill(ink.divider).frame(width: 1, height: 350).offset(x: 380, y: 16)
+            Rectangle().fill(ink.divider).frame(width: 1, height: 350 + shift.high).offset(x: 380, y: 16)
             Image("AccessoryDesktop44", bundle: .module)
                 .renderingMode(.template)
                 .foregroundStyle(ink.strong)
@@ -208,36 +222,40 @@ struct AccessoryBatteries: View {
             .foregroundStyle(ink.normal)
             .frame(width: 340, alignment: .leading)
             .offset(x: 16, y: 152)
-            caption(loc("Lowest"), x: 16, y: 236)
+            caption(loc("Lowest"), x: 16, y: 236 + shift.high)
             if let lowest = sorted.first {
                 RingGauge(value: lowest.charge, tint: Palette.green, lineWidth: 8) {
                     Text(percent(lowest)).font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(ink.strong)
                 }
                 .frame(width: 72, height: 72)
-                .offset(x: 16, y: 256)
+                .offset(x: 16, y: 256 + shift.high)
                 FrameText(
-                    text: lowest.name, x: 104, y: 270, size: 15, weight: .semibold, color: ink.strong, width: 260
+                    text: lowest.name, x: 104, y: 270 + shift.high, size: 15, weight: .semibold, color: ink.strong,
+                    width: 260
                 )
-                FrameText(text: loc("Connected"), x: 104, y: 292, size: 12, color: ink.normal, width: 260)
+                FrameText(text: loc("Connected"), x: 104, y: 292 + shift.high, size: 12, color: ink.normal, width: 260)
             }
             caption(accessoriesCaption, x: 398, y: 22)
-            ForEach(Array(sorted.prefix(5).enumerated()), id: \.element.id) { index, device in
+            ForEach(
+                Array(sorted.prefix(Self.rows(base: 5, pitch: 66, shift: shift)).enumerated()), id: \.element.id
+            ) { index, device in
                 let y = 46 + CGFloat(index) * 66
                 Circle().fill(ink.track).frame(width: 34, height: 34).offset(x: 398, y: y)
                 glyph(device, size: 18).offset(x: 406, y: y + 8)
                 FrameText(
-                    text: device.name, x: 444, y: y, size: 14, weight: .medium, color: ink.strong, width: 240
+                    text: device.name, x: 444, y: y, size: 14, weight: .medium, color: ink.strong,
+                    width: 240 + shift.wide
                 )
                 FrameText(
                     text: device.isCharging ? loc("Charging") : loc("Connected"), x: 444, y: y + 19, size: 12,
-                    color: device.isCharging ? Palette.green : ink.normal, width: 240
+                    color: device.isCharging ? Palette.green : ink.normal, width: 240 + shift.wide
                 )
                 FrameText(
-                    text: percent(device), x: 664, y: y + 1, size: 18, weight: .heavy, design: .rounded,
+                    text: percent(device), x: 664 + shift.wide, y: y + 1, size: 18, weight: .heavy, design: .rounded,
                     color: ink.strong, width: 80, alignment: .trailing
                 )
-                bar(device, x: 444, y: y + 40, width: 300)
+                bar(device, x: 444, y: y + 40, width: 300 + shift.wide)
             }
         }
     }
