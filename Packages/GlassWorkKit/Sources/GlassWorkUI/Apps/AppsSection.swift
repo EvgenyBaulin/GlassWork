@@ -171,6 +171,8 @@ public struct AppsSection: View {
                 row(app)
             }
         }
+        // The card is as wide as the figures above it, however wide the window is; the columns stay on the left.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(SetupStyle.card, in: .rect(cornerRadius: 10))
