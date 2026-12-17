@@ -135,7 +135,17 @@ struct FanSnapshotTests {
         scheme: ColorScheme = .dark
     ) {
         let background = scheme == .dark ? Color(white: 0.12) : Color(white: 0.95)
-        let host = NSHostingView(rootView: view.environment(\.colorScheme, scheme).background(background))
+        let content = view.background {
+            if name.hasPrefix("settings-") {
+                ZStack {
+                    SetupWallpaper(angle: 135.80693)
+                    MainChrome.windowFill
+                }
+            } else {
+                background
+            }
+        }
+        let host = NSHostingView(rootView: content.environment(\.colorScheme, scheme))
         host.frame = CGRect(x: 0, y: 0, width: width, height: height)
         host.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
         let record = ProcessInfo.processInfo.environment["GW_RECORD_SNAPSHOTS"] != nil

@@ -65,8 +65,8 @@ struct RouteHistoryTests {
 struct MainSectionTests {
     @Test
     func theSidebarFollowsTheDesign() {
-        #expect(MainSection.allCases == [
-            .overview, .apps, .clipboard, .windowTiles, .unlock, .menuBar, .widgets, .dock, .settings,
+        #expect(MainSection.availableCases == [
+            .overview, .apps, .clipboard, .windowTiles, .menuBar, .widgets, .dock, .settings,
         ])
     }
 
@@ -74,6 +74,26 @@ struct MainSectionTests {
     func setUpGroupsWhatGlassWorkShowsAndItsSettings() {
         #expect(MainSection.allCases.filter(\.isSetUp) == [.menuBar, .widgets, .dock, .settings])
         #expect(MainSection.allCases.filter(\.hasSettingsPages) == [.menuBar, .settings])
+    }
+
+    @Test @MainActor
+    func hiddenRoutesNeverEnterNavigationHistory() {
+        let overview = MainRoute(section: .overview)
+        let navigation = MainNavigation(start: MainRoute(section: .unlock))
+        #expect(navigation.route == overview)
+        #expect(!navigation.canGoBack)
+        navigation.go(to: MainRoute(section: .apps))
+        var requested = MainRoute(section: .dock, item: .init(id: "hidden", title: "Hidden"))
+        requested.section = .unlock
+        navigation.go(to: requested)
+        #expect(navigation.route == overview)
+        navigation.goBack()
+        #expect(navigation.route.section == .apps)
+        navigation.goForward()
+        #expect(navigation.route == overview)
+        navigation.go(to: MainRoute(section: .unlock))
+        navigation.goBack()
+        #expect(navigation.route.section == .apps)
     }
 
     @Test
@@ -100,7 +120,7 @@ struct MainWindowSnapshotTests {
         snapshotPanel(view, name: "placeholder", dark: dark)
     }
 
-    @Test(arguments: [true, false])
+    @Test(.enabled(if: MainSection.unlockEnabled), arguments: [true, false])
     func unlock(dark: Bool) {
         let view = SectionPlaceholder(
             .unlock,
@@ -116,7 +136,7 @@ struct MainWindowSnapshotTests {
     @Test(arguments: [true, false])
     func sidebar(dark: Bool) {
         let rows = VStack(alignment: .leading, spacing: 10) {
-            ForEach(MainSection.allCases) { MainSidebarRow(section: $0, isSelected: $0 == .clipboard) }
+            ForEach(MainSection.availableCases) { MainSidebarRow(section: $0, isSelected: $0 == .clipboard) }
         }
         .padding(12)
         .frame(width: 220, alignment: .leading)

@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Colours of the Settings pages. The numbers come from the design.
 enum PageStyle {
+    static let horizontalInset: CGFloat = 24
     static let cardFill = themed(
         dark: .white.withAlphaComponent(0x0A / 255),
         light: .black.withAlphaComponent(0x08 / 255)
@@ -48,7 +49,7 @@ public struct SettingsPageScroll<Content: View>: View {
             VStack(alignment: .leading, spacing: 14) {
                 content
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, PageStyle.horizontalInset)
             .padding(.top, 12)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .topLeading)

@@ -110,6 +110,8 @@ struct FanControlForm: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, PageStyle.horizontalInset, for: .scrollContent)
         .confirmationDialog(loc("Uninstall the fan helper?"), isPresented: $confirmsUninstall) {
             Button(loc("Uninstall"), role: .destructive) {
                 Task { await control.uninstall() }
