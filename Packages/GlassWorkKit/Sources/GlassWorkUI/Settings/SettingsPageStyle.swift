@@ -3,10 +3,22 @@ import SwiftUI
 
 /// Colours of the Settings pages. The numbers come from the design.
 enum PageStyle {
-    static let cardFill = themed(dark: .white.withAlphaComponent(0x0A / 255), light: .black.withAlphaComponent(0.05))
-    static let cardBorder = themed(dark: .white.withAlphaComponent(0x14 / 255), light: .black.withAlphaComponent(0.1))
-    static let divider = themed(dark: .white.withAlphaComponent(0x14 / 255), light: .black.withAlphaComponent(0.08))
-    static let button = themed(dark: .white.withAlphaComponent(0x1F / 255), light: .black.withAlphaComponent(0.08))
+    static let cardFill = themed(
+        dark: .white.withAlphaComponent(0x0A / 255),
+        light: .black.withAlphaComponent(0x08 / 255)
+    )
+    static let cardBorder = themed(
+        dark: .white.withAlphaComponent(0x14 / 255),
+        light: .black.withAlphaComponent(0x12 / 255)
+    )
+    static let divider = themed(
+        dark: .white.withAlphaComponent(0x14 / 255),
+        light: .black.withAlphaComponent(0x0F / 255)
+    )
+    static let button = themed(
+        dark: .white.withAlphaComponent(0x1F / 255),
+        light: .black.withAlphaComponent(0x14 / 255)
+    )
     static let popUp = themed(dark: .white.withAlphaComponent(0x1A / 255), light: .black.withAlphaComponent(0.07))
     static let field = themed(dark: .white.withAlphaComponent(0x0F / 255), light: .black.withAlphaComponent(0.04))
     static let fieldBorder = themed(dark: .white.withAlphaComponent(0x24 / 255), light: .black.withAlphaComponent(0.12))

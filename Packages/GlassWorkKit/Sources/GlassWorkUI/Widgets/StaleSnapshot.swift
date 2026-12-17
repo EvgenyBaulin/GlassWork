@@ -35,24 +35,30 @@ public extension WidgetKind {
 }
 
 /// Fades a widget whose data is old and says how old, in a pill 40 pt above the bottom edge, as the design has it.
+/// A centred empty state would run into the pill there, so with one the pill sits on the bottom edge instead.
 struct StaleSnapshotModifier: ViewModifier {
     let snapshotDate: Date
     let now: Date
     let size: WidgetSize
 
+    private func pill(isEmpty: Bool) -> some View {
+        Text(SnapshotAge.text(snapshotDate, at: now))
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Palette.orange)
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(Palette.orange.opacity(0x38 / 255), in: .rect(cornerRadius: 6))
+            // The design counts from the widget's edge, WidgetKit leaves 16 pt around the content.
+            .offset(y: isEmpty ? 0 : size.height - 40 - 22 - 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isEmpty ? .bottomLeading : .topLeading)
+    }
+
     func body(content: Content) -> some View {
         if SnapshotAge.isStale(snapshotDate, at: now) {
             content
                 .opacity(0.45)
-                .overlay(alignment: .topLeading) {
-                    Text(SnapshotAge.text(snapshotDate, at: now))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Palette.orange)
-                        .padding(.horizontal, 8)
-                        .frame(height: 22)
-                        .background(Palette.orange.opacity(0x38 / 255), in: .rect(cornerRadius: 6))
-                        // The design counts from the widget's edge, WidgetKit leaves 16 pt around the content.
-                        .offset(y: size.height - 40 - 22 - 16)
+                .overlayPreferenceValue(WidgetShowsEmptyStateKey.self) { isEmpty in
+                    pill(isEmpty: isEmpty)
                 }
         } else {
             content
