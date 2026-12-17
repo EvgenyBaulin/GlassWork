@@ -14737,16 +14737,6 @@
         }
       }
     },
-    "Click to show or hide. Hold ⌘ and drag an item across ‹ to choose.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите, чтобы показать или скрыть. Удерживайте ⌘ и перетащите значок через ‹, чтобы выбрать."
-          }
-        }
-      }
-    },
     "To remove a macOS item for good, turn it off in System Settings.": {
       "localizations": {
         "ru": {
@@ -29281,6 +29271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нажмите на значение, чтобы скопировать"
+          }
+        }
+      }
+    },
+    "Click to hide the items left of this mark. Hold ⌘ and drag an item across it to choose." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы скрыть значки левее этой метки. Удерживайте ⌘ и перетащите значок через неё, чтобы выбрать, что скрывать."
           }
         }
       }
