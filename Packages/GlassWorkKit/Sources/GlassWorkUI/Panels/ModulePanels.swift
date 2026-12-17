@@ -50,6 +50,11 @@ public struct ModulePanel: View {
         case .qrCode: QRCodePanel()
         case .generator: GeneratorPanel()
         case .textTools: TextToolsPanel()
+        case .shortcuts: ShortcutsPanel()
+        case .calculator: CalculatorPanel()
+        case .emoji: EmojiPanel()
+        case .dictionary: DictionaryPanel()
+        case .converter: ConverterPanel(rates: monitor.rates)
         default: EmptyView()
         }
     }

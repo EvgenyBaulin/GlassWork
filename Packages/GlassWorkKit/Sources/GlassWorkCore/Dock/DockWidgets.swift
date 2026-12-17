@@ -16,6 +16,7 @@ public extension ModuleID {
     var isDockOnly: Bool {
         switch self {
         case .sound, .micCamera, .counter, .breathe, .screenTime, .qrCode, .generator, .textTools: true
+        case .shortcuts, .calculator, .emoji, .dictionary, .converter: true
         default: false
         }
     }

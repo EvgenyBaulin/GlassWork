@@ -2,30 +2,46 @@ import AppKit
 import GlassWorkCore
 import SwiftUI
 
-/// The glyphs the design draws for the QR Code, Generator and Text Tools widgets. Each lies in an 18 pt square;
-/// the numbers are where the exported file sits in it, strokes included.
+/// The glyphs the design draws for the Dock tools. Each lies in an 18 pt square; the numbers are where the exported
+/// file sits in it, strokes included.
 enum DockGlyph {
     case qrCode, key, textT
+    case layers, bolt, calc, smile, book, swap, search
 
     var asset: String {
         switch self {
         case .qrCode: "DockGlyphQR"
         case .key: "DockGlyphKey"
         case .textT: "DockGlyphTextT"
+        case .layers: "DockGlyphLayers"
+        case .bolt: "DockGlyphBolt"
+        case .calc: "DockGlyphCalc"
+        case .smile: "DockGlyphSmile"
+        case .book: "DockGlyphBook"
+        case .swap: "DockGlyphSwap"
+        case .search: "DockGlyphSearch"
         }
     }
 
-    /// Side of the artwork in the 18 pt square, strokes included.
-    var side: Double {
-        self == .textT ? 13.5 : 15
+    /// Size of the artwork in the 18 pt square, strokes included.
+    var size: CGSize {
+        switch self {
+        case .qrCode, .key, .smile: CGSize(width: 15, height: 15)
+        case .textT, .book, .swap, .search: CGSize(width: 13.5, height: 13.5)
+        case .layers: CGSize(width: 15, height: 12.75)
+        case .bolt: CGSize(width: 12.75, height: 16.5)
+        case .calc: CGSize(width: 12, height: 16.5)
+        }
     }
 
     /// Top left corner of the artwork in the 18 pt square.
     var corner: CGPoint {
         switch self {
-        case .qrCode: CGPoint(x: 1.5, y: 1.5)
+        case .qrCode, .layers, .smile: CGPoint(x: 1.5, y: 1.5)
         case .key: CGPoint(x: 1.5, y: 0.75)
-        case .textT: CGPoint(x: 2.25, y: 2.25)
+        case .textT, .book, .swap, .search: CGPoint(x: 2.25, y: 2.25)
+        case .bolt: CGPoint(x: 2.25, y: 0.75)
+        case .calc: CGPoint(x: 3, y: 0.75)
         }
     }
 
@@ -34,6 +50,11 @@ enum DockGlyph {
         case .qrCode: .qrCode
         case .generator: .key
         case .textTools: .textT
+        case .shortcuts: .layers
+        case .calculator: .calc
+        case .emoji: .smile
+        case .dictionary: .book
+        case .converter: .swap
         default: nil
         }
     }
@@ -49,7 +70,7 @@ struct DockGlyphView: View {
         Image(glyph.asset, bundle: .module)
             .renderingMode(.template)
             .resizable()
-            .frame(width: glyph.side * scale, height: glyph.side * scale)
+            .frame(width: glyph.size.width * scale, height: glyph.size.height * scale)
             .padding(.leading, glyph.corner.x * scale)
             .padding(.top, glyph.corner.y * scale)
             .frame(width: box, height: box, alignment: .topLeading)
@@ -107,6 +128,8 @@ enum DockUtilityInk {
 
 /// A button of the design: 28 high, left-aligned label, radius 10. Primary is the selection blue.
 struct DockUtilityButton: View {
+    static let selectionBlue = Color(red: 0.145, green: 0.388, blue: 0.922)
+
     let title: String
     var width: Double
     var isPrimary = false
@@ -120,7 +143,7 @@ struct DockUtilityButton: View {
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(width: width, height: 28, alignment: .leading)
-                .background(isPrimary ? Color(red: 0.145, green: 0.388, blue: 0.922) : DockUtilityInk.control)
+                .background(isPrimary ? Self.selectionBlue : DockUtilityInk.control)
                 .clipShape(.rect(cornerRadius: 10))
                 .contentShape(.rect(cornerRadius: 10))
         }

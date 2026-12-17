@@ -70,6 +70,11 @@ public extension ModuleID {
         case .qrCode: loc("QR Code")
         case .generator: loc("Generator")
         case .textTools: loc("Text Tools")
+        case .shortcuts: loc("Shortcuts")
+        case .calculator: loc("Calculator")
+        case .emoji: loc("Emoji")
+        case .dictionary: loc("Dictionary")
+        case .converter: loc("Converter")
         default: rawValue
         }
     }
@@ -120,6 +125,11 @@ public extension ModuleID {
         case .qrCode: "qrcode"
         case .generator: "key"
         case .textTools: "textformat"
+        case .shortcuts: "square.stack.3d.up"
+        case .calculator: "plus.forwardslash.minus"
+        case .emoji: "face.smiling"
+        case .dictionary: "character.book.closed"
+        case .converter: "arrow.left.arrow.right"
         default: "square.dashed"
         }
     }
@@ -151,6 +161,11 @@ public extension ModuleID {
         case .qrCode: Palette.indigo
         case .generator: Palette.green
         case .textTools: Palette.purple
+        case .shortcuts: Palette.pink
+        case .calculator: Palette.orange
+        case .emoji: Palette.yellow
+        case .dictionary: Palette.gray
+        case .converter: Palette.blue
         default: Palette.gray
         }
     }
