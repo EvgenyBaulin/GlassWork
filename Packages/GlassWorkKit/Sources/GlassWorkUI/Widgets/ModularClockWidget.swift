@@ -113,33 +113,40 @@ struct ModularClockWidget: View {
     }
 
     private var medium: some View {
-        FrameLayout(size: .medium) {
+        FrameLayout(size: .medium, give: CGSize(width: 8, height: 0)) { shift in
             FrameText(
                 text: dateText(abbreviated: true), x: 16, y: 18, size: 11, weight: .semibold,
                 color: PeriodProgress.Period.day.textTint, tracking: 0.44
             )
             timeLine(58, periodSize: 14, x: 16, y: 32)
-            text(weekDay, size: 12, 16, 138)
-            row(.day, RowFrame(x: 186, y: 16, width: 162, height: 42, dotsX: 196, dotsY: 42, dotsWidth: 141))
-            row(.week, RowFrame(x: 186, y: 63, width: 162, height: 42, dotsX: 196, dotsY: 89, dotsWidth: 141))
-            row(.year, RowFrame(x: 186, y: 110, width: 162, height: 42, dotsX: 196, dotsY: 136, dotsWidth: 141))
+            text(weekDay, size: 12, 16, 138 + shift.high)
+            // The three cards are spread over the height: the gaps between them take up the difference.
+            ForEach(Array([PeriodProgress.Period.day, .week, .year].enumerated()), id: \.offset) { index, period in
+                let y = 16 + CGFloat(index) * (47 + shift.high / 2)
+                row(period, RowFrame(
+                    x: 186, y: y, width: 162 + shift.wide, height: 42, dotsX: 196, dotsY: y + 26,
+                    dotsWidth: 141 + shift.wide
+                ))
+            }
         }
     }
 
     private var large: some View {
-        FrameLayout(size: .large) {
+        FrameLayout(size: .large, give: CGSize(width: 8, height: 24)) { shift in
             FrameText(
                 text: dateText(abbreviated: false), x: 16, y: 18, size: 11, weight: .semibold,
                 color: PeriodProgress.Period.day.textTint, tracking: 0.44
             )
             timeLine(60, periodSize: 14, x: 16, y: 32)
-            text(weekDay, size: 12, 240, 62)
+            text(weekDay, size: 12, 240 + shift.wide, 62)
             ForEach(
                 Array([PeriodProgress.Period.day, .week, .month, .year].enumerated()),
                 id: \.offset
             ) { index, period in
-                let y = 116 + CGFloat(index) * 62
-                row(period, RowFrame(x: 16, y: y, width: 332, height: 54, dotsX: 26, dotsY: y + 38, dotsWidth: 177))
+                let y = 116 + CGFloat(index) * (62 + shift.high / 3)
+                row(period, RowFrame(
+                    x: 16, y: y, width: 332 + shift.wide, height: 54, dotsX: 26, dotsY: y + 38, dotsWidth: 177
+                ))
             }
         }
     }
@@ -147,24 +154,24 @@ struct ModularClockWidget: View {
     // MARK: XL
 
     private var extraLarge: some View {
-        FrameLayout(size: .extraLarge) {
+        FrameLayout(size: .extraLarge, give: CGSize(width: 48, height: 24)) { shift in
             FrameText(
                 text: dateText(abbreviated: false), x: 16, y: 18, size: 12, weight: .semibold,
                 color: PeriodProgress.Period.day.textTint, tracking: 0.48
             )
             timeLine(96, periodSize: 18, x: 16, y: 34)
             text(loc("\(weekDay) of \(calendar.range(of: .day, in: .year, for: now)?.count ?? 365)"), size: 14, 16, 150)
-            yearRing
-            Rectangle().fill(ink.divider).frame(width: 1, height: 350).offset(x: 380, y: 16)
-            card(.day, column: 0, row: 0, left: leftToday)
-            card(.week, column: 1, row: 0, left: loc("\(progress(.week).daysLeft) days left"))
-            card(.month, column: 0, row: 1, left: loc("\(progress(.month).daysLeft) days left"))
+            yearRing(down: shift.high)
+            Rectangle().fill(ink.divider).frame(width: 1, height: 350 + shift.high).offset(x: 380, y: 16)
+            card(.day, column: 0, row: 0, shift: shift, left: leftToday)
+            card(.week, column: 1, row: 0, shift: shift, left: loc("\(progress(.week).daysLeft) days left"))
+            card(.month, column: 0, row: 1, shift: shift, left: loc("\(progress(.month).daysLeft) days left"))
             card(
-                .quarter, column: 1, row: 1,
+                .quarter, column: 1, row: 1, shift: shift,
                 left: "Q\(quarterNumber) · " + loc("\(progress(.quarter).daysLeft) days left")
             )
-            card(.year, column: 0, row: 2, left: loc("\(progress(.year).daysLeft) days left"))
-            weekendCard
+            card(.year, column: 0, row: 2, shift: shift, left: loc("\(progress(.year).daysLeft) days left"))
+            weekendCard(shift)
         }
     }
 
@@ -177,7 +184,7 @@ struct ModularClockWidget: View {
         return loc("\(minutes / 60) h \(minutes % 60) min left")
     }
 
-    private var yearRing: some View {
+    private func yearRing(down: CGFloat) -> some View {
         let year = progress(.year)
         let days = calendar.range(of: .day, in: .year, for: now)?.count ?? 365
         let done = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
@@ -193,46 +200,53 @@ struct ModularClockWidget: View {
                 }
             }
             .frame(width: 140, height: 140)
-            .offset(x: 16, y: 204)
+            .offset(x: 16, y: 204 + down)
             FrameText(
-                text: loc("Year \(String(calendar.component(.year, from: now)))"), x: 176, y: 232, size: 15,
+                text: loc("Year \(String(calendar.component(.year, from: now)))"), x: 176, y: 232 + down, size: 15,
                 weight: .semibold, color: ink.strong
             )
-            text(loc("\(done) days done"), size: 12, 176, 254)
+            text(loc("\(done) days done"), size: 12, 176, 254 + down)
             FrameText(
-                text: loc("\(days - done) days to go"), x: 176, y: 272, weight: .medium,
+                text: loc("\(days - done) days to go"), x: 176, y: 272 + down, weight: .medium,
                 color: PeriodProgress.Period.year.textTint
             )
         }
     }
 
-    private func card(_ period: PeriodProgress.Period, column: Int, row: Int, left: String) -> some View {
-        let x = 400 + CGFloat(column) * 178
-        let y = 16 + CGFloat(row) * 118
+    private func card(
+        _ period: PeriodProgress.Period,
+        column: Int,
+        row: Int,
+        shift: FrameShift,
+        left: String
+    ) -> some View {
+        let frame = FrameCardSlot(column: column, row: row, shift: shift)
+        let (x, y) = (frame.x, frame.y)
         let item = progress(period)
         return ZStack(alignment: .topLeading) {
-            FramePlate(x: x, y: y, width: 166, height: 108, ink: ink)
+            FramePlate(x: x, y: y, width: frame.width, height: frame.height, ink: ink)
             FrameText(text: period.title, x: x + 12, y: y + 12, weight: .medium, color: ink.strong)
             FrameText(
                 text: Format.percent(item.share), x: x + 12, y: y + 30, size: 26, weight: .bold, design: .rounded,
                 color: period.textTint
             )
-            FrameDotBar(value: item.share, tint: period.tint, width: 132, ink: ink).offset(x: x + 12, y: y + 74)
+            FrameDotBar(value: item.share, tint: period.tint, width: 132 + shift.wide / 2, ink: ink)
+                .offset(x: x + 12, y: y + 74)
             FrameText(text: left, x: x + 12, y: y + 88, size: 10, color: ink.normal)
         }
     }
 
-    private var weekendCard: some View {
+    private func weekendCard(_ shift: FrameShift) -> some View {
         let weekend = WeekendCountdown(at: now, calendar: calendar)
         let days = Int(weekend.remaining / 86400)
         let hours = Int(weekend.remaining.truncatingRemainder(dividingBy: 86400) / 3600)
-        let x: CGFloat = 578
-        let y: CGFloat = 252
+        let frame = FrameCardSlot(column: 1, row: 2, shift: shift)
+        let (x, y) = (frame.x, frame.y)
         let title = weekend.isWeekend ? loc("Weekend ends in") : loc("Weekend in")
         let figure = weekend.isWeekend ? CompactDuration.format(weekend.remaining) : loc("\(days) d \(hours) h")
         let sub = weekend.isWeekend ? loc("Weekend now") : loc("\(days) days \(hours) h")
         return ZStack(alignment: .topLeading) {
-            FramePlate(x: x, y: y, width: 166, height: 108, ink: ink)
+            FramePlate(x: x, y: y, width: frame.width, height: frame.height, ink: ink)
             FrameText(text: title, x: x + 12, y: y + 12, weight: .medium, color: ink.strong)
             FrameText(
                 text: figure, x: x + 12, y: y + 30, size: 26, weight: .bold, design: .rounded,

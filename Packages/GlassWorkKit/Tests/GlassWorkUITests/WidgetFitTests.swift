@@ -102,10 +102,20 @@ struct WidgetFitTests {
         in container: Container,
         dark: Bool = true
     ) -> Overflow? {
-        let spare: CGFloat = 90
         let face = WidgetFace(
             kind: kind, size: size, snapshot: WidgetFitSamples.snapshot(for: kind), now: sampleNow, showsSeconds: false
         )
+        return overflow(of: face, name: "\(kind.rawValue)-\(size.rawValue)", in: container, dark: dark)
+    }
+
+    /// The same for any view, which is given the container as the widget face is. `name` tells the pictures apart.
+    static func overflow(
+        of face: some View,
+        name: String,
+        in container: Container,
+        dark: Bool = true
+    ) -> Overflow? {
+        let spare: CGFloat = 90
         let view = face
             .padding(16)
             .frame(width: container.width, height: container.height)
@@ -120,11 +130,11 @@ struct WidgetFitTests {
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
         host.cacheDisplay(in: host.bounds, to: rep)
         if let folder = ProcessInfo.processInfo.environment["GW_FIT_PNG"],
-           only(kind, size),
+           ProcessInfo.processInfo.environment["GW_FIT_ONLY"]?.split(separator: ",").contains(Substring(name)) == true,
            let png = rep.representation(using: .png, properties: [:])
         {
             try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent(
-                "\(kind.rawValue)-\(size.rawValue)-\(container.name).png"
+                "\(name)-\(container.name).png"
             ))
         }
         return measure(rep, canvas: canvas.size, spare: spare, container: container)

@@ -60,38 +60,109 @@ extension EnvironmentValues {
     @Entry var widgetSlack: WidgetSlack = .none
 }
 
+/// How far a layout moves what sits at its right or bottom edge: the room the widget has beyond the design
+/// (positive) or the room it can do without (negative, down to `-give`). A layout adds it to the position of what
+/// is anchored to those edges, to the width or height of what spans them, and to the gaps of what is spread
+/// between them. At the design size it is zero and nothing moves.
+struct FrameShift: Equatable {
+    var wide: CGFloat = 0
+    var high: CGFloat = 0
+
+    static let none = FrameShift()
+
+    init(wide: CGFloat, high: CGFloat) {
+        self.wide = wide
+        self.high = high
+    }
+
+    /// `give` is how much narrower and lower than the design the layout can get by closing its gaps.
+    init(slack: WidgetSlack = .none, give: CGSize = .zero) {
+        wide = max(slack.width, -give.width)
+        high = max(slack.height, -give.height)
+    }
+}
+
+extension View {
+    /// Measures the room this view is offered and hands it down as the difference from the design size of `size`.
+    func measuringSlack(for size: WidgetSize, alignment: Alignment = .center) -> some View {
+        GeometryReader { proxy in
+            let margin = FrameLayout<EmptyView>.margin * 2
+            let slack = WidgetSlack(
+                width: proxy.size.width + margin - CGFloat(size.width),
+                height: proxy.size.height + margin - CGFloat(size.height)
+            )
+            environment(\.widgetSlack, slack)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
+        }
+    }
+}
+
 /// A canvas the size of the widget whose children are put at the design's own coordinates.
 ///
-/// The positions are the design's, so a canvas has no flexible parts. Where the widget is given less room than the
-/// design it was drawn for, the whole canvas is made smaller to fit, from its top left corner: the last resort,
-/// and never done the other way round. Where there is more room, the canvas stays at the corner and the extra
-/// stays free at the bottom and the right, which `slack` lets a footer or a right-hand column take up.
+/// What sits at the right or the bottom edge, or spreads between edges, follows `shift`, which the closure
+/// receives, so the margins stay where the design has them and the gaps take up the difference. Where the room
+/// is less than the layout can give up (`give`), the whole canvas is made smaller to fit, from its top left
+/// corner: the last resort. Where there is more, the canvas stays at the corner and the shifted parts take it up.
 struct FrameLayout<Content: View>: View {
     let size: WidgetSize
-    @ViewBuilder let content: Content
+    let give: CGSize
+    private let content: (FrameShift) -> Content
     @Environment(\.widgetSlack) private var slack
+
+    init(size: WidgetSize, give: CGSize = .zero, @ViewBuilder content: @escaping (FrameShift) -> Content) {
+        self.size = size
+        self.give = give
+        self.content = content
+    }
+
+    init(size: WidgetSize, @ViewBuilder content: @escaping () -> Content) {
+        self.init(size: size) { _ in content() }
+    }
 
     /// WidgetKit leaves this much around its content; the design counts from the widget's own edge.
     static var margin: CGFloat {
         16
     }
 
-    /// The share of the design that fits: its content, 16 pt in from every edge, is what has to fit.
-    static func scale(for size: WidgetSize, slack: WidgetSlack) -> CGFloat {
+    /// The share of the design that fits: its content, 16 pt in from every edge, is what has to fit once the
+    /// layout has closed the gaps it can.
+    static func scale(for size: WidgetSize, slack: WidgetSlack, give: CGSize = .zero) -> CGFloat {
+        let shift = FrameShift(slack: slack, give: give)
         let inner = (width: CGFloat(size.width) - margin, height: CGFloat(size.height) - margin)
-        let wide = (inner.width + min(slack.width, 0)) / inner.width
-        let high = (inner.height + min(slack.height, 0)) / inner.height
+        let wide = (inner.width + min(slack.width, 0)) / (inner.width + min(shift.wide, 0))
+        let high = (inner.height + min(slack.height, 0)) / (inner.height + min(shift.high, 0))
         return min(1, wide, high)
     }
 
     var body: some View {
-        let scale = Self.scale(for: size, slack: slack)
+        let scale = Self.scale(for: size, slack: slack, give: give)
+        let shift = FrameShift(slack: slack, give: give)
         let canvas = CGSize(width: size.width, height: size.height)
-        ZStack(alignment: .topLeading) { content }
+        ZStack(alignment: .topLeading) { content(shift) }
             .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
             .scaleEffect(scale, anchor: .topLeading)
-            .frame(width: canvas.width * scale, height: canvas.height * scale, alignment: .topLeading)
+            .frame(
+                width: (canvas.width + min(shift.wide, 0)) * scale,
+                height: (canvas.height + min(shift.high, 0)) * scale,
+                alignment: .topLeading
+            )
             .padding(-Self.margin)
+    }
+}
+
+/// Where a card of the two-column, three-row grid of the extra large widgets sits: 166 by 108 and 12 and 10 apart
+/// at the design size, and the columns and rows share the room that is left otherwise.
+struct FrameCardSlot {
+    let x: CGFloat
+    let y: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+
+    init(column: Int, row: Int, shift: FrameShift) {
+        width = 166 + shift.wide / 2
+        height = 108 + shift.high / 3
+        x = 400 + CGFloat(column) * (width + 12)
+        y = 16 + CGFloat(row) * (height + 10)
     }
 }
 
