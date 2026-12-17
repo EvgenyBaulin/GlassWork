@@ -25669,12 +25669,32 @@
         }
       }
     },
+    "No shortcuts yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Команд пока нет"
+          }
+        }
+      }
+    },
     "Normal" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В норме"
+          }
+        }
+      }
+    },
+    "Not a valid sum" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не похоже на выражение"
           }
         }
       }
@@ -25695,6 +25715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завтра: %@"
+          }
+        }
+      }
+    },
+    "Too large" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком большое число"
           }
         }
       }
@@ -25897,6 +25927,16 @@
         }
       }
     },
+    "Check the spelling, or search for it in Dictionary" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте написание или поищите в «Словаре»"
+          }
+        }
+      }
+    },
     "Checks" : {
       "localizations" : {
         "ru" : {
@@ -26013,6 +26053,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для инструментов, которых нет в домашней папке. Выберите папку с их файлами."
+          }
+        }
+      }
+    },
+    "Uses the dictionaries installed on this Mac" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает со словарями, установленными на этом Mac"
           }
         }
       }
@@ -26237,6 +26287,26 @@
         }
       }
     },
+    "Open in Dictionary" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в «Словаре»"
+          }
+        }
+      }
+    },
+    "Open Shortcuts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть «Быстрые команды»"
+          }
+        }
+      }
+    },
     "Bounce" : {
       "localizations" : {
         "ru" : {
@@ -26313,6 +26383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Недавние приложения"
+          }
+        }
+      }
+    },
+    "Recent · click copies, ⌥-click pastes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние · клик копирует, ⌥-клик вставляет"
           }
         }
       }
@@ -26607,6 +26687,16 @@
         }
       }
     },
+    "Couldn’t run “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось выполнить «%@»"
+          }
+        }
+      }
+    },
     "CPU %@, fans fast" : {
       "localizations" : {
         "ru" : {
@@ -26633,6 +26723,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU %@, вентиляторы работают"
+          }
+        }
+      }
+    },
+    "Create one in the Shortcuts app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте её в приложении «Быстрые команды»"
+          }
+        }
+      }
+    },
+    "Currency" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Валюта"
           }
         }
       }
@@ -27033,6 +27143,16 @@
         }
       }
     },
+    "Temp" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темп."
+          }
+        }
+      }
+    },
     "Text or link" : {
       "localizations" : {
         "ru" : {
@@ -27109,6 +27229,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Байты в секунду. В настройках можно переключить на биты."
+          }
+        }
+      }
+    },
+    "Calculator" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Калькулятор"
+          }
+        }
+      }
+    },
+    "Can’t divide by zero" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На ноль делить нельзя"
           }
         }
       }
@@ -27283,6 +27423,16 @@
         }
       }
     },
+    "Results · click copies, ⌥-click pastes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено · клик копирует, ⌥-клик вставляет"
+          }
+        }
+      }
+    },
     "Router" : {
       "localizations" : {
         "ru" : {
@@ -27319,6 +27469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить PNG…"
+          }
+        }
+      }
+    },
+    "Search emoji" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск эмодзи"
           }
         }
       }
@@ -27399,6 +27559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "© 2026 Евгений Баулин · лицензия MIT"
+          }
+        }
+      }
+    },
+    "“%@” is taking too long" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» выполняется слишком долго"
           }
         }
       }
@@ -27569,6 +27739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увидьте ближайшие события"
+          }
+        }
+      }
+    },
+    "Shortcuts can’t be read" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать команды"
           }
         }
       }
@@ -28015,12 +28195,32 @@
         }
       }
     },
+    "Weight" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вес"
+          }
+        }
+      }
+    },
     "Day %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "День %@"
+          }
+        }
+      }
+    },
+    "Define" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значение"
           }
         }
       }
@@ -28061,6 +28261,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет батареи"
+          }
+        }
+      }
+    },
+    "No definition found for “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для «%@» определение не найдено"
+          }
+        }
+      }
+    },
+    "No emoji found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эмодзи не найдены"
           }
         }
       }
@@ -28215,6 +28435,36 @@
         }
       }
     },
+    "Ran “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выполнено: «%@»"
+          }
+        }
+      }
+    },
+    "Rates: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Курсы: %@"
+          }
+        }
+      }
+    },
+    "Rates: %@, updated %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Курсы: %@, обновлено %@"
+          }
+        }
+      }
+    },
     "Traffic stays paused until every connection (IPv4, IPv6, proxy) confirms the country." : {
       "localizations" : {
         "ru" : {
@@ -28235,6 +28485,16 @@
         }
       }
     },
+    "Type a word to look it up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите слово, чтобы найти его значение"
+          }
+        }
+      }
+    },
     "Type or paste text" : {
       "localizations" : {
         "ru" : {
@@ -28251,6 +28511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Введите или вставьте текст для кода"
+          }
+        }
+      }
+    },
+    "Type to calculate · Return copies" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Печатайте, Return копирует результат"
           }
         }
       }
@@ -28315,6 +28585,16 @@
         }
       }
     },
+    "Loading shortcuts…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружаю команды…"
+          }
+        }
+      }
+    },
     "Look in" : {
       "localizations" : {
         "ru" : {
@@ -28325,12 +28605,32 @@
         }
       }
     },
+    "Look up a word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти слово"
+          }
+        }
+      }
+    },
     "The protection settings file can’t be read" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удаётся прочитать файл настроек защиты"
+          }
+        }
+      }
+    },
+    "The shortcuts tool did not answer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утилита shortcuts не ответила"
           }
         }
       }
@@ -28391,6 +28691,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Соединения без имени"
+          }
+        }
+      }
+    },
+    "Converter" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертер"
           }
         }
       }
@@ -28581,6 +28891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывать несколько таймеров в строке меню"
+          }
+        }
+      }
+    },
+    "Showing %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано %lld из %lld"
           }
         }
       }

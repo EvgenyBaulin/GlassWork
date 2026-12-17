@@ -18,6 +18,8 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
     case counter, breathe, screenTime
     /// Dock-only everyday tools.
     case qrCode, generator, textTools
+    /// Dock-only helpers for everyday tasks.
+    case shortcuts, calculator, emoji, dictionary, converter
 
     public var id: String {
         rawValue

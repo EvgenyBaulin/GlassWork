@@ -15,6 +15,7 @@ struct DockUtilityTileFace: View {
         switch module {
         case .qrCode: codeFace
         case .generator: generator
+        case .shortcuts, .calculator, .emoji, .dictionary, .converter: DockToolTileFace(module: module, size: size)
         default: textTools
         }
     }
