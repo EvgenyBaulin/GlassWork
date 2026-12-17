@@ -369,6 +369,7 @@ final class AppModel {
         demand.devices = placed.contains(.devices) || modes.contains(.deviceBatteries)
         demand.timeMachine = placed.contains(.timeMachine)
         demand.nowPlaying = wantsNowPlaying
+        demand.simulators = docked.contains(.simulators)
         monitor.nowPlaying.wantsLyrics = wantsLyrics
         monitor.demand = demand
         monitor.weather.isActive = isWanted(.weather) || placed.contains(.weather)
@@ -400,12 +401,13 @@ final class AppModel {
         Task {
             let hasNewWidgets = await refreshSystemWidgetKinds()
             let kinds = systemWidgetKinds
-            if kinds.contains(.endpoints) {
+            let docked = store.settings.dock.shownWidgets
+            if kinds.contains(.endpoints) || docked.contains(.endpoints) {
                 await monitor.activity.check(store.settings.widgets.endpoints)
             }
-            if !kinds.isDisjoint(with: WidgetKind.githubKinds) {
+            if !kinds.isDisjoint(with: WidgetKind.githubKinds) || docked.contains(.github) {
                 await monitor.activity.refreshGitHub(
-                    includesDigest: kinds.contains(.github),
+                    includesDigest: kinds.contains(.github) || docked.contains(.github),
                     includesRuns: kinds.contains(.githubActions)
                 )
             }

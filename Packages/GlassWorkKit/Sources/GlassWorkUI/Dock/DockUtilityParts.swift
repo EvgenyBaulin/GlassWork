@@ -92,6 +92,8 @@ struct DockUtilityCard<Content: View>: View {
 
     let module: ModuleID
     let height: Double
+    /// The name's colour, where the design colours it by state instead of the module.
+    var titleTint: Color?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -100,13 +102,15 @@ struct DockUtilityCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: 7).fill(module.tint)
                 if let glyph = DockGlyph.of(module) {
                     DockGlyphView(glyph: glyph).foregroundStyle(.white)
+                } else if let glyph = DevGlyph.of(module) {
+                    DevGlyphView(glyph: glyph, box: glyph.cardBox).foregroundStyle(.white)
                 }
             }
             .frame(width: 28, height: 28)
             .placed(15, 13)
             Text(module.title.uppercased())
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(module.tint)
+                .foregroundStyle(titleTint ?? module.tint)
                 .placed(51, 20)
             content
         }

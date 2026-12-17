@@ -55,6 +55,10 @@ public struct ModulePanel: View {
         case .emoji: EmojiPanel()
         case .dictionary: DictionaryPanel()
         case .converter: ConverterPanel(rates: monitor.rates)
+        case .github: GitHubPanel(monitor: monitor)
+        case .endpoints: EndpointsPanel(monitor: monitor)
+        case .simulators: SimulatorsPanel(store: monitor.simulators)
+        case .timestamp: TimestampPanel()
         default: EmptyView()
         }
     }

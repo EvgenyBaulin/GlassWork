@@ -26,6 +26,8 @@ public struct MonitorDemand: Sendable, Equatable {
     public var devices = false
     public var timeMachine = false
     public var nowPlaying = false
+    /// A Simulators widget is in the Dock.
+    public var simulators = false
     /// Metrics that only the menu bar shows read at their own pace, in seconds. A metric missing here reads on
     /// every tick: widgets with charts, the main window, Settings and open panels never set one.
     public var paces: [SampleKind: TimeInterval] = [:]
@@ -142,6 +144,8 @@ public final class SystemMonitor {
     public let media: SystemMediaStore
     /// The adapter process runs only while `demand.nowPlaying` is set.
     public let nowPlaying: NowPlayingStore
+    /// The simulators list for the Dock's Simulators widget; it reads only while `demand.simulators` is set.
+    public let simulators = SimulatorStore()
 
     public var demand = MonitorDemand() {
         didSet {
@@ -447,6 +451,7 @@ public final class SystemMonitor {
         rates.tick(at: now)
         clipboard.tick(at: now)
         nowPlaying.tick(wanted: demand.nowPlaying, at: now)
+        simulators.tick(wanted: demand.simulators, at: now)
         readOccasional(at: now)
         onUpdate?()
     }
