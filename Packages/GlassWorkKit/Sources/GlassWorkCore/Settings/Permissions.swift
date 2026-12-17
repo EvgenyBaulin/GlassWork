@@ -2,6 +2,8 @@ import Foundation
 
 /// A macOS permission the app may ask for.
 public enum Permission: String, CaseIterable, Sendable, Identifiable {
+    /// System Settings → Menu Bar → Allow in the Menu Bar. Off, macOS hides every item of the app.
+    case menuBar
     case calendars, reminders, location, screenRecording, accessibility, notifications
     case fullDiskAccess, photos, contacts
 
@@ -22,6 +24,7 @@ public enum Permission: String, CaseIterable, Sendable, Identifiable {
         case .photos: privacy + "Privacy_Photos"
         case .contacts: privacy + "Privacy_Contacts"
         case .notifications: "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+        case .menuBar: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension"
         }
         // The addresses are literals above, so this cannot fail.
         return URL(string: address) ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
@@ -62,6 +65,8 @@ public enum PermissionNeeds {
     /// a reader has run into it, such as the Time Machine widget, so the caller says so.
     public static func needed(in settings: AppSettings, needsFullDiskAccess: Bool = false) -> Set<Permission> {
         var result = Set(ModuleID.allCases.flatMap { permissions(of: $0, in: settings) })
+        // The GlassWork icon is always in the menu bar.
+        result.insert(.menuBar)
         if settings.alerts.isEnabled {
             result.insert(.notifications)
         }

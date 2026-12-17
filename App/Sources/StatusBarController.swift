@@ -65,6 +65,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         configureAlwaysHiddenSeparator()
         hidden.placement = { [weak self] in self?.separatorPlacement() }
         hidden.onChange = { [weak self] machine in self?.applyLayout(machine) }
+        MenuBarAllowanceReader.hubWindow = { [weak self] in self?.hub.button?.window }
         observeFit()
     }
 

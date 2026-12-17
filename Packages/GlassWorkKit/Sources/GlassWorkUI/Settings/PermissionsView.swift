@@ -4,6 +4,7 @@ import SwiftUI
 public extension Permission {
     var title: String {
         switch self {
+        case .menuBar: loc("Menu Bar")
         case .calendars: loc("Calendars")
         case .reminders: loc("Reminders")
         case .location: loc("Location")
@@ -18,6 +19,7 @@ public extension Permission {
 
     var purpose: String {
         switch self {
+        case .menuBar: loc("GlassWork's items in the menu bar")
         case .calendars: loc("Events in Calendar, Ends In and the agenda")
         case .reminders: loc("The To-Do list")
         case .location: loc("Weather for where you are")
@@ -32,6 +34,7 @@ public extension Permission {
 
     var symbol: String {
         switch self {
+        case .menuBar: "menubar.rectangle"
         case .calendars: "calendar"
         case .reminders: "checklist"
         case .location: "location"
@@ -219,7 +222,7 @@ struct PermissionTile: View {
         case .location: asset("PermLocation", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
         case .accessibility: asset("PermAccessibility", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
         case .fullDiskAccess: asset("PermFullDisk", size: CGSize(width: 16.8, height: 16.8), at: 5.6)
-        case .screenRecording, .notifications, .photos:
+        case .menuBar, .screenRecording, .notifications, .photos:
             Image(systemName: permission.symbol)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white)
