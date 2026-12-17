@@ -18,7 +18,8 @@ struct SimulatorsPanel: View {
             onCopy: { command in
                 DockPasteboard.copy(command)
                 flash.show()
-            }
+            },
+            onRetry: { Task { await store.refresh() } }
         )
         // The list is read when the card opens; after that the app's slow pace keeps it current.
         .task { await store.refresh() }
@@ -35,10 +36,12 @@ struct SimulatorsCard: View {
     var onOpen: () -> Void = {}
     var onShutdownAll: () -> Void = {}
     var onCopy: (String) -> Void = { _ in }
+    var onRetry: () -> Void = {}
 
     var body: some View {
         switch state {
         case .toolsMissing: missingTools
+        case let .failed(message): failure(message)
         case let .devices(devices) where !devices.isEmpty: list(Array(devices.prefix(Self.rowLimit)), all: devices)
         case .devices: empty
         case .unknown: waiting
@@ -61,6 +64,18 @@ struct SimulatorsCard: View {
                 action: { onCopy(Self.installCommand) }
             )
             .placed(15, 145)
+        }
+    }
+
+    private func failure(_ message: String) -> some View {
+        DockUtilityCard(module: .simulators, height: 158) {
+            DevNotice(
+                glyph: .warn,
+                title: loc("Simulators could not be listed"),
+                message: message,
+                tint: Palette.red
+            )
+            DockUtilityButton(title: loc("Try again"), width: 140, action: onRetry).placed(15, 117)
         }
     }
 

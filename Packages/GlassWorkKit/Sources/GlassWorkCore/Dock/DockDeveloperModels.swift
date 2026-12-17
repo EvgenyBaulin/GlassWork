@@ -148,8 +148,8 @@ public struct DockEndpointsModel: Sendable, Equatable {
         }
         upCount = all.count { $0.isUp == true }
         downCount = all.count { $0.isUp == false }
-        // What is wrong comes first, in the order the list has it.
-        rows = Array((all.filter { $0.isUp == false } + all.filter { $0.isUp != false }).prefix(Self.rowLimit))
+        // In the order of the list in Settings.
+        rows = Array(all.prefix(Self.rowLimit))
         lastCheck = checks.values.compactMap { $0.last?.date }.max()
         overall = Self.combined(endpoints.compactMap { stats[$0.id]?.bars })
     }

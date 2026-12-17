@@ -167,7 +167,9 @@ final class AppModel {
     /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
     func showSettings(module: ModuleID? = nil) {
         panels.closeTransient()
-        if let module {
+        if let module, module.isDockOnly {
+            showSettingsForDockOnly(module)
+        } else if let module {
             settingsNavigation.selection = .module(module)
             mainWindow.show(.menuBar)
         } else {
@@ -311,6 +313,7 @@ final class AppModel {
             )
         applyPolling()
         diagnostics.apply(keepsLog: store.settings.keepsDiagnosticLog, hasSettingsProblem: store.lastError != nil)
+        monitor.activity.watch(store.settings.widgets.endpoints)
         updateDemand()
     }
 

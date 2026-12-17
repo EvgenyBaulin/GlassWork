@@ -163,6 +163,10 @@ struct DockDeveloperSnapshotTests {
             dark: dark,
             name: "dock-simulators-card-empty"
         )
+        assertPanel(
+            SimulatorsCard(state: .failed("CoreSimulatorService connection became invalid")),
+            width: 320, height: 158, dark: dark, name: "dock-simulators-card-failed"
+        )
     }
 
     @Test(arguments: [true, false])

@@ -131,6 +131,13 @@ struct SimulatorsTileFace: View {
         size / 56
     }
 
+    private var hasProblem: Bool {
+        switch state {
+        case .toolsMissing, .failed: true
+        default: false
+        }
+    }
+
     private var booted: Int {
         if case let .devices(devices) = state { devices.count { $0.isBooted } } else { 0 }
     }
@@ -139,6 +146,7 @@ struct SimulatorsTileFace: View {
         switch state {
         case .unknown: "…"
         case .toolsMissing: loc("no Xcode")
+        case .failed: loc("error")
         case .devices: bootedCaption
         }
     }
@@ -167,7 +175,7 @@ struct SimulatorsTileFace: View {
                 .padding(.top, 33 * unit)
         }
         .frame(width: size, height: size, alignment: .topLeading)
-        .dimmed(state == .toolsMissing, unit: unit)
+        .dimmed(hasProblem, unit: unit)
     }
 }
 

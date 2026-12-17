@@ -81,6 +81,8 @@ public enum SimulatorState: Sendable, Equatable {
     case devices([SimulatorDevice])
     /// `xcrun` or `simctl` is not there: Xcode, or its command line tools, are not installed.
     case toolsMissing
+    /// `simctl` ran and failed; the text is the first line of what it said.
+    case failed(String)
 }
 
 /// Lists simulators and starts and stops them. Every call goes through the shared process runner.
@@ -122,14 +124,36 @@ public final class SimulatorStore {
         isReading = true
         defer { isReading = false }
         lastRead = date
-        let output = try? await runner.run(
-            Self.xcrun, arguments: ["simctl", "list", "devices", "--json"], timeout: Self.timeout
-        )
-        guard let output, output.status == 0 else {
+        do {
+            let output = try await runner.run(
+                Self.xcrun, arguments: ["simctl", "list", "devices", "--json"], timeout: Self.timeout
+            )
+            state = Self.state(for: output)
+        } catch ProcessRunnerError.notFound {
             state = .toolsMissing
-            return
+        } catch {
+            state = .failed(String(describing: error))
         }
-        state = .devices(SimulatorParser.devices(Data(output.stdout.utf8)))
+    }
+
+    /// Words `xcrun` uses when there is no Xcode, or no command line tools, behind it.
+    private nonisolated static let missingToolMarkers = [
+        "unable to find utility", "no developer tools", "active developer directory",
+        "invalid active developer path", "requires xcode",
+    ]
+
+    nonisolated static func state(for output: ProcessOutput) -> SimulatorState {
+        if output.status == 0 {
+            return .devices(SimulatorParser.devices(Data(output.stdout.utf8)))
+        }
+        let message = output.stderr.isEmpty ? output.stdout : output.stderr
+        let lowered = message.lowercased()
+        if missingToolMarkers.contains(where: lowered.contains) {
+            return .toolsMissing
+        }
+        let first = message.split(whereSeparator: \.isNewline).first.map(String.init)?
+            .trimmingCharacters(in: .whitespaces)
+        return .failed(first.flatMap { $0.isEmpty ? nil : $0 } ?? "exit \(output.status)")
     }
 
     public func boot(_ device: SimulatorDevice) async {

@@ -25809,6 +25809,16 @@
         }
       }
     },
+    "error" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ошибка"
+          }
+        }
+      }
+    },
     "+%lld more today" : {
       "localizations" : {
         "ru" : {
@@ -26403,6 +26413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Симуляторы"
+          }
+        }
+      }
+    },
+    "Simulators could not be listed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось получить список симуляторов"
           }
         }
       }

@@ -89,10 +89,52 @@ struct SimulatorParserTests {
     }
 }
 
+struct SimulatorFailureTests {
+    @Test(arguments: [
+        "xcrun: error: unable to find utility \"simctl\", not a developer tool or in PATH",
+        "xcode-select: note: No developer tools were found, requesting install.",
+        "xcrun: error: invalid active developer path (/Library/Developer/CommandLineTools)",
+    ])
+    func aMissingToolIsReportedAsMissing(message: String) {
+        #expect(SimulatorStore.state(for: ProcessOutput(status: 72, stdout: "", stderr: message)) == .toolsMissing)
+    }
+
+    @Test
+    func anyOtherFailureKeepsItsFirstLine() {
+        let output = ProcessOutput(
+            status: 1,
+            stdout: "",
+            stderr: "\n  CoreSimulatorService connection became invalid\nmore\n"
+        )
+        #expect(SimulatorStore.state(for: output) == .failed("CoreSimulatorService connection became invalid"))
+        #expect(SimulatorStore.state(for: ProcessOutput(status: 3, stdout: "", stderr: "")) == .failed("exit 3"))
+    }
+
+    @Test
+    func aMissingXcrunBinaryIsAMissingTool() async {
+        struct Missing: ProcessRunning {
+            func run(
+                _ executable: String,
+                arguments _: [String],
+                timeout _: TimeInterval
+            ) async throws -> ProcessOutput {
+                throw ProcessRunnerError.notFound(executable)
+            }
+        }
+        let store = await SimulatorStore(runner: Missing())
+        await store.refresh()
+        #expect(await store.state == .toolsMissing)
+    }
+}
+
 @MainActor
 struct SimulatorStoreTests {
     private func store(status: Int32 = 0) -> (SimulatorStore, FakeRunner) {
-        let runner = FakeRunner { _, _ in ProcessOutput(status: status, stdout: simctlJSON, stderr: "") }
+        let runner = FakeRunner { _, _ in ProcessOutput(
+            status: status,
+            stdout: status == 0 ? simctlJSON : "",
+            stderr: ""
+        ) }
         return (SimulatorStore(runner: runner), runner)
     }
 
@@ -106,10 +148,10 @@ struct SimulatorStoreTests {
     }
 
     @Test
-    func failedListMeansXcodeToolsAreMissing() async {
+    func aFailedListIsReported() async {
         let (store, _) = store(status: 1)
         await store.refresh()
-        #expect(store.state == .toolsMissing)
+        #expect(store.state == .failed("exit 1"))
         #expect(store.devices.isEmpty)
     }
 
@@ -356,8 +398,9 @@ struct DockEndpointsModelTests {
         )
         #expect(model.total == 4 && model.upCount == 3 && model.downCount == 1)
         #expect(model.rows.count == DockEndpointsModel.rowLimit)
-        #expect(model.rows.first?.name == "d.example")
-        #expect(model.rows.first?.status == 503)
+        // The order of the list in Settings, not what is wrong first.
+        #expect(model.rows.map(\.name) == ["a.example", "b.example", "c.example"])
+        #expect(model.rows.first?.status == nil)
     }
 
     @Test

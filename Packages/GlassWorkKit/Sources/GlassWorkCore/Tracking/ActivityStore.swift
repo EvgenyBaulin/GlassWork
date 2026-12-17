@@ -162,6 +162,11 @@ public final class ActivityStore {
     }
 
     /// - Parameter force: Checks every endpoint now, whatever its interval, for the Check now button.
+    /// The addresses in Settings, so a card can list them before the first check.
+    public func watch(_ endpoints: [Endpoint]) {
+        watchedEndpoints = endpoints
+    }
+
     public func check(_ endpoints: [Endpoint], at date: Date = Date(), force: Bool = false) async {
         watchedEndpoints = endpoints
         for endpoint in endpoints
