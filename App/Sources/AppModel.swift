@@ -167,7 +167,9 @@ final class AppModel {
     /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
     func showSettings(module: ModuleID? = nil) {
         panels.closeTransient()
-        if let module {
+        if let module, module.isDockOnly {
+            showSettingsForDockOnly(module)
+        } else if let module {
             settingsNavigation.selection = .module(module)
             mainWindow.show(.menuBar)
         } else {
@@ -311,6 +313,7 @@ final class AppModel {
             )
         applyPolling()
         diagnostics.apply(keepsLog: store.settings.keepsDiagnosticLog, hasSettingsProblem: store.lastError != nil)
+        monitor.activity.watch(store.settings.widgets.endpoints)
         updateDemand()
     }
 
@@ -369,6 +372,7 @@ final class AppModel {
         demand.devices = placed.contains(.devices) || modes.contains(.deviceBatteries)
         demand.timeMachine = placed.contains(.timeMachine)
         demand.nowPlaying = wantsNowPlaying
+        demand.simulators = docked.contains(.simulators)
         monitor.nowPlaying.wantsLyrics = wantsLyrics
         monitor.demand = demand
         monitor.weather.isActive = isWanted(.weather) || placed.contains(.weather)
@@ -400,12 +404,13 @@ final class AppModel {
         Task {
             let hasNewWidgets = await refreshSystemWidgetKinds()
             let kinds = systemWidgetKinds
-            if kinds.contains(.endpoints) {
+            let docked = store.settings.dock.shownWidgets
+            if kinds.contains(.endpoints) || docked.contains(.endpoints) {
                 await monitor.activity.check(store.settings.widgets.endpoints)
             }
-            if !kinds.isDisjoint(with: WidgetKind.githubKinds) {
+            if !kinds.isDisjoint(with: WidgetKind.githubKinds) || docked.contains(.github) {
                 await monitor.activity.refreshGitHub(
-                    includesDigest: kinds.contains(.github),
+                    includesDigest: kinds.contains(.github) || docked.contains(.github),
                     includesRuns: kinds.contains(.githubActions)
                 )
             }

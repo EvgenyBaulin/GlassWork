@@ -361,7 +361,9 @@ struct WidgetTile: View {
 
     @ViewBuilder
     private func face(_ content: ItemContent) -> some View {
-        if DockGlyph.of(module) != nil {
+        if [ModuleID.github, .endpoints, .simulators, .timestamp].contains(module) {
+            DockDeveloperTileFace(module: module, size: size, monitor: monitor)
+        } else if DockGlyph.of(module) != nil {
             DockUtilityTileFace(
                 module: module,
                 size: size,

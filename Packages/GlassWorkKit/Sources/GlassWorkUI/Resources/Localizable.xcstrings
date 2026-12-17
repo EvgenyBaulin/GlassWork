@@ -25589,6 +25589,16 @@
         }
       }
     },
+    "Waiting for the first check" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждём первой проверки"
+          }
+        }
+      }
+    },
     "video" : {
       "localizations" : {
         "ru" : {
@@ -25669,6 +25679,26 @@
         }
       }
     },
+    "No results yet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результатов пока нет."
+          }
+        }
+      }
+    },
+    "No reviews waiting for you" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ревью вас не ждут"
+          }
+        }
+      }
+    },
     "No shortcuts yet" : {
       "localizations" : {
         "ru" : {
@@ -25679,12 +25709,52 @@
         }
       }
     },
+    "No simulators yet. Add a runtime in Xcode." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Симуляторов пока нет. Добавьте среду в Xcode."
+          }
+        }
+      }
+    },
+    "no Xcode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нет Xcode"
+          }
+        }
+      }
+    },
+    "none booted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не запущены"
+          }
+        }
+      }
+    },
     "Normal" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В норме"
+          }
+        }
+      }
+    },
+    "Not a timestamp or a date" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не метка времени и не дата"
           }
         }
       }
@@ -25739,6 +25809,16 @@
         }
       }
     },
+    "error" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ошибка"
+          }
+        }
+      }
+    },
     "+%lld more today" : {
       "localizations" : {
         "ru" : {
@@ -25755,6 +25835,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 символ"
+          }
+        }
+      }
+    },
+    "1 day ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 дн. назад"
           }
         }
       }
@@ -25887,6 +25977,16 @@
         }
       }
     },
+    "No addresses to watch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет адресов для наблюдения"
+          }
+        }
+      }
+    },
     "No AI tools found" : {
       "localizations" : {
         "ru" : {
@@ -25933,6 +26033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверьте написание или поищите в «Словаре»"
+          }
+        }
+      }
+    },
+    "checking…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "проверяем…"
           }
         }
       }
@@ -26157,6 +26267,16 @@
         }
       }
     },
+    "You’re offline — checks paused" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет сети — проверки приостановлены"
+          }
+        }
+      }
+    },
     "Preview only. You are using the macOS Dock now." : {
       "localizations" : {
         "ru" : {
@@ -26197,6 +26317,16 @@
         }
       }
     },
+    "%lld to review" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "на ревью: %lld"
+          }
+        }
+      }
+    },
     "Bottom" : {
       "localizations" : {
         "ru" : {
@@ -26227,12 +26357,72 @@
         }
       }
     },
+    "Booted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запущен"
+          }
+        }
+      }
+    },
     "Showing and hiding" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показ и скрытие"
+          }
+        }
+      }
+    },
+    "Shut down" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключен"
+          }
+        }
+      }
+    },
+    "Shut down all" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить все"
+          }
+        }
+      }
+    },
+    "Sign in with gh; GlassWork never stores tokens." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите через gh; GlassWork не хранит токены."
+          }
+        }
+      }
+    },
+    "Simulators" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Симуляторы"
+          }
+        }
+      }
+    },
+    "Simulators could not be listed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось получить список симуляторов"
           }
         }
       }
@@ -26307,6 +26497,16 @@
         }
       }
     },
+    "Open Simulator" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Симулятор"
+          }
+        }
+      }
+    },
     "Bounce" : {
       "localizations" : {
         "ru" : {
@@ -26353,6 +26553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Джинн"
+          }
+        }
+      }
+    },
+    "GitHub CLI not found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub CLI не найден"
           }
         }
       }
@@ -26443,6 +26653,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Инструмент в виджете"
+          }
+        }
+      }
+    },
+    "Xcode not found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xcode не найден"
           }
         }
       }
@@ -26607,6 +26827,16 @@
         }
       }
     },
+    "Add the addresses to check in Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте адреса для проверки в настройках."
+          }
+        }
+      }
+    },
     "Icons grow under the pointer" : {
       "localizations" : {
         "ru" : {
@@ -26623,6 +26853,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Установите %@, %@ или %@ либо укажите GlassWork папки с их данными."
+          }
+        }
+      }
+    },
+    "Install and sign in with gh; GlassWork never stores tokens." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите gh и войдите в него; GlassWork не хранит токены."
+          }
+        }
+      }
+    },
+    "Install Xcode or its command line tools to list simulators." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите Xcode или его утилиты командной строки, чтобы увидеть симуляторы."
           }
         }
       }
@@ -26653,6 +26903,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скопировано из"
+          }
+        }
+      }
+    },
+    "Copy command" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать команду"
           }
         }
       }
@@ -26815,6 +27075,16 @@
         }
       }
     },
+    "%lld/%lld up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld доступны"
+          }
+        }
+      }
+    },
     "%lld/%lld up · %lld down" : {
       "localizations" : {
         "ru" : {
@@ -26855,6 +27125,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld min ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld мин назад"
           }
         }
       }
@@ -27083,6 +27363,26 @@
         }
       }
     },
+    "all passing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "все проходят"
+          }
+        }
+      }
+    },
+    "all up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "все доступны"
+          }
+        }
+      }
+    },
     "Language and formats" : {
       "localizations" : {
         "ru" : {
@@ -27109,6 +27409,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последний перезапуск: %@"
+          }
+        }
+      }
+    },
+    "Last results from %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последние результаты: %@."
           }
         }
       }
@@ -27503,6 +27813,16 @@
         }
       }
     },
+    "Not signed in to GitHub" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход в GitHub не выполнен"
+          }
+        }
+      }
+    },
     "GlassWork asks only when you turn on something that needs it." : {
       "localizations" : {
         "ru" : {
@@ -27549,6 +27869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Строка меню, виджеты рабочего стола и Dock для macOS 26."
+          }
+        }
+      }
+    },
+    "Milliseconds" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Миллисекунды"
           }
         }
       }
@@ -27713,6 +28043,16 @@
         }
       }
     },
+    "just now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "только что"
+          }
+        }
+      }
+    },
     "Starts in %@" : {
       "localizations" : {
         "ru" : {
@@ -27841,6 +28181,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Paste a timestamp or date…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте метку времени или дату…"
           }
         }
       }
@@ -28081,6 +28431,16 @@
         }
       }
     },
+    "%lld booted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "запущено: %lld"
+          }
+        }
+      }
+    },
     "%lld chars" : {
       "localizations" : {
         "ru" : {
@@ -28151,6 +28511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сегодня осталось %lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "%lld h ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ч назад"
           }
         }
       }
@@ -28265,6 +28635,16 @@
         }
       }
     },
+    "no checks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нет проверок"
+          }
+        }
+      }
+    },
     "No definition found for “%@”" : {
       "localizations" : {
         "ru" : {
@@ -28351,6 +28731,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Этот Mac работает от адаптера питания. Виджет показывает ваши Bluetooth-аксессуары, сначала с меньшим зарядом."
+          }
+        }
+      }
+    },
+    "Timestamp" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Метка времени"
           }
         }
       }
@@ -28465,6 +28855,16 @@
         }
       }
     },
+    "Reachable" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступен"
+          }
+        }
+      }
+    },
     "Traffic stays paused until every connection (IPv4, IPv6, proxy) confirms the country." : {
       "localizations" : {
         "ru" : {
@@ -28521,6 +28921,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Печатайте, Return копирует результат"
+          }
+        }
+      }
+    },
+    "Unix" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unix"
+          }
+        }
+      }
+    },
+    "Unreachable" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недоступен"
           }
         }
       }
@@ -28585,6 +29005,16 @@
         }
       }
     },
+    "Live" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас идёт"
+          }
+        }
+      }
+    },
     "Loading shortcuts…" : {
       "localizations" : {
         "ru" : {
@@ -28611,6 +29041,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Найти слово"
+          }
+        }
+      }
+    },
+    "Looking for pull requests…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем пулл-реквесты…"
+          }
+        }
+      }
+    },
+    "Looking for simulators…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем симуляторы…"
           }
         }
       }
@@ -28741,6 +29191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через несколько секунд приостанавливает трафик из списка."
+          }
+        }
+      }
+    },
+    "Click a value to copy it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на значение, чтобы скопировать"
           }
         }
       }

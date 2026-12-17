@@ -16,6 +16,8 @@ public final class ActivityStore {
     /// This Mac had no connection at the last check, so the results shown are the previous ones.
     public private(set) var endpointsOffline = false
     public private(set) var endpointChecks: [UUID: [EndpointCheck]] = [:]
+    /// The addresses of the last round of checks, for the Dock's Endpoints card.
+    public private(set) var watchedEndpoints: [Endpoint] = []
     public private(set) var reviews: [PullRequest] = []
     public private(set) var runs: [WorkflowRun] = []
     public private(set) var contributions: [ContributionDay] = []
@@ -160,7 +162,13 @@ public final class ActivityStore {
     }
 
     /// - Parameter force: Checks every endpoint now, whatever its interval, for the Check now button.
+    /// The addresses in Settings, so a card can list them before the first check.
+    public func watch(_ endpoints: [Endpoint]) {
+        watchedEndpoints = endpoints
+    }
+
     public func check(_ endpoints: [Endpoint], at date: Date = Date(), force: Bool = false) async {
+        watchedEndpoints = endpoints
         for endpoint in endpoints
             where force || endpoint.isDue(lastCheck: endpointChecks[endpoint.id]?.last?.date, at: date)
         {

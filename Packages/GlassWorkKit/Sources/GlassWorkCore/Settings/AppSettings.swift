@@ -20,6 +20,8 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
     case qrCode, generator, textTools
     /// Dock-only helpers for everyday tasks.
     case shortcuts, calculator, emoji, dictionary, converter
+    /// Dock-only developer widgets.
+    case github, endpoints, simulators, timestamp
 
     public var id: String {
         rawValue
@@ -31,6 +33,7 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
         case .aiUsage, .git, .devServers, .docker, .ping, .vpn, .wifi, .uptime: .developer
         case .calendar, .worldClocks, .timers, .keepAwake, .nowPlaying, .endsIn: .yourDay
         case .weather, .rates: .extra
+        case .github, .endpoints, .simulators, .timestamp: .developer
         default: .everyday
         }
     }

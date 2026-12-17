@@ -5,6 +5,12 @@ import WidgetKit
 
 /// Actions that widgets ask for.
 extension AppModel {
+    /// Dock-only widgets have no page of their own: the Endpoints list is edited with the widgets.
+    func showSettingsForDockOnly(_ module: ModuleID) {
+        settingsNavigation.selection = module == .endpoints ? .widgets : .dock
+        showMainWindow(.settings)
+    }
+
     /// Commands from WidgetKit arrive through the shared container; a leftover from before launch is dropped.
     func observeWidgetCommands() {
         _ = WidgetCommandInbox().drain()

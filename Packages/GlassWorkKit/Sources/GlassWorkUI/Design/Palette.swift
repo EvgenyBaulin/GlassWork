@@ -75,6 +75,10 @@ public extension ModuleID {
         case .emoji: loc("Emoji")
         case .dictionary: loc("Dictionary")
         case .converter: loc("Converter")
+        case .github: loc("GitHub")
+        case .endpoints: loc("Endpoints")
+        case .simulators: loc("Simulators")
+        case .timestamp: loc("Timestamp")
         default: rawValue
         }
     }
@@ -130,6 +134,10 @@ public extension ModuleID {
         case .emoji: "face.smiling"
         case .dictionary: "character.book.closed"
         case .converter: "arrow.left.arrow.right"
+        case .github: "arrow.triangle.pull"
+        case .endpoints: "waveform.path.ecg"
+        case .simulators: "iphone"
+        case .timestamp: "curlybraces"
         default: "square.dashed"
         }
     }
@@ -166,6 +174,10 @@ public extension ModuleID {
         case .emoji: Palette.yellow
         case .dictionary: Palette.gray
         case .converter: Palette.blue
+        case .github: Palette.purple
+        case .endpoints: Palette.teal
+        case .simulators: Palette.gray
+        case .timestamp: Palette.indigo
         default: Palette.gray
         }
     }
