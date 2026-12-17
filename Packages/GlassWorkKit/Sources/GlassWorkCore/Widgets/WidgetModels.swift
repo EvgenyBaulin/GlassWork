@@ -113,6 +113,10 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var topAppsAverages: [ProcessUsage]?
     /// Memory in use over the last hour, for the Mac Health chart. Nil in snapshots from earlier versions.
     public var memoryHistory: [History<Double>.Point]?
+    /// Kernel memory pressure as a share over the last hour. Nil in snapshots from earlier versions.
+    public var memoryPressureHistory: [History<Double>.Point]?
+    /// The selected temperature source in Celsius over the last hour. Nil in snapshots from earlier versions.
+    public var temperatureHistory: [History<Double>.Point]?
     public var diskActivity: DiskActivity?
     /// The last minute, sampled finely.
     public var diskMinute: WidgetDiskHistory?

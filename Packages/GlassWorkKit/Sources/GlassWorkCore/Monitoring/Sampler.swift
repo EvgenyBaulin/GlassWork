@@ -14,6 +14,7 @@ actor Sampler {
         var cpu: CPUSample?
         var loadAverage: [Double] = []
         var memory: MemorySample?
+        var memoryPressure: MemoryPressureSample?
         var network: NetworkSample?
         var diskActivity: DiskActivity?
         var volumes: [DiskVolume]?
@@ -55,7 +56,8 @@ actor Sampler {
             readCPU(into: &reading)
         }
         if takes(.memory, wanted: demand.memory, demand: demand, at: now) {
-            reading.memory = MemoryReader.sample()
+            reading.memoryPressure = MemoryPressureReader.sample()
+            reading.memory = MemoryReader.sample(pressure: reading.memoryPressure?.level)
         }
         if demand.network {
             reading.network = readNetwork()

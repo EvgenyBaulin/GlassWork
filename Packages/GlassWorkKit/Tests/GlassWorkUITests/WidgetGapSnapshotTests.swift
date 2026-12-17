@@ -111,6 +111,37 @@ struct WidgetGapSnapshotTests {
         render(.temperature, temperature, name: "temperature", sizes: WidgetSize.allCases)
     }
 
+    private var temperatureHistorySample: WidgetSnapshot {
+        var snapshot = temperature
+        snapshot.temperatureHistory = (0 ..< 60).map { index in
+            let wave = sin(Double(index) / 6) * 6 + Double(index % 7) * 0.6
+            return History<Double>.Point(date: sampleNow.addingTimeInterval(Double(index - 59) * 10), value: 52 + wave)
+        }
+        return snapshot
+    }
+
+    @Test func temperatureWithHistory() {
+        render(
+            .temperature,
+            temperatureHistorySample,
+            name: "temperature-history",
+            sizes: [.medium, .large, .extraLarge]
+        )
+    }
+
+    @Test func temperatureChartOnHover() {
+        widgetSnapshot(
+            TemperatureWidget(
+                size: .large,
+                snapshot: temperatureHistorySample,
+                chartHover: sampleNow.addingTimeInterval(-200)
+            ),
+            size: .large,
+            dark: true,
+            named: "temperature-hover"
+        )
+    }
+
     @Test func temperatureOnAFanlessMac() {
         var snapshot = temperature
         snapshot.sensors?.fans = []

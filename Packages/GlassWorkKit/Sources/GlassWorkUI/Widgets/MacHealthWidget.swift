@@ -235,7 +235,7 @@ struct MacHealthWidget: View {
 
     private func pressureChart(_ report: MacHealthReport) -> some View {
         let tint = (check(.memory, in: report)?.level ?? .normal).tint
-        let points = snapshot.memoryHistory ?? []
+        let points = snapshot.memoryPressureHistory ?? snapshot.memoryHistory ?? []
         return InteractiveChart(
             series: [ChartSeries(
                 id: "pressure",
