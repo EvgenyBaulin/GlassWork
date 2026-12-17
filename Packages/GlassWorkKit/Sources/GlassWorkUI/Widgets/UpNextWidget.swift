@@ -19,15 +19,20 @@ struct UpNextWidget: View {
         let sections = AgendaSections(events: snapshot.outlook ?? snapshot.events, now: now, calendar: calendar)
         let ink = UpNextInk(scheme: scheme)
         let format = UpNextFormat(now: now, calendar: calendar, locale: locale)
-        ZStack(alignment: .topLeading) {
-            if (snapshot.eventsAccess ?? .granted) != .granted {
-                noAccess(sections: sections, format: format, ink: ink)
-            } else {
-                events(sections: sections, format: format, ink: ink)
+        // The widget may be given less room than the design's size; what is laid out follows the room it has,
+        // from the top, so nothing is ever cut off.
+        GeometryReader { proxy in
+            let height = min(size.height, proxy.size.height + 2 * Self.margin)
+            ZStack(alignment: .topLeading) {
+                if (snapshot.eventsAccess ?? .granted) != .granted {
+                    noAccess(sections: sections, format: format, ink: ink)
+                } else {
+                    events(sections: sections, format: format, ink: ink, height: height)
+                }
             }
+            .frame(width: size.width, height: height, alignment: .topLeading)
+            .offset(x: -Self.margin, y: -Self.margin)
         }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .padding(-Self.margin)
     }
 
     /// Without access to Calendar the design draws the medium widget; the other sizes get a short message.
@@ -41,7 +46,12 @@ struct UpNextWidget: View {
         }
     }
 
-    private func events(sections: AgendaSections, format: UpNextFormat, ink: UpNextInk) -> some View {
+    private func events(
+        sections: AgendaSections,
+        format: UpNextFormat,
+        ink: UpNextInk,
+        height: CGFloat
+    ) -> some View {
         ZStack(alignment: .topLeading) {
             switch size {
             case .small: UpNextSmall(sections: sections, format: format, ink: ink)
@@ -51,8 +61,8 @@ struct UpNextWidget: View {
                 } else {
                     UpNextMedium(sections: sections, format: format, ink: ink)
                 }
-            case .large: UpNextLarge(sections: sections, format: format, ink: ink)
-            case .extraLarge: UpNextExtraLarge(sections: sections, format: format, ink: ink)
+            case .large: UpNextLarge(sections: sections, format: format, ink: ink, height: height)
+            case .extraLarge: UpNextExtraLarge(sections: sections, format: format, ink: ink, height: height)
             }
         }
     }
@@ -252,6 +262,9 @@ private struct UpNextDays: View {
     let emptyText: String
     var showsHeadings = true
 
+    /// Where the first row starts, under the header.
+    static let top: CGFloat = 72
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(placed.enumerated()), id: \.offset) { _, item in
@@ -274,7 +287,7 @@ private struct UpNextDays: View {
 
     private var placed: [UpNextPlacement] {
         var items: [UpNextPlacement] = []
-        var y: CGFloat = 72
+        var y = Self.top
         for day in days {
             if day.offset > 0, showsHeadings {
                 items.append(UpNextPlacement(kind: .heading(format.heading(for: day)), y: y))
@@ -328,9 +341,15 @@ private struct UpNextLarge: View {
     let sections: AgendaSections
     let format: UpNextFormat
     let ink: UpNextInk
+    /// The height the widget has, header included.
+    let height: CGFloat
 
     var body: some View {
-        let days = sections.fitted(height: 310, rowHeight: UpNextRow.height, headingHeight: UpNextHeading.height)
+        let days = sections.fitted(
+            height: height - UpNextDays.top,
+            rowHeight: UpNextRow.height,
+            headingHeight: UpNextHeading.height
+        )
         ZStack(alignment: .topLeading) {
             UpNextHeader(
                 label: format.weekday(sections.today.start),
@@ -358,9 +377,15 @@ private struct UpNextExtraLarge: View {
     let sections: AgendaSections
     let format: UpNextFormat
     let ink: UpNextInk
+    let height: CGFloat
 
-    /// Rows that fit under a header, above the footer of the right column.
-    private static let rows = 6
+    /// What the footer of the right column and the space under it take.
+    private static let footer: CGFloat = 32
+
+    /// Rows that fit under a header, above the footer of the right column: six in the design.
+    private var rows: Int {
+        max(Int(((height - UpNextDays.top - Self.footer) / UpNextRow.height).rounded(.down)), 0)
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -375,14 +400,14 @@ private struct UpNextExtraLarge: View {
                 right: 356
             )
             UpNextDays(
-                days: [sections.today.windowed(rows: Self.rows)],
+                days: [sections.today.windowed(rows: rows)],
                 format: format,
                 ink: ink,
                 x: 16,
                 column: 340,
                 emptyText: loc("No events today")
             )
-            Rectangle().fill(ink.divider).frame(width: 1, height: 350).offset(x: 380, y: 16)
+            Rectangle().fill(ink.divider).frame(width: 1, height: height - 32).offset(x: 380, y: 16)
             UpNextHeader(
                 label: "\(format.weekday(sections.tomorrow.start)) · \(loc("Tomorrow").uppercased(with: format.locale))",
                 labelColor: ink.caption,
@@ -394,7 +419,7 @@ private struct UpNextExtraLarge: View {
                 right: 744
             )
             UpNextDays(
-                days: [sections.tomorrow.windowed(rows: Self.rows)],
+                days: [sections.tomorrow.windowed(rows: rows)],
                 format: format,
                 ink: ink,
                 x: 404,
@@ -405,7 +430,7 @@ private struct UpNextExtraLarge: View {
             Text(loc("Next week: \(sections.nextWeekCount) events"))
                 .font(.system(size: 12))
                 .foregroundStyle(ink.caption)
-                .placed(x: 404, y: 350, width: 340)
+                .placed(x: 404, y: height - 32, width: 340)
         }
     }
 }
