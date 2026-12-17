@@ -7,6 +7,15 @@ import WidgetKit
 extension AppModel {
     var commandOutputs: CommandOutputFiles { CommandOutputFiles() }
 
+    /// For a click on a system widget, whose frame the app never learns.
+    func showPanelAtPointer(_ module: ModuleID) {
+        showPanel(module, beside: CGRect(origin: NSEvent.mouseLocation, size: .zero))
+    }
+
+    func copyToPasteboard(_ text: String) {
+        clipboard.copy(text)
+    }
+
     /// Dock-only widgets have no page of their own: the Endpoints list and the Photo Frame folder are edited with the
     /// widgets.
     func showSettingsForDockOnly(_ module: ModuleID) {

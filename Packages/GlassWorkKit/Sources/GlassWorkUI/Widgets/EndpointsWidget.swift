@@ -79,7 +79,7 @@ struct EndpointsWidget: View {
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 Image(systemName: "wifi.slash").font(.system(size: 22)).foregroundStyle(.secondary)
-                Text(loc("You’re offline")).font(.system(size: 17, weight: .semibold))
+                Text(loc("Paused — no connection")).font(.system(size: 17, weight: .semibold))
             }
             if size != .small {
                 Text(offlineDetail)
@@ -192,7 +192,11 @@ struct EndpointsWidget: View {
                         )
                 }
                 Spacer(minLength: 0)
-                if let interval = endpoints.first?.interval {
+                if isOffline {
+                    Text(loc("Paused — no connection"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                } else if let interval = endpoints.first?.interval {
                     let time = lastCheck.map { $0.formatted(date: .omitted, time: .standard) } ?? "—"
                     Text(loc("Checks every \(Int(interval)) s · last \(time)"))
                         .font(.system(size: 11))
@@ -316,6 +320,7 @@ struct EndpointsWidget: View {
     }
 
     private func stateLine(_ endpoint: Endpoint, stats: EndpointStats?) -> String {
+        if isOffline { return loc("Paused — no connection") }
         guard let last = checks(endpoint).last, let healthy = isUp(endpoint) else { return loc("Not checked yet") }
         var line = last.status.map { "HTTP \($0)" } ?? loc("No answer")
         if let since = stats?.since {

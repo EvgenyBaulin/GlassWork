@@ -26307,16 +26307,6 @@
         }
       }
     },
-    "You’re offline — checks paused" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нет сети — проверки приостановлены"
-          }
-        }
-      }
-    },
     "Preview only. You are using the macOS Dock now." : {
       "localizations" : {
         "ru" : {
@@ -29471,6 +29461,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Приостановить или возобновить обновления"
+          }
+        }
+      }
+    },
+    "Paused — no connection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приостановлено — нет подключения"
           }
         }
       }

@@ -103,9 +103,9 @@ struct ReviewsWidget: View {
                 Text(pull.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 Text("\(pull.repository)#\(pull.number)").font(.system(size: 11)).foregroundStyle(.secondary)
             }
-            if size != .small, let created = pull.createdAt {
+            if size != .small, let age = pull.waitAge(at: now) {
                 Spacer(minLength: 4)
-                Text(CompactDuration.format(max(now.timeIntervalSince(created), 0)))
+                Text(CompactDuration.format(age))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
             }

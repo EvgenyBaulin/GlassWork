@@ -27,6 +27,10 @@ final class AppModel {
     )
     private(set) lazy var islandFeeds = IslandFeeds { [weak self] in self?.updateIsland() }
     private let diagnostics = DiagnosticsReporter()
+    private lazy var endpointConnectivity = EndpointConnectivity { [weak self] available in
+        self?.endpointsConnectionChanged(available)
+    }
+
     let monitor = SystemMonitor(
         nowPlaying: NowPlayingBridge.makeStore(),
         personal: PersonalWidgetStore(library: SystemPhotoLibrary(), contacts: SystemBirthdays())
@@ -89,6 +93,8 @@ final class AppModel {
         _ = runningApps
         _ = quickQuit
         SystemDockGuard.recoverAtLaunch(dockIsOn: store.settings.dock.isEnabled)
+        monitor.activity.setEndpointNetworkAvailable(false)
+        _ = endpointConnectivity
         applySettings()
         monitor.developer.restore(aiUsage: SnapshotStore().read(WidgetSnapshot.self, for: WidgetSnapshot.key)?.aiUsage)
         checkSystemWidgets()
@@ -153,6 +159,7 @@ final class AppModel {
 
     /// Gives the system Dock back when the app quits.
     func prepareToQuit() {
+        endpointConnectivity.stop()
         monitor.netGuard?.prepareToQuit()
         islandController.stop()
         islandFeeds.stop()
@@ -226,11 +233,6 @@ final class AppModel {
 
     func showPanel(_ module: ModuleID, beside frame: CGRect) {
         panels.show(module, beside: frame)
-    }
-
-    /// For a click on a system widget, whose frame the app never learns.
-    func showPanelAtPointer(_ module: ModuleID) {
-        showPanel(module, beside: CGRect(origin: NSEvent.mouseLocation, size: .zero))
     }
 
     func toggleHub() {
@@ -389,10 +391,6 @@ final class AppModel {
 
     func closeQuickQuit() {
         quickQuit.close()
-    }
-
-    func copyToPasteboard(_ text: String) {
-        clipboard.copy(text)
     }
 
     func isStatusItem(_ window: NSWindow) -> Bool {
