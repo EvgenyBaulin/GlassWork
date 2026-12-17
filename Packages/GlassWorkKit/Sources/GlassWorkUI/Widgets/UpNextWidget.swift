@@ -1,5 +1,6 @@
 import GlassWorkCore
 import SwiftUI
+import WidgetKit
 
 /// Up Next: today's events, the next one highlighted and the ones that are over dimmed, then the days after.
 /// Laid out at the exact spots of the design, in the coordinates of the whole widget.
@@ -12,8 +13,18 @@ struct UpNextWidget: View {
 
     @Environment(\.colorScheme) private var scheme
 
-    /// WidgetKit leaves this much around its content; the design counts from the widget's own edge.
-    private static let margin: CGFloat = 16
+    @Environment(\.widgetContentMargins) private var systemMargins
+
+    /// What WidgetKit leaves around the content, which differs between systems and displays; the design counts
+    /// from the widget's own edge. Outside a widget there are no such margins and the host pads by 16.
+    private var margins: EdgeInsets {
+        systemMargins.leading > 0 || systemMargins.top > 0 ? systemMargins : EdgeInsets(
+            top: 16,
+            leading: 16,
+            bottom: 16,
+            trailing: 16
+        )
+    }
 
     var body: some View {
         let sections = AgendaSections(events: snapshot.outlook ?? snapshot.events, now: now, calendar: calendar)
@@ -22,7 +33,11 @@ struct UpNextWidget: View {
         // The widget may be given less room than the design's size; what is laid out follows the room it has,
         // from the top, so nothing is ever cut off.
         GeometryReader { proxy in
-            let height = min(size.height, proxy.size.height + 2 * Self.margin)
+            let margins = margins
+            // A widget narrower than the design shrinks as a whole, never grows; the height left is what the
+            // rows are counted against.
+            let scale = min(1, (proxy.size.width + margins.leading + margins.trailing) / size.width)
+            let height = min(size.height, (proxy.size.height + margins.top + margins.bottom) / scale)
             ZStack(alignment: .topLeading) {
                 if (snapshot.eventsAccess ?? .granted) != .granted {
                     noAccess(sections: sections, format: format, ink: ink)
@@ -31,7 +46,8 @@ struct UpNextWidget: View {
                 }
             }
             .frame(width: size.width, height: height, alignment: .topLeading)
-            .offset(x: -Self.margin, y: -Self.margin)
+            .scaleEffect(scale, anchor: .topLeading)
+            .offset(x: -margins.leading, y: -margins.top)
         }
     }
 
