@@ -123,6 +123,11 @@ public struct DockActions {
 }
 
 /// The Dock: apps, folders, stacks and live widgets on a glass bar.
+public extension EnvironmentValues {
+    /// How tall a folder or stack card may be in the Dock window. Nil leaves it at its design size.
+    @Entry var dockCardRoom: Double?
+}
+
 public struct DockView: View {
     private let state: DockLiveState
     private let monitor: SystemMonitor
@@ -190,6 +195,10 @@ public struct DockView: View {
                 if let openItem {
                     let offset = cardOffset(of: openItem, windowLength: length)
                     card(openItem)
+                        .environment(
+                            \.dockCardRoom,
+                            position.isVertical ? proxy.size.height : proxy.size.height - cardLift
+                        )
                         .padding(cardEdge, cardLift)
                         .offset(x: position.isVertical ? 0 : offset, y: position.isVertical ? offset : 0)
                 }

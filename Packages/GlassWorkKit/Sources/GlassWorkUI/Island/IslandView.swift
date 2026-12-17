@@ -302,7 +302,8 @@ public struct IslandView: View {
                 .frame(width: expandedWidth - 32)
                 .environment(\.locale, locale)
                 .environment(\.timeZone, timeZone)
-            return NSHostingView(rootView: card).fittingSize.height
+            let height = NSHostingView(rootView: card).fittingSize.height
+            return min(height, max(0, geometry.maxExpandedHeight - geometry.notch.height - 12 - footerHeight))
         }
         let pages = store.queue.pages
         guard pages.indices.contains(store.page) else { return 0 }
@@ -311,7 +312,7 @@ public struct IslandView: View {
             .environment(\.locale, locale)
             .environment(\.timeZone, timeZone)
         let height = NSHostingView(rootView: card).fittingSize.height
-        return min(height, max(0, 420 - geometry.notch.height - 12 - footerHeight))
+        return min(height, max(0, geometry.maxExpandedHeight - geometry.notch.height - 12 - footerHeight))
     }
 
     private func compactWings(now: Date) -> IslandWings {

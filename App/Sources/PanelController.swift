@@ -89,12 +89,16 @@ final class PanelController {
     /// Opens a module's panel as a card of the Dock, or closes it if it is already open.
     ///
     /// - Parameter place: Where the card goes, given its size.
-    func toggleCard(_ module: ModuleID, from window: NSWindow, place: (CGSize) -> CGRect) {
+    func toggleCard(_ module: ModuleID, from window: NSWindow, room: CGSize, place: (CGSize) -> CGRect) {
         let wasOpen = content == .module(module) && anchor === window
         closeTransient()
         guard !wasOpen else { return }
         anchor = window
-        show(.module(module), from: nil, view: AnyView(DockWidgetCard(module: module, monitor: model.monitor)))
+        show(
+            .module(module), from: nil, view: AnyView(DockWidgetCard(module: module, monitor: model.monitor)),
+            screen: NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) },
+            maxHeight: room.height
+        )
         guard let panel else { return }
         panel.setFrame(place(panel.frame.size), display: false)
         // The edge to keep has just moved.
@@ -124,12 +128,11 @@ final class PanelController {
     /// Opens a panel next to a desktop widget, on whichever side has room.
     func show(_ module: ModuleID, beside frame: CGRect) {
         closeTransient()
-        show(.module(module), from: nil, view: AnyView(ModulePanel(module: module, monitor: model.monitor)))
-        guard let panel else { return }
-        let visible = NSScreen.main?.visibleFrame ?? .zero
-        let right = frame.maxX + 12
-        let x = right + panel.frame.width <= visible.maxX ? right : frame.minX - panel.frame.width - 12
-        panel.setFrameTopLeftPoint(CGPoint(x: x, y: min(frame.maxY, visible.maxY)))
+        let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
+        let view = AnyView(ModulePanel(module: module, monitor: model.monitor))
+        show(.module(module), from: nil, view: view, screen: screen)
+        guard let panel, let visible = screen?.visibleFrame else { return }
+        panel.setFrame(ScreenFit.besideFrame(size: panel.frame.size, anchor: frame, visible: visible), display: false)
     }
 
     func closeTransient() {
@@ -183,10 +186,19 @@ final class PanelController {
         show(new, from: button, view: view())
     }
 
-    private func show(_ new: Content, from button: NSStatusBarButton?, view: AnyView) {
+    private func show(
+        _ new: Content,
+        from button: NSStatusBarButton?,
+        view: AnyView,
+        screen: NSScreen? = nil,
+        maxHeight: Double? = nil
+    ) {
         model.closeQuickPaste()
         model.closeQuickQuit()
+        let screen = screen ?? button?.window?.screen ?? NSScreen.main
+        let limit = maxHeight ?? screen.map { ScreenFit.maxPanelHeight(visible: $0.visibleFrame) }
         let root = view
+            .modifier(PanelFit(limit: limit))
             .modifier(PanelGlass())
             .environment(\.panelActions, model.actions)
             .environment(\.fanControl, model.fans)
@@ -195,7 +207,7 @@ final class PanelController {
         let window = GlassPanel()
         window.contentView = hosting
         let size = hosting.fittingSize
-        window.setFrame(frame(size: size, under: button), display: false)
+        window.setFrame(frame(size: size, under: button, on: screen), display: false)
         window.makeKeyAndOrderFront(nil)
         resize = window.keepTopEdge()
         panel = window
@@ -213,12 +225,10 @@ final class PanelController {
         self.dismissal = dismissal
     }
 
-    /// Centers the panel under its item and keeps it on screen.
-    private func frame(size: CGSize, under button: NSStatusBarButton?) -> CGRect {
-        let screen = button?.window?.screen ?? NSScreen.main
+    /// Centers the panel under its item and keeps it on screen, whatever the screen's size.
+    private func frame(size: CGSize, under button: NSStatusBarButton?, on screen: NSScreen?) -> CGRect {
         let visible = screen?.visibleFrame ?? .zero
-        let anchor = button?.window?.frame ?? CGRect(x: visible.maxX - size.width, y: visible.maxY, width: 0, height: 0)
-        let x = min(max(anchor.midX - size.width / 2, visible.minX + 8), visible.maxX - size.width - 8)
-        return CGRect(x: x, y: visible.maxY - size.height - 6, width: size.width, height: size.height)
+        let midX = button?.window?.frame.midX ?? visible.maxX - size.width / 2
+        return ScreenFit.panelFrame(size: size, anchorMidX: midX, visible: visible)
     }
 }

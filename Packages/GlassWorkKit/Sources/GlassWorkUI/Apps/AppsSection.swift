@@ -66,6 +66,9 @@ extension AppUsagePoint {
 /// Column widths, shared by the header and the rows.
 private enum Column {
     static let name: CGFloat = 230
+    /// The name and the history shrink when the window is narrower than the design; the figures keep their width.
+    static let nameLeast: CGFloat = 90
+    static let hourLeast: CGFloat = 56
     static let cpu: CGFloat = 54
     static let memory: CGFloat = 78
     static let hour: CGFloat = 120
@@ -182,10 +185,10 @@ public struct AppsSection: View {
 
     private var header: some View {
         HStack(spacing: Column.spacing) {
-            Text(loc("App")).frame(width: Column.name, alignment: .leading)
+            Text(loc("App")).frame(minWidth: Column.nameLeast, maxWidth: Column.name, alignment: .leading)
             sortButton(loc("CPU"), .cpu).frame(width: Column.cpu, alignment: .trailing)
             sortButton(loc("Memory"), .memory).frame(width: Column.memory, alignment: .trailing)
-            Text(loc("1 hour")).frame(width: Column.hour, alignment: .leading)
+            Text(loc("1 hour")).frame(minWidth: Column.hourLeast, maxWidth: Column.hour, alignment: .leading)
             Spacer().frame(width: Column.quit)
         }
         .font(.system(size: 12))
@@ -246,12 +249,13 @@ private struct AppsTableRow: View {
                     .foregroundStyle(.primary.opacity(0.95))
                     .lineLimit(1)
             }
-            .frame(width: Column.name, alignment: .leading)
+            .frame(minWidth: Column.nameLeast, maxWidth: Column.name, alignment: .leading)
             Text(Format.corePercent(app.cpu)).frame(width: Column.cpu, alignment: .trailing)
             Text(Format.size(Double(app.memory))).frame(width: Column.memory, alignment: .trailing)
             AppSparkline(points: points, sort: sort, hover: sparklineHover)
                 .equatable()
-                .frame(width: Column.hour, height: 24)
+                .frame(minWidth: Column.hourLeast, maxWidth: Column.hour)
+                .frame(height: 24)
             // Keeps the column when there is no button, or the row would not line up with the others.
             Color.clear
                 .frame(width: Column.quit, height: 1)

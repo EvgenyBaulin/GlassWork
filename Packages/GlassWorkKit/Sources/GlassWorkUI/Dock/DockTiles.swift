@@ -191,6 +191,7 @@ struct FolderCard: View {
     @State private var query = ""
     @State private var isPickingIcon = false
     @FocusState private var isNaming: Bool
+    @Environment(\.dockCardRoom) private var room
 
     init(folder: AppFolder, actions: DockActions, close: @escaping () -> Void) {
         self.folder = folder
@@ -265,7 +266,7 @@ struct FolderCard: View {
                     }
                 }
             }
-            .frame(maxHeight: 300)
+            .frame(maxHeight: ScreenFit.scrollHeight(design: 300, chrome: 150, room: room))
             if folder.apps.isEmpty {
                 Text(loc("Drag apps here"))
                     .font(.system(size: 12))

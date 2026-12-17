@@ -178,12 +178,7 @@ final class WindowTilesController {
         let cursor = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(cursor, $0.frame, false) } ?? NSScreen.screens.first
         let visible = screen?.visibleFrame ?? .zero
-        return CGRect(
-            x: visible.midX - size.width / 2,
-            y: visible.minY + visible.height * 0.15,
-            width: size.width,
-            height: size.height
-        )
+        return ScreenFit.centredFrame(size: size, bottomShare: 0.15, visible: visible)
     }
 }
 

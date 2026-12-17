@@ -139,7 +139,6 @@ final class MenuBarSearchController {
         let cursor = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(cursor, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? CGRect(origin: cursor, size: size)
-        let top = visible.minY + visible.height * height
-        return CGRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+        return ScreenFit.centredFrame(size: size, topShare: height, visible: visible)
     }
 }

@@ -85,7 +85,14 @@ public struct DockBarLayout: Equatable, Sendable {
     }
 
     /// The Dock window's size. Even along the bar, so every size shares one center on the pixel grid.
-    public static func windowSize(for space: DockSpace, count: Int, settings: DockSettings) -> CGSize {
+    ///
+    /// - Parameter limit: What the screen leaves for the window; the window never gets larger than this.
+    public static func windowSize(
+        for space: DockSpace,
+        count: Int,
+        settings: DockSettings,
+        limit: CGSize? = nil
+    ) -> CGSize {
         let base = settings.iconSize
         let growth = growth(settings)
         let isVertical = settings.position.isVertical
@@ -102,7 +109,9 @@ public struct DockBarLayout: Equatable, Sendable {
             depth += (isVertical ? folderCardWidth : folderCardHeight) + folderCardGap
         }
         let even = ceil(length / 2) * 2
-        return isVertical ? CGSize(width: ceil(depth), height: even) : CGSize(width: even, height: ceil(depth))
+        let size = isVertical ? CGSize(width: ceil(depth), height: even) : CGSize(width: even, height: ceil(depth))
+        guard let limit else { return size }
+        return CGSize(width: min(size.width, floor(limit.width / 2) * 2), height: min(size.height, limit.height))
     }
 
     /// Where the Dock window goes. Every size shares the same middle and edge, so the bar stays exactly where it
@@ -230,7 +239,7 @@ public enum DockAutoHide {
 /// Icon growth near the pointer.
 public enum DockMagnification {
     /// Reach in tiles, so the next two icons land near the design's 1.35× and 1.12× of a 1.6× peak.
-    static let reach = 2.75
+    public static let reach = 2.75
 
     /// Size of an icon whose center is `distance` points from the pointer.
     ///

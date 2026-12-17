@@ -251,8 +251,6 @@ final class ClipboardController {
     private static func frame(size: CGSize, at cursor: CGPoint) -> CGRect {
         let screen = NSScreen.screens.first { NSMouseInRect(cursor, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? CGRect(origin: cursor, size: size)
-        let x = min(max(cursor.x, visible.minX + 8), visible.maxX - size.width - 8)
-        let y = min(max(cursor.y - size.height, visible.minY + 8), visible.maxY - size.height - 8)
-        return CGRect(x: x, y: y, width: size.width, height: size.height)
+        return ScreenFit.belowPointFrame(size: size, point: cursor, visible: visible)
     }
 }
