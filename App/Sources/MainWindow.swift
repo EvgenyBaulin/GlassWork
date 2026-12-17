@@ -45,9 +45,13 @@ final class MainWindowController {
         created.isOpaque = false
         created.backgroundColor = .clear
         created.isMovableByWindowBackground = true
-        created.contentMinSize = CGSize(width: 760, height: 540)
-        created.setContentSize(CGSize(width: 900, height: 640))
+        // The design's 760x540 minimum and 900x640 start, brought down to the screen the window opens on.
+        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+        let sizes = visible.map(ScreenFit.mainWindow(visible:))
+        created.contentMinSize = sizes?.minimum ?? CGSize(width: 760, height: 540)
+        created.setContentSize(sizes?.initial ?? CGSize(width: 900, height: 640))
         created.center()
+        // A frame saved on a larger screen is used as long as it fits this one; AppKit then keeps it on the screen.
         created.setFrameAutosaveName("GlassWorkMain")
         created.isReleasedWhenClosed = false
         observe(created)

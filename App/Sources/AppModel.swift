@@ -474,8 +474,8 @@ final class AppModel {
 }
 
 extension AppModel {
-    func toggleCard(_ module: ModuleID, from window: NSWindow, place: (CGSize) -> CGRect) {
-        panels.toggleCard(module, from: window, place: place)
+    func toggleCard(_ module: ModuleID, from window: NSWindow, room: CGSize, place: (CGSize) -> CGRect) {
+        panels.toggleCard(module, from: window, room: room, place: place)
     }
 
     func hasCard(from window: NSWindow) -> Bool {

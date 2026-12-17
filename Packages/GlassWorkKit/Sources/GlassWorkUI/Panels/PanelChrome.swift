@@ -74,6 +74,48 @@ public extension EnvironmentValues {
     @Entry var panelActions: PanelActions = MainActor.assumeIsolated { PanelActions() }
     /// True inside a floating window, which can be resized and put back under the menu bar.
     @Entry var panelDetached = false
+    /// The tallest the panel may be on this screen. Nil leaves it at its natural height (floating windows, tests).
+    @Entry var panelMaxHeight: Double?
+}
+
+/// Asks its one child for its size within `limit` tall, so a `ViewThatFits` inside can choose between the plain
+/// and the scrolling form. Without a limit the child gets whatever is offered.
+struct CappedHeight: Layout {
+    var limit: Double?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        guard let limit else { return child.sizeThatFits(proposal) }
+        return child.sizeThatFits(ProposedViewSize(width: proposal.width, height: min(proposal.height ?? limit, limit)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Keeps a panel or card on its screen: as tall as it is while that fits `limit`, otherwise `limit` tall with the
+/// content scrolling. Panels with a header and footer of their own (`PanelFrame`) scroll only the middle.
+public struct PanelFit: ViewModifier {
+    private let limit: Double?
+
+    public init(limit: Double?) {
+        self.limit = limit
+    }
+
+    public func body(content: Content) -> some View {
+        if let limit {
+            CappedHeight(limit: limit) {
+                ViewThatFits(in: .vertical) {
+                    content.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { content }.scrollBounceBehavior(.basedOnSize)
+                }
+            }
+            .environment(\.panelMaxHeight, limit)
+        } else {
+            content
+        }
+    }
 }
 
 /// Header, content and footer every module panel shares.
@@ -85,12 +127,34 @@ struct PanelFrame<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.panelActions) private var actions
     @Environment(\.panelDetached) private var detached
+    @Environment(\.panelMaxHeight) private var maxHeight
 
     var body: some View {
+        if let maxHeight {
+            // Plain while it fits the screen; otherwise the content scrolls and the header and footer stay.
+            CappedHeight(limit: maxHeight) {
+                ViewThatFits(in: .vertical) {
+                    column(scrolls: false).fixedSize(horizontal: false, vertical: true)
+                    column(scrolls: true)
+                }
+            }
+        } else {
+            column(scrolls: false)
+        }
+    }
+
+    private func column(scrolls: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             Divider()
-            content
+            if scrolls {
+                ScrollView {
+                    content.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                content
+            }
             Divider()
             footer
         }

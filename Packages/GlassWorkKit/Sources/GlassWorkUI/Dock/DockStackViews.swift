@@ -256,6 +256,7 @@ struct StackGrid: View {
     let files: [DockFile]
     let actions: DockActions
     let close: () -> Void
+    @Environment(\.dockCardRoom) private var room
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -278,7 +279,7 @@ struct StackGrid: View {
                         ForEach(files) { cell($0) }
                     }
                 }
-                .frame(maxHeight: 320)
+                .frame(maxHeight: ScreenFit.scrollHeight(design: 320, chrome: 90, room: room))
             }
         }
         .padding(16)
@@ -309,6 +310,7 @@ struct DownloadsCard: View {
     var now = Date.now
     let close: () -> Void
     @State private var query = ""
+    @Environment(\.dockCardRoom) private var room
 
     private var shown: [DockFile] {
         DockFiles.matching(files, query: query)
@@ -335,7 +337,7 @@ struct DownloadsCard: View {
                         ForEach(shown) { row($0) }
                     }
                 }
-                .frame(maxHeight: 280)
+                .frame(maxHeight: ScreenFit.scrollHeight(design: 280, chrome: 140, room: room))
                 Button(loc("Open in Finder")) {
                     actions.showFolder(stack.path)
                     close()

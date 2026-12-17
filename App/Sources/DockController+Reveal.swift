@@ -66,3 +66,22 @@ extension DockController {
         }
     }
 }
+
+extension DockController {
+    /// How large a card may be above (or beside) the bar on this screen.
+    func cardRoom(settings: DockSettings, bar: CGRect, visible: CGRect) -> CGSize {
+        let reach = DockBarLayout.growth(settings) + DockBarLayout.folderCardGap
+        let isVertical = settings.position.isVertical
+        let barEdge: Double? = switch settings.position {
+        case .bottom: bar.maxY + reach
+        case .left: bar.maxX + reach
+        case .right: bar.minX - reach
+        }
+        return CGSize(
+            width: ScreenFit.maxCardWidth(
+                visible: visible, barEdge: barEdge, isVertical: isVertical, atRight: settings.position == .right
+            ),
+            height: ScreenFit.maxCardHeight(visible: visible, barEdge: barEdge, isVertical: isVertical)
+        )
+    }
+}

@@ -12,6 +12,7 @@ public struct HubView: View {
     /// Inline, not a popover: a click in another window counts as a click outside the panel and closes it.
     @State private var isAddingModules: Bool
     @Environment(\.panelActions) private var actions
+    @Environment(\.panelMaxHeight) private var maxHeight
 
     public init(monitor: SystemMonitor, store: SettingsStore) {
         self.init(monitor: monitor, store: store, isEditing: false)
@@ -35,7 +36,7 @@ public struct HubView: View {
                 footer
             }
         }
-        .frame(width: 700, height: 640)
+        .frame(width: 700, height: min(640, maxHeight ?? 640))
     }
 
     private var available: [ModuleSettings] {
@@ -246,7 +247,9 @@ public struct HubView: View {
             .buttonStyle(.plain)
             .padding([.top, .horizontal], 16)
             ScrollView {
-                ModulePanel(module: module, monitor: monitor).frame(maxWidth: .infinity)
+                ModulePanel(module: module, monitor: monitor)
+                    .environment(\.panelMaxHeight, nil)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

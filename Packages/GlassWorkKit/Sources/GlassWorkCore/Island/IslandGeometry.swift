@@ -29,8 +29,11 @@ public struct IslandWings: Sendable, Equatable {
 public struct IslandGeometry: Sendable, Equatable {
     public let notch: CGRect
     public let hasNotch: Bool
+    /// The tallest the expanded island may be: 420 points, or a little over half of a short screen.
+    public let maxExpandedHeight: CGFloat
 
     public init(screen: IslandScreen) {
+        maxExpandedHeight = min(420, max(screen.frame.height * 0.55, 200))
         let width: CGFloat
         let height: CGFloat
         if let left = screen.auxiliaryLeftWidth, let right = screen.auxiliaryRightWidth {

@@ -208,7 +208,9 @@ final class DockController {
         let settings = state.settings
         let bar = frame(for: .rest, on: screen)
         let pointer = NSEvent.mouseLocation
-        model.toggleCard(module, from: window) { size in
+        let visible = screen.visibleFrame
+        let room = cardRoom(settings: settings, bar: bar, visible: visible)
+        model.toggleCard(module, from: window, room: room) { size in
             DockBarLayout.cardFrame(
                 size: size,
                 pointer: pointer,
@@ -407,11 +409,17 @@ final class DockController {
     func frame(for space: DockSpace, on screen: NSScreen, isRevealed: Bool = true) -> CGRect {
         let settings = state.fittedSettings
         let count = state.arrangement.slots.count
+        let topInset = screen.frame.maxY - screen.visibleFrame.maxY
+        // The window never outgrows the screen, whatever the icon size or the card open above the bar.
+        let limit = CGSize(
+            width: screen.frame.width,
+            height: screen.frame.height - topInset - DockBarLayout.screenGap
+        )
         return DockBarLayout.windowFrame(
-            size: DockBarLayout.windowSize(for: space, count: count, settings: settings),
+            size: DockBarLayout.windowSize(for: space, count: count, settings: settings, limit: limit),
             position: settings.position,
             screen: screen.frame,
-            topInset: screen.frame.maxY - screen.visibleFrame.maxY,
+            topInset: topInset,
             isRevealed: isRevealed
         )
     }
@@ -444,7 +452,11 @@ final class DockController {
     /// A side Dock has only what is left below the menu bar.
     private func measureRoom(on screen: NSScreen) {
         let length = state.settings.position.isVertical ? screen.visibleFrame.height : screen.frame.width
-        let room = length - 2 * DockBarLayout.screenGap
+        // Icons magnified near the pointer push the ends of the bar out; that room must stay on the screen too.
+        let overhang = state.settings.magnifies
+            ? 2 * ceil(DockMagnification.reach) * DockBarLayout.growth(state.settings)
+            : 0
+        let room = max(length - 2 * DockBarLayout.screenGap - overhang, 0)
         if state.available != room {
             state.available = room
         }
