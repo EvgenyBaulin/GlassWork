@@ -339,6 +339,11 @@ struct WidgetTile: View {
         }
     }
 
+    /// Only the Sound and Mic & Camera cards read the system's media state.
+    private var usesMedia: Bool {
+        module == .sound || module == .micCamera
+    }
+
     private var hasSmallCaption: Bool {
         module == .shelf || module == .breathe
     }
@@ -354,6 +359,30 @@ struct WidgetTile: View {
         }
     }
 
+    @ViewBuilder
+    private func face(_ content: ItemContent) -> some View {
+        if DockGlyph.of(module) != nil {
+            DockUtilityTileFace(
+                module: module,
+                size: size,
+                passwordLength: PasswordOptions(options: panelActions.moduleOptions(.generator)).length
+            )
+        } else {
+            VStack(spacing: 1) {
+                symbol
+                Text(caption(content))
+                    .font(.system(
+                        size: size * (hasSmallCaption ? 0.15 : 0.2),
+                        weight: .semibold,
+                        design: .rounded
+                    ))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+        }
+    }
+
     var body: some View {
         let content = ItemContent.content(module, monitor: monitor, style: .compact)
         Button {
@@ -362,20 +391,9 @@ struct WidgetTile: View {
             }
         } label: {
             DockIndicated(position: position, isLit: false) {
-                VStack(spacing: 1) {
-                    symbol
-                    Text(caption(content))
-                        .font(.system(
-                            size: size * (hasSmallCaption ? 0.15 : 0.2),
-                            weight: .semibold,
-                            design: .rounded
-                        ))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                }
-                .frame(width: size, height: size)
-                .background(.black.opacity(0.28), in: .rect(cornerRadius: size / 4.5))
+                face(content)
+                    .frame(width: size, height: size)
+                    .background(.black.opacity(0.28), in: .rect(cornerRadius: size / 4.5))
             }
         }
         .buttonStyle(.plain)
@@ -389,12 +407,12 @@ struct WidgetTile: View {
             }
         }
         .onAppear {
-            if module.isDockOnly {
+            if usesMedia {
                 monitor.media.retain()
             }
         }
         .onDisappear {
-            if module.isDockOnly {
+            if usesMedia {
                 monitor.media.release()
             }
         }

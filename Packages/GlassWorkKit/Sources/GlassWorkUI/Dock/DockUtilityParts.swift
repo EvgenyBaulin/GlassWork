@@ -1,0 +1,190 @@
+import AppKit
+import GlassWorkCore
+import SwiftUI
+
+/// The glyphs the design draws for the QR Code, Generator and Text Tools widgets. Each lies in an 18 pt square;
+/// the numbers are where the exported file sits in it, strokes included.
+enum DockGlyph {
+    case qrCode, key, textT
+
+    var asset: String {
+        switch self {
+        case .qrCode: "DockGlyphQR"
+        case .key: "DockGlyphKey"
+        case .textT: "DockGlyphTextT"
+        }
+    }
+
+    /// Side of the artwork in the 18 pt square, strokes included.
+    var side: Double {
+        self == .textT ? 13.5 : 15
+    }
+
+    /// Top left corner of the artwork in the 18 pt square.
+    var corner: CGPoint {
+        switch self {
+        case .qrCode: CGPoint(x: 1.5, y: 1.5)
+        case .key: CGPoint(x: 1.5, y: 0.75)
+        case .textT: CGPoint(x: 2.25, y: 2.25)
+        }
+    }
+
+    static func of(_ module: ModuleID) -> DockGlyph? {
+        switch module {
+        case .qrCode: .qrCode
+        case .generator: .key
+        case .textTools: .textT
+        default: nil
+        }
+    }
+}
+
+/// A glyph in the colour of the surroundings, drawn at `box` points for the design's 18.
+struct DockGlyphView: View {
+    let glyph: DockGlyph
+    var box: Double = 18
+
+    var body: some View {
+        let scale = box / 18
+        Image(glyph.asset, bundle: .module)
+            .renderingMode(.template)
+            .resizable()
+            .frame(width: glyph.side * scale, height: glyph.side * scale)
+            .padding(.leading, glyph.corner.x * scale)
+            .padding(.top, glyph.corner.y * scale)
+            .frame(width: box, height: box, alignment: .topLeading)
+    }
+}
+
+extension View {
+    /// Puts a view at a point of a card laid out on fixed coordinates, as the design draws it.
+    func placed(_ x: Double, _ y: Double) -> some View {
+        padding(.leading, x).padding(.top, y)
+    }
+}
+
+/// A card of the design's fixed layout: 320 wide, with the icon, the name and the widget's own content.
+struct DockUtilityCard<Content: View>: View {
+    static var width: Double {
+        320
+    }
+
+    let module: ModuleID
+    let height: Double
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 7).fill(module.tint)
+                if let glyph = DockGlyph.of(module) {
+                    DockGlyphView(glyph: glyph).foregroundStyle(.white)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .placed(15, 13)
+            Text(module.title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(module.tint)
+                .placed(51, 20)
+            content
+        }
+        .frame(width: Self.width, height: height, alignment: .topLeading)
+    }
+}
+
+/// The text colours of a card, as fractions of the primary colour: white in the dark, black in the light.
+enum DockUtilityInk {
+    static let strong = Color.primary
+    static let soft = Color.primary.opacity(0.8)
+    static let secondary = Color.primary.opacity(0.6)
+    static let tertiary = Color.primary.opacity(0.35)
+    static let field = Color.primary.opacity(0.08)
+    static let chip = Color.primary.opacity(0.1)
+    static let control = Color.primary.opacity(0.12)
+    static let track = Color.primary.opacity(0.14)
+}
+
+/// A button of the design: 28 high, left-aligned label, radius 10. Primary is the selection blue.
+struct DockUtilityButton: View {
+    let title: String
+    var width: Double
+    var isPrimary = false
+    var action: () -> Void = {}
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(isPrimary ? Color.white : DockUtilityInk.strong)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(width: width, height: 28, alignment: .leading)
+                .background(isPrimary ? Color(red: 0.145, green: 0.388, blue: 0.922) : DockUtilityInk.control)
+                .clipShape(.rect(cornerRadius: 10))
+                .contentShape(.rect(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A thin bar, 4 high, filled from the left.
+struct DockUtilityBar: View {
+    let fraction: Double
+    let tint: Color
+    let width: Double
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(DockUtilityInk.track)
+            Capsule().fill(tint).frame(width: width * min(max(fraction, 0), 1))
+        }
+        .frame(width: width, height: 4)
+        .clipShape(.rect(cornerRadius: 2))
+    }
+}
+
+/// What the cards put on the pasteboard.
+@MainActor
+enum DockPasteboard {
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// A password stays out of clipboard histories, which skip what is marked concealed.
+    static func copyConcealed(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        pasteboard.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+    }
+
+    static func copy(png: Data) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(png, forType: .png)
+    }
+
+    static func text() -> String? {
+        NSPasteboard.general.string(forType: .string)
+    }
+}
+
+/// "Copied" for a moment after a copy.
+@MainActor
+@Observable
+final class CopiedFlash {
+    private(set) var isShowing = false
+    private var task: Task<Void, Never>?
+
+    func show() {
+        isShowing = true
+        task?.cancel()
+        task = Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            if !Task.isCancelled {
+                isShowing = false
+            }
+        }
+    }
+}

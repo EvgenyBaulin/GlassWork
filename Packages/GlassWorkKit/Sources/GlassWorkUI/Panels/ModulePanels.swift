@@ -47,6 +47,9 @@ public struct ModulePanel: View {
         case .counter: CounterPanel()
         case .breathe: BreathePanel()
         case .screenTime: ScreenTimePanel(log: monitor.activity.screenTime)
+        case .qrCode: QRCodePanel()
+        case .generator: GeneratorPanel()
+        case .textTools: TextToolsPanel()
         default: EmptyView()
         }
     }
