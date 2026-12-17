@@ -1,4 +1,5 @@
 import AppKit
+import GlassWorkCore
 import SwiftUI
 
 /// The frame of the main window: the glass behind it, the sidebar and the header. The numbers come from the design

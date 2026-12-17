@@ -2,16 +2,9 @@ import GlassWorkCore
 import Observation
 import SwiftUI
 
-/// The main window's sidebar. To add a section: add a case here, fill in the two switches, and give it a view in
-/// the app's `MainWindowContent`.
-public enum MainSection: String, CaseIterable, Identifiable, Sendable {
-    case overview, apps, clipboard, windowTiles, unlock, menuBar, widgets, dock, settings
-
-    public var id: String {
-        rawValue
-    }
-
-    public var title: String {
+/// Localized labels and artwork for the main window sections.
+public extension MainSection {
+    var title: String {
         switch self {
         case .overview: loc("Overview")
         case .apps: loc("Apps")
@@ -25,7 +18,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    internal var symbol: String {
         switch self {
         case .overview: "gauge.with.dots.needle.33percent"
         case .apps: "square.stack.3d.up"
@@ -40,7 +33,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// The sidebar tile's asset, exported from the design.
-    var glyphAsset: String {
+    internal var glyphAsset: String {
         switch self {
         case .overview: "MainNavOverview"
         case .apps: "MainNavApps"
@@ -54,7 +47,7 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var tint: Color {
+    internal var tint: Color {
         switch self {
         case .overview, .settings: Palette.gray
         case .apps, .menuBar: Palette.blue
@@ -66,17 +59,17 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// The sections under "Set up" in the sidebar: what GlassWork puts on screen, and its settings.
-    public var isSetUp: Bool {
+    var isSetUp: Bool {
         [.menuBar, .widgets, .dock, .settings].contains(self)
     }
 
     /// Settings pages live in two sections: the menu bar modules, and everything else.
-    public var hasSettingsPages: Bool {
+    var hasSettingsPages: Bool {
         self == .menuBar || self == .settings
     }
 
     /// What this section reads while it is on screen. The rest of the app does not ask for most of it.
-    public var monitorDemand: MonitorDemand {
+    var monitorDemand: MonitorDemand {
         var demand = MonitorDemand()
         switch self {
         case .apps:
@@ -97,27 +90,8 @@ public enum MainSection: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Where the main window is: a section, and something inside it such as one app.
-public struct MainRoute: Hashable, Sendable {
-    public struct Item: Hashable, Sendable {
-        public let id: String
-        public let title: String
-
-        public init(id: String, title: String) {
-            self.id = id
-            self.title = title
-        }
-    }
-
-    public var section: MainSection
-    public var item: Item?
-
-    public init(section: MainSection, item: Item? = nil) {
-        self.section = section
-        self.item = item
-    }
-
-    public var title: String {
+public extension MainRoute {
+    var title: String {
         guard let item else { return section.title }
         return "\(section.title) › \(item.title)"
     }
@@ -180,7 +154,7 @@ public final class MainNavigation {
     @ObservationIgnored public var onChange: (() -> Void)?
 
     public init(start: MainRoute = MainRoute(section: .apps)) {
-        history = RouteHistory(start: start)
+        history = RouteHistory(start: start.availableRoute)
     }
 
     public var route: MainRoute {
@@ -196,7 +170,7 @@ public final class MainNavigation {
     }
 
     public func go(to route: MainRoute) {
-        history.go(to: route)
+        history.go(to: route.availableRoute)
         onChange?()
     }
 

@@ -1,3 +1,4 @@
+import GlassWorkCore
 import SwiftUI
 
 /// The main window: sections on the left, the chosen one on the right under a header with the history buttons.
@@ -19,7 +20,7 @@ public struct MainWindowView<Detail: View>: View {
     }
 
     private var sections: [MainSection] {
-        MainSection.allCases.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        MainSection.availableCases.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
     }
 
     public var body: some View {

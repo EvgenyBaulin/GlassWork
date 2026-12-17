@@ -66,6 +66,8 @@ struct FanCurvesForm: View {
             FanPowerRulesSection(control: control, isOnAC: isOnAC)
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, PageStyle.horizontalInset, for: .scrollContent)
         .disabled(!control.canControl)
         .alert(naming == .rename ? loc("Rename curve") : loc("Save curve as"), isPresented: isNaming) {
             TextField(loc("Name"), text: $newName)
