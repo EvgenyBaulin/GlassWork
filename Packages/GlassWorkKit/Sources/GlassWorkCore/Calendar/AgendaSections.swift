@@ -88,21 +88,33 @@ public struct AgendaSections: Equatable, Sendable {
     }
 
     /// The days that fit in `height`: today first, then the following days that have room for a heading and a row.
-    /// One row is kept for the following days when there are any.
+    /// One row is kept for the following days when there are any. Only whole rows are kept, and a heading only with
+    /// a row under it, so `height(of:rowHeight:headingHeight:)` of the result never exceeds `height`. When not even
+    /// one row fits, nothing is shown.
     public func fitted(height: Double, rowHeight: Double, headingHeight: Double) -> [AgendaDay] {
+        guard rowHeight > 0, height >= rowHeight else { return [] }
         let reserve = following.isEmpty ? 0 : headingHeight + rowHeight
-        let todayRows = max(Int((height - reserve) / rowHeight), 1)
+        let rowsWithReserve = Int(((height - reserve) / rowHeight).rounded(.down))
+        let todayRows = rowsWithReserve >= 1 ? rowsWithReserve : Int((height / rowHeight).rounded(.down))
         let shownToday = today.windowed(rows: todayRows)
         var used = Double(max(shownToday.entries.count, 1)) * rowHeight
         var days = [shownToday]
         for day in following {
             let room = height - used - headingHeight
-            let rows = min(day.entries.count, Int(room / rowHeight))
+            let rows = min(day.entries.count, Int(max(room, 0) / rowHeight))
             guard rows > 0 else { break }
             days.append(day.windowed(rows: rows))
             used += headingHeight + Double(rows) * rowHeight
         }
         return days
+    }
+
+    /// How tall `days` stand one under another as the widget draws them: a heading for every day after today, and
+    /// a row for each entry, or one row for a day with none.
+    public static func height(of days: [AgendaDay], rowHeight: Double, headingHeight: Double) -> Double {
+        days.reduce(0) { total, day in
+            total + (day.offset > 0 ? headingHeight : 0) + Double(max(day.entries.count, 1)) * rowHeight
+        }
     }
 
     private static func day(
