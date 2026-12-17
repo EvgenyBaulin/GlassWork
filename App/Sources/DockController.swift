@@ -68,6 +68,7 @@ final class DockController {
         if window == nil {
             SystemDockGuard.install()
             SystemDock.hide()
+            SystemDockGuard.startWatchdog()
             isRevealed = !settings.autoHides
             open()
         }
@@ -81,6 +82,7 @@ final class DockController {
 
     /// Runs on quit, and the saved values also restore after a crash on the next launch.
     func restoreSystemDock() {
+        SystemDockGuard.stopWatchdog()
         SystemDock.restore()
     }
 
@@ -177,6 +179,7 @@ final class DockController {
         window = nil
         requested = .rest
         space = .rest
+        SystemDockGuard.stopWatchdog()
         SystemDock.restore()
     }
 

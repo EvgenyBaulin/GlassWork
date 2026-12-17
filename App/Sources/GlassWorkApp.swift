@@ -3,7 +3,6 @@ import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
 
-@main
 struct GlassWorkApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 

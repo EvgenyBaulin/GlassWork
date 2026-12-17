@@ -6,8 +6,9 @@ import SwiftUI
 /// Gives the system Dock back when GlassWork ends in a way the normal quit path does not cover.
 ///
 /// Covered: a normal quit (`prepareToQuit`), `exit()` through `atexit`, and SIGTERM (a logout, `kill`). Not
-/// covered: a crash or SIGKILL. No code runs then, and there is no helper process to notice, so the system Dock
-/// stays hidden until GlassWork starts again and `recoverAtLaunch()` puts it back.
+/// covered by this code: a crash or SIGKILL. No code of the app runs then, so a watchdog process (see
+/// `DockWatchdogProcess`) restores the Dock right after. If even that fails, `recoverAtLaunch()` puts it back at
+/// the next launch.
 @MainActor
 enum SystemDockGuard {
     private static var termination: DispatchSourceSignal?
@@ -31,19 +32,53 @@ enum SystemDockGuard {
         termination = source
     }
 
+    private static var watchdog: Process?
+
+    /// Starts the helper that restores the system Dock if this process dies without cleaning up. At most one.
+    static func startWatchdog() {
+        guard watchdog?.isRunning != true, let executable = Bundle.main.executableURL else { return }
+        // Not `ProcessRunner`: that runs a command to completion with a timeout, and this child has to outlive
+        // the app's own death, so it is a plain long-lived `Process` with its output discarded.
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = DockWatchdog.arguments(parentPID: getpid())
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            watchdog = process
+        } catch {
+            watchdog = nil
+        }
+    }
+
+    /// The system Dock is back through a clean path: the helper has nothing left to watch.
+    static func stopWatchdog() {
+        if watchdog?.isRunning == true {
+            watchdog?.terminate()
+        }
+        watchdog = nil
+    }
+
     /// Runs once at launch, before the Dock is applied. Says so on screen when the system Dock was put back.
     static func recoverAtLaunch(dockIsOn: Bool) {
-        switch DockRecovery.decide(
+        let decision = DockRecovery.decide(
             markerExists: SystemDock.hasMarker,
             hasSavedSettings: SystemDock.hasSavedSettings,
-            takesOverAgain: dockIsOn
-        ) {
+            takesOverAgain: dockIsOn,
+            restoredByWatchdog: SystemDock.hasWatchdogNote
+        )
+        SystemDock.clearWatchdogNote()
+        switch decision {
         case .nothing:
             break
         case .clearMarker:
             SystemDock.clearMarker()
         case .restore:
             SystemDock.restore()
+            showRestoredToast()
+        case .announce:
             showRestoredToast()
         }
     }

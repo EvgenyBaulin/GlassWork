@@ -29,6 +29,23 @@ enum SystemDock {
         FileManager.default.fileExists(atPath: markerURL.path(percentEncoded: false))
     }
 
+    /// Left by the watchdog process after it restored the system Dock, so the next launch can say so once.
+    static var watchdogNoteURL: URL {
+        URL.applicationSupportDirectory.appending(path: "GlassWork/dock-watchdog.note", directoryHint: .notDirectory)
+    }
+
+    static var hasWatchdogNote: Bool {
+        FileManager.default.fileExists(atPath: watchdogNoteURL.path(percentEncoded: false))
+    }
+
+    static func writeWatchdogNote() {
+        FileManager.default.createFile(atPath: watchdogNoteURL.path(percentEncoded: false), contents: Data())
+    }
+
+    static func clearWatchdogNote() {
+        try? FileManager.default.removeItem(at: watchdogNoteURL)
+    }
+
     static var hasSavedSettings: Bool {
         saved != nil
     }
