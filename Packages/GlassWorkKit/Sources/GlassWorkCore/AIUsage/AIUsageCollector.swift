@@ -23,6 +23,9 @@ public struct AIUsageCollector: Sendable {
     private let home: URL
     private let limits: AILimitProvider
     private let locate: @Sendable (String) -> String?
+    /// Reads a folder picked by hand, for tools that are not in the home folder. It never has one of its own.
+    /// An array only because a struct cannot hold another of its own type directly.
+    private let alternates: [AIUsageCollector]
 
     /// Session logs tried before giving up on finding limits.
     private static let logsToScan = 5
@@ -34,12 +37,42 @@ public struct AIUsageCollector: Sendable {
         runner: ProcessRunning,
         home: String = NSHomeDirectory(),
         limits: AILimitProvider = LocalFilesOnly(),
+        sourceFolder: String? = nil,
         locate: @escaping @Sendable (String) -> String? = { ToolLocator.find($0) }
+    ) {
+        self.init(
+            runner: runner,
+            home: home,
+            limits: limits,
+            locate: locate,
+            alternates: sourceFolder.map { [Self.alternate(runner: runner, folder: $0, limits: limits)] } ?? []
+        )
+    }
+
+    private init(
+        runner: ProcessRunning,
+        home: String,
+        limits: AILimitProvider,
+        locate: @escaping @Sendable (String) -> String?,
+        alternates: [AIUsageCollector]
     ) {
         self.runner = runner
         self.home = URL(filePath: home)
         self.limits = limits
         self.locate = locate
+        self.alternates = alternates
+    }
+
+    /// The folders of the tools that sit in a home folder; picking one of them means picking its parent.
+    private static let toolFolders: Set<String> = [".claude", ".codex", ".gemini", ".factory", ".copilot"]
+
+    /// A folder laid out like a home folder. Only its files count: no command is looked up for it.
+    private static func alternate(runner: ProcessRunning, folder: String, limits: AILimitProvider) -> AIUsageCollector {
+        var root = URL(filePath: folder)
+        if toolFolders.contains(root.lastPathComponent) {
+            root = root.deletingLastPathComponent()
+        }
+        return AIUsageCollector(runner: runner, home: root.path, limits: limits, locate: { _ in nil }, alternates: [])
     }
 
     /// `skipping` lists tools switched off in Settings; they are not looked for at all.
@@ -49,24 +82,42 @@ public struct AIUsageCollector: Sendable {
         skipping off: Set<AITool> = []
     ) async -> AIUsageReading {
         var tools: [AIToolUsage] = []
-        for tool in AITool.allCases where !off.contains(tool) && isInstalled(tool) {
-            await tools.append(limits.refined(usage(of: tool, at: date, calendar: calendar)))
+        for tool in AITool.allCases where !off.contains(tool) {
+            if isInstalled(tool) {
+                await tools.append(limits.refined(usage(of: tool, at: date, calendar: calendar)))
+            } else if let alternate = alternates.first, alternate.hasFiles(of: tool) {
+                await tools.append(alternate.limits.refined(alternate.usage(of: tool, at: date, calendar: calendar)))
+            }
         }
         return AIUsageReading(tools: tools, readAt: date).excluding(off)
     }
 
     private func isInstalled(_ tool: AITool) -> Bool {
-        let (paths, command): ([String], String) = switch tool {
-        case .claudeCode: ([".claude/usage-latest.json", ".claude/projects"], "claude")
-        case .codex: ([".codex/sessions"], "codex")
-        // A bare `~/.gemini` also appears with other Google tools.
-        case .geminiCLI: ([".gemini/settings.json", ".gemini/tmp"], "gemini")
-        case .openCode: ([".local/share/opencode", ".config/opencode"], "opencode")
-        case .copilotCLI: ([".copilot"], "copilot")
-        case .droid: ([".factory"], "droid")
+        hasFiles(of: tool) || locate(Self.command(of: tool)) != nil
+    }
+
+    private static func command(of tool: AITool) -> String {
+        switch tool {
+        case .claudeCode: "claude"
+        case .codex: "codex"
+        case .geminiCLI: "gemini"
+        case .openCode: "opencode"
+        case .copilotCLI: "copilot"
+        case .droid: "droid"
         }
-        let exists = paths.contains { FileManager.default.fileExists(atPath: home.appending(path: $0).path) }
-        return exists || locate(command) != nil
+    }
+
+    private func hasFiles(of tool: AITool) -> Bool {
+        let paths: [String] = switch tool {
+        case .claudeCode: [".claude/usage-latest.json", ".claude/projects"]
+        case .codex: [".codex/sessions"]
+        // A bare `~/.gemini` also appears with other Google tools.
+        case .geminiCLI: [".gemini/settings.json", ".gemini/tmp"]
+        case .openCode: [".local/share/opencode", ".config/opencode"]
+        case .copilotCLI: [".copilot"]
+        case .droid: [".factory"]
+        }
+        return paths.contains { FileManager.default.fileExists(atPath: home.appending(path: $0).path) }
     }
 
     private func usage(of tool: AITool, at date: Date, calendar: Calendar) async -> AIToolUsage {

@@ -12,6 +12,16 @@ enum AIToolStatusText {
         }
     }
 
+    /// The short answer for a tool that has gone, as the small widget says it.
+    static func headline(_ status: AIToolStatus) -> String {
+        switch status {
+        case .signedIn: ""
+        case .notSignedIn, .unreadable: loc("Not signed in")
+        case .notFound: loc("Not found")
+        case .switchedOff: loc("Switched off")
+        }
+    }
+
     /// Why the tool is not shown, from what the collectors saw. Nil when nothing is wrong.
     static func reason(_ status: AIToolStatus, tool: AITool) -> String? {
         switch status {

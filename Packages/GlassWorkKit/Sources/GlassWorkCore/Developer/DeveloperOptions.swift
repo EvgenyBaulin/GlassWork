@@ -29,6 +29,10 @@ public struct DeveloperOptions: Sendable, Equatable {
     public var aiRefreshMinutes = 5
     /// Tools of the usage module switched off in Settings.
     public var aiDisabledTools: Set<AITool> = []
+    /// The tool the widget leads with; nil is the first one found.
+    public var aiWidgetTool: AITool?
+    /// A folder picked by hand, searched when a tool is not in the home folder.
+    public var aiSourceFolder: String?
     /// The repository shown in the menu bar.
     public var gitRepository: String?
     /// Repositories added by hand, on top of those found in `~/Developer`.
@@ -59,6 +63,8 @@ public struct DeveloperOptions: Sendable, Equatable {
         devServerRule = DevServerRule(range: servers[Key.devServerPorts], ignored: servers[Key.devServerIgnore])
         aiDisabledTools = AIUsageOption.disabledTools(settings.module(.aiUsage)?.options ?? [:])
         usageWarnShare = AIUsageOption.warnShare(settings.module(.aiUsage)?.options ?? [:])
+        aiWidgetTool = AIUsageOption.chosenWidgetTool(settings.module(.aiUsage)?.options ?? [:])
+        aiSourceFolder = AIUsageOption.chosenSourceFolder(settings.module(.aiUsage)?.options ?? [:])
         if let minutes = settings.module(.aiUsage)?.options[Key.refreshMinutes].flatMap({ Int($0) }),
            (1 ... 1440).contains(minutes)
         {

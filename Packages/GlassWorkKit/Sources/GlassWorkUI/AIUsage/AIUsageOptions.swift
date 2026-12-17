@@ -34,6 +34,14 @@ extension ModuleOptionSpec {
                 ),
                 fallback: AIUsageOption.highestTool
             ),
+            option(
+                .aiUsage, AIUsageOption.widgetTool, "Widget tool", "Инструмент в виджете",
+                .choice(
+                    [OptionChoice(AIUsageOption.firstTool, "First found")]
+                        + AITool.allCases.map { OptionChoice($0.rawValue, $0.title) }
+                ),
+                fallback: AIUsageOption.firstTool
+            ),
         ] + AITool.allCases.map { tool in
             toggle(.aiUsage, AIUsageOption.enabledKey(tool), tool.title, tool.title, fallback: true)
         }

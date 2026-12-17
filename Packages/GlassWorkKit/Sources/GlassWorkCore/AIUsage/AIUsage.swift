@@ -18,6 +18,18 @@ public enum AITool: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// Where the tool keeps its files, relative to the home folder.
+    public var homeFolder: String {
+        switch self {
+        case .claudeCode: ".claude"
+        case .codex: ".codex"
+        case .geminiCLI: ".gemini"
+        case .openCode: ".config/opencode"
+        case .copilotCLI: ".copilot"
+        case .droid: ".factory"
+        }
+    }
+
     /// Letter on the tool's badge.
     public var initial: String {
         switch self {
@@ -115,6 +127,11 @@ public enum AIUsageOption {
     /// Which tool feeds the menu bar value: `highest` (the default) or a tool's raw value.
     public static let menuBarTool = "menuBarTool"
     public static let highestTool = "highest"
+    /// Which tool the widget leads with: `first` stands for "the first one found", or a tool's raw value.
+    public static let widgetTool = "widgetTool"
+    public static let firstTool = "first"
+    /// A folder picked by hand, searched for tool files when they are not in the home folder.
+    public static let sourceFolder = "sourceFolder"
 
     /// The per-tool checkbox, on unless Settings switched it off.
     public static func enabledKey(_ tool: AITool) -> String {
@@ -129,6 +146,16 @@ public enum AIUsageOption {
     /// The tool chosen for the menu bar, or nil for the highest of all.
     public static func chosenTool(_ options: [String: String]) -> AITool? {
         options[menuBarTool].flatMap(AITool.init(rawValue:))
+    }
+
+    /// The tool chosen for the widget, or nil for the first one found.
+    public static func chosenWidgetTool(_ options: [String: String]) -> AITool? {
+        options[widgetTool].flatMap(AITool.init(rawValue:))
+    }
+
+    /// The folder picked for the tools' files, if any.
+    public static func chosenSourceFolder(_ options: [String: String]) -> String? {
+        options[sourceFolder].flatMap { $0.isEmpty ? nil : $0 }
     }
 
     public static func warnShare(_ options: [String: String]) -> Double {
@@ -158,6 +185,8 @@ public struct AIUsageReading: Codable, Sendable, Equatable {
     public let readAt: Date
     /// Tools switched off in Settings; they are neither shown nor listed as missing.
     public private(set) var disabled: [AITool]?
+    /// The tool the widget was told to lead with. Part of the reading, so the sandboxed widget follows it too.
+    public private(set) var widgetTool: AITool?
 
     public init(tools: [AIToolUsage], readAt: Date) {
         self.tools = tools
@@ -175,28 +204,37 @@ public struct AIUsageReading: Codable, Sendable, Equatable {
         }
     }
 
+    /// The same reading over other tools, with everything Settings added to it.
+    private func with(tools: [AIToolUsage]) -> AIUsageReading {
+        var reading = AIUsageReading(tools: tools, readAt: readAt)
+        reading.warnShare = warnShare
+        reading.disabled = disabled
+        reading.widgetTool = widgetTool
+        return reading
+    }
+
     /// The same reading without the tools Settings switched off.
     public func excluding(_ off: Set<AITool>) -> AIUsageReading {
-        var reading = AIUsageReading(tools: tools.filter { !off.contains($0.tool) }, readAt: readAt)
-        reading.warnShare = warnShare
+        var reading = with(tools: tools.filter { !off.contains($0.tool) })
         reading.disabled = off.isEmpty ? nil : AITool.allCases.filter(off.contains)
+        return reading
+    }
+
+    /// The same reading with the widget's tool set; nil leads with the first tool found.
+    public func choosingWidgetTool(_ tool: AITool?) -> AIUsageReading {
+        var reading = self
+        reading.widgetTool = tool
         return reading
     }
 
     /// The same reading with only the tools to show outside Settings.
     public var shown: AIUsageReading {
-        var reading = AIUsageReading(tools: shownTools, readAt: readAt)
-        reading.warnShare = warnShare
-        reading.disabled = disabled
-        return reading
+        with(tools: shownTools)
     }
 
     /// Only one tool, for a menu bar value that follows a chosen tool.
     public func only(_ tool: AITool) -> AIUsageReading {
-        var reading = AIUsageReading(tools: tools.filter { $0.tool == tool }, readAt: readAt)
-        reading.warnShare = warnShare
-        reading.disabled = disabled
-        return reading
+        with(tools: tools.filter { $0.tool == tool })
     }
 
     /// The tool and window closest to their limit.
@@ -259,6 +297,7 @@ public extension AIUsageReading {
         }
         var reading = AIUsageReading(tools: merged, readAt: readAt)
         reading.warnShare = warnShare
+        reading.widgetTool = widgetTool
         return reading
     }
 }

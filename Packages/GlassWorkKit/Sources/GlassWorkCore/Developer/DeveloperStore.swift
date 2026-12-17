@@ -156,7 +156,7 @@ public final class DeveloperStore {
     }
 
     private func readAIUsage(at date: Date) {
-        let collector = AIUsageCollector(runner: runner, home: home)
+        let collector = AIUsageCollector(runner: runner, home: home, sourceFolder: options.aiSourceFolder)
         let off = options.aiDisabledTools
         load(.aiUsage) {
             await collector.read(at: date, skipping: off)
@@ -165,6 +165,7 @@ public final class DeveloperStore {
             store.aiUsage = value.keepingKnown(from: store.aiUsage)
                 .excluding(store.options.aiDisabledTools)
                 .warning(at: store.options.usageWarnShare)
+                .choosingWidgetTool(store.options.aiWidgetTool)
         }
     }
 
@@ -172,6 +173,7 @@ public final class DeveloperStore {
     public func restore(aiUsage saved: AIUsageReading?) {
         guard aiUsage == nil, let saved else { return }
         aiUsage = saved.excluding(options.aiDisabledTools).warning(at: options.usageWarnShare)
+            .choosingWidgetTool(options.aiWidgetTool)
     }
 
     private func readGit() {
@@ -331,7 +333,8 @@ public final class DeveloperStore {
         }
         ping.follow(intervalSeconds: options.pingIntervalSeconds)
         aiUsage = aiUsage?.excluding(options.aiDisabledTools).warning(at: options.usageWarnShare)
-        if options.aiDisabledTools != old.aiDisabledTools {
+            .choosingWidgetTool(options.aiWidgetTool)
+        if options.aiDisabledTools != old.aiDisabledTools || options.aiSourceFolder != old.aiSourceFolder {
             lastRead[.aiUsage] = nil
         }
         if options.dockerPath != old.dockerPath {

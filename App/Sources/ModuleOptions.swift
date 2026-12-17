@@ -22,6 +22,7 @@ struct ModuleOptions: View {
         case .appearance: AppearanceOptions(store: store)
         case .aiUsage:
             AIToolStatusSection(reading: aiUsage)
+            AISourceFolderSection(store: store)
             DeveloperOptionsSection(module: module, store: store)
         case _ where ModuleID.developerCollected.contains(module):
             DeveloperOptionsSection(module: module, store: store)
