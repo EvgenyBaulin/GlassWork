@@ -25579,6 +25579,16 @@
         }
       }
     },
+    "Volumes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тома"
+          }
+        }
+      }
+    },
     "Waiting for the first check" : {
       "localizations" : {
         "ru" : {
@@ -26203,6 +26213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Параметры Dock…"
+          }
+        }
+      }
+    },
+    "Docker images" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Образы Docker"
           }
         }
       }
@@ -27763,6 +27783,26 @@
         }
       }
     },
+    "Reviewed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено"
+          }
+        }
+      }
+    },
+    "Reviewed · 7 days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено · 7 дней"
+          }
+        }
+      }
+    },
     "Router" : {
       "localizations" : {
         "ru" : {
@@ -29071,6 +29111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Строка %lld: слишком много медленных регулярных выражений, это не используется"
+          }
+        }
+      }
+    },
+    "Listed image size" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер образов по списку"
           }
         }
       }

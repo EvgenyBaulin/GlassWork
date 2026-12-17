@@ -1,0 +1,4 @@
+{"ID":"abc123","Repository":"lantern/api","Tag":"latest","Size":"1.25GB"}
+{"ID":"abc123","Repository":"lantern/api","Tag":"stable","Size":"1.25GB"}
+{"ID":"def456","Repository":"lantern/cache","Tag":"test","Size":"250MB"}
+{"ID":"ghi789","Repository":"<none>","Tag":"<none>","Size":"500kB"}

@@ -15,6 +15,9 @@ struct GitHubDetailSnapshotTests {
     private var withData: WidgetSnapshot {
         var snapshot = WidgetSnapshot(date: sampleNow)
         snapshot.githubAccess = .ready
+        snapshot.reviewedDays = [2, 0, 3, 1, 0, 4, 2].enumerated().map { index, count in
+            ReviewDay(date: sampleNow.addingTimeInterval(Double(index - 6) * 86400), count: count)
+        }
         let titles = ["Glass cards", "Fix widget refresh", "Dock badges", "Sparkle setup", "Docs pass", "Tidy tests"]
         let hours: [Double] = [3, 20, 40, 70, 110, 200]
         snapshot.reviews = zip(titles, hours).enumerated().map { index, pair in

@@ -190,6 +190,18 @@ public struct DockerCollector: Sendable {
         return DockerParser.reading(output, context: context)
     }
 
+    /// Called with the container read at the store's slow pace, never from the fast monitor loop.
+    public func inventory() async -> DockerInventory? {
+        guard let docker = locate() else { return nil }
+        let images = try? await runner.run(docker, arguments: ["image", "ls", "--format", "json"], timeout: 5)
+        let volumes = try? await runner.run(docker, arguments: ["volume", "ls", "--format", "json"], timeout: 5)
+        guard images?.status == 0 || volumes?.status == 0 else { return nil }
+        return DockerInventory(
+            images: images?.status == 0 ? DockerParser.images(images?.stdout ?? "") : nil,
+            volumes: volumes?.status == 0 ? DockerParser.volumes(volumes?.stdout ?? "") : nil
+        )
+    }
+
     public func contexts() async -> [DockerContext] {
         guard let docker = locate() else { return [] }
         let output = try? await runner.run(docker, arguments: ["context", "ls", "--format", "json"], timeout: 5)

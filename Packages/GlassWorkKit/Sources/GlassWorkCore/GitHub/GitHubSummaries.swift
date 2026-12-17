@@ -128,6 +128,7 @@ extension WidgetSnapshot {
     /// What the Reviews, Actions and Contributions widgets list, and whether `gh` lets them.
     mutating func copyLists(from activity: ActivityStore) {
         reviews = activity.reviews
+        reviewedDays = activity.reviewedDays
         runs = activity.runs
         contributions = activity.contributions
         contributionSummary = activity.contributionSummary

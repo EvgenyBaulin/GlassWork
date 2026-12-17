@@ -353,6 +353,7 @@ public final class SystemMonitor {
         }
         if kinds.contains(.containers) {
             snapshot.docker = developer.docker
+            snapshot.dockerInventory = developer.dockerInventory
         }
         if kinds.contains(.aiUsage) {
             snapshot.aiUsage = developer.aiUsage

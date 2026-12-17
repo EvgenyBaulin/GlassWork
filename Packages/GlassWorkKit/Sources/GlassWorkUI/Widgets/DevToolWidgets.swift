@@ -306,12 +306,16 @@ struct ContainersWidget: View {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 7) {
                         title
+                        if containers.isEmpty {
+                            Text(loc("No containers")).font(.system(size: 12)).foregroundStyle(.secondary)
+                        }
                         list(limit: containers.contains { $0.project != nil } ? 5 : 8)
                         Spacer(minLength: 0)
                     }
-                    .frame(width: 400)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Divider()
                     summary
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -324,7 +328,7 @@ struct ContainersWidget: View {
         case .notRunning: loc("Docker is not running")
         case .permissionDenied: loc("No access to Docker")
         case .failed: loc("Can't read Docker")
-        case let .containers(list, _): list.isEmpty ? loc("No containers") : nil
+        case let .containers(list, _): list.isEmpty && context.size != .extraLarge ? loc("No containers") : nil
         case nil: nil
         }
     }
@@ -451,6 +455,15 @@ struct ContainersWidget: View {
             WidgetFact(title: loc("Published ports"), value: "\(containers.map(\.ports.count).reduce(0, +))")
             if let name = dockerContext {
                 WidgetFact(title: loc("Context"), value: name)
+            }
+            if let inventory = context.snapshot.dockerInventory {
+                Divider()
+                WidgetFact(title: loc("Docker images"), value: inventory.images.map { String($0.count) } ?? "—")
+                WidgetFact(title: loc("Volumes"), value: inventory.volumes.map { String($0.count) } ?? "—")
+                WidgetFact(
+                    title: loc("Listed image size"),
+                    value: inventory.totalImageBytes.map { Format.bytes(Double($0)) } ?? "—"
+                )
             }
             Spacer(minLength: 0)
             Text(loc("Read-only: never starts, stops or removes containers."))

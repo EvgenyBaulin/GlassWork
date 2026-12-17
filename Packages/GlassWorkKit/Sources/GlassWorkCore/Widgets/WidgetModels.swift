@@ -91,6 +91,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     /// True while this Mac is offline: the checks are paused and the results shown are the previous ones.
     public var endpointsOffline: Bool?
     public var reviews: [PullRequest] = []
+    /// Completed reviews by local calendar day. Nil in snapshots written before history was collected.
+    public var reviewedDays: [ReviewDay]?
     public var runs: [WorkflowRun] = []
     public var contributions: [ContributionDay] = []
     /// Totals and busiest repositories behind the calendar. Nil in snapshots from earlier versions.
@@ -131,6 +133,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var gitSelected: String?
     public var devServers: DevServerReading?
     public var docker: DockerReading?
+    /// Nil until inventory is read and in snapshots from earlier versions.
+    public var dockerInventory: DockerInventory?
     public var aiUsage: AIUsageReading?
     public var wifi: WiFiReading?
     /// Signal over the last ten minutes, on `WiFiSignal`'s scale.
