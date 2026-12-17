@@ -25539,6 +25539,16 @@
         }
       }
     },
+    "%@ is unavailable: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ недоступен: %@"
+          }
+        }
+      }
+    },
     "%lld hr" : {
       "localizations" : {
         "ru" : {
@@ -25605,6 +25615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Больше нет событий"
+          }
+        }
+      }
+    },
+    "Not found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не найден"
           }
         }
       }
@@ -25717,6 +25737,16 @@
         }
       }
     },
+    "No AI tools found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-инструменты не найдены"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "ru" : {
@@ -25753,6 +25783,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновления недоступны"
+          }
+        }
+      }
+    },
+    "Used for tools that are not found in the home folder. Pick a folder that holds their files." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для инструментов, которых нет в домашней папке. Выберите папку с их файлами."
           }
         }
       }
@@ -25947,6 +25987,16 @@
         }
       }
     },
+    "missing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не найдена"
+          }
+        }
+      }
+    },
     "Genie" : {
       "localizations" : {
         "ru" : {
@@ -25993,6 +26043,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если виджеты не помещаются"
+          }
+        }
+      }
+    },
+    "Widget tool" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструмент в виджете"
           }
         }
       }
@@ -26143,6 +26203,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Значки растут под указателем"
+          }
+        }
+      }
+    },
+    "Install %@, %@ or %@, or point GlassWork to their data folders." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите %@, %@ или %@ либо укажите GlassWork папки с их данными."
           }
         }
       }
@@ -26313,6 +26383,16 @@
         }
       }
     },
+    "The home folder only" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только домашняя папка"
+          }
+        }
+      }
+    },
     "Double-click to copy" : {
       "localizations" : {
         "ru" : {
@@ -26439,6 +26519,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Первый день недели"
+          }
+        }
+      }
+    },
+    "First found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый найденный"
           }
         }
       }
@@ -26579,6 +26669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пока не нужно"
+          }
+        }
+      }
+    },
+    "Not signed in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет входа"
           }
         }
       }
@@ -27291,6 +27391,16 @@
         }
       }
     },
+    "Look in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где искать"
+          }
+        }
+      }
+    },
     "The protection settings file can’t be read" : {
       "localizations" : {
         "ru" : {
@@ -27327,6 +27437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Часть правил не работает. Проверьте список в настройках."
+          }
+        }
+      }
+    },
+    "Source folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка с файлами"
           }
         }
       }

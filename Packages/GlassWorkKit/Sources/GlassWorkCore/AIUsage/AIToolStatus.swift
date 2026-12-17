@@ -45,3 +45,20 @@ public extension AIUsageReading {
         tools.filter(\.status.isShownOutsideSettings)
     }
 }
+
+public extension AIUsageReading {
+    /// What the widget lists: the shown tools, with the tool chosen for the widget first.
+    var widgetTools: [AIToolUsage] {
+        let shown = shownTools
+        guard let chosen = widgetTool, let index = shown.firstIndex(where: { $0.tool == chosen }) else {
+            return shown
+        }
+        return [shown[index]] + shown.enumerated().filter { $0.offset != index }.map(\.element)
+    }
+
+    /// The tool chosen for the widget when it is no longer found or signed in, or has been switched off.
+    var unavailableWidgetTool: AITool? {
+        guard let chosen = widgetTool, !shownTools.contains(where: { $0.tool == chosen }) else { return nil }
+        return chosen
+    }
+}

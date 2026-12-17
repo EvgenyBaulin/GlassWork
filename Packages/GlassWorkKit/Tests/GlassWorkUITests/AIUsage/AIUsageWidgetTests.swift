@@ -126,4 +126,66 @@ struct AIUsageWidgetTests {
             named: "one-\(size.rawValue)-\(dark ? "dark" : "light")"
         )
     }
+
+    private func context(_ size: WidgetSize, _ snapshot: WidgetSnapshot) -> TimeContext {
+        TimeContext(size: size, snapshot: snapshot, now: sampleNow, showsSeconds: true)
+    }
+
+    /// The chosen tool leads the widget, whatever its place in the reading.
+    @Test(arguments: [WidgetSize.small, .medium], [true, false])
+    func aChosenToolLeads(size: WidgetSize, dark: Bool) {
+        var snapshot = sample
+        snapshot.aiUsage = snapshot.aiUsage?.choosingWidgetTool(.codex)
+        widgetSnapshot(
+            WidgetFace(kind: .aiUsage, size: size, snapshot: snapshot, now: sampleNow),
+            size: size,
+            dark: dark,
+            named: "chosen-\(size.rawValue)-\(dark ? "dark" : "light")"
+        )
+    }
+
+    /// The chosen tool has gone: the small widget says so, the larger ones add a line above the others.
+    @Test(arguments: WidgetSize.allCases, [true, false])
+    func aChosenToolThatHasGone(size: WidgetSize, dark: Bool) {
+        var snapshot = sample
+        snapshot.aiUsage = snapshot.aiUsage?.choosingWidgetTool(.droid)
+        widgetSnapshot(
+            WidgetFace(kind: .aiUsage, size: size, snapshot: snapshot, now: sampleNow),
+            size: size,
+            dark: dark,
+            named: "gone-\(size.rawValue)-\(dark ? "dark" : "light")"
+        )
+    }
+
+    @Test(arguments: [true, false])
+    func aChosenToolThatIsNotSignedIn(dark: Bool) {
+        var snapshot = sample
+        snapshot.aiUsage = snapshot.aiUsage?.choosingWidgetTool(.geminiCLI)
+        widgetSnapshot(
+            WidgetFace(kind: .aiUsage, size: .small, snapshot: snapshot, now: sampleNow),
+            size: .small,
+            dark: dark,
+            named: "not-signed-in-\(dark ? "dark" : "light")"
+        )
+    }
+
+    /// Hovering a limit bar shows its breakdown through the shared tooltip. The small widget's bar sits near its
+    /// bottom edge and the tooltip hangs below the cursor, so the small one is drawn on a taller canvas.
+    @Test(arguments: [WidgetSize.small, .large], [true, false])
+    func hoveringALimitBar(size: WidgetSize, dark: Bool) {
+        let widget = AIUsageWidget(
+            context: context(size, sample),
+            initialHover: (tool: .claudeCode, kind: size == .small ? .week : .fiveHour)
+        )
+        widgetSnapshot(
+            widget.frame(
+                width: size == .small ? 138 : nil,
+                height: size == .small ? 138 : nil,
+                alignment: .topLeading
+            ),
+            size: .large,
+            dark: dark,
+            named: "hover-\(size.rawValue)-\(dark ? "dark" : "light")"
+        )
+    }
 }

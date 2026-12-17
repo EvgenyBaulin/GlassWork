@@ -78,6 +78,7 @@ struct OptionTableTests {
         "Manual": "Вручную",
         "No sound": "Без звука",
         "Highest": "Максимум",
+        "First found": "Первый найденный",
         "Ping (sound)": "Звон",
         "This week": "Эта неделя",
         "Purr": "Мурлыканье",

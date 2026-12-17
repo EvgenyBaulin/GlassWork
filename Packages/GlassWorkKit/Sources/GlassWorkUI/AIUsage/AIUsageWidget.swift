@@ -28,9 +28,51 @@ struct AIToolBadge: View {
     }
 }
 
+/// The tile of a tool that has gone, dimmed. A tool without a glyph of its own keeps its letter.
+struct AIGoneTile: View {
+    let tool: AITool
+
+    private var glyph: String? {
+        switch tool {
+        case .codex: "AIGlyphHexagon"
+        case .claudeCode: "AIGlyphAsterisk"
+        default: nil
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4).fill(tool.tint)
+            if let glyph {
+                Image(glyph, bundle: .module)
+            } else {
+                Text(verbatim: tool.initial).font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: 16, height: 16)
+        .opacity(0.4)
+    }
+}
+
 /// How close each tool is to its limits, from the tools' own local files.
 struct AIUsageWidget: View {
     let context: TimeContext
+    /// The limit bar under the cursor. Its row is drawn over the rows below, so the tooltip is not cut off.
+    private struct BarKey: Hashable {
+        let tool: AITool
+        let kind: AIWindow.Kind
+    }
+
+    @State private var hovered: BarKey?
+    /// Where snapshots start the cursor; live hovering is tracked by the bar itself.
+    private let startsHovered: BarKey?
+
+    init(context: TimeContext, initialHover: (tool: AITool, kind: AIWindow.Kind)? = nil) {
+        self.context = context
+        let start = initialHover.map { BarKey(tool: $0.tool, kind: $0.kind) }
+        startsHovered = start
+        _hovered = State(initialValue: start)
+    }
 
     private var now: Date {
         context.now
@@ -38,7 +80,16 @@ struct AIUsageWidget: View {
 
     /// Only tools that are found and signed in; the rest are listed in Settings.
     private var tools: [AIToolUsage] {
-        context.snapshot.aiUsage?.shownTools ?? []
+        context.snapshot.aiUsage?.widgetTools ?? []
+    }
+
+    /// The tool chosen for the widget when it has gone: not found, not signed in or switched off.
+    private var gone: AITool? {
+        context.snapshot.aiUsage?.unavailableWidgetTool
+    }
+
+    private func goneStatus(_ tool: AITool) -> AIToolStatus {
+        context.snapshot.aiUsage?.status(of: tool) ?? .notFound
     }
 
     private var header: some View {
@@ -48,12 +99,15 @@ struct AIUsageWidget: View {
     var body: some View {
         if context.snapshot.aiUsage == nil {
             WidgetChecking(symbol: "sparkle", tint: Palette.orange)
+        } else if context.size == .small, let gone {
+            unavailableSmall(gone)
         } else if let first = tools.first {
             switch context.size {
             case .small: small(first)
             case .medium:
                 VStack(alignment: .leading, spacing: 8) {
                     header
+                    unavailableNotice
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(tools.prefix(2)) { column($0) }
                     }
@@ -62,6 +116,7 @@ struct AIUsageWidget: View {
             case .large:
                 VStack(alignment: .leading, spacing: 8) {
                     header
+                    unavailableNotice
                     ForEach(tools.prefix(3)) { section($0) }
                     Spacer(minLength: 0)
                 }
@@ -69,6 +124,7 @@ struct AIUsageWidget: View {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
                         header
+                        unavailableNotice
                         ForEach(tools.prefix(3)) { section($0) }
                         Spacer(minLength: 0)
                     }
@@ -76,14 +132,86 @@ struct AIUsageWidget: View {
                     sideColumn
                 }
             }
+        } else if context.size == .small {
+            WidgetEmptyState(symbol: "sparkle", title: loc("No signed-in tools found"), tint: Palette.orange)
         } else {
-            WidgetEmptyState(
-                symbol: "sparkle",
-                title: loc("No signed-in tools found"),
-                detail: context.size == .small ? nil : loc("See AI Usage in Settings."),
-                tint: Palette.orange
-            )
+            emptyState
         }
+    }
+
+    /// The small widget of a tool that has gone: what happened to it, as the tool's own card.
+    private func unavailableSmall(_ tool: AITool) -> some View {
+        let status = goneStatus(tool)
+        return VStack(alignment: .leading, spacing: 0) {
+            header
+            HStack(spacing: 6) {
+                AIGoneTile(tool: tool)
+                Text(tool.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.top, 13)
+            Text(AIToolStatusText.headline(status))
+                .font(.system(size: 20, weight: .bold))
+                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .padding(.top, 8)
+            if status == .notFound {
+                Text(verbatim: "~/\(tool.homeFolder) \(loc("missing"))")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 6)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// No signed-in tool at all: the icon, what to do about it and where the folders are picked.
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            HStack(alignment: .top, spacing: 12) {
+                ZStack(alignment: .topLeading) {
+                    Image("AIGlyphSparkle", bundle: .module)
+                        .foregroundStyle(.primary)
+                        .offset(x: 4.667, y: 2.333)
+                }
+                .frame(width: 28, height: 28)
+                .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(loc("No AI tools found")).font(.system(size: 15, weight: .semibold))
+                    let names = AITool.allCases
+                    let (first, second, third) = (names[0].title, names[1].title, names[2].title)
+                    Text(loc("Install \(first), \(second) or \(third), or point GlassWork to their data folders."))
+                        .font(.system(size: 12))
+                        .lineSpacing(1.5)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 16)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// One line above the lists of the larger widgets: the chosen tool has gone, the others still show.
+    @ViewBuilder
+    private var unavailableNotice: some View {
+        if let gone {
+            HStack(spacing: 5) {
+                AIToolBadge(tool: gone, size: 16)
+                let name = gone.title
+                let status = AIToolStatusText.title(goneStatus(gone))
+                Text(loc("\(name) is unavailable: \(status)"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.orange)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private func hover(_ tool: AITool, _ kind: AIWindow.Kind) -> CGPoint? {
+        startsHovered == BarKey(tool: tool, kind: kind) ? CGPoint(x: 40, y: 2) : nil
     }
 
     private func small(_ usage: AIToolUsage) -> some View {
@@ -107,7 +235,12 @@ struct AIUsageWidget: View {
             }
             Spacer(minLength: 0)
             if spend == nil {
-                ThinBar(value: share, tint: tint(share))
+                ThinBar(
+                    value: share,
+                    tint: tint(share),
+                    readout: window.map { AIWindowText.breakdown($0, now: now, tint: tint(share)) } ?? [],
+                    initialHover: window.flatMap { hover(usage.tool, $0.kind) }
+                )
             }
             if let window, let reset = resetText(window) {
                 Text(reset).font(.system(size: 10)).foregroundStyle(.tertiary).lineLimit(1)
@@ -129,6 +262,7 @@ struct AIUsageWidget: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .zIndex(hovered?.tool == usage.tool ? 1 : 0)
     }
 
     private func section(_ usage: AIToolUsage) -> some View {
@@ -141,6 +275,7 @@ struct AIUsageWidget: View {
             }
             windows(usage, showsResets: true)
         }
+        .zIndex(hovered?.tool == usage.tool ? 1 : 0)
     }
 
     @ViewBuilder
@@ -149,12 +284,12 @@ struct AIUsageWidget: View {
             AISpendView(spend: spend, fontSize: 11)
         } else {
             ForEach(usage.windows, id: \.kind) { window in
-                row(window, showsReset: showsResets)
+                row(window, of: usage.tool, showsReset: showsResets)
             }
         }
     }
 
-    private func row(_ window: AIWindow, showsReset: Bool) -> some View {
+    private func row(_ window: AIWindow, of tool: AITool, showsReset: Bool) -> some View {
         let share = window.used(at: now)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -168,8 +303,22 @@ struct AIUsageWidget: View {
                     .monospacedDigit()
                     .foregroundStyle(tint(share))
             }
-            ThinBar(value: share, tint: tint(share))
+            ThinBar(
+                value: share,
+                tint: tint(share),
+                readout: AIWindowText.breakdown(window, now: now, tint: tint(share)),
+                initialHover: hover(tool, window.kind)
+            )
         }
+        .onHover { inside in
+            let key = BarKey(tool: tool, kind: window.kind)
+            if inside {
+                hovered = key
+            } else if hovered == key {
+                hovered = nil
+            }
+        }
+        .zIndex(hovered == BarKey(tool: tool, kind: window.kind) ? 1 : 0)
     }
 
     @ViewBuilder
