@@ -6,7 +6,12 @@
 public enum HiddenBarMark {
     public static let hide = "chevron.right.2"
 
-    public static func symbol(isCollapsed: Bool) -> String? {
-        isCollapsed ? nil : hide
+    public static let show = "chevron.left.2"
+
+    /// `systemDrawsMark`: the menu bar draws its own mark for left-out items (macOS 27 and later). Earlier the
+    /// separator is the only way back, so it keeps its arrow.
+    public static func symbol(isCollapsed: Bool, systemDrawsMark: Bool) -> String? {
+        guard isCollapsed else { return hide }
+        return systemDrawsMark ? nil : show
     }
 }
