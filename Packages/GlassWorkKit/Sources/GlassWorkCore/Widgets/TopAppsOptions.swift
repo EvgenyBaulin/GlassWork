@@ -66,7 +66,8 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
     /// The processes in the order the widget lists them. CPU needs two reads, so memory ranks from apps even
     /// before the CPU of any app is known.
     public func ranked(_ snapshot: WidgetSnapshot, limit: Int) -> [ProcessUsage] {
-        if averageOver != .now, let averages = snapshot.topAppsAverages {
+        // No averages yet (the first reads, or a gap between them): today's figures rather than an empty list.
+        if averageOver != .now, let averages = snapshot.topAppsAverages, !averages.isEmpty {
             let ordered = averages.sorted { ranking == .cpu ? $0.cpu > $1.cpu : $0.memory > $1.memory }
             return Array(ordered.prefix(limit))
         }

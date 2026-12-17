@@ -74,6 +74,8 @@ enum MenuBarAllowanceReader {
         guard let window = hubWindow() else { return true }
         // The menu bar is out of sight in a full-screen space; nothing can be told then.
         guard !(NSApp.keyWindow?.styleMask.contains(.fullScreen) ?? false) else { return true }
+        // A menu bar that hides itself covers the icon too; that says nothing about the setting.
+        guard NSMenu.menuBarVisible() else { return true }
         return window.occlusionState.contains(.visible)
     }
 }

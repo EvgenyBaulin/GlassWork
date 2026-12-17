@@ -229,7 +229,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
 
     /// One arrow at a time: collapsed, the menu bar shows its own mark for what it left out.
     private func refreshSeparatorMark() {
-        setSeparatorMark(HiddenBarMark.symbol(isCollapsed: isCollapsed))
+        let systemDrawsMark = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
+        )
+        setSeparatorMark(HiddenBarMark.symbol(isCollapsed: isCollapsed, systemDrawsMark: systemDrawsMark))
     }
 
     @objc private func hubClicked() {
@@ -259,11 +262,12 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     }
 
     @objc private func separatorClicked() {
-        guard clickIsOnSeparatorMark else { return }
+        // The menu (search) answers anywhere on the separator; a plain click only on its mark.
         if NSApp.currentEvent?.type == .rightMouseUp {
             showSeparatorMenu()
             return
         }
+        guard clickIsOnSeparatorMark else { return }
         model.closePanels()
         hidden.toggle(option: NSApp.currentEvent?.modifierFlags.contains(.option) == true)
     }

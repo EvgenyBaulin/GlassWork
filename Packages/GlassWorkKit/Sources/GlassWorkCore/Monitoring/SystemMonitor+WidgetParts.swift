@@ -13,7 +13,8 @@ extension SystemMonitor {
             snapshot.memoryHistory = histories[.memory]?.points(in: .hour, now: date)
             snapshot.memoryPressureHistory = histories[.memoryPressure]?.points(in: .hour, now: date)
         }
-        if kinds.contains(.temperature) {
+        // The history follows the menu bar's chosen sensor; the widget's figure is the CPU average.
+        if kinds.contains(.temperature), temperatureSource == .averageCPU {
             snapshot.temperatureHistory = histories[.temperature]?.points(in: .hour, now: date)
         }
     }

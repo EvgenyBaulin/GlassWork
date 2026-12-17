@@ -130,8 +130,15 @@ struct WidgetMetricHistoryTests {
         #expect(monitor.histories[.temperature] == nil)
         monitor.apply(reading(), at: start.addingTimeInterval(10))
         monitor.apply(reading(), at: start.addingTimeInterval(20))
+        #expect(monitor.histories[.temperature]?.latest == 65)
+    }
 
-        let snapshot = monitor.widgetSnapshot(for: [.temperature], at: start.addingTimeInterval(20))
-        #expect(snapshot.temperatureHistory?.map(\.value) == [65])
+    /// The widget's figure is the CPU average, so a history of another sensor is not drawn beside it.
+    @Test func theWidgetGetsNoHistoryOfAnotherSensor() {
+        let monitor = SystemMonitor()
+        monitor.temperatureSource = .averageGPU
+        monitor.apply(reading(), at: start)
+        let snapshot = monitor.widgetSnapshot(for: [.temperature], at: start)
+        #expect(snapshot.temperatureHistory == nil)
     }
 }
