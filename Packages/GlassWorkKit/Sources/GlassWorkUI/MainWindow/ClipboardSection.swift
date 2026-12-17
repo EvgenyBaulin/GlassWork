@@ -50,7 +50,7 @@ public struct ClipboardSection: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            column.frame(maxWidth: .infinity)
+            column.frame(minWidth: 320, maxWidth: .infinity)
             if let entry = selected {
                 ClipboardCard(
                     entry: entry,
