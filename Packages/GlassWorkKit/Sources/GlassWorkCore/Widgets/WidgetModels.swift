@@ -80,8 +80,14 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var screenTime = ScreenTimeLog()
     public var commands: [UserCommand] = []
     public var commandResults: [UUID: CommandResult] = [:]
+    /// When each running command started. Nil in snapshots from earlier versions.
+    public var commandRuns: [UUID: Date]?
     public var endpoints: [Endpoint] = []
     public var endpointChecks: [UUID: [EndpointCheck]] = [:]
+    /// Uptime, percentiles and the last day's bars per endpoint. Nil in snapshots from earlier versions.
+    public var endpointStats: [UUID: EndpointStats]?
+    /// True while this Mac is offline: the checks are paused and the results shown are the previous ones.
+    public var endpointsOffline: Bool?
     public var reviews: [PullRequest] = []
     public var runs: [WorkflowRun] = []
     public var contributions: [ContributionDay] = []
@@ -111,6 +117,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var git: GitReading?
     /// Which repositories the Git widget lists and what counts as to do. Nil in snapshots from before this existed.
     public var gitOptions: WidgetGitOptions?
+    /// The repository picked in the XL Git widget; nil shows the first one.
+    public var gitSelected: String?
     public var devServers: DevServerReading?
     public var docker: DockerReading?
     public var aiUsage: AIUsageReading?

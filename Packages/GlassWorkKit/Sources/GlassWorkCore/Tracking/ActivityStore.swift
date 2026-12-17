@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Synchronization
 
 /// Live data for the screen time, commands, endpoints and GitHub widgets.
 @MainActor
@@ -8,6 +9,12 @@ public final class ActivityStore {
     public private(set) var screenTime: ScreenTimeLog
     public private(set) var commandResults: [UUID: CommandResult] = [:]
     public private(set) var running: Set<UUID> = []
+    /// When each running command started, for the elapsed time a widget counts up.
+    public private(set) var runStarts: [UUID: Date] = [:]
+    /// Longer-term numbers per endpoint: uptime, percentiles and the last day's bars.
+    public private(set) var endpointHistory: [UUID: EndpointHistory] = [:]
+    /// This Mac had no connection at the last check, so the results shown are the previous ones.
+    public private(set) var endpointsOffline = false
     public private(set) var endpointChecks: [UUID: [EndpointCheck]] = [:]
     public private(set) var reviews: [PullRequest] = []
     public private(set) var runs: [WorkflowRun] = []
@@ -28,12 +35,17 @@ public final class ActivityStore {
 
     @ObservationIgnored private let runner: ProcessRunning
     @ObservationIgnored private let locateGH: @Sendable () -> String?
+    @ObservationIgnored private let probe: @Sendable (Endpoint) async -> EndpointCheck?
     @ObservationIgnored private var lastRunsRead: Date?
     @ObservationIgnored private var currentApp: String?
     @ObservationIgnored private var currentSince = Date()
     @ObservationIgnored private var pausedSince: Date?
+    /// Process IDs of the commands this store started, and only those: a stop never signals anything else.
+    @ObservationIgnored private let startedProcesses = StartedProcesses()
+    @ObservationIgnored private var stopRequested: Set<UUID> = []
 
     private static let historyLimit = 30
+    static let endpointHistoryKey = "endpointHistory"
     /// Every repository costs a call, and this runs from a widget refresh, so the list stays short.
     private static let repositoryLimit = 5
     /// Enough per repository to cover a week of runs for the success rate.
@@ -49,12 +61,15 @@ public final class ActivityStore {
     public init(
         store: SnapshotStore = SnapshotStore(),
         runner: ProcessRunning = ProcessRunner(),
-        locateGH: @escaping @Sendable () -> String? = { ToolLocator.find("gh") }
+        locateGH: @escaping @Sendable () -> String? = { ToolLocator.find("gh") },
+        probe: @escaping @Sendable (Endpoint) async -> EndpointCheck? = { await EndpointChecker.probe($0) }
     ) {
+        self.probe = probe
         self.store = store
         self.runner = runner
         self.locateGH = locateGH
         screenTime = store.read(ScreenTimeLog.self, for: ScreenTimeLog.key) ?? ScreenTimeLog()
+        endpointHistory = store.read([UUID: EndpointHistory].self, for: Self.endpointHistoryKey) ?? [:]
     }
 
     /// Credits the time to the app that was in front and starts the next one's clock.
@@ -121,18 +136,53 @@ public final class ActivityStore {
     }
 
     /// A second click while it runs does nothing: a command must not start twice by accident.
-    public func run(_ command: UserCommand) async {
+    public func run(_ command: UserCommand, at date: Date = Date()) async {
         guard running.insert(command.id).inserted else { return }
-        commandResults[command.id] = await CommandRunner.run(command, using: runner)
-        running.remove(command.id)
+        runStarts[command.id] = date
+        let processes = startedProcesses
+        let id = command.id
+        var result = await CommandRunner.run(command, using: runner) { pid in processes.set(pid, for: id) }
+        processes.remove(id)
+        if stopRequested.remove(id) != nil {
+            result.wasStopped = true
+        }
+        commandResults[id] = result
+        running.remove(id)
+        runStarts[id] = nil
     }
 
-    public func check(_ endpoints: [Endpoint], at date: Date = Date()) async {
-        for endpoint in endpoints where endpoint.isDue(lastCheck: endpointChecks[endpoint.id]?.last?.date, at: date) {
-            let result = await EndpointChecker.check(endpoint)
+    /// Asks a command that this app started to end, with SIGTERM. Does nothing for any other process.
+    @discardableResult
+    public func stop(_ id: UUID) -> Bool {
+        guard running.contains(id), let pid = startedProcesses.pid(for: id), pid > 1 else { return false }
+        stopRequested.insert(id)
+        return kill(pid, SIGTERM) == 0
+    }
+
+    /// - Parameter force: Checks every endpoint now, whatever its interval, for the Check now button.
+    public func check(_ endpoints: [Endpoint], at date: Date = Date(), force: Bool = false) async {
+        for endpoint in endpoints
+            where force || endpoint.isDue(lastCheck: endpointChecks[endpoint.id]?.last?.date, at: date)
+        {
+            // Offline, nothing is learnt about the site: the previous results stay and the endpoint is not
+            // declared down.
+            guard let result = await probe(endpoint) else {
+                endpointsOffline = true
+                return
+            }
+            endpointsOffline = false
             endpointChecks[endpoint.id, default: []].append(result)
             endpointChecks[endpoint.id] = endpointChecks[endpoint.id]?.suffix(Self.historyLimit).map(\.self)
+            endpointHistory[endpoint.id, default: EndpointHistory()]
+                .record(result, isUp: result.isUp(expected: endpoint.expectedStatus))
         }
+        let known = Set(endpoints.map(\.id))
+        endpointHistory = endpointHistory.filter { known.contains($0.key) }
+        try? store.write(endpointHistory, for: Self.endpointHistoryKey)
+    }
+
+    public func endpointStats(at date: Date = Date()) -> [UUID: EndpointStats] {
+        endpointHistory.mapValues { $0.stats(at: date) }
     }
 
     /// - Parameters:
@@ -229,5 +279,22 @@ public final class ActivityStore {
         let cutoff = date.addingTimeInterval(-Self.runHistory)
         let kept = runs.filter { !known.contains($0.id) && $0.createdAt >= cutoff }
         runs = Array((fresh + kept).sorted { $0.createdAt > $1.createdAt }.prefix(Self.runLimit))
+    }
+}
+
+/// Process IDs of started commands, behind a lock because the runner reports them from another thread.
+final class StartedProcesses: Sendable {
+    private let pids = Mutex<[UUID: Int32]>([:])
+
+    func set(_ pid: Int32, for id: UUID) {
+        pids.withLock { $0[id] = pid }
+    }
+
+    func pid(for id: UUID) -> Int32? {
+        pids.withLock { $0[id] }
+    }
+
+    func remove(_ id: UUID) {
+        pids.withLock { $0[id] = nil }
     }
 }

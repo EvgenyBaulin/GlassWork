@@ -164,6 +164,18 @@ struct DevServersWidget: View {
             .widgetAccentable()
     }
 
+    private func secondaryButton(_ title: String, _ action: WidgetCommand.Action) -> some View {
+        WidgetActionButton(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .widgetSolid(nil, in: .capsule)
+        }
+    }
+
     private func details(_ server: DevServer) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(server.project).font(.system(size: 15, weight: .semibold)).lineLimit(1)
@@ -180,15 +192,23 @@ struct DevServersWidget: View {
                 WidgetFact(title: loc("Running for"), value: CompactDuration.format(uptime))
             }
             Spacer(minLength: 0)
-            if let url = server.url {
-                Link(destination: url) {
-                    Text(loc("Open in browser"))
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .widgetSolid(Palette.blue, in: .capsule)
+            HStack(spacing: 6) {
+                if let url = server.url {
+                    Link(destination: url) {
+                        Text(loc("Open in browser"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .widgetSolid(Palette.blue, in: .capsule)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                secondaryButton(loc("Copy URL"), .copyDevServer(id: server.id))
+                if server.directory != nil {
+                    secondaryButton(loc("Reveal in Finder"), .revealDevServer(id: server.id))
+                }
             }
             Text(loc("GlassWork never stops or restarts processes."))
                 .font(.system(size: 10))
@@ -225,7 +245,21 @@ struct ContainersWidget: View {
         if context.snapshot.docker == nil {
             WidgetChecking(symbol: "shippingbox", tint: Palette.blue)
         } else if let problem {
-            WidgetEmptyState(symbol: "shippingbox", title: problem, tint: Palette.blue)
+            VStack(spacing: 0) {
+                WidgetEmptyState(symbol: "shippingbox", title: problem, tint: Palette.blue)
+                if canRetry {
+                    HStack {
+                        WidgetActionButton(action: .refreshDocker) {
+                            Text(loc("Retry"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .widgetSolid(Palette.blue, in: .capsule)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
         } else {
             switch context.size {
             case .small:
@@ -265,14 +299,14 @@ struct ContainersWidget: View {
                         squares
                     }
                     Divider()
-                    ForEach(containers.prefix(7)) { row($0) }
+                    list(limit: containers.contains { $0.project != nil } ? 5 : 7)
                     Spacer(minLength: 0)
                 }
             case .extraLarge:
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 7) {
                         title
-                        ForEach(containers.prefix(8)) { row($0) }
+                        list(limit: containers.contains { $0.project != nil } ? 5 : 8)
                         Spacer(minLength: 0)
                     }
                     .frame(width: 400)
@@ -292,6 +326,53 @@ struct ContainersWidget: View {
         case .failed: loc("Can't read Docker")
         case let .containers(list, _): list.isEmpty ? loc("No containers") : nil
         case nil: nil
+        }
+    }
+
+    /// Every failure can pass once Docker is up, so each offers a new read. An empty list is not a failure.
+    private var canRetry: Bool {
+        switch context.snapshot.docker {
+        case .notInstalled, .notRunning, .permissionDenied, .failed: true
+        default: false
+        }
+    }
+
+    /// One piece of the grouped list: a heading or a container.
+    private enum Item: Identifiable {
+        case heading(String)
+        case container(DockerContainer)
+
+        var id: String {
+            switch self {
+            case let .heading(text): "h:\(text)"
+            case let .container(container): container.id
+            }
+        }
+    }
+
+    /// Containers of each Compose project under a heading, then the ones started on their own. Without any
+    /// project the list stays flat. `limit` counts containers, not headings.
+    private func items(limit: Int) -> [Item] {
+        let projects = Set(containers.compactMap(\.project)).sorted()
+        guard !projects.isEmpty else { return containers.prefix(limit).map { .container($0) } }
+        var result: [Item] = []
+        var remaining = limit
+        let groups = projects.map { name in (loc("\(name) · Compose"), containers.filter { $0.project == name }) }
+            + [(loc("Standalone"), containers.filter { $0.project == nil })]
+        for (heading, members) in groups where !members.isEmpty && remaining > 0 {
+            result.append(.heading(heading))
+            result += members.prefix(remaining).map { .container($0) }
+            remaining -= min(remaining, members.count)
+        }
+        return result
+    }
+
+    private func list(limit: Int) -> some View {
+        ForEach(items(limit: limit)) { item in
+            switch item {
+            case let .heading(text): WidgetSection(title: text)
+            case let .container(container): row(container)
+            }
         }
     }
 

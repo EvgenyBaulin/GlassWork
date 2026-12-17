@@ -14,6 +14,14 @@ public struct WidgetCommand: Codable, Sendable, Equatable, Identifiable {
         case eject(path: String)
         case runCommand(UUID)
         case setTopAppsRanking(TopAppsRanking)
+        case stopCommand(UUID)
+        case copyCommandOutput(UUID)
+        case openCommandInTerminal(UUID)
+        case checkEndpoints
+        case refreshDocker
+        case selectGitRepository(path: String)
+        case copyDevServer(id: String)
+        case revealDevServer(id: String)
     }
 
     public var id: UUID
@@ -53,7 +61,11 @@ public extension WidgetCommand.Action {
         case .setTodo: [.todo]
         case .startTimer, .toggleTimer: [.timer]
         case .eject: [.storage]
-        case .runCommand: [.commands]
+        case .runCommand, .stopCommand, .copyCommandOutput, .openCommandInTerminal: [.commands]
+        case .checkEndpoints: [.endpoints]
+        case .refreshDocker: [.containers]
+        case .selectGitRepository: [.git]
+        case .copyDevServer, .revealDevServer: []
         case .setTopAppsRanking: [.topApps]
         }
     }

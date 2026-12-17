@@ -25529,6 +25529,16 @@
         }
       }
     },
+    "%@ h ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ч назад"
+          }
+        }
+      }
+    },
     "%@ in use" : {
       "localizations" : {
         "ru" : {
@@ -25619,6 +25629,16 @@
         }
       }
     },
+    "No output yet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вывода пока нет."
+          }
+        }
+      }
+    },
     "Not found" : {
       "localizations" : {
         "ru" : {
@@ -25655,6 +25675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld ещё сегодня"
+          }
+        }
+      }
+    },
+    "24 h ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 ч назад"
           }
         }
       }
@@ -25747,12 +25777,62 @@
         }
       }
     },
+    "No answer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет ответа"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверить обновления…"
+          }
+        }
+      }
+    },
+    "Check now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить сейчас"
+          }
+        }
+      }
+    },
+    "Checks are paused until the Mac is back online." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверки приостановлены, пока Mac не появится в сети."
+          }
+        }
+      }
+    },
+    "Checks are paused until the Mac is back online. Last results: %@ up at %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверки приостановлены, пока Mac не появится в сети. Последние результаты: %1$@ доступны в %2$@."
+          }
+        }
+      }
+    },
+    "Checks every %lld s · last %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка каждые %1$lld с · последняя в %2$@"
           }
         }
       }
@@ -25783,6 +25863,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновления недоступны"
+          }
+        }
+      }
+    },
+    "Uptime 24 h" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступность 24 ч"
+          }
+        }
+      }
+    },
+    "Uptime 7 d" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступность 7 д"
           }
         }
       }
@@ -26257,6 +26357,26 @@
         }
       }
     },
+    "Copy output" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать вывод"
+          }
+        }
+      }
+    },
+    "Copy URL" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать адрес"
+          }
+        }
+      }
+    },
     "+ %lld more lines" : {
       "localizations" : {
         "ru" : {
@@ -26321,6 +26441,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld/%lld up · %lld down" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld доступны · недоступно: %3$lld"
           }
         }
       }
@@ -26433,12 +26563,42 @@
         }
       }
     },
+    "Down since %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недоступен с %@"
+          }
+        }
+      }
+    },
     "Ethernet" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ethernet"
+          }
+        }
+      }
+    },
+    "Every %lld s · bars = last 12 response times" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждые %lld с · столбики — последние 12 времён ответа"
+          }
+        }
+      }
+    },
+    "Expected %lld · timeout %lld s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидается %1$lld · тайм-аут %2$lld с"
           }
         }
       }
@@ -26613,6 +26773,16 @@
         }
       }
     },
+    "Stopped · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановлена · %@"
+          }
+        }
+      }
+    },
     "Status: off" : {
       "localizations" : {
         "ru" : {
@@ -26673,6 +26843,26 @@
         }
       }
     },
+    "Response time · 24 h" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время ответа · 24 ч"
+          }
+        }
+      }
+    },
+    "Run again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустить снова"
+          }
+        }
+      }
+    },
     "Not needed yet" : {
       "localizations" : {
         "ru" : {
@@ -26723,6 +26913,16 @@
         }
       }
     },
+    "Add a URL in Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте адрес в настройках."
+          }
+        }
+      }
+    },
     "Menu bar, desktop widgets and a Dock for macOS 26." : {
       "localizations" : {
         "ru" : {
@@ -26749,6 +26949,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open-Meteo — данные о погоде (CC BY 4.0)"
+          }
+        }
+      }
+    },
+    "p95" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p95"
           }
         }
       }
@@ -27141,6 +27351,16 @@
         }
       }
     },
+    "%@ · Compose" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Compose"
+          }
+        }
+      }
+    },
     "of %@" : {
       "localizations" : {
         "ru" : {
@@ -27271,6 +27491,16 @@
         }
       }
     },
+    "No endpoints" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет адресов"
+          }
+        }
+      }
+    },
     "Desktop Mac · showing your accessories" : {
       "localizations" : {
         "ru" : {
@@ -27331,6 +27561,16 @@
         }
       }
     },
+    "Standalone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отдельные"
+          }
+        }
+      }
+    },
     "IPv4: no connection" : {
       "localizations" : {
         "ru" : {
@@ -27387,6 +27627,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Трафик на паузе, пока страну не подтвердит каждое соединение (IPv4, IPv6, прокси)."
+          }
+        }
+      }
+    },
+    "Up %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает %@"
+          }
+        }
+      }
+    },
+    "Up since %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает с %@"
+          }
+        }
+      }
+    },
+    "up · %lld down" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "доступны · недоступно: %lld"
           }
         }
       }

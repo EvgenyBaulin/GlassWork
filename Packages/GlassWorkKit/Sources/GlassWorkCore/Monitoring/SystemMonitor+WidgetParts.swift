@@ -23,3 +23,16 @@ extension SystemMonitor {
         snapshot.remindersAccess = agenda.remindersAccess
     }
 }
+
+extension SystemMonitor {
+    /// The busiest processes and apps, by CPU and by memory, for Activity and Top Apps.
+    func addRankings(to snapshot: inout WidgetSnapshot) {
+        snapshot.processes = Array(processes.sorted { $0.cpu > $1.cpu }.prefix(12))
+        snapshot.apps = apps.apps.sorted(by: .cpu).prefix(12).map {
+            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+        }
+        snapshot.memoryApps = apps.apps.sorted(by: .memory).prefix(12).map {
+            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+        }
+    }
+}

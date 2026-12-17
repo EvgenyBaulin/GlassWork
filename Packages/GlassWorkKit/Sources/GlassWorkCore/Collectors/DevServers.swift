@@ -28,6 +28,8 @@ public struct DevServer: Codable, Sendable, Equatable, Identifiable {
     public let project: String
     public let kind: Kind
     public let uptime: TimeInterval?
+    /// The folder the process runs in, for Reveal in Finder. Nil in snapshots from earlier versions.
+    public let directory: String?
 
     public init(
         port: Int,
@@ -36,7 +38,8 @@ public struct DevServer: Codable, Sendable, Equatable, Identifiable {
         tool: String? = nil,
         project: String,
         kind: Kind,
-        uptime: TimeInterval? = nil
+        uptime: TimeInterval? = nil,
+        directory: String? = nil
     ) {
         self.port = port
         self.pid = pid
@@ -45,6 +48,7 @@ public struct DevServer: Codable, Sendable, Equatable, Identifiable {
         self.project = project
         self.kind = kind
         self.uptime = uptime
+        self.directory = directory
     }
 
     public var id: String {
@@ -250,7 +254,8 @@ public enum DevServerFilter {
                 tool: details?.tool,
                 project: project(directory, home: home),
                 kind: kind,
-                uptime: details?.uptime
+                uptime: details?.uptime,
+                directory: directory.flatMap { $0 == "/" ? nil : $0 }
             )
         }
         .sorted { $0.port < $1.port }

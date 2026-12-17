@@ -60,13 +60,33 @@ struct GitWidget: View {
                     VStack(alignment: .leading, spacing: 7) {
                         header
                         pills
-                        ForEach(projects.prefix(6)) { row($0) }
+                        ForEach(projects.prefix(6)) { selectableRow($0) }
                         Spacer(minLength: 0)
                     }
                     Divider()
-                    details(projects[0])
+                    details(selected)
                 }
             }
+        }
+    }
+
+    /// The repository picked in the list; the first one until a row is clicked or when the pick is gone.
+    private var selected: GitRepository {
+        projects.first { $0.path == context.snapshot.gitSelected } ?? projects[0]
+    }
+
+    /// A row of the XL list: a click shows that repository on the right.
+    private func selectableRow(_ project: GitRepository) -> some View {
+        WidgetActionButton(action: .selectGitRepository(path: project.path)) {
+            row(project)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    project.path == selected.path ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear),
+                    in: .rect(cornerRadius: 12)
+                )
+                .contentShape(.rect)
         }
     }
 
