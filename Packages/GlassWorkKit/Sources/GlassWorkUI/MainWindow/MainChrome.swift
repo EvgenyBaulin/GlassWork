@@ -11,16 +11,22 @@ enum MainChrome {
     /// The window's fill over the blurred wallpaper.
     static let windowFill = themed(
         dark: NSColor(srgbRed: 0x1C / 255, green: 0x1A / 255, blue: 0x2A / 255, alpha: 0xEB / 255),
-        light: NSColor.white.withAlphaComponent(0.78)
+        light: NSColor(srgbRed: 0xF7 / 255, green: 0xF6 / 255, blue: 0xFB / 255, alpha: 0xF0 / 255)
     )
-    static let sidebarFill = themed(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.55))
-    static let sidebarBorder = themed(dark: .white.withAlphaComponent(0.12), light: .white.withAlphaComponent(0.7))
+    static let sidebarFill = themed(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0x99 / 255))
+    static let sidebarBorder = themed(
+        dark: .white.withAlphaComponent(0.12),
+        light: .white.withAlphaComponent(0x99 / 255)
+    )
     /// The selected row: darker blue on dark glass, the module blue on light.
     static let selectedRow = themed(
         dark: NSColor(srgbRed: 0x25 / 255, green: 0x63 / 255, blue: 0xEB / 255, alpha: 1),
-        light: NSColor(srgbRed: 0x3B / 255, green: 0x82 / 255, blue: 0xF6 / 255, alpha: 1)
+        light: NSColor(srgbRed: 0x3B / 255, green: 0x82 / 255, blue: 0xF5 / 255, alpha: 1)
     )
-    static let rowText = themed(dark: .white.withAlphaComponent(0xF2 / 255), light: .black.withAlphaComponent(0.85))
+    static let rowText = themed(
+        dark: .white.withAlphaComponent(0xF2 / 255),
+        light: NSColor(srgbRed: 0x1C / 255, green: 0x1C / 255, blue: 0x21 / 255, alpha: 0xF2 / 255)
+    )
     static let groupLabel = themed(dark: .white.withAlphaComponent(0x8C / 255), light: .black.withAlphaComponent(0.5))
     static let historyButton = themed(
         dark: .white.withAlphaComponent(0x59 / 255),
@@ -30,8 +36,11 @@ enum MainChrome {
         dark: .white.withAlphaComponent(0.8),
         light: .black.withAlphaComponent(0.7)
     )
+    /// The search field: the shared field fill in dark, the design's 6% black in light.
+    static let searchField = themed(dark: .white.withAlphaComponent(0.08), light: .black.withAlphaComponent(0x0F / 255))
     static let searchPlaceholder = themed(
-        dark: .white.withAlphaComponent(0x8C / 255), light: .black.withAlphaComponent(0.45)
+        dark: .white.withAlphaComponent(0x8C / 255),
+        light: NSColor(srgbRed: 0x1D / 255, green: 0x1D / 255, blue: 0x1F / 255, alpha: 0x73 / 255)
     )
 
     private static func themed(dark: NSColor, light: NSColor) -> Color {
@@ -139,7 +148,7 @@ public struct MainSearchField: View {
         }
         .padding(.horizontal, 8)
         .frame(width: width, height: 28)
-        .background(SetupStyle.field, in: .rect(cornerRadius: 10))
+        .background(MainChrome.searchField, in: .rect(cornerRadius: 10))
     }
 }
 

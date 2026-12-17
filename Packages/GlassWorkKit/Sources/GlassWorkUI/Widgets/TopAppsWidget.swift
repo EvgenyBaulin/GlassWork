@@ -139,7 +139,7 @@ private struct RankingSwitch: View {
 
 /// Rows of tile, name, bar and value. Apps have no icon here, as the extension cannot read other apps, so the
 /// tile carries the first letter.
-private struct AppRankRows: View {
+struct AppRankRows: View {
     let processes: [ProcessUsage]
     let ranking: TopAppsRanking
     let barWidth: CGFloat
@@ -150,16 +150,26 @@ private struct AppRankRows: View {
         Color(red: 0.294, green: 0.333, blue: 0.388), Palette.cyan,
     ]
 
+    /// Which of the tile colours an app gets. It depends only on the name (FNV-1a, which unlike `hashValue` is the
+    /// same in every run), so one app keeps one colour in both columns and between refreshes.
+    static func tileIndex(for name: String) -> Int {
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for byte in name.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01B3
+        }
+        return Int(hash % UInt64(tiles.count))
+    }
+
     var body: some View {
         let peak = max(processes.first.map(value) ?? 1, ranking == .cpu ? 0.1 : 1)
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(processes.enumerated()), id: \.element.id) { index, process in
+            ForEach(processes) { process in
                 HStack(spacing: 10) {
                     Text(String(process.name.prefix(1)).uppercased())
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 22, height: 22)
-                        .background(Self.tiles[index % Self.tiles.count], in: .rect(cornerRadius: 5))
+                        .background(Self.tiles[Self.tileIndex(for: process.name)], in: .rect(cornerRadius: 5))
                     Text(process.name)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)

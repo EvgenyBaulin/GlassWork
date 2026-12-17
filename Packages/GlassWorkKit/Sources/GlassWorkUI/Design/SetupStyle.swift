@@ -142,15 +142,22 @@ struct SetupChip<Items: View>: View {
     }
 }
 
-/// The 34 × 20 switch of the design.
+/// The 34 × 20 switch of the design. The design draws it for the dark theme only (the light frames reuse the "on"
+/// picture), so the light "off" picture is the dark one with its track in the light text colour at the same 18%.
 struct SetupSwitch: View {
     @Binding var isOn: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    private var imageName: String {
+        if isOn { return "MenuBarToggleOn" }
+        return scheme == .dark ? "MenuBarToggleOff" : "MenuBarToggleOffLight"
+    }
 
     var body: some View {
         Button {
             isOn.toggle()
         } label: {
-            Image(isOn ? "MenuBarToggleOn" : "MenuBarToggleOff", bundle: .module)
+            Image(imageName, bundle: .module)
                 .resizable()
                 .frame(width: 34, height: 21)
                 .frame(width: 34, height: 20, alignment: .top)

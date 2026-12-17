@@ -145,6 +145,16 @@ struct WidgetEmptyState: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .preference(key: WidgetShowsEmptyStateKey.self, value: true)
+    }
+}
+
+/// Set by a widget that draws a centred empty state, so the "Updated ... ago" pill can stay out of its way.
+struct WidgetShowsEmptyStateKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }
 
