@@ -208,6 +208,15 @@ public extension ModuleOptionSpec {
                 fallback: ""
             ),
             option(
+                .cpu, Key.topAppsAverage, "Average over", "Усреднять за",
+                .choice([
+                    OptionChoice(TopAppsAverage.now.rawValue, "Now"),
+                    OptionChoice(TopAppsAverage.oneMinute.rawValue, "1 minute"),
+                    OptionChoice(TopAppsAverage.fiveMinutes.rawValue, "5 minutes"),
+                ]),
+                fallback: TopAppsAverage.now.rawValue
+            ),
+            option(
                 .cpu, Key.samplingSeconds, "Sampling interval", "Частота опроса",
                 .choice([OptionChoice("1", "1 s"), OptionChoice("2", "2 s"), OptionChoice("5", "5 s")]),
                 fallback: "2", isAdvanced: true

@@ -90,6 +90,7 @@ public enum ItemOption {
     public static let warnBelow = "warnBelow"
     public static let topAppsRanking = "topAppsWidgetRanking"
     public static let topAppsCount = "topAppsWidgetCount"
+    public static let topAppsAverage = "topAppsWidgetAverage"
     public static let excludedDevices = "excludedDevices"
     public static let seenDevices = "seenDevices"
     public static let dateFigure = "dateFormat"

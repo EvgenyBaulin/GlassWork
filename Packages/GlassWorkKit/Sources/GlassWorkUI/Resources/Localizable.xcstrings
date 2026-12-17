@@ -29275,6 +29275,16 @@
         }
       }
     },
+    "Average over" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усреднять за"
+          }
+        }
+      }
+    },
     "Line %lld: regular expression is too long or repeats a repeated group" : {
       "localizations" : {
         "ru" : {

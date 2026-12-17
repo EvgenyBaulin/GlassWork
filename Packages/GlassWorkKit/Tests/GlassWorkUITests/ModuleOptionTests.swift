@@ -36,6 +36,24 @@ struct OptionTableTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    @Test func topAppsAverageUsesTheSharedChoiceRow() throws {
+        let spec = try #require(ModuleOptionSpec.rows(for: .cpu).first { $0.key == ItemOption.topAppsAverage })
+        #expect(spec.title == "Average over")
+        guard case let .choice(choices) = spec.kind else {
+            Issue.record("Averaging needs a choice control")
+            return
+        }
+        #expect(choices.map(\.title) == ["Now", "1 minute", "5 minutes"])
+        #expect(choices.map(\.value) == TopAppsAverage.allCases.map(\.rawValue))
+        var settings = AppSettings()
+        #expect(spec.read(settings) == TopAppsAverage.now.rawValue)
+        spec.write(&settings, TopAppsAverage.fiveMinutes.rawValue)
+        let options = settings.module(.cpu)?.options ?? [:]
+        #expect(TopAppsOptions(options: options).averageOver == .fiveMinutes)
+        spec.write(&settings, TopAppsAverage.now.rawValue)
+        #expect(settings.module(.cpu)?.options[ItemOption.topAppsAverage] == nil)
+    }
+
     @Test func everyTitleIsInTheCatalogWithTheSameRussian() {
         #expect(!Self.catalog.isEmpty)
         for spec in ModuleOptionSpec.all where !Self.productNames.contains(spec.title) {
@@ -46,6 +64,9 @@ struct OptionTableTests {
     /// What each choice must say in Russian. A key can already exist with another meaning: «Down» is a server
     /// that is down, not a download, so checking that a key exists is not enough.
     private static let choiceRussian: [String: String] = [
+        "Now": "Сейчас",
+        "1 minute": "1 минуту",
+        "5 minutes": "5 минут",
         "1 MB/s": "1 МБ/с",
         "3 apps": "3 приложения",
         "5 apps": "5 приложений",

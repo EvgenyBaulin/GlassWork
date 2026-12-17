@@ -25,6 +25,18 @@ extension SystemMonitor {
 }
 
 extension SystemMonitor {
+    public func addTopApps(options: TopAppsOptions, to snapshot: inout WidgetSnapshot) {
+        snapshot.topAppsOptions = options
+        snapshot.topAppsAverages = nil
+        guard options.averageOver != .now else { return }
+        let averaged = apps.averaged(over: options.averageOver, at: snapshot.date)
+        let candidates = averaged.sorted(by: .cpu).prefix(12) + averaged.sorted(by: .memory).prefix(12)
+        var seen = Set<AppUsage.ID>()
+        snapshot.topAppsAverages = candidates.filter { seen.insert($0.id).inserted }.map {
+            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+        }
+    }
+
     /// The busiest processes and apps, by CPU and by memory, for Activity and Top Apps.
     func addRankings(to snapshot: inout WidgetSnapshot) {
         snapshot.processes = Array(processes.sorted { $0.cpu > $1.cpu }.prefix(12))
