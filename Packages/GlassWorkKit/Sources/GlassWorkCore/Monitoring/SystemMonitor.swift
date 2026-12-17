@@ -323,6 +323,9 @@ public final class SystemMonitor {
                 history.points(in: .hour, now: date).filter { $0.date >= since }
             }
         }
+        if kinds.contains(.macHealth) {
+            snapshot.memoryHistory = histories[.memory]?.points(in: .hour, now: date)
+        }
         if kinds.contains(.diskActivity) {
             snapshot.diskActivity = diskActivity
             snapshot.diskMinute = diskHistory(.minute, seconds: 60, at: date)

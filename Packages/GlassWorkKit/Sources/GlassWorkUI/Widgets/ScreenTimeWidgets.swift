@@ -80,36 +80,6 @@ struct ScreenHourChart: View {
     }
 }
 
-/// Seven days as bars, today in full color and the rest toned down, with labels below.
-struct ScreenWeekChart: View {
-    let days: [ScreenWeekStats.Day]
-    let tint: Color
-    let height: CGFloat
-    var reference: Double?
-    var hover: Date?
-
-    var body: some View {
-        VStack(spacing: 2) {
-            InteractiveChart(
-                series: [ChartSeries(
-                    id: "week",
-                    title: loc("Active"),
-                    color: tint,
-                    points: days.map { History<Double>.Point(date: $0.date, value: $0.seconds) },
-                    format: { WidgetDuration.short($0) }
-                )],
-                height: height,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
-                style: .bars(unit: .day),
-                reference: reference,
-                emphasized: days.last?.date,
-                initialHover: hover
-            )
-            WidgetAxisLabels(labels: days.map { WidgetDuration.weekday($0.date) })
-        }
-    }
-}
-
 /// Today so far, against the days before it.
 struct ScreenTimeWidget: View {
     let context: TimeContext
@@ -129,6 +99,10 @@ struct ScreenTimeWidget: View {
 
     private var categories: ScreenCategoryStats {
         ScreenCategoryStats(day: day, categories: log.categories)
+    }
+
+    private func appStack(_ week: ScreenWeekStats) -> ScreenAppStack {
+        ScreenAppStack(log: log, days: week.days.map(\.date))
     }
 
     var body: some View {
@@ -188,6 +162,7 @@ struct ScreenTimeWidget: View {
                             tint: Palette.purple,
                             height: 112,
                             reference: week.dailyAverage,
+                            stack: appStack(week),
                             hover: chartHover
                         )
                         Divider()
@@ -346,7 +321,9 @@ struct ScreenTimeWeekWidget: View {
                 tint: Palette.purple,
                 height: height,
                 reference: week.dailyAverage,
-                hover: chartHover
+                stack: ScreenAppStack(log: context.snapshot.screenTime, days: week.days.map(\.date)),
+                hover: chartHover,
+                isRoomy: context.size != .medium
             )
         } else {
             InteractiveChart(

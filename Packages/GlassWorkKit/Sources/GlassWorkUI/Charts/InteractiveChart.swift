@@ -65,12 +65,17 @@ public struct InteractiveChart: View {
     private let style: ChartStyle
     private let reference: Double?
     private let emphasized: Date?
+    private let showsTotal: Bool
     @State private var hover: Date?
+    /// The segment of a stacked bar under the cursor.
+    @State private var hoverSeries: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `reference` draws a dashed line at that value, such as an average.
     /// `emphasized` keeps one bar in full color and tones down the rest, for today among other days.
-    /// `initialHover` starts the chart as if the cursor were there, for tests of the hover state.
+    /// `initialHover` starts the chart as if the cursor were there, for tests of the hover state, and
+    /// `initialHoverSeries` picks the segment of a stacked bar. `showsTotal` puts the sum of a stacked bar in the
+    /// tooltip's heading.
     public init(
         series: [ChartSeries],
         domain: ClosedRange<Double>? = nil,
@@ -80,7 +85,9 @@ public struct InteractiveChart: View {
         style: ChartStyle = .area,
         reference: Double? = nil,
         emphasized: Date? = nil,
-        initialHover: Date? = nil
+        showsTotal: Bool = false,
+        initialHover: Date? = nil,
+        initialHoverSeries: String? = nil
     ) {
         self.series = series
         self.domain = domain
@@ -90,7 +97,9 @@ public struct InteractiveChart: View {
         self.style = style
         self.reference = reference
         self.emphasized = emphasized
+        self.showsTotal = showsTotal
         _hover = State(initialValue: initialHover)
+        _hoverSeries = State(initialValue: initialHoverSeries)
     }
 
     public var body: some View {
@@ -168,7 +177,7 @@ public struct InteractiveChart: View {
     /// The bar under the cursor stays bright while the others step back.
     @ChartContentBuilder
     private func barMark(_ point: History<Double>.Point, line: ChartSeries, index: Int) -> some ChartContent {
-        let color = line.color.opacity(barOpacity(at: point.date))
+        let color = line.color.opacity(barOpacity(at: point.date, in: line))
         if case .stackedBars = style {
             BarMark(
                 x: .value("Time", point.date, unit: style.unit ?? .day),
@@ -206,9 +215,10 @@ public struct InteractiveChart: View {
         }
     }
 
-    private func barOpacity(at date: Date) -> Double {
+    private func barOpacity(at date: Date, in line: ChartSeries) -> Double {
         if let hover {
-            return hover == date ? 1 : 0.35
+            guard hover == date else { return 0.35 }
+            return hoverSeries == nil || hoverSeries == line.id ? 1 : 0.5
         }
         if let emphasized {
             return emphasized == date ? 1 : 0.55
@@ -253,18 +263,33 @@ public struct InteractiveChart: View {
                     switch phase {
                     case let .active(location):
                         hover = snapped(proxy.value(atX: location.x, as: Date.self))
+                        hoverSeries = segment(atY: proxy.value(atY: location.y, as: Double.self))
                     case .ended:
                         hover = nil
+                        hoverSeries = nil
                     }
                 }
-            if let hover, let position = proxy.position(forX: hover) {
-                ChartTooltip(date: hover, rows: tooltipRows(at: hover), dateStyle: tooltipDate)
-                    .fixedSize()
-                    .alignmentGuide(.leading) { size in
-                        -tooltipX(position, width: size.width, container: geometry.size.width)
-                    }
-                    .offset(y: height < Self.tallEnoughForTooltip ? height + 4 : 0)
+            if let hover, let frame = segmentFrame(at: hover, proxy: proxy, size: geometry.size) {
+                RoundedRectangle(cornerRadius: 2)
+                    .strokeBorder(.white, lineWidth: 1.5)
+                    .frame(width: frame.width, height: frame.height)
+                    .offset(x: frame.minX, y: frame.minY)
                     .allowsHitTesting(false)
+            }
+            if let hover, let position = proxy.position(forX: hover) {
+                ChartTooltip(
+                    date: hover,
+                    rows: tooltipRows(at: hover),
+                    dateStyle: tooltipDate,
+                    total: total(at: hover),
+                    heading: hover == emphasized ? loc("Today") : nil
+                )
+                .fixedSize()
+                .alignmentGuide(.leading) { size in
+                    -tooltipX(position, width: size.width, container: geometry.size.width)
+                }
+                .offset(y: height < Self.tallEnoughForTooltip ? height + 4 : 0)
+                .allowsHitTesting(false)
             }
         }
     }
@@ -280,9 +305,59 @@ public struct InteractiveChart: View {
     private func tooltipRows(at date: Date) -> [ChartTooltip.Row] {
         series.compactMap { line in
             line.nearest(to: date).map {
-                ChartTooltip.Row(id: line.id, title: line.title, value: line.format($0.value), color: line.color)
+                ChartTooltip.Row(
+                    id: line.id,
+                    title: line.title,
+                    value: line.format($0.value),
+                    color: line.color,
+                    isDimmed: hoverSeries != nil && hoverSeries != line.id
+                )
             }
         }
+    }
+
+    private var isStacked: Bool {
+        if case .stackedBars = style {
+            return true
+        }
+        return false
+    }
+
+    /// The stacked series a value on the vertical axis falls in, nil above the bar or when nothing is stacked.
+    private func segment(atY value: Double?) -> String? {
+        guard isStacked, let value, let hover, value >= 0 else { return nil }
+        var base = 0.0
+        for line in plottedSeries {
+            let top = base + (line.nearest(to: hover)?.value ?? 0)
+            if value < top {
+                return line.id
+            }
+            base = top
+        }
+        return nil
+    }
+
+    /// Where the hovered segment lies, for its outline.
+    private func segmentFrame(at date: Date, proxy: ChartProxy, size: CGSize) -> CGRect? {
+        guard isStacked, let id = hoverSeries, let start = proxy.position(forX: date) else { return nil }
+        var base = 0.0
+        for line in plottedSeries {
+            let top = base + (line.nearest(to: date)?.value ?? 0)
+            if line.id == id, top > base,
+               let upper = proxy.position(forY: top), let lower = proxy.position(forY: base)
+            {
+                // A day's position is where its slot begins; the bar is 70% wide in the middle of it.
+                let slot = size.width / CGFloat(max(series.first?.points.count ?? 1, 1))
+                return CGRect(x: start + slot * 0.15, y: upper, width: slot * 0.7, height: lower - upper)
+            }
+            base = top
+        }
+        return nil
+    }
+
+    private func total(at date: Date) -> String? {
+        guard showsTotal, isStacked, let format = series.first?.format else { return nil }
+        return format(series.compactMap { $0.nearest(to: date)?.value }.reduce(0, +))
     }
 
     /// 16 pt right of the cursor, flipping left near the edge and staying 8 pt inside the chart.
@@ -298,14 +373,25 @@ struct ChartTooltip: View {
         let title: String
         let value: String
         let color: Color
+        /// Steps back while another row is the one under the cursor.
+        var isDimmed = false
     }
 
     var date: Date?
     let rows: [Row]
     var dateStyle = Date.FormatStyle(date: .omitted, time: .standard).regional
+    /// The sum of stacked rows. It moves the date to the top, where the sum follows it.
+    var total: String?
+    /// Stands in for the date in the heading, such as `Today`.
+    var heading: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
+            if let date, let total {
+                Text("\(heading ?? date.formatted(dateStyle)) · \(total)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
             ForEach(rows) { row in
                 HStack(spacing: 5) {
                     Circle().fill(row.color).frame(width: 6, height: 6)
@@ -313,8 +399,9 @@ struct ChartTooltip: View {
                     Spacer(minLength: 8)
                     Text(row.value).fontWeight(.semibold).monospacedDigit()
                 }
+                .opacity(row.isDimmed ? 0.5 : 1)
             }
-            if let date {
+            if let date, total == nil {
                 Text(date.formatted(dateStyle))
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
