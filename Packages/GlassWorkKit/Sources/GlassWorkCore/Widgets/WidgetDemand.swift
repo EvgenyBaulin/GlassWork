@@ -35,14 +35,14 @@ public extension MonitorDemand {
         memory = !kinds.isDisjoint(with: [.activity, .macHealth, .uptime])
         gpu = kinds.contains(.activity)
         network = kinds.contains(.network)
-        disk = !kinds.isDisjoint(with: [.storage, .diskActivity])
-        battery = !kinds.isDisjoint(with: [.battery, .todayAtAGlance])
-        sensors = !kinds.isDisjoint(with: [.temperature, .fans])
+        disk = !kinds.isDisjoint(with: [.storage, .diskActivity, .macHealth])
+        battery = !kinds.isDisjoint(with: [.battery, .todayAtAGlance, .macHealth])
+        sensors = !kinds.isDisjoint(with: [.temperature, .fans, .macHealth])
         sensorDetail = sensors ? .full : .summary
         slowProcesses = !kinds.isDisjoint(with: [.activity, .topApps])
         developer = Set(kinds.compactMap(\.developerModule))
         devices = kinds.contains(.devices)
-        timeMachine = kinds.contains(.timeMachine)
+        timeMachine = !kinds.isDisjoint(with: [.timeMachine, .macHealth])
     }
 
     /// Everything either side asks for.

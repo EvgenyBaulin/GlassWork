@@ -25619,6 +25619,16 @@
         }
       }
     },
+    "Nothing needs your attention." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не требует внимания."
+          }
+        }
+      }
+    },
     "No more events" : {
       "localizations" : {
         "ru" : {
@@ -25635,6 +25645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вывода пока нет."
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В норме"
           }
         }
       }
@@ -25675,6 +25695,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld ещё сегодня"
+          }
+        }
+      }
+    },
+    "1 h ago" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ч назад"
+          }
+        }
+      }
+    },
+    "1 thing needs a look: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требует внимания: %@."
+          }
+        }
+      }
+    },
+    "2 things need a look: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требуют внимания: %@."
           }
         }
       }
@@ -25807,6 +25857,16 @@
         }
       }
     },
+    "Checks" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверки"
+          }
+        }
+      }
+    },
     "Checks are paused until the Mac is back online." : {
       "localizations" : {
         "ru" : {
@@ -25853,6 +25913,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последняя проверка обновлений"
+          }
+        }
+      }
+    },
+    "let it cool down" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дайте ему остыть"
           }
         }
       }
@@ -26007,6 +26077,26 @@
         }
       }
     },
+    "%lld things need a look, starting with %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требуют внимания (%lld), в первую очередь: %@."
+          }
+        }
+      }
+    },
+    "%lld things need a look: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требуют внимания (%lld): %@."
+          }
+        }
+      }
+    },
     "Bottom" : {
       "localizations" : {
         "ru" : {
@@ -26033,6 +26123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показ и скрытие"
+          }
+        }
+      }
+    },
+    "Since %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С %@"
           }
         }
       }
@@ -26093,6 +26193,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "не найдена"
+          }
+        }
+      }
+    },
+    "Needs attention" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно внимание"
           }
         }
       }
@@ -26377,6 +26487,36 @@
         }
       }
     },
+    "CPU %@, fans fast" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU %@, вентиляторы быстрые"
+          }
+        }
+      }
+    },
+    "CPU %@, fans quiet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU %@, вентиляторы тихие"
+          }
+        }
+      }
+    },
+    "CPU %@, fans running" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU %@, вентиляторы работают"
+          }
+        }
+      }
+    },
     "+ %lld more lines" : {
       "localizations" : {
         "ru" : {
@@ -26653,6 +26793,36 @@
         }
       }
     },
+    "have the battery checked" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "проверьте батарею"
+          }
+        }
+      }
+    },
+    "Heat" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нагрев"
+          }
+        }
+      }
+    },
+    "heat" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нагрев"
+          }
+        }
+      }
+    },
     "Startup" : {
       "localizations" : {
         "ru" : {
@@ -26679,6 +26849,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Язык и форматы"
+          }
+        }
+      }
+    },
+    "Last backup %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последняя копия %@"
+          }
+        }
+      }
+    },
+    "Last restart: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последний перезапуск: %@"
           }
         }
       }
@@ -26783,6 +26973,36 @@
         }
       }
     },
+    "Suggestion: %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совет: %@."
+          }
+        }
+      }
+    },
+    "Swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Своп"
+          }
+        }
+      }
+    },
+    "swap" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "своп"
+          }
+        }
+      }
+    },
     "Status: off" : {
       "localizations" : {
         "ru" : {
@@ -26833,6 +27053,16 @@
         }
       }
     },
+    "Elevated" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повышена"
+          }
+        }
+      }
+    },
     "Reset all settings…" : {
       "localizations" : {
         "ru" : {
@@ -26849,6 +27079,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Время ответа · 24 ч"
+          }
+        }
+      }
+    },
+    "Restart to clear swap and memory" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезагрузите, чтобы освободить своп и память"
+          }
+        }
+      }
+    },
+    "restart your Mac" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "перезагрузите Mac"
+          }
+        }
+      }
+    },
+    "run a backup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сделайте резервную копию"
           }
         }
       }
@@ -26983,12 +27243,42 @@
         }
       }
     },
+    "free up disk space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "освободите место на диске"
+          }
+        }
+      }
+    },
     "Bank of Russia daily rates via cbr-xml-daily.ru" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ежедневные курсы Банка России через cbr-xml-daily.ru"
+          }
+        }
+      }
+    },
+    "Battery health" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здоровье батареи"
+          }
+        }
+      }
+    },
+    "battery health" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "здоровье батареи"
           }
         }
       }
@@ -27009,6 +27299,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Адаптер MediaRemote — «Сейчас играет» (BSD-3)"
+          }
+        }
+      }
+    },
+    "memory" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "память"
+          }
+        }
+      }
+    },
+    "Memory pressure · last hour" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Давление памяти · последний час"
           }
         }
       }
@@ -27351,6 +27661,26 @@
         }
       }
     },
+    "%@ written to disk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ записано на диск"
+          }
+        }
+      }
+    },
+    "%@ · %lld cycles" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · циклов: %lld"
+          }
+        }
+      }
+    },
     "%@ · Compose" : {
       "localizations" : {
         "ru" : {
@@ -27521,6 +27851,16 @@
         }
       }
     },
+    "disk space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "место на диске"
+          }
+        }
+      }
+    },
     "This Mac has no internal battery. Accessories report their charge over Bluetooth." : {
       "localizations" : {
         "ru" : {
@@ -27627,6 +27967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Трафик на паузе, пока страну не подтвердит каждое соединение (IPv4, IPv6, прокси)."
+          }
+        }
+      }
+    },
+    "up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "работает"
           }
         }
       }
@@ -27851,12 +28201,62 @@
         }
       }
     },
+    "backups" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "копии"
+          }
+        }
+      }
+    },
     "Pause or resume updates" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Приостановить или возобновить обновления"
+          }
+        }
+      }
+    },
+    "Poor" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плохо"
+          }
+        }
+      }
+    },
+    "Pressure elevated" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Давление повышено"
+          }
+        }
+      }
+    },
+    "Pressure high, apps compressed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Давление высокое, приложения сжаты"
+          }
+        }
+      }
+    },
+    "Pressure normal" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Давление в норме"
           }
         }
       }

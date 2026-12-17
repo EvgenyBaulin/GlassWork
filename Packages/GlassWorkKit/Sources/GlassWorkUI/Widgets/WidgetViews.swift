@@ -158,7 +158,8 @@ public struct WidgetFace: View {
             switch kind {
             case .activity: ActivityWidget(size: size, snapshot: snapshot)
             case .battery: BatteryWidget(size: size, snapshot: snapshot)
-            case .macHealth, .uptime: MacHealthWidget(size: size, snapshot: snapshot, now: now)
+            case .macHealth: MacHealthWidget(size: size, snapshot: snapshot, now: now)
+            case .uptime: UptimeWidget(size: size, snapshot: snapshot, now: now)
             case .digitalClock:
                 DigitalClockWidget(
                     size: size, now: now, cities: snapshot.everyday.cities, showsSeconds: showsSeconds
@@ -320,40 +321,5 @@ struct BatteryWidget: View {
 
     private func status(_ battery: BatterySample) -> String {
         battery.isCharging ? loc("Charging") : battery.isOnAC ? loc("Power Adapter") : loc("On battery")
-    }
-}
-
-struct MacHealthWidget: View {
-    let size: WidgetSize
-    let snapshot: WidgetSnapshot
-    let now: Date
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            MacHealthTitle(text: loc("Running smoothly"))
-            if let boot = snapshot.bootTime {
-                Text(CompactDuration.format(now.timeIntervalSince(boot)))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-            }
-            Spacer()
-            if let memory = snapshot.memory {
-                InfoRow(title: loc("Memory"), value: Format.percent(memory.usedShare))
-                InfoRow(title: loc("Swap used"), value: Format.bytes(Double(memory.swapUsed), style: .precise))
-            }
-        }
-    }
-}
-
-/// The desktop gives a small widget less room than its nominal size, so the text shrinks instead of being cut.
-struct MacHealthTitle: View {
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark.circle.fill")
-            Text(text).lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(Palette.green)
     }
 }

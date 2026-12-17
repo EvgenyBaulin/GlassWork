@@ -280,13 +280,19 @@ enum WidgetDuration {
 /// Short labels under a bar chart, spread evenly.
 struct WidgetAxisLabels: View {
     let labels: [String]
+    /// Draws the last label in red, for today.
+    var highlightedLast = false
+
+    private func isToday(_ index: Int) -> Bool {
+        highlightedLast && index == labels.count - 1
+    }
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
+            ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                 Text(label)
                     .font(.system(size: 9))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isToday(index) ? AnyShapeStyle(Palette.red) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
             }

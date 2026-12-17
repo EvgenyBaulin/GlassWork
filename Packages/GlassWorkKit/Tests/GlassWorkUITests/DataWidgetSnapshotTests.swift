@@ -75,7 +75,7 @@ struct DataWidgetSnapshotTests {
     /// The desktop gives a small widget less room than its nominal size, so this is tighter than any real one.
     @Test(arguments: ["Running smoothly", "Всё работает"])
     func uptimeTitleFitsATightWidget(title: String) {
-        let view = MacHealthTitle(text: title).frame(width: 100, height: 20, alignment: .leading)
+        let view = UptimeTitle(text: title).frame(width: 100, height: 20, alignment: .leading)
         let host = NSHostingView(rootView: view.padding(8).background(.black).environment(\.colorScheme, .dark))
         host.frame = CGRect(x: 0, y: 0, width: 116, height: 36)
         withSnapshotTesting(record: .missing) {
