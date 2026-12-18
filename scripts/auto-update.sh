@@ -135,6 +135,7 @@ PLIST
 disable() {
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
     rm -f "$PLIST"
+    mkdir -p "$STATE_DIR"
     log "auto-update disabled"
 }
 

@@ -208,7 +208,6 @@ public struct DockView: View {
         }
         .coordinateSpace(.named(Self.canvas))
         .onChange(of: space) { _, space in actions.needsSpace(space) }
-        .onChange(of: state.openCard) { _, open in removeEmptyFolders(keeping: open) }
         .onChange(of: dropTarget) { _, target in startHold(on: target) }
         .onChange(of: holdReady) { _, ready in springOpen(ready) }
     }
@@ -254,15 +253,6 @@ public struct DockView: View {
             }
         case .app, .widget:
             EmptyView()
-        }
-    }
-
-    /// A folder made from the menu and left empty goes with its card, however the card closed: its own button,
-    /// its tile, another card, or a click anywhere else.
-    private func removeEmptyFolders(keeping open: String?) {
-        let items = settings.items
-        if DockLayout.removingEmptyFolders(from: items, keeping: open) != items {
-            actions.update { DockLayout.removingEmptyFolders(from: $0, keeping: open) }
         }
     }
 

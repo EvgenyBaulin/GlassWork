@@ -34,6 +34,28 @@ public enum DockDrag {
 }
 
 public extension DockLayout {
+    static func newFolder(named base: String, in items: [DockItem]) -> AppFolder {
+        let names = Set(items.compactMap { item -> String? in
+            guard case let .folder(folder) = item else { return nil }
+            return folder.name.lowercased()
+        })
+        var name = base
+        var suffix = 2
+        while names.contains(name.lowercased()) {
+            name = "\(base) \(suffix)"
+            suffix += 1
+        }
+        return AppFolder(name: name, apps: [])
+    }
+
+    @discardableResult
+    static func insertNewFolder(named base: String, into items: inout [DockItem]) -> AppFolder {
+        let folder = newFolder(named: base, in: items)
+        // Trash is a separate slot, so appending keeps it after the new folder.
+        items = addingFolder(folder, to: items)
+        return folder
+    }
+
     /// Moves an element into another's place, or to the end without one: dragged up it lands in front of it,
     /// dragged down, behind it. Unknown elements change nothing.
     static func moving<Element: Equatable>(

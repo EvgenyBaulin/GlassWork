@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct DockItemsView: View {
     let store: SettingsStore
     let monitor: SystemMonitor
+    @State private var selectedFolder: UUID?
+    @FocusState private var isNaming: Bool
     private static let tile = 36.96
     private static let gap = 7.0
 
@@ -21,9 +23,19 @@ struct DockItemsView: View {
                 title: loc("Apps and folders"),
                 note: loc("Drag to reorder. Drop an icon on another for a folder.")
             ) {
+                Button { newFolder() } label: { addLabel(loc("New app folder")) }.buttonStyle(.plain)
                 Button { addApp() } label: { addLabel(loc("Add app")) }.buttonStyle(.plain)
             } content: {
                 grid(items.filter { Self.kind($0) == 0 }, kind: 0)
+                if let folder = store.settings.dock.folders.first(where: { $0.id == selectedFolder }) {
+                    TextField(loc("Folder name"), text: Binding(
+                        get: { folder.name },
+                        set: { name in update { DockLayout.rename(folder: folder.id, to: name, in: $0) } }
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .focused($isNaming)
+                    .task(id: selectedFolder) { isNaming = true }
+                }
             }
             card(
                 title: loc("Widgets"),
@@ -52,11 +64,11 @@ struct DockItemsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(title).font(.system(size: 12.5, weight: .semibold))
-                Text(note).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
                 Spacer(minLength: 0)
                 button()
             }
-            .frame(height: 24.32)
+            Text(note).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
             content()
         }
         .padding(.horizontal, 14)
@@ -113,8 +125,16 @@ struct DockItemsView: View {
         case let .app(app):
             AppIcon(app: app, size: Self.tile).help(app.name)
         case let .folder(folder):
-            FolderTile(folder: folder, size: Self.tile, isRunning: false, showsIndicator: false) {}
-                .help(folder.name)
+            FolderTile(folder: folder, size: Self.tile, isRunning: false, showsIndicator: false) {
+                selectedFolder = folder.id
+                isNaming = true
+            }
+            .overlay {
+                if selectedFolder == folder.id {
+                    RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 2)
+                }
+            }
+            .help(folder.name)
         case let .widget(module):
             WidgetTile(module: module, size: Self.tile, monitor: monitor, click: {}, hold: {})
                 .help("\(module.title). \(module.dockClickTitle)")
@@ -141,6 +161,7 @@ struct DockItemsView: View {
         case let .app(app):
             if !app.isFinder { removeButton(item) }
         case let .folder(folder):
+            Button(loc("Rename…")) { selectedFolder = folder.id; isNaming = true }
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case .widget:
@@ -181,7 +202,7 @@ struct DockItemsView: View {
                         app,
                         onto: other,
                         in: current,
-                        making: AppFolder(name: loc("New Folder"), apps: [])
+                        making: DockLayout.newFolder(named: loc("New Folder"), in: current)
                     )
                 case let .folder(folder):
                     return DockLayout.drop(app, into: folder, in: current)
@@ -195,6 +216,13 @@ struct DockItemsView: View {
     }
 
     // MARK: - Adding
+
+    private func newFolder() {
+        store.update { settings in
+            selectedFolder = DockLayout.insertNewFolder(named: loc("New Folder"), into: &settings.dock.items).id
+        }
+        isNaming = true
+    }
 
     private var widgets: [ModuleID] {
         store.settings.dock.widgets

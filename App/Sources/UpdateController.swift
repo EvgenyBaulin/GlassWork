@@ -5,6 +5,7 @@ import Sparkle
 /// Keeps Sparkle's state and preferences shared by the menus and Settings.
 @MainActor @Observable
 final class UpdateController {
+    let localBuild = LocalBuildUpdates()
     private(set) var canCheck = false
     private(set) var isAvailable = false
     private(set) var lastCheckDate: Date?

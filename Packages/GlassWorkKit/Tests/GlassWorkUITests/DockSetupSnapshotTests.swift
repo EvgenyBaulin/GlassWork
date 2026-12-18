@@ -71,6 +71,16 @@ struct DockSetupSnapshotTests {
     }
 
     @Test(arguments: [true, false])
+    func itemsWithNewFolderButton(dark: Bool) {
+        snapshotPanel(
+            DockItemsView(store: store(isOn: true, magnifies: true), monitor: SystemMonitor())
+                .padding(16).frame(width: 440).environment(\.locale, locale),
+            name: "items-new-folder",
+            dark: dark
+        )
+    }
+
+    @Test(arguments: [true, false])
     func behaviour(dark: Bool) {
         snapshotPanel(harness(.behaviour, isOn: true, dark: dark), name: "behaviour", dark: dark)
     }

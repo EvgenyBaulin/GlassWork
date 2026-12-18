@@ -168,9 +168,8 @@ struct DockBackgroundMenu: View {
         }
     }
 
-    /// Opens at once, so apps can be dragged in. Left empty, it goes when its card closes, however that happens.
     private func makeFolder() {
-        let folder = AppFolder(name: loc("New Folder"), apps: [])
+        let folder = DockLayout.newFolder(named: loc("New Folder"), in: settings.items)
         actions.update { DockLayout.addingFolder(folder, to: $0) }
         openCard(DockItem.folder(folder).id)
     }

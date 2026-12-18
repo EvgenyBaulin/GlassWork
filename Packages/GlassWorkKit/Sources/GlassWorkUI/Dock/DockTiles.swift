@@ -213,7 +213,7 @@ struct FolderCard: View {
                     .focused($isNaming)
                     .onSubmit(rename)
                     // A folder just made by a drop or from the menu opens ready to be named.
-                    .onAppear { isNaming = folder.name == loc("New Folder") }
+                    .onAppear { isNaming = folder.apps.isEmpty || folder.name == loc("New Folder") }
                 Menu {
                     Picker(loc("Sort by"), selection: sortBinding) {
                         ForEach(FolderSort.allCases, id: \.self) { Text($0.title).tag($0) }

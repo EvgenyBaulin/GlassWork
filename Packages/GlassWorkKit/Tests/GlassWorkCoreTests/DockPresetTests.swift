@@ -238,27 +238,12 @@ struct DockFolderMenuTests {
         #expect(items == [.app(notes), .folder(folder)])
     }
 
-    @Test func anEmptyFolderIsRemovedAndAFullOneStays() {
+    @Test func anEmptyFolderCanBeAddedBesideAFullOne() {
         let empty = AppFolder(name: "Empty", apps: [])
         let full = AppFolder(name: "Full", apps: [mail])
         let items = DockLayout.addingFolder(empty, to: [.folder(full)])
         #expect(items.count == 2)
-        #expect(DockLayout.removingEmptyFolders(from: items) == [.folder(full)])
-    }
-
-    /// Just made and open, it must survive until apps can be dragged in.
-    @Test func theFolderOpenNowStaysEvenIfEmpty() {
-        let empty = AppFolder(name: "Empty", apps: [])
-        let items: [DockItem] = [.folder(empty)]
-        #expect(DockLayout.removingEmptyFolders(from: items, keeping: DockItem.folder(empty).id) == items)
-    }
-
-    /// Another card opening closes this one, and that counts.
-    @Test func anEmptyFolderGoesWhenAnotherCardOpens() {
-        let empty = AppFolder(name: "Empty", apps: [])
-        let full = AppFolder(name: "Full", apps: [mail])
-        let items: [DockItem] = [.folder(empty), .folder(full)]
-        #expect(DockLayout.removingEmptyFolders(from: items, keeping: DockItem.folder(full).id) == [.folder(full)])
+        #expect(items == [.folder(full), .folder(empty)])
     }
 
     @Test func listsFoldersInOrder() {
