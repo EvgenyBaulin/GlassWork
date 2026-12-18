@@ -80,38 +80,54 @@ struct FanControlForm: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: isEnabled) {
-                    Text(loc("Enable fan control"))
-                    Text(loc("Installs GlassWorkFanHelper once · admin password"))
-                }
-                LabeledContent(loc("Helper status")) { statusChip }
+        SettingsPageScroll {
+            SettingsCard {
+                SettingsToggleRow(
+                    loc("Enable fan control"),
+                    caption: loc("Installs GlassWorkFanHelper once · admin password"),
+                    isOn: isEnabled
+                )
+                SettingsDivider()
+                SettingsRow(loc("Helper status")) { statusChip }
                 if control.helperState == .needsApproval {
-                    Button(loc("Open Login Items")) { control.openApproval() }
+                    SettingsDivider()
+                    SettingsButtonRow {
+                        SettingsButton(loc("Open Login Items")) { control.openApproval() }
+                    }
                 }
-                Picker(loc("Default mode on launch"), selection: launchMode) {
-                    ForEach(FanMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                SettingsDivider()
+                SettingsRow(loc("Default mode on launch")) {
+                    Picker(loc("Default mode on launch"), selection: launchMode) {
+                        ForEach(FanMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .disabled(!control.canControl)
                 }
-                .disabled(!control.canControl)
             }
-            Section(loc("Safety (always on)")) {
+            SettingsGroup(loc("Safety (always on)")) {
                 FanSafetyRow("checkmark.shield", loc("Returns to Auto on quit, sleep, restart or crash."))
+                SettingsDivider()
                 FanSafetyRow("timer", loc("The helper returns to Auto if the app is silent for 10 s."))
+                SettingsDivider()
                 FanSafetyRow("thermometer.high", loc("Average CPU above 95 °C switches Curve and Custom to Max."))
+                SettingsDivider()
                 FanSafetyRow("arrow.left.and.right", loc("Speeds are clamped to each fan's SMC minimum and maximum."))
             }
             if control.helperState == .installed {
-                Section {
-                    Button(loc("Uninstall helper…")) { confirmsUninstall = true }
-                } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    SettingsCard {
+                        SettingsButtonRow {
+                            SettingsButton(loc("Uninstall helper…")) { confirmsUninstall = true }
+                        }
+                    }
                     Text(loc("Removes the LaunchDaemon; fans go back to Auto."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
                 }
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, PageStyle.horizontalInset, for: .scrollContent)
         .confirmationDialog(loc("Uninstall the fan helper?"), isPresented: $confirmsUninstall) {
             Button(loc("Uninstall"), role: .destructive) {
                 Task { await control.uninstall() }
@@ -154,7 +170,11 @@ struct FanSafetyRow: View {
     }
 
     var body: some View {
-        Label(text, systemImage: symbol).font(.system(size: 12))
+        Label(text, systemImage: symbol)
+            .font(.system(size: 12))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 33, alignment: .leading)
     }
 }
 
