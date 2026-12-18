@@ -26567,6 +26567,16 @@
         }
       }
     },
+    "Mirror" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зеркало"
+          }
+        }
+      }
+    },
     "missing" : {
       "localizations" : {
         "ru" : {
@@ -27243,6 +27253,16 @@
         }
       }
     },
+    "The camera runs only while this card is open." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камера работает, только пока открыта эта карточка."
+          }
+        }
+      }
+    },
     "The home folder only" : {
       "localizations" : {
         "ru" : {
@@ -27639,6 +27659,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Калькулятор"
+          }
+        }
+      }
+    },
+    "Camera access needed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен доступ к камере"
+          }
+        }
+      }
+    },
+    "Camera on only while this card is open" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камера включена, только пока открыта эта карточка"
           }
         }
       }
@@ -28259,6 +28299,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешите доступ к Календарю в GlassWork."
+          }
+        }
+      }
+    },
+    "Allow Camera…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить камеру…"
           }
         }
       }

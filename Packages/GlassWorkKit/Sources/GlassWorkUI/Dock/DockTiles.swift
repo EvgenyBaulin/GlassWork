@@ -366,6 +366,8 @@ struct WidgetTile: View {
             DockDeveloperTileFace(module: module, size: size, monitor: monitor)
         } else if module == .photoFrame {
             DockPhotoTile(monitor: monitor, size: size)
+        } else if module == .mirror {
+            DockMirrorTile(size: size)
         } else if DockGlyph.of(module) != nil {
             DockUtilityTileFace(
                 module: module,
