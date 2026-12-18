@@ -181,7 +181,7 @@ struct FanSnapshotTests {
             $0.fans.handOverCelsius = 45
         }
         snapshot(
-            Form { FanHandOverSection(control: control) }.formStyle(.grouped),
+            SettingsPageScroll { FanHandOverSection(control: control) },
             width: 460,
             height: 190,
             name: "hand-over-\(scheme)",

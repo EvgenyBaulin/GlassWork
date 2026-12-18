@@ -41,11 +41,11 @@ struct FanCurvesForm: View {
     }
 
     var body: some View {
-        Form {
-            Section { header }
-            Section(loc("Presets")) { presets }
-            Section { editor }
-            Section(loc("Points")) {
+        SettingsPageScroll {
+            SettingsCard { header }
+            SettingsGroup(loc("Presets")) { presets }
+            SettingsCard { editor.padding(.vertical, 10) }
+            SettingsGroup(loc("Points")) {
                 FanPointsTable(
                     curve: settings.selectedCurve,
                     range: rpmRange,
@@ -54,20 +54,17 @@ struct FanCurvesForm: View {
                 ) {
                     apply($0)
                 }
+                .padding(.vertical, 8)
             }
-            Section {
+            SettingsGroup(loc("Smoothing")) {
                 Label(loc("Hysteresis 3 °C · 5 s rolling average · at most 300 rpm/s"), systemImage: "info.circle")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
-            } header: {
-                Text(loc("Smoothing"))
+                    .padding(.vertical, 8)
             }
             FanHandOverSection(control: control)
             FanPowerRulesSection(control: control, isOnAC: isOnAC)
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, PageStyle.horizontalInset, for: .scrollContent)
         .disabled(!control.canControl)
         .alert(naming == .rename ? loc("Rename curve") : loc("Save curve as"), isPresented: isNaming) {
             TextField(loc("Name"), text: $newName)
@@ -88,40 +85,52 @@ struct FanCurvesForm: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Picker(loc("Curve sensor"), selection: sensor) {
-                ForEach(
-                    [SensorChoice.averageCPU, .hottestCPU, .averageGPU, .averageSoC],
-                    id: \.self
-                ) { choice in
-                    Text(choice.title).tag(choice)
-                }
-                if let sample {
-                    Divider()
-                    ForEach(sample.readings) { reading in
-                        Text(reading.key).tag(SensorChoice.sensor(reading.key))
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(loc("Curve sensor")) {
+                Picker(loc("Curve sensor"), selection: sensor) {
+                    ForEach(
+                        [SensorChoice.averageCPU, .hottestCPU, .averageGPU, .averageSoC],
+                        id: \.self
+                    ) { choice in
+                        Text(choice.title).tag(choice)
+                    }
+                    if let sample {
+                        Divider()
+                        ForEach(sample.readings) { reading in
+                            Text(reading.key).tag(SensorChoice.sensor(reading.key))
+                        }
                     }
                 }
+                .labelsHidden()
             }
-            Toggle(loc("Separate curve per fan"), isOn: separateCurves)
+            SettingsDivider()
+            SettingsToggleRow(loc("Separate curve per fan"), isOn: separateCurves)
             if settings.separateCurves, fans.count > 1 {
-                Picker(loc("Editing fan"), selection: fanToEdit) {
-                    ForEach(fans) { Text($0.title(among: fans.count)).tag($0.id) }
+                SettingsDivider()
+                SettingsRow(loc("Editing fan")) {
+                    Picker(loc("Editing fan"), selection: fanToEdit) {
+                        ForEach(fans) { Text($0.title(among: fans.count)).tag($0.id) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
-                .pickerStyle(.segmented)
             }
         }
     }
 
     private var presets: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Picker(loc("Curve"), selection: preset) {
-                ForEach(settings.presets) { Text($0.title).tag($0.id) }
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(loc("Curve")) {
+                Picker(loc("Curve"), selection: preset) {
+                    ForEach(settings.presets) { Text($0.title).tag($0.id) }
+                }
+                .labelsHidden()
             }
             if settings.hasDraft {
                 Text(loc("\(settings.curveTitle) · unsaved")).font(.system(size: 11)).foregroundStyle(.secondary)
             }
-            HStack {
+            SettingsDivider()
+            SettingsButtonRow {
                 Button(loc("Save as…")) { askForName(.saveAs) }
                 Button(loc("Duplicate")) {
                     let name = loc("\(settings.selectedPreset.title) copy")
@@ -296,7 +305,6 @@ struct FanPointsTable: View {
         )
         return TextField("", value: binding, format: .number.precision(.fractionLength(0)))
             .textFieldStyle(.roundedBorder)
-            // Without this a Form lays the field out as a labelled row and breaks the columns.
             .labelsHidden()
             .frame(width: 44)
             .multilineTextAlignment(.center)
@@ -352,18 +360,20 @@ struct FanHandOverSection: View {
     }
 
     var body: some View {
-        Section {
-            Toggle(loc("Let macOS run the fans when the Mac is cool"), isOn: isOn)
+        SettingsGroup(loc("When cool")) {
+            SettingsToggleRow(loc("Let macOS run the fans when the Mac is cool"), isOn: isOn)
             if settings.handsOverWhenCool {
-                Stepper(value: celsius, in: FanSettings.handOverRange, step: 1) {
-                    LabeledContent(loc("Below"), value: Format.temperature(settings.handOverCelsius))
+                SettingsDivider()
+                SettingsRow(loc("Below")) {
+                    Stepper(value: celsius, in: FanSettings.handOverRange, step: 1) {
+                        Text(Format.temperature(settings.handOverCelsius))
+                    }
                 }
                 Text(loc("The curve takes over again \(Format.temperature(FanHandOver.band)) above this."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                    .padding(.bottom, 8)
             }
-        } header: {
-            Text(loc("When cool"))
         }
     }
 }
@@ -377,23 +387,28 @@ struct FanPowerRulesSection: View {
     }
 
     var body: some View {
-        Section {
-            Toggle(loc("Use a different curve on battery"), isOn: Binding(
-                get: { rules.isEnabled },
-                set: { value in control.updateSettings { $0.powerRules.isEnabled = value } }
-            ))
-            picker(loc("On power adapter"), Binding(
-                get: { rules.adapterPresetID },
-                set: { id in control.updateSettings { $0.powerRules.adapterPresetID = id } }
-            ))
-            picker(loc("On battery"), Binding(
-                get: { rules.batteryPresetID },
-                set: { id in control.updateSettings { $0.powerRules.batteryPresetID = id } }
-            ))
-        } header: {
-            Text(loc("Power rules"))
-        } footer: {
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsGroup(loc("Power rules")) {
+                SettingsToggleRow(loc("Use a different curve on battery"), isOn: Binding(
+                    get: { rules.isEnabled },
+                    set: { value in control.updateSettings { $0.powerRules.isEnabled = value } }
+                ))
+                SettingsDivider()
+                picker(loc("On power adapter"), Binding(
+                    get: { rules.adapterPresetID },
+                    set: { id in control.updateSettings { $0.powerRules.adapterPresetID = id } }
+                ))
+                SettingsDivider()
+                picker(loc("On battery"), Binding(
+                    get: { rules.batteryPresetID },
+                    set: { id in control.updateSettings { $0.powerRules.batteryPresetID = id } }
+                ))
+            }
             Text(footer)
+                .font(.system(size: 11))
+                .foregroundStyle(PageStyle.caption)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
         }
     }
 
@@ -405,9 +420,12 @@ struct FanPowerRulesSection: View {
     }
 
     private func picker(_ title: String, _ selection: Binding<String>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(control.settings.presets) { Text($0.title).tag($0.id) }
+        SettingsRow(title) {
+            Picker(title, selection: selection) {
+                ForEach(control.settings.presets) { Text($0.title).tag($0.id) }
+            }
+            .labelsHidden()
+            .disabled(!rules.isEnabled)
         }
-        .disabled(!rules.isEnabled)
     }
 }
