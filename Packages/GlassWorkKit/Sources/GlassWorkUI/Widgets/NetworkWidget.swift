@@ -114,11 +114,25 @@ struct NetworkWidget: View {
         )
         .font(.system(size: 11)).foregroundStyle(ink.faint).place(16, 350 + lift)
         caption(loc("Connection"), x: 398 + half, y: 22)
-        // The design lists "Using the network now" under a divider at y 170 (three app rows with share bars).
-        // The app has no per-app network source, so the block is left out and the Connection rows take its
-        // room: they keep the design's first position and are spread 44 pt apart instead of 24.
-        ForEach(Array(connectionRows.enumerated()), id: \.offset) { index, row in
-            fact(row.title, row.value, x: 398 + half, y: 42 + CGFloat(index) * 44, width: 346 + half)
+        if let apps = details.apps {
+            ForEach(Array(connectionRows.enumerated()), id: \.offset) { index, row in
+                fact(row.title, row.value, x: 398 + half, y: 42 + CGFloat(index) * 24, width: 346 + half)
+            }
+            Rectangle().fill(rule).frame(height: 1).place(398 + half, 170, width: 346 + half)
+            caption(loc("Using the network now"), x: 398 + half, y: 182)
+            if apps.isEmpty {
+                Text(loc("Nothing is using the network"))
+                    .font(.system(size: 12)).foregroundStyle(ink.normal).place(398 + half, 205)
+            }
+            ForEach(Array(apps.prefix(3).enumerated()), id: \.offset) { index, app in
+                appRow(app, x: 398 + half, y: 204 + CGFloat(index) * 42, width: 346 + half)
+            }
+        } else {
+            // Until two reads of the apps can be compared, the Connection rows take the room of the apps block:
+            // they keep the design's first position and are spread 44 pt apart instead of 24.
+            ForEach(Array(connectionRows.enumerated()), id: \.offset) { index, row in
+                fact(row.title, row.value, x: 398 + half, y: 42 + CGFloat(index) * 44, width: 346 + half)
+            }
         }
         Text(loc("No public IP lookup: this widget never contacts a server."))
             .font(.system(size: 11)).foregroundStyle(ink.faint).place(398 + half, 342 + slack.height, width: 346 + half)
@@ -168,6 +182,47 @@ struct NetworkWidget: View {
             Text(value).fontWeight(.medium).monospacedDigit().foregroundStyle(ink.strong)
         }
         .font(.system(size: 12)).lineLimit(1).place(x, y, width: width)
+    }
+
+    /// The design's "App icon placeholder": a 24 pt tile with the app's initial, then the name, the speed and a bar
+    /// for the app's share of all traffic.
+    private func appRow(_ app: AppTraffic, x: CGFloat, y: CGFloat, width: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Text(verbatim: String(app.name.prefix(1)).uppercased())
+                .font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .widgetSolid(Self.appTint(app.name), in: .rect(cornerRadius: 6))
+                .place(x, y)
+            HStack {
+                Text(verbatim: app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(ink.strong)
+                Spacer(minLength: 8)
+                Text(appRate(app.rate)).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                    .foregroundStyle(ink.strong)
+            }
+            .lineLimit(1).place(x + 34, y + 1, width: width - 34)
+            ThinBar(
+                value: app.share, tint: Palette.teal,
+                readout: [HoverRow(
+                    title: app.name,
+                    value: "\(appRate(app.rate)) · \(Int((app.share * 100).rounded()))%",
+                    color: Palette.teal
+                )]
+            )
+            .place(x + 34, y + 22, width: width - 34)
+        }
+    }
+
+    /// "2.8 MB/s", "240 KB/s": the figures' rounding, so a row reads like the speeds above it.
+    private func appRate(_ value: Double) -> String {
+        let parts = Format.rateParts(value, bits: usesBits)
+        return "\(parts.value) \(parts.unit)"
+    }
+
+    /// The design's tile colours, picked by the name so an app keeps its colour when the order changes.
+    static func appTint(_ name: String) -> Color {
+        let tints = [Palette.pink, Palette.blue, Palette.purple]
+        let sum = name.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        return tints[sum % tints.count]
     }
 
     private func axis(_ start: String, _ end: String, left: CGFloat, right: CGFloat, y: CGFloat) -> some View {
