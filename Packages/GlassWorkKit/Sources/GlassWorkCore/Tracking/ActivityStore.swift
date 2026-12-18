@@ -13,7 +13,7 @@ public final class ActivityStore {
     public private(set) var runStarts: [UUID: Date] = [:]
     /// Longer-term numbers per endpoint: uptime, percentiles and the last day's bars.
     public private(set) var endpointHistory: [UUID: EndpointHistory] = [:]
-    /// This Mac had no connection at the last check, so the results shown are the previous ones.
+    /// Checks are paused without a connection, so the results shown are the previous ones.
     public private(set) var endpointsOffline = false
     public private(set) var endpointChecks: [UUID: [EndpointCheck]] = [:]
     /// The addresses of the last round of checks, for the Dock's Endpoints card.
@@ -42,6 +42,9 @@ public final class ActivityStore {
     @ObservationIgnored private let runner: ProcessRunning
     @ObservationIgnored private let locateGH: @Sendable () -> String?
     @ObservationIgnored private let probe: @Sendable (Endpoint) async -> EndpointCheck?
+    @ObservationIgnored private var endpointNetworkAvailable = true
+    @ObservationIgnored private var endpointsNeedCheck = false
+    @ObservationIgnored private var endpointNetworkRevision = 0
     @ObservationIgnored private var lastRunsRead: Date?
     @ObservationIgnored private var currentApp: String?
     @ObservationIgnored private var currentSince = Date()
@@ -171,20 +174,38 @@ public final class ActivityStore {
         return kill(pid, SIGTERM) == 0
     }
 
-    /// - Parameter force: Checks every endpoint now, whatever its interval, for the Check now button.
     /// The addresses in Settings, so a card can list them before the first check.
     public func watch(_ endpoints: [Endpoint]) {
         watchedEndpoints = endpoints
     }
 
+    /// The app supplies path availability so checks do not mistake a disconnected Mac for a failed site.
+    public func setEndpointNetworkAvailable(_ available: Bool) {
+        guard available != endpointNetworkAvailable else { return }
+        endpointNetworkAvailable = available
+        endpointNetworkRevision += 1
+        endpointsOffline = !available
+        if available {
+            endpointsNeedCheck = true
+        }
+    }
+
+    /// - Parameter force: Ignores intervals for Check now, but still pauses without a network path.
     public func check(_ endpoints: [Endpoint], at date: Date = Date(), force: Bool = false) async {
         watchedEndpoints = endpoints
+        guard endpointNetworkAvailable else { return }
+        let revision = endpointNetworkRevision
+        let checkAll = force || endpointsNeedCheck
+        endpointsNeedCheck = false
         for endpoint in endpoints
-            where force || endpoint.isDue(lastCheck: endpointChecks[endpoint.id]?.last?.date, at: date)
+            where checkAll || endpoint.isDue(lastCheck: endpointChecks[endpoint.id]?.last?.date, at: date)
         {
+            let result = await probe(endpoint)
+            // A path change during a probe makes its answer unreliable, even if a new path is already up.
+            guard revision == endpointNetworkRevision else { return }
             // Offline, nothing is learnt about the site: the previous results stay and the endpoint is not
             // declared down.
-            guard let result = await probe(endpoint) else {
+            guard let result else {
                 endpointsOffline = true
                 return
             }

@@ -1,5 +1,12 @@
 import Foundation
 
+public extension PullRequest {
+    /// Rows and summary buckets share the same request date and fallback for older reviews.
+    func waitAge(at date: Date) -> TimeInterval? {
+        waitingSince.map { max(date.timeIntervalSince($0), 0) }
+    }
+}
+
 // swiftlint:disable nesting
 
 /// What the Actions widget says about the runs: what is going now, today, and over the last week.
@@ -41,7 +48,7 @@ public struct ReviewWait: Equatable, Sendable {
 
     public init(reviews: [PullRequest], now: Date) {
         // Requests saved before the age was kept have no date and are left out rather than guessed.
-        let ages = reviews.compactMap { $0.waitingSince.map { max(now.timeIntervalSince($0), 0) } }
+        let ages = reviews.compactMap { $0.waitAge(at: now) }
         oldest = ages.max()
         for age in ages {
             switch age {

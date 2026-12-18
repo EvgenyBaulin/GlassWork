@@ -55,10 +55,10 @@ struct EndpointsCard: View {
     }
 
     private var offline: some View {
-        DockUtilityCard(module: .endpoints, height: 200, titleTint: Palette.red) {
+        DockUtilityCard(module: .endpoints, height: 200) {
             DevNotice(
                 glyph: .globe,
-                title: loc("You’re offline — checks paused"),
+                title: loc("Paused — no connection"),
                 message: model.lastCheck.map { loc("Last results from \(DevSince.label($0, now: now)).") }
                     ?? loc("No results yet.")
             )
