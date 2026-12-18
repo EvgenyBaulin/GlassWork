@@ -39,9 +39,10 @@ public extension SystemMonitor {
 
 extension SystemMonitor {
     /// A list older than this is not shown: the widget that asked for it went away, or the reads stopped.
-    static let networkAppsLifetime: TimeInterval = 120
-    /// `nettop` waits five seconds for its sample but costs little; a widget refreshes about once a minute.
-    static let networkAppsInterval: TimeInterval = 30
+    static let networkAppsLifetime: TimeInterval = 180
+    /// `nettop` waits five seconds for its sample but costs little; a widget refreshes about once a minute, so a
+    /// read a minute is all it can show. The read rides on the loop's other wake-ups.
+    static let networkAppsInterval: TimeInterval = 60
 
     /// Reads which apps use the network, while a Network widget asks for it and the last read is old enough.
     func readNetworkApps(at date: Date) {

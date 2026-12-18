@@ -24,6 +24,13 @@ struct ProcessTrafficParserTests {
         #expect(traffic.contains(ProcessTraffic(pid: 1910, name: "Code Helper", received: 0, sent: 0)))
     }
 
+    @Test
+    func aNameWithACommaKeepsItsNumbers() {
+        #expect(ProcessTrafficParser.parse("Foo, Inc.123,500,40,") == [
+            ProcessTraffic(pid: 123, name: "Foo, Inc", received: 500, sent: 40),
+        ])
+    }
+
     @Test(arguments: [
         "", ",bytes_in,bytes_out,", "Safari,1,2,", "Safari.x,1,2,", "Safari.12,a,2,", "Safari.12,1,", "Safari.0,1,2,",
         "Safari.-4,1,2,",
@@ -143,6 +150,9 @@ struct ProcessTrafficOwnersTests {
                 )
             case 757: ProcessFacts(pid: 757, parent: 1, responsible: 757, path: "/usr/sbin/mDNSResponder")
             case 4180: ProcessFacts(pid: 4180, parent: 600, responsible: 4180, path: "/usr/local/bin/tool")
+            case 50: ProcessFacts(pid: 50, parent: 40, responsible: 40, path: "/usr/libexec/helper")
+            case 40: ProcessFacts(pid: 40, parent: 30, responsible: 40, path: "/usr/libexec/agent")
+            case 30: ProcessFacts(pid: 30, parent: 600, responsible: 30, path: "/usr/bin/login")
             case 600: ProcessFacts(
                     pid: 600, parent: 1, responsible: 600, path: "/Applications/Terminal.app/Contents/MacOS/Terminal"
                 )
@@ -169,6 +179,13 @@ struct ProcessTrafficOwnersTests {
         #expect(names[757] == "mDNSResponder")
         #expect(names[4180] == "Terminal")
         #expect(names[99] == nil)
+    }
+
+    /// The helper's responsible process is seen first through the helper, and its own parents still lead to the app.
+    @Test
+    func aResponsibleProcessIsFollowedUpItsParents() {
+        let names = ProcessTrafficOwners.names(for: [50], apps: apps, table: Table())
+        #expect(names[50] == "Terminal")
     }
 }
 
