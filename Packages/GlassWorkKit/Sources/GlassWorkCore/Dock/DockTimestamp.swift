@@ -37,6 +37,9 @@ public enum TimestampTool {
     }
 
     private static func iso(_ text: String, timeZone: TimeZone) -> Date? {
+        // The system's ISO formatter rolls an impossible day or offset over ("2026-02-30" into March), so the fields
+        // are checked first.
+        guard hasValidFields(text) else { return nil }
         for options: ISO8601DateFormatter.Options in [
             [.withInternetDateTime, .withFractionalSeconds], [.withInternetDateTime],
         ] {
@@ -62,6 +65,27 @@ public enum TimestampTool {
             if let date = formatter.date(from: text), isInRange(date) { return date }
         }
         return nil
+    }
+
+    /// Whether a date and time with a zone, "2026-02-28T12:00:00.5+05:30", names a real day, a real time and an
+    /// offset of at most 18 hours. Text of another shape is left for the formatters to refuse.
+    static func hasValidFields(_ text: String) -> Bool {
+        let pattern = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|([+-])(\d{2}):?(\d{2}))$/
+        guard let match = text.wholeMatch(of: pattern),
+              let year = Int(match.1), let month = Int(match.2), let day = Int(match.3),
+              let hour = Int(match.4), let minute = Int(match.5), let second = Int(match.6)
+        else { return true }
+        guard (1 ... 12).contains(month), hour < 24, minute < 60, second < 60 else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let first = DateComponents(calendar: calendar, year: year, month: month, day: 1).date
+        guard let first, let days = calendar.range(of: .day, in: .month, for: first), days.contains(day) else {
+            return false
+        }
+        if let offsetHours = match.8.flatMap({ Int($0) }), let offsetMinutes = match.9.flatMap({ Int($0) }) {
+            return offsetMinutes < 60 && offsetHours * 60 + offsetMinutes <= 18 * 60
+        }
+        return true
     }
 
     static func isInRange(_ date: Date) -> Bool {
