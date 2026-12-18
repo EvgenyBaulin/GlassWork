@@ -21,6 +21,11 @@ struct DockPhotoFrameCard: View {
 
     /// The same choice as in Settings: the folder turns the Photo Frame on, and the photos are read at once.
     private func chooseFolder() {
+        // Taken before the panel: the card may close while it is open, and with it this view's environment.
+        let actions = actions
+        let personal = monitor.personal
+        // The card is a non-activating panel: without this the open panel can come up behind other apps.
+        NSApp.activate()
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -34,7 +39,6 @@ struct DockPhotoFrameCard: View {
             chosen = settings.personalWidgets
         }
         guard let chosen else { return }
-        let personal = monitor.personal
         Task { await personal.refresh(chosen, for: [.photoFrame], force: true) }
     }
 }
