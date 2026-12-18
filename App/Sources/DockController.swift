@@ -308,7 +308,7 @@ final class DockController {
         switch command {
         case .open: launch(app)
         case .showInFinder: NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: app.path)])
-        case .showAllWindows: running?.activate(options: .activateAllWindows)
+        case .showAllWindows: running.map(AppExpose.show)
         case .hide: running?.hide()
         case .hideOthers: hideOthers(than: running)
         case .quit, .forceQuit:
