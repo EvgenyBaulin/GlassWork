@@ -44,6 +44,11 @@ public final class PersonalWidgetStore {
         return photosAccess
     }
 
+    /// The saved image of a photo, for the Dock, which shows the same photos as the widget.
+    public func image(for id: String) -> Data? {
+        images.readData(for: id)
+    }
+
     /// Brings up the macOS prompt. Only the button in Settings calls this.
     public func requestContacts() async -> PersonalAccess {
         contactsAccess = await contacts.requestAccess()

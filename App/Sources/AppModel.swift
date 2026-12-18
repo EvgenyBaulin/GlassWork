@@ -414,7 +414,7 @@ final class AppModel {
                     includesRuns: kinds.contains(.githubActions)
                 )
             }
-            await monitor.personal.refresh(store.settings.personalWidgets, for: kinds)
+            await monitor.personal.refresh(store.settings.personalWidgets, for: kinds.union(WidgetKind.inDock(docked)))
             if store.settings.widgets.tracksScreenTime, !kinds.isDisjoint(with: WidgetKind.screenTimeKinds) {
                 monitor.activity.flushScreenTime()
             }

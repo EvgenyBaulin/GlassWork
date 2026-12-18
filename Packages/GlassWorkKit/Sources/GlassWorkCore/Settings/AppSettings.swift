@@ -22,6 +22,8 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
     case shortcuts, calculator, emoji, dictionary, converter
     /// Dock-only developer widgets.
     case github, endpoints, simulators, timestamp
+    /// Dock-only personal widgets.
+    case photoFrame
 
     public var id: String {
         rawValue
