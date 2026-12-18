@@ -7,9 +7,10 @@ import WidgetKit
 extension AppModel {
     var commandOutputs: CommandOutputFiles { CommandOutputFiles() }
 
-    /// Dock-only widgets have no page of their own: the Endpoints list is edited with the widgets.
+    /// Dock-only widgets have no page of their own: the Endpoints list and the Photo Frame folder are edited with the
+    /// widgets.
     func showSettingsForDockOnly(_ module: ModuleID) {
-        settingsNavigation.selection = module == .endpoints ? .widgets : .dock
+        settingsNavigation.selection = [.endpoints, .photoFrame].contains(module) ? .widgets : .dock
         showMainWindow(.settings)
     }
 

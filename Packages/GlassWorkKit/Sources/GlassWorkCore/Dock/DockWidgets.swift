@@ -17,9 +17,16 @@ public extension ModuleID {
         switch self {
         case .sound, .micCamera, .counter, .breathe, .screenTime, .qrCode, .generator, .textTools: true
         case .shortcuts, .calculator, .emoji, .dictionary, .converter: true
-        case .github, .endpoints, .simulators, .timestamp: true
+        case .github, .endpoints, .simulators, .timestamp, .photoFrame: true
         default: false
         }
+    }
+}
+
+public extension WidgetKind {
+    /// Widgets whose data a Dock widget shows too: the Dock's Photo Frame shows the widget's photos.
+    static func inDock(_ docked: Set<ModuleID>) -> Set<WidgetKind> {
+        docked.contains(.photoFrame) ? [.photoFrame] : []
     }
 }
 

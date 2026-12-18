@@ -7,6 +7,7 @@ import SwiftUI
 enum DockGlyph {
     case qrCode, key, textT
     case layers, bolt, calc, smile, book, swap, search
+    case photo
 
     var asset: String {
         switch self {
@@ -20,6 +21,7 @@ enum DockGlyph {
         case .book: "DockGlyphBook"
         case .swap: "DockGlyphSwap"
         case .search: "DockGlyphSearch"
+        case .photo: "DockGlyphPhoto"
         }
     }
 
@@ -31,6 +33,7 @@ enum DockGlyph {
         case .layers: CGSize(width: 15, height: 12.75)
         case .bolt: CGSize(width: 12.75, height: 16.5)
         case .calc: CGSize(width: 12, height: 16.5)
+        case .photo: CGSize(width: 15, height: 13.5)
         }
     }
 
@@ -42,6 +45,7 @@ enum DockGlyph {
         case .textT, .book, .swap, .search: CGPoint(x: 2.25, y: 2.25)
         case .bolt: CGPoint(x: 2.25, y: 0.75)
         case .calc: CGPoint(x: 3, y: 0.75)
+        case .photo: CGPoint(x: 1.5, y: 2.25)
         }
     }
 
@@ -57,6 +61,11 @@ enum DockGlyph {
         case .converter: .swap
         default: nil
         }
+    }
+
+    /// The glyph on a card's icon: the tile's own, or one for a card whose tile shows something else.
+    static func card(_ module: ModuleID) -> DockGlyph? {
+        module == .photoFrame ? .photo : of(module)
     }
 }
 
@@ -100,7 +109,7 @@ struct DockUtilityCard<Content: View>: View {
         ZStack(alignment: .topLeading) {
             ZStack {
                 RoundedRectangle(cornerRadius: 7).fill(module.tint)
-                if let glyph = DockGlyph.of(module) {
+                if let glyph = DockGlyph.card(module) {
                     DockGlyphView(glyph: glyph).foregroundStyle(.white)
                 } else if let glyph = DevGlyph.of(module) {
                     DevGlyphView(glyph: glyph, box: glyph.cardBox).foregroundStyle(.white)

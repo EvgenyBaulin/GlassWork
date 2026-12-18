@@ -79,6 +79,7 @@ public extension ModuleID {
         case .endpoints: loc("Endpoints")
         case .simulators: loc("Simulators")
         case .timestamp: loc("Timestamp")
+        case .photoFrame: loc("Photo Frame")
         default: rawValue
         }
     }
@@ -138,6 +139,7 @@ public extension ModuleID {
         case .endpoints: "waveform.path.ecg"
         case .simulators: "iphone"
         case .timestamp: "curlybraces"
+        case .photoFrame: "photo"
         default: "square.dashed"
         }
     }
@@ -178,6 +180,7 @@ public extension ModuleID {
         case .endpoints: Palette.teal
         case .simulators: Palette.gray
         case .timestamp: Palette.indigo
+        case .photoFrame: Palette.orange
         default: Palette.gray
         }
     }

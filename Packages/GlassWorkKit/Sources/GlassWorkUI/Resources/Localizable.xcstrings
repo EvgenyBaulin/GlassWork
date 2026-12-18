@@ -25669,6 +25669,16 @@
         }
       }
     },
+    "No photos yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото пока нет"
+          }
+        }
+      }
+    },
     "No public IP lookup: this widget never contacts a server." : {
       "localizations" : {
         "ru" : {
@@ -29331,6 +29341,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверяет страну вашего внешнего IP-адреса и приостанавливает трафик, если она не из разрешённых — например, когда отвалился VPN. GlassWork должен быть запущен: без него фильтр через несколько секунд приостанавливает трафик из списка."
+          }
+        }
+      }
+    },
+    "Choose a folder or album to show here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите папку или альбом, чтобы показать их здесь."
+          }
+        }
+      }
+    },
+    "Choose a folder…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать папку…"
           }
         }
       }
