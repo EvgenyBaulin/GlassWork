@@ -14,31 +14,33 @@ public enum ReviewHistory {
     public struct Review: Decodable, Sendable {
         public let id: String
         public let submittedAt: Date?
+        public let state: String
+        public let viewerDidAuthor: Bool
     }
 
     public struct Page: Sendable {
         public let reviews: [Review]
-        public let nextCursor: String?
     }
 
-    public static let query = "query($from:DateTime!,$to:DateTime!,$after:String){viewer{"
-        + "contributionsCollection(from:$from,to:$to){pullRequestReviewContributions(first:100,after:$after){"
-        + "nodes{pullRequestReview{id submittedAt}} pageInfo{hasNextPage endCursor}}}}}"
+    /// Individual reviews preserve earlier submissions on the same PR; contributions only expose the latest one.
+    /// viewerDidAuthor avoids a separate login lookup before this query.
+    public static let query = "query($search:String!){search(type:ISSUE,query:$search,first:100){"
+        + "nodes{...on PullRequest{reviews(first:100){nodes{id submittedAt state viewerDidAuthor}"
+        + "pageInfo{hasNextPage}}}} pageInfo{hasNextPage}}}"
 
     /// A failed or partial GraphQL answer must not replace the last complete week with zeroes.
     public static func page(_ json: Data) -> Page? {
-        struct Node: Decodable { let pullRequestReview: Review }
-        struct PageInfo: Decodable {
-            let hasNextPage: Bool
-            let endCursor: String?
+        struct PageInfo: Decodable { let hasNextPage: Bool }
+        struct Reviews: Decodable {
+            let nodes: [Review]
+            let pageInfo: PageInfo
         }
-        struct Connection: Decodable {
+        struct Node: Decodable { let reviews: Reviews }
+        struct Search: Decodable {
             let nodes: [Node]
             let pageInfo: PageInfo
         }
-        struct Collection: Decodable { let pullRequestReviewContributions: Connection }
-        struct Viewer: Decodable { let contributionsCollection: Collection }
-        struct Payload: Decodable { let viewer: Viewer }
+        struct Payload: Decodable { let search: Search }
         struct Root: Decodable {
             let data: Payload?
             let errors: [GraphError]?
@@ -48,13 +50,11 @@ public enum ReviewHistory {
         decoder.dateDecodingStrategy = .iso8601
         guard let root = try? decoder.decode(Root.self, from: json),
               root.errors?.isEmpty != false,
-              let connection = root.data?.viewer.contributionsCollection.pullRequestReviewContributions,
-              !connection.pageInfo.hasNextPage || connection.pageInfo.endCursor != nil
+              let search = root.data?.search,
+              !search.pageInfo.hasNextPage,
+              search.nodes.allSatisfy({ !$0.reviews.pageInfo.hasNextPage })
         else { return nil }
-        return Page(
-            reviews: connection.nodes.map(\.pullRequestReview),
-            nextCursor: connection.pageInfo.hasNextPage ? connection.pageInfo.endCursor : nil
-        )
+        return Page(reviews: search.nodes.flatMap(\.reviews.nodes))
     }
 
     public static func start(at now: Date, calendar: Calendar = .current) -> Date {
@@ -66,8 +66,11 @@ public enum ReviewHistory {
         let start = start(at: now, calendar: calendar)
         var seen = Set<String>()
         var counts: [Date: Int] = [:]
-        for review in reviews where seen.insert(review.id).inserted {
-            guard let date = review.submittedAt, date >= start, date <= now else { continue }
+        for review in reviews {
+            guard review.viewerDidAuthor, review.state != "PENDING",
+                  let date = review.submittedAt, date >= start, date <= now,
+                  seen.insert(review.id).inserted
+            else { continue }
             counts[calendar.startOfDay(for: date), default: 0] += 1
         }
         return (0 ..< 7).compactMap { offset in
@@ -81,25 +84,15 @@ public enum ReviewHistory {
 struct ReviewHistoryCollector: Sendable {
     let runner: ProcessRunning
 
-    func read(tool: String, at now: Date) async -> [ReviewDay]? {
-        let calendar = Calendar.current
+    func read(tool: String, at now: Date, calendar: Calendar = .current) async -> [ReviewDay]? {
         let from = ReviewHistory.start(at: now, calendar: calendar).ISO8601Format()
-        var reviews: [ReviewHistory.Review] = []
-        var cursor: String?
-        var seen = Set<String>()
-        repeat {
-            var arguments = [
-                "api", "graphql", "-f", "query=\(ReviewHistory.query)",
-                "-f", "from=\(from)", "-f", "to=\(now.ISO8601Format())",
-            ]
-            if let cursor { arguments += ["-f", "after=\(cursor)"] }
-            guard let output = try? await runner.run(tool, arguments: arguments, timeout: 20),
-                  output.status == 0, let page = ReviewHistory.page(Data(output.stdout.utf8))
-            else { return nil }
-            reviews += page.reviews
-            cursor = page.nextCursor
-            if let cursor, !seen.insert(cursor).inserted { return nil }
-        } while cursor != nil
-        return ReviewHistory.days(reviews, at: now, calendar: calendar)
+        let arguments = [
+            "api", "graphql", "-f", "query=\(ReviewHistory.query)",
+            "-f", "search=is:pr reviewed-by:@me updated:>=\(from)",
+        ]
+        guard let output = try? await runner.run(tool, arguments: arguments, timeout: 20),
+              output.status == 0, let page = ReviewHistory.page(Data(output.stdout.utf8))
+        else { return nil }
+        return ReviewHistory.days(page.reviews, at: now, calendar: calendar)
     }
 }

@@ -1,20 +1,135 @@
 {
   "data": {
-    "viewer": {
-      "contributionsCollection": {
-        "pullRequestReviewContributions": {
-          "nodes": [
-            {"pullRequestReview":{"id":"R1","submittedAt":"2026-11-02T10:00:00Z"},"repository":{"nameWithOwner":"lantern/api"}},
-            {"pullRequestReview":{"id":"R2","submittedAt":"2026-11-02T12:00:00Z"},"repository":{"nameWithOwner":"meadow/tools"}},
-            {"pullRequestReview":{"id":"R3","submittedAt":"2026-11-01T22:30:00Z"},"repository":{"nameWithOwner":"lantern/api"}},
-            {"pullRequestReview":{"id":"R4","submittedAt":"2026-10-27T00:00:00Z"},"repository":{"nameWithOwner":"meadow/tools"}},
-            {"pullRequestReview":{"id":"R5","submittedAt":"2026-10-26T23:59:59Z"},"repository":{"nameWithOwner":"lantern/api"}},
-            {"pullRequestReview":{"id":"R6","submittedAt":null},"repository":{"nameWithOwner":"meadow/tools"}},
-            {"pullRequestReview":{"id":"R7","submittedAt":"2026-11-02T23:59:59Z"},"repository":{"nameWithOwner":"lantern/api"}},
-            {"pullRequestReview":{"id":"R1","submittedAt":"2026-11-02T10:00:00Z"},"repository":{"nameWithOwner":"lantern/api"}}
-          ],
-          "pageInfo": {"hasNextPage": false,"endCursor":"end"}
+    "search": {
+      "nodes": [
+        {
+          "repository": {
+            "nameWithOwner": "lantern/api"
+          },
+          "number": 42,
+          "reviews": {
+            "nodes": [
+              {
+                "id": "R1",
+                "submittedAt": "2026-11-02T10:00:00Z",
+                "state": "CHANGES_REQUESTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R2",
+                "submittedAt": "2026-11-03T10:00:00Z",
+                "state": "APPROVED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R3",
+                "submittedAt": "2026-11-01T22:30:00Z",
+                "state": "COMMENTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R4",
+                "submittedAt": "2026-10-28T00:00:00Z",
+                "state": "DISMISSED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R5",
+                "submittedAt": "2026-10-27T23:59:59Z",
+                "state": "COMMENTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R6",
+                "submittedAt": null,
+                "state": "PENDING",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R7",
+                "submittedAt": "2026-11-03T23:59:59Z",
+                "state": "COMMENTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R8",
+                "submittedAt": "2026-11-03T09:00:00Z",
+                "state": "PENDING",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              },
+              {
+                "id": "R9",
+                "submittedAt": "2026-11-03T11:00:00Z",
+                "state": "APPROVED",
+                "viewerDidAuthor": false,
+                "author": {
+                  "login": "cedar-maintainer"
+                }
+              },
+              {
+                "id": "R1",
+                "submittedAt": "2026-11-02T10:00:00Z",
+                "state": "CHANGES_REQUESTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              }
+            ],
+            "pageInfo": {
+              "hasNextPage": false
+            }
+          }
+        },
+        {
+          "repository": {
+            "nameWithOwner": "meadow/tools"
+          },
+          "number": 7,
+          "reviews": {
+            "nodes": [
+              {
+                "id": "R10",
+                "submittedAt": null,
+                "state": "COMMENTED",
+                "viewerDidAuthor": true,
+                "author": {
+                  "login": "river-reviewer"
+                }
+              }
+            ],
+            "pageInfo": {
+              "hasNextPage": false
+            }
+          }
         }
+      ],
+      "pageInfo": {
+        "hasNextPage": false
       }
     }
   }
