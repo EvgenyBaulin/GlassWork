@@ -33,11 +33,14 @@ public struct WidgetNetwork: Codable, Sendable, Equatable {
     public var longer = WidgetRateHistory()
     /// Whether Settings asks for bits instead of bytes. Filled by the app; nil reads as bytes.
     public var usesBits: Bool?
+    /// The apps moving the most data now, busiest first. Nil until two reads could be compared; empty when nothing
+    /// moved.
+    public var apps: [AppTraffic]?
 
     public init(
         interface: String? = nil, link: Link? = nil, localIP: String? = nil, router: String? = nil,
         today: NetworkDay = NetworkDay(), minute: WidgetRateHistory = WidgetRateHistory(),
-        longer: WidgetRateHistory = WidgetRateHistory()
+        longer: WidgetRateHistory = WidgetRateHistory(), apps: [AppTraffic]? = nil
     ) {
         self.interface = interface
         self.link = link
@@ -46,6 +49,7 @@ public struct WidgetNetwork: Codable, Sendable, Equatable {
         self.today = today
         self.minute = minute
         self.longer = longer
+        self.apps = apps
     }
 }
 

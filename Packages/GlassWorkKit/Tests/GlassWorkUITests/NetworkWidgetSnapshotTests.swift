@@ -7,7 +7,9 @@ import Testing
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct NetworkWidgetSnapshotTests {
-    private func snapshot(offline: Bool = false, bits: Bool = false) -> WidgetSnapshot {
+    private func snapshot(
+        offline: Bool = false, bits: Bool = false, apps: [AppTraffic]? = nil
+    ) -> WidgetSnapshot {
         var snapshot = WidgetSnapshot(date: sampleNow)
         snapshot.network = NetworkSample(
             download: offline ? 0 : 4_200_000,
@@ -29,6 +31,7 @@ struct NetworkWidgetSnapshotTests {
             )
         )
         details.usesBits = bits ? true : nil
+        details.apps = apps
         snapshot.networkDetails = details
         return snapshot
     }
@@ -50,6 +53,35 @@ struct NetworkWidgetSnapshotTests {
             size: size,
             dark: dark,
             named: "network-offline-\(size.rawValue)-\(dark ? "dark" : "light")"
+        )
+    }
+
+    /// The design's three apps: Safari, Music and Slack at 2.8 MB/s, 1.1 MB/s and 240 KB/s of 4.2 MB/s.
+    private static let designApps = [
+        AppTraffic(name: "Safari", rate: 2_800_000, share: 2.8 / 4.2),
+        AppTraffic(name: "Music", rate: 1_100_000, share: 1.1 / 4.2),
+        AppTraffic(name: "Slack", rate: 240_000, share: 0.24 / 4.2),
+    ]
+
+    @Test(arguments: [true, false])
+    func appsUsingTheNetwork(dark: Bool) {
+        widgetSnapshot(
+            WidgetFace(
+                kind: .network, size: .extraLarge, snapshot: snapshot(apps: Self.designApps), now: sampleNow
+            ),
+            size: .extraLarge,
+            dark: dark,
+            named: "network-apps-extraLarge-\(dark ? "dark" : "light")"
+        )
+    }
+
+    @Test
+    func nothingUsesTheNetwork() {
+        widgetSnapshot(
+            WidgetFace(kind: .network, size: .extraLarge, snapshot: snapshot(apps: []), now: sampleNow),
+            size: .extraLarge,
+            dark: true,
+            named: "network-apps-none-extraLarge-dark"
         )
     }
 

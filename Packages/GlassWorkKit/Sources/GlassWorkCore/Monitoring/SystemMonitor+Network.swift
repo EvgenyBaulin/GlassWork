@@ -9,6 +9,9 @@ struct NetworkWidgetTracker {
     private var log: NetworkDayLog?
     private var lastSaved = Date.distantPast
     var details: (read: Date, details: NetworkDetailsReader.Details)?
+    var trafficMeter = ProcessTrafficMeter()
+    /// The busiest apps at the last read of `nettop`.
+    var apps: (read: Date, apps: [AppTraffic])?
 
     /// Picks up what an earlier run of the app counted today, and keeps saving from now on.
     mutating func keep(in log: NetworkDayLog, at date: Date) {
@@ -35,6 +38,31 @@ public extension SystemMonitor {
 }
 
 extension SystemMonitor {
+    /// A list older than this is not shown: the widget that asked for it went away, or the reads stopped.
+    static let networkAppsLifetime: TimeInterval = 120
+    /// `nettop` waits five seconds for its sample but costs little; a widget refreshes about once a minute.
+    static let networkAppsInterval: TimeInterval = 30
+
+    /// Reads which apps use the network, while a Network widget asks for it and the last read is old enough.
+    func readNetworkApps(at date: Date) {
+        guard demand.networkApps,
+              date.timeIntervalSince(lastNetworkApps) >= Self.networkAppsInterval || date < lastNetworkApps
+        else { return }
+        lastNetworkApps = date
+        Task {
+            guard let traffic = await ProcessTrafficReader.read() else { return }
+            recordTraffic(traffic, at: Date())
+        }
+    }
+
+    /// Turns a read of `nettop` into the busiest apps. The first read only sets the totals to compare with.
+    func recordTraffic(_ traffic: [ProcessTraffic], at date: Date, table: any ProcessTable = KernelProcessTable()) {
+        guard let rates = networkTracker.trafficMeter.measure(traffic, at: date) else { return }
+        let busy = rates.filter { $0.total > 0 }
+        let names = ProcessTrafficOwners.names(for: busy.map(\.pid), apps: apps.running, table: table)
+        networkTracker.apps = (date, AppTraffic.top(busy) { names[$0.pid] ?? $0.name })
+    }
+
     /// The interface and router are read at most every 30 seconds: they change only when the connection does.
     func widgetNetwork(at date: Date) -> WidgetNetwork {
         if networkTracker.details.map({ date.timeIntervalSince($0.read) >= 30 || date < $0.read }) ?? true {
@@ -55,7 +83,10 @@ extension SystemMonitor {
             router: details.router,
             today: networkTracker.day.current(at: date),
             minute: history(.minute, seconds: 60),
-            longer: history(.hour, seconds: 300)
+            longer: history(.hour, seconds: 300),
+            apps: networkTracker.apps.flatMap { read in
+                abs(date.timeIntervalSince(read.read)) <= Self.networkAppsLifetime ? read.apps : nil
+            }
         )
     }
 

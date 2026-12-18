@@ -35,6 +35,7 @@ public extension MonitorDemand {
         memory = !kinds.isDisjoint(with: [.activity, .macHealth, .uptime])
         gpu = kinds.contains(.activity)
         network = kinds.contains(.network)
+        networkApps = kinds.contains(.network)
         disk = !kinds.isDisjoint(with: [.storage, .diskActivity, .macHealth])
         battery = !kinds.isDisjoint(with: [.battery, .todayAtAGlance, .macHealth])
         sensors = !kinds.isDisjoint(with: [.temperature, .fans, .macHealth])
@@ -51,6 +52,7 @@ public extension MonitorDemand {
         both.cpu = cpu || other.cpu
         both.memory = memory || other.memory
         both.network = network || other.network
+        both.networkApps = networkApps || other.networkApps
         both.disk = disk || other.disk
         both.battery = battery || other.battery
         both.gpu = gpu || other.gpu

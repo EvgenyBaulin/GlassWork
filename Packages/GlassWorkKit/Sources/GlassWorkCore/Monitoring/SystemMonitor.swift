@@ -25,6 +25,8 @@ public struct MonitorDemand: Sendable, Equatable {
     public var developerLive = false
     public var devices = false
     public var timeMachine = false
+    /// A Network widget is placed: which apps use the network is read every half minute.
+    public var networkApps = false
     public var nowPlaying = false
     /// A Simulators widget is in the Dock.
     public var simulators = false
@@ -185,6 +187,7 @@ public final class SystemMonitor {
     @ObservationIgnored var lastSlow = Date.distantPast
     @ObservationIgnored var lastDevices = Date.distantPast
     @ObservationIgnored var lastTimeMachine = Date.distantPast
+    @ObservationIgnored var lastNetworkApps = Date.distantPast
     /// False until the first read has answered; an empty list before that would read as "no devices".
     public private(set) var hasReadDevices = false
 
@@ -462,6 +465,7 @@ public final class SystemMonitor {
             lastTimeMachine = date
             Task { timeMachine = await TimeMachineReader.read() }
         }
+        readNetworkApps(at: date)
     }
 
     func apply(_ reading: Sampler.Reading, at date: Date) {

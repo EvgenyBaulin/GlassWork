@@ -370,7 +370,7 @@ final class AppModel {
             .union(docked.intersection(ModuleID.developerCollected))
         // Only on request: the module is in the Hub by default, and the read may raise a Bluetooth prompt.
         demand.devices = placed.contains(.devices) || modes.contains(.deviceBatteries)
-        demand.timeMachine = placed.contains(.timeMachine)
+        (demand.timeMachine, demand.networkApps) = (placed.contains(.timeMachine), placed.contains(.network))
         demand.nowPlaying = wantsNowPlaying
         demand.simulators = docked.contains(.simulators)
         monitor.nowPlaying.wantsLyrics = wantsLyrics

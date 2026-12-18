@@ -26197,6 +26197,16 @@
         }
       }
     },
+    "Using the network now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас используют сеть"
+          }
+        }
+      }
+    },
     "Updates are installed by the local build" : {
       "localizations" : {
         "ru" : {
@@ -27879,6 +27889,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вход в GitHub не выполнен"
+          }
+        }
+      }
+    },
+    "Nothing is using the network" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть сейчас никто не использует"
           }
         }
       }
