@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Commands keep the full output of each last run; endpoint checks pause while the Mac is offline.
 - New app folders from Dock setup; the background rebuild can be switched on and started from Settings.
 - A banner and a Permissions row when macOS hides the app's menu bar items.
+- The extra large Network widget lists the apps using the network now, with their speed and share.
+- A Photo Frame widget for the Dock, showing the desktop widget's photos.
 
 ### Changed
 
@@ -32,6 +34,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Hiding menu bar items works on macOS 27: the separator takes exactly the room left of it.
 - Up Next and other widgets no longer overflow at the sizes macOS gives them.
 - Plural word and line counts in Clipboard; the magnified size slider is off while magnification is off.
+- Show All Windows in the Dock's app menu opens App Exposé, as the system Dock does.
 
 ## [0.1.0] - 2026-12-15
 
