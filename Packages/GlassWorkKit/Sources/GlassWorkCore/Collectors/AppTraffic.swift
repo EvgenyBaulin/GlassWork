@@ -69,13 +69,15 @@ public struct AppTraffic: Codable, Sendable, Equatable {
 public enum ProcessTrafficParser {
     public static func parse(_ text: String) -> [ProcessTraffic] {
         text.split(whereSeparator: \.isNewline).compactMap { line in
-            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            // The two numbers are the last fields before the closing comma; a name may hold commas of its own.
+            var fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            if fields.last?.isEmpty == true { fields.removeLast() }
             guard fields.count >= 3,
-                  let received = UInt64(fields[1].trimmingCharacters(in: .whitespaces)),
-                  let sent = UInt64(fields[2].trimmingCharacters(in: .whitespaces))
+                  let received = UInt64(fields[fields.count - 2].trimmingCharacters(in: .whitespaces)),
+                  let sent = UInt64(fields[fields.count - 1].trimmingCharacters(in: .whitespaces))
             else { return nil }
             // The name may hold dots of its own ("2.1.331.4180"), so the process ID is after the last one.
-            let label = fields[0]
+            let label = fields.dropLast(2).joined(separator: ",")
             guard let dot = label.lastIndex(of: "."), let pid = Int32(label[label.index(after: dot)...]), pid > 0
             else { return nil }
             let name = String(label[..<dot])
@@ -139,11 +141,14 @@ public enum ProcessTrafficOwners {
 
     public static func names(for pids: [Int32], apps: [RunningAppInfo], table: any ProcessTable) -> [Int32: String] {
         var facts: [Int32: ProcessFacts] = [:]
+        // Processes whose parents were followed already. A process first seen as another's responsible one is in
+        // `facts` without its parents, so it is walked again when the chain reaches it.
+        var walked: Set<Int32> = []
         func learn(_ pid: Int32) {
             var current = pid
             for _ in 0 ..< maxDepth {
-                guard current > 1, facts[current] == nil else { return }
-                let fact = table.facts(of: current)
+                guard current > 1, walked.insert(current).inserted else { return }
+                let fact = facts[current] ?? table.facts(of: current)
                 facts[current] = fact
                 if fact.responsible != current, facts[fact.responsible] == nil {
                     facts[fact.responsible] = table.facts(of: fact.responsible)

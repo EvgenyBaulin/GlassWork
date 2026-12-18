@@ -25,7 +25,7 @@ public struct MonitorDemand: Sendable, Equatable {
     public var developerLive = false
     public var devices = false
     public var timeMachine = false
-    /// A Network widget is placed: which apps use the network is read every half minute.
+    /// A Network widget is placed: which apps use the network is read once a minute.
     public var networkApps = false
     public var nowPlaying = false
     /// A Simulators widget is in the Dock.
