@@ -8,11 +8,12 @@ struct ShelfPanel: View {
     @Environment(\.panelActions) private var actions
     @State private var isTargeted = false
     @State private var isConfirmingClear = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         PanelFrame(
             module: .shelf,
-            subtitle: subtitle,
+            subtitle: "",
             footerTitle: store.items.isEmpty ? nil : loc("Clear all"),
             footerAction: { isConfirmingClear = true }
         ) {
@@ -66,13 +67,26 @@ struct ShelfPanel: View {
         .overlay { border }
     }
 
+    /// The dashed zone under the files, with how many there are and how much they take.
     private var dropHint: some View {
-        Text(loc("Drop files here to keep them for later"))
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .background(isTargeted ? Palette.purple.opacity(0.12) : .clear, in: .rect(cornerRadius: 12))
-            .overlay { border }
+        let ink = EverydayInk(scheme: scheme)
+        return VStack(spacing: 5) {
+            Text(loc("Drop files here to keep them for later"))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ink.normal)
+            Text(subtitle).font(.system(size: 11)).foregroundStyle(ink.faint)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(isTargeted ? Palette.purple.opacity(0.12) : .clear, in: .rect(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(
+                    isTargeted ? Palette.purple : ink.strong.opacity(0.3),
+                    style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])
+                )
+        }
+        .padding(.top, 4)
     }
 
     /// Up to two rows take the room they need; more scroll, so the panel stays a sensible height.
@@ -88,7 +102,7 @@ struct ShelfPanel: View {
     private var tiles: some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
-            spacing: 10
+            spacing: 12
         ) {
             ForEach(store.items) { item in
                 ShelfTile(item: item, showsThumbnail: store.settings.showsThumbnails) {
@@ -113,11 +127,17 @@ struct ShelfTile: View {
     let onRemove: () -> Void
     @State private var hovering = false
     @State private var thumbnail: CGImage?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(spacing: 4) {
+        let ink = EverydayInk(scheme: scheme)
+        VStack(spacing: 6) {
             icon
-                .frame(width: 56, height: 56)
+                .frame(width: 62, height: 62)
+                .background(
+                    ink.strong.opacity(hovering || isHovered ? 0x24 / 255 : 0x17 / 255),
+                    in: .rect(cornerRadius: 12)
+                )
                 .overlay(alignment: .topTrailing) {
                     if hovering || isHovered {
                         Button(action: onRemove) {
@@ -129,13 +149,14 @@ struct ShelfTile: View {
                     }
                 }
             Text(item.name)
-                .font(.system(size: 11))
-                .lineLimit(1)
+                .font(.system(size: 10))
+                .foregroundStyle(ink.strong.opacity(0xBF / 255))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
                 .truncationMode(.middle)
-                .frame(maxWidth: .infinity)
+                .frame(width: 66)
         }
-        .padding(4)
-        .background(hovering || isHovered ? .white.opacity(0.08) : .clear, in: .rect(cornerRadius: 10))
+        .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .onHover { hovering = $0 }
         .onTapGesture(perform: onOpen)
@@ -152,15 +173,24 @@ struct ShelfTile: View {
         }
     }
 
+    /// A picture shows itself; any other file shows the file glyph over its extension.
     @ViewBuilder
     private var icon: some View {
+        let ink = EverydayInk(scheme: scheme)
         if let thumbnail {
             Image(decorative: thumbnail, scale: 1)
                 .resizable()
                 .scaledToFill()
-                .clipShape(.rect(cornerRadius: 10))
+                .frame(width: 44, height: 44)
+                .clipShape(.rect(cornerRadius: 8))
         } else {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: item.path)).resizable().scaledToFit()
+            VStack(spacing: 4) {
+                ClipboardGlyph(kind: .file, box: 24, color: ink.strong.opacity(0.8))
+                let type = (item.name as NSString).pathExtension.uppercased()
+                if !type.isEmpty {
+                    Text(verbatim: type).font(.system(size: 8, weight: .bold)).foregroundStyle(ink.normal).lineLimit(1)
+                }
+            }
         }
     }
 }

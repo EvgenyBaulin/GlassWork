@@ -72,6 +72,15 @@ public enum Astronomy {
         (1 - cos(moonAge(at: date) * 2 * .pi)) / 2
     }
 
+    /// The next full moon after `date`, from the mean lunar cycle.
+    public static func nextFullMoon(after date: Date) -> Date {
+        var share = 0.5 - moonAge(at: date)
+        if share <= 0 {
+            share += 1
+        }
+        return date.addingTimeInterval(share * synodicMonth * 86400)
+    }
+
     /// Sunrise equation. Polar day and night return nil times.
     public static func sunTimes(on date: Date, latitude: Double, longitude: Double) -> SunTimes {
         let julian = date.timeIntervalSince1970 / 86400 + 2_440_587.5
