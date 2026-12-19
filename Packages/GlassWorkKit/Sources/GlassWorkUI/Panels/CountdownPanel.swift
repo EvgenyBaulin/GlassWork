@@ -160,7 +160,7 @@ struct CountdownPanel: View {
 
     private func repeatPicker(_ selection: Binding<DateRepeat>) -> some View {
         Picker(loc("Repeat"), selection: selection) {
-            Text(loc("None")).tag(DateRepeat.none)
+            Text(loc("No repeat")).tag(DateRepeat.none)
             Text(loc("Yearly")).tag(DateRepeat.yearly)
             Text(loc("Monthly")).tag(DateRepeat.monthly)
         }

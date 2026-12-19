@@ -468,7 +468,7 @@ public extension ModuleOptionSpec {
         [
             hub(
                 "grouping", "Grouping", "Группировка",
-                .choice([OptionChoice("true", "By category"), OptionChoice("false", "None")]),
+                .choice([OptionChoice("true", "By category"), OptionChoice("false", "No grouping")]),
                 read: { String($0.isGrouped) },
                 write: { $0.isGrouped = $1 == "true" }
             ),

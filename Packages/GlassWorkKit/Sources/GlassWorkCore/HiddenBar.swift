@@ -117,6 +117,19 @@ public struct HiddenBarMachine: Sendable, Equatable {
         open(.revealed, now: now, byHover: false)
     }
 
+    /// Shows the hidden items for `seconds` because something in them is worth a look. Already shown, they stay
+    /// at least that long; a reveal never hides anything sooner than it would have.
+    public mutating func peek(seconds: Int, now: Date) {
+        guard settings.isEnabled else { return }
+        let until = now.addingTimeInterval(Double(max(1, seconds)))
+        if isCollapsed {
+            open(.revealed, now: now, byHover: false)
+            collapseAt = until
+        } else if let due = collapseAt {
+            collapseAt = max(due, until)
+        }
+    }
+
     /// Hides everything again at once: after a hidden item was pressed or moved from the Hidden Bar.
     public mutating func collapse() {
         guard settings.isEnabled, !isCollapsed else { return }

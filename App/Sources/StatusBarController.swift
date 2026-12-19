@@ -22,7 +22,11 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     private lazy var alwaysHiddenFit = SeparatorFitter(item: alwaysHiddenSeparator, thin: Self.separatorLength)
     private var fitObservers: [NSObjectProtocol] = []
     private let separatorMark = PassThroughImageView()
+    private lazy var separatorMarkWidth = separatorMark.widthAnchor.constraint(equalToConstant: Self.separatorLength)
     private var isCollapsed = false
+    /// How many items are hidden, shown on the separator while they are. Nil when not shown or not known.
+    private var hiddenCount: Int?
+    private lazy var watcher = HiddenBarWatcher(model: model, bar: self)
     private lazy var search = MenuBarSearchController(
         model: model,
         geometry: { [weak self] in self?.searchGeometry() ?? .init() },
@@ -88,6 +92,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         alwaysHiddenSeparator.isVisible = alwaysHiddenOn
         hidden.configure(settings.hiding)
         hiddenBar.apply(settings.hiding)
+        watcher.apply(settings.hiding)
         model.shortcuts.setActive(.hiddenBar, settings.hiding.isEnabled)
 
         let wanted = settings.modules.filter { $0.id.isAvailable && $0.mode == .menuBar }
@@ -175,6 +180,23 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         hidden.revealIfCollapsed()
     }
 
+    /// Shows the hidden items for `seconds` because something in them is worth a look.
+    func peekHidden(seconds: Int) {
+        hidden.peek(seconds: seconds)
+    }
+
+    /// After every reading of the monitor: the battery, the VPN and the calendar may call for a look.
+    func checkPeeks() {
+        watcher.check()
+    }
+
+    /// The number drawn on the separator while items are hidden. Nil draws none.
+    func showHiddenCount(_ count: Int?) {
+        guard count != hiddenCount else { return }
+        hiddenCount = count
+        refreshSeparatorMark()
+    }
+
     /// The shortcut. Option held, which the shortcut itself does not use, also opens the always-hidden section.
     func toggleHidden(option: Bool) {
         model.closePanels()
@@ -225,18 +247,20 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         button.addSubview(separatorMark)
         NSLayoutConstraint.activate([
             separatorMark.trailingAnchor.constraint(equalTo: button.trailingAnchor),
-            separatorMark.widthAnchor.constraint(equalToConstant: Self.separatorLength),
+            separatorMarkWidth,
             separatorMark.centerYAnchor.constraint(equalTo: button.centerYAnchor),
         ])
-        setSeparatorMark(HiddenBarMark.hide)
+        setSeparatorMark(HiddenBarMark.hide, count: nil)
     }
 
-    private func setSeparatorMark(_ symbol: String?) {
-        let image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+    private func setSeparatorMark(_ symbol: String?, count: String?) {
+        let image = SeparatorMarkImage.make(symbol: symbol, count: count)
         image?.isTemplate = true
         separatorMark.image = image
+        separatorMarkWidth.constant = max(Self.separatorLength, ceil(image?.size.width ?? 0) + 2)
         // Read by VoiceOver and by the menu bar search, as the button's own image was.
         separator.button?.setAccessibilityLabel(isCollapsed ? loc("Show hidden items") : loc("Hide items"))
+        separator.button?.setAccessibilityValue(count)
         // The tip says what a click does now: show what is hidden, or hide it again.
         separator.button?.toolTip = isCollapsed
             ? loc("Click to show the hidden items. Hold ⌘ and drag an item across this mark to choose.")
@@ -249,7 +273,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         let systemDrawsMark = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
         )
-        setSeparatorMark(HiddenBarMark.symbol(isCollapsed: isCollapsed, systemDrawsMark: systemDrawsMark))
+        setSeparatorMark(
+            HiddenBarMark.symbol(isCollapsed: isCollapsed, systemDrawsMark: systemDrawsMark),
+            count: HiddenBarMark.count(hiddenCount, isCollapsed: isCollapsed)
+        )
     }
 
     @objc private func hubClicked() {
@@ -275,7 +302,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         guard separatorFit.isWide, let button = separator.button, let event = NSApp.currentEvent,
               event.window === button.window else { return true }
         let point = button.convert(event.locationInWindow, from: nil)
-        return point.x >= button.bounds.maxX - Self.separatorLength - 12
+        return point.x >= button.bounds.maxX - separatorMarkWidth.constant - 12
     }
 
     @objc private func separatorClicked() {
@@ -295,8 +322,13 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         appliedLayout = layout
         separatorFit.set(layout.separator)
         alwaysHiddenFit.set(layout.alwaysHidden ?? .thin)
+        let collapsed = machine.isCollapsed && !isCollapsed
         isCollapsed = machine.isCollapsed
         refreshSeparatorMark()
+        if collapsed {
+            // What is hidden may have changed while the items were shown.
+            watcher.readSoon()
+        }
     }
 
     /// A wide separator is sized to the room it has, and that room changes with the displays and, where the
@@ -524,4 +556,34 @@ extension StatusBarController {
     }
 
     fileprivate static let ownIdentifierPrefix = "GlassWork-"
+}
+
+/// The separator's mark.
+private enum SeparatorMarkImage {
+    /// The double chevron with the count of hidden items before it, drawn in one colour so the menu bar tints
+    /// both as it tints its own marks.
+    static func make(symbol: String?, count: String?) -> NSImage? {
+        let chevron = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        guard let count else { return chevron }
+        let text = NSAttributedString(string: count, attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
+            .foregroundColor: NSColor.black,
+        ])
+        let textSize = text.size()
+        let textWidth = ceil(textSize.width)
+        let chevronSize = chevron?.size ?? .zero
+        let gap: CGFloat = chevron == nil ? 0 : 2
+        let height = max(ceil(textSize.height), chevronSize.height)
+        let size = NSSize(width: textWidth + gap + chevronSize.width, height: height)
+        return NSImage(size: size, flipped: false) { _ in
+            text.draw(at: NSPoint(x: 0, y: (height - textSize.height) / 2))
+            chevron?.draw(in: NSRect(
+                x: textWidth + gap,
+                y: (height - chevronSize.height) / 2,
+                width: chevronSize.width,
+                height: chevronSize.height
+            ))
+            return true
+        }
+    }
 }

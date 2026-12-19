@@ -111,6 +111,7 @@ final class AppModel {
         buildWatcher.onChange = { [weak self] in self?.updateIsland() }
         monitor.onUpdate = { [weak self] in
             self?.statusBar.refreshItems()
+            self?.statusBar.checkPeeks()
             self?.checkAlerts()
             self?.checkUsageAndPing()
             self?.checkTrafficPause()
@@ -361,6 +362,7 @@ final class AppModel {
         demand.developerLive = everything || visibleSection != nil
         demand.developer = store.settings.developerDemand(panelOpen: everything)
             .union(placed.compactMap(\.developerModule))
+            .union(store.settings.hiding.isEnabled && store.settings.hiding.peeksOnVPN ? [.vpn] : [])
             .union(docked.intersection(ModuleID.developerCollected))
         // Only on request: the module is in the Hub by default, and the read may raise a Bluetooth prompt.
         demand.devices = placed.contains(.devices) || modes.contains(.deviceBatteries)

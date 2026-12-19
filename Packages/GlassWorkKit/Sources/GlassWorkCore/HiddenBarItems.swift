@@ -65,17 +65,40 @@ public enum HiddenBarItems {
         return bundleID?.hasPrefix("com.apple.") == true ? .macOS : .app
     }
 
+    /// The clock and Control Center stay at the right end, and macOS places Live Activities (such as a call or a
+    /// privacy indicator) itself: a ⌘-drag moves none of them.
     public static func isMovable(_ entry: MenuBarEntry) -> Bool {
         guard let identifier = entry.identifier else { return true }
-        return !fixedIdentifiers.contains(identifier)
+        return !fixedIdentifiers.contains(identifier) && !identifier.hasPrefix(liveActivityPrefix)
     }
 
-    /// The "‹‹" mark macOS 27 draws for the items it left out. It is the menu bar's own, not an item to list.
+    static let liveActivityPrefix = "live-activity"
+
+    /// The "‹‹" mark macOS 27 draws for the items it left out ("menu-bar-overflow-indicator"). It is the menu
+    /// bar's own, not an item to list.
     public static func isOverflowMark(_ entry: MenuBarEntry) -> Bool {
         guard entry.bundleID?.contains("MenuBarAgent") == true || entry.appName == "MenuBarAgent" else { return false }
         let identifier = entry.identifier?.lowercased() ?? ""
+        let title = entry.title ?? ""
         return identifier.contains("hidden") || identifier.contains("overflow")
-            || entry.title?.hasPrefix("Show Hidden") == true
+            || title.hasPrefix("Show Hidden") || title.hasPrefix("Hide Hidden")
+    }
+
+    /// How many items are out of sight: those left of a separator, and those the menu bar left out for lack of
+    /// room. The menu bar's own mark is not an item.
+    public static func hiddenCount(_ items: [HiddenBarItem]) -> Int {
+        items.count(where: { $0.section != .visible || !$0.entry.isOnScreen })
+    }
+
+    /// What each hidden item of another app says about itself, by a key that stays while that text changes.
+    public static func hiddenStatus(_ items: [HiddenBarItem]) -> [String: String] {
+        var result: [String: String] = [:]
+        for item in items where item.section != .visible && item.owner != .glassWork {
+            guard let status = item.entry.status else { continue }
+            let who = item.entry.bundleID ?? item.entry.appName
+            result["\(who)|\(item.entry.identifier ?? String(item.entry.index))"] = status
+        }
+        return result
     }
 
     /// Every item in its section. Within a section, left to right as in the menu bar; items the menu bar left

@@ -101,7 +101,8 @@ struct WidgetDetailPanel: View {
     }
 
     private var placeChip: some View {
-        let title = weather.useCurrentLocation ? loc("Current location") : weather.places.first?.name ?? loc("None")
+        let title = weather.useCurrentLocation ? loc("Current location") : weather.places.first?
+            .name ?? loc("Not chosen")
         return SetupChip(title: title) {
             Button(loc("Current location")) {
                 store.update { $0.weather.useCurrentLocation = true }

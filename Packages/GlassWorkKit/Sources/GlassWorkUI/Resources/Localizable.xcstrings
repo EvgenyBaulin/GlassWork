@@ -20017,16 +20017,6 @@
         }
       }
     },
-    "None": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без групп"
-          }
-        }
-      }
-    },
     "Exact": {
       "localizations": {
         "ru": {
@@ -20655,6 +20645,16 @@
         }
       }
     },
+    "No repeat" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без повтора"
+          }
+        }
+      }
+    },
     "Day %lld": {
       "localizations": {
         "ru": {
@@ -21215,6 +21215,16 @@
         }
       }
     },
+    "No grouping" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без групп"
+          }
+        }
+      }
+    },
     "Choose a folder in GlassWork. Photos stay on this Mac.": {
       "localizations": {
         "ru": {
@@ -21667,6 +21677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Когда холодно"
+          }
+        }
+      }
+    },
+    "When it connects" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При подключении"
           }
         }
       }
@@ -24739,6 +24759,16 @@
         }
       }
     },
+    "Not chosen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано"
+          }
+        }
+      }
+    },
     "Checked %lld s ago": {
       "localizations": {
         "ru": {
@@ -25529,26 +25559,6 @@
         }
       }
     },
-    "Keep clear of the notch": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не заходить под вырез"
-          }
-        }
-      }
-    },
-    "Items that do not fit go to the list": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что не помещается, уходит в список"
-          }
-        }
-      }
-    },
     "Show an item for a moment": {
       "localizations": {
         "ru": {
@@ -25579,16 +25589,6 @@
         }
       }
     },
-    "While connected": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока подключён"
-          }
-        }
-      }
-    },
     "10 minutes before an event": {
       "localizations": {
         "ru": {
@@ -25599,12 +25599,12 @@
         }
       }
     },
-    "For 5 seconds after its picture changes": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На 5 секунд после смены значка"
+    "For 5 seconds when its status changes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На 5 секунд, когда меняется его состояние"
           }
         }
       }

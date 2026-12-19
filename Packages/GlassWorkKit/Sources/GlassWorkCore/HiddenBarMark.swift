@@ -13,4 +13,11 @@ public enum HiddenBarMark {
         guard isCollapsed else { return hide }
         return systemDrawsMark ? nil : show
     }
+
+    /// The count drawn at the separator's right end while items are hidden, as "+3". Nothing while they are
+    /// shown, when none are hidden, or when the count is not known.
+    public static func count(_ hidden: Int?, isCollapsed: Bool) -> String? {
+        guard isCollapsed, let hidden, hidden > 0 else { return nil }
+        return hidden > 99 ? "+99" : "+\(hidden)"
+    }
 }
