@@ -3,8 +3,10 @@ import Foundation
 @testable import GlassWorkUI
 import Testing
 
-/// The Disk panel's volumes and the words under each of them.
+/// The Disk panel's volumes and the words under each of them. Plural forms come from the compiled string catalog,
+/// which only a local build with the full Xcode toolchain makes, so these run where the snapshots do.
 @MainActor
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct DiskPanelTextTests {
     @Test func oneVolumeIsNotPlural() {
         #expect(loc("\(1) volumes") == "1 volume")
