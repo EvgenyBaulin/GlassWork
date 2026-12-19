@@ -50,37 +50,49 @@ public struct WidgetsSetupSection<Options: View>: View {
     public var body: some View {
         let data = snapshot()
         let date = now ?? .now
-        VStack(alignment: .leading, spacing: 10) {
-            howToAdd
-            categories
-            if let selected = selection.flatMap({ kind in kinds.contains(kind) ? kind : nil }) {
-                HStack(alignment: .top, spacing: 12) {
-                    gallery(columns: 2, style: .narrow, height: 184, snapshot: data, now: date)
-                    ScrollView {
-                        WidgetDetailPanel(
-                            store: store,
-                            kind: selected,
-                            size: size(of: selected),
-                            snapshot: data,
-                            now: date,
-                            onDesktop: desktopCounts[selected] ?? 0,
-                            chooseSize: { sizes[selected] = $0 },
-                            openOptions: { showsOptions = true }
-                        )
+        GeometryReader { proxy in
+            let width = max(0, proxy.size.width - 48)
+            VStack(alignment: .leading, spacing: 10) {
+                howToAdd
+                categories
+                if let selected = selection.flatMap({ kind in kinds.contains(kind) ? kind : nil }) {
+                    if width >= 720 {
+                        HStack(alignment: .top, spacing: 12) {
+                            gallery(
+                                columns: max(1, Int((width - 304) / 200)),
+                                style: .narrow,
+                                height: 202,
+                                snapshot: data,
+                                now: date
+                            )
+                            ScrollView { detail(selected, snapshot: data, now: date) }
+                                .frame(width: 292)
+                        }
+                    } else {
+                        VStack(spacing: 12) {
+                            gallery(columns: 1, style: .wide, height: 202, snapshot: data, now: date)
+                                .frame(height: min(220, proxy.size.height * 0.4))
+                            ScrollView { detail(selected, snapshot: data, now: date) }
+                        }
                     }
-                    .frame(width: 292)
+                } else {
+                    gallery(
+                        columns: max(1, Int((width + 12) / 200)),
+                        style: .wide,
+                        height: 220,
+                        snapshot: data,
+                        now: date
+                    )
+                    Text(loc("The gallery scrolls for the rest of the widgets."))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(SetupStyle.note)
                 }
-            } else {
-                gallery(columns: 3, style: .wide, height: 202, snapshot: data, now: date)
-                Text(loc("The gallery scrolls for the rest of the widgets."))
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(SetupStyle.note)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 24)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
         .mainHeaderAccessory {
             Button(loc("Widget Options…")) { showsOptions = true }
         }
@@ -104,30 +116,28 @@ public struct WidgetsSetupSection<Options: View>: View {
         sizes[kind] ?? kind.galleryDefaultSize
     }
 
+    private func detail(_ kind: WidgetKind, snapshot: WidgetSnapshot, now: Date) -> some View {
+        WidgetDetailPanel(
+            store: store, kind: kind, size: size(of: kind), snapshot: snapshot, now: now,
+            onDesktop: desktopCounts[kind] ?? 0,
+            chooseSize: { sizes[kind] = $0 }, openOptions: { showsOptions = true }
+        )
+    }
+
     private var howToAdd: some View {
-        HStack(spacing: 10) {
-            step(1, loc("Right-click desktop"))
-            step(2, loc("Edit Widgets…"))
-            step(3, loc("Drag a widget out"))
-            Spacer(minLength: 0)
-            // macOS has no call that opens its widget gallery, so the button waits until there is one.
-            Button {} label: {
-                Text(loc("Open widget gallery"))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(SetupStyle.selection, in: .rect(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
-            .disabled(true)
-            .opacity(0.5)
-            .help(loc("Not available yet"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { instructions }
+            VStack(alignment: .leading, spacing: 8) { instructions }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
-        .frame(height: 52)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .setupCard()
+    }
+
+    @ViewBuilder private var instructions: some View {
+        step(1, loc("Right-click desktop"))
+        step(2, loc("Edit Widgets…"))
+        step(3, loc("Drag a widget out"))
     }
 
     private func step(_ number: Int, _ title: String) -> some View {
@@ -142,25 +152,27 @@ public struct WidgetsSetupSection<Options: View>: View {
     }
 
     private var categories: some View {
-        HStack(spacing: 6) {
-            ForEach(WidgetCategory.allCases) { item in
-                let isOn = item == category
-                Button {
-                    category = item
-                } label: {
-                    Text(item.title)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.8))
-                        .padding(.horizontal, 11)
-                        .frame(height: 26)
-                        .background(isOn ? SetupStyle.selection : SetupStyle.field, in: .capsule)
-                        .contentShape(.capsule)
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(WidgetCategory.allCases) { item in
+                    let isOn = item == category
+                    Button {
+                        category = item
+                    } label: {
+                        Text(item.title)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.8))
+                            .padding(.horizontal, 11)
+                            .frame(height: 26)
+                            .background(isOn ? SetupStyle.selection : SetupStyle.field, in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
-            Spacer(minLength: 0)
         }
+        .scrollIndicators(.hidden)
     }
 
     private func gallery(
@@ -173,7 +185,11 @@ public struct WidgetsSetupSection<Options: View>: View {
         let grid = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns)
         return ScrollView {
             LazyVGrid(columns: grid, spacing: 12) {
-                KeyboardNavigationRows(shown, activate: { selection = selection == $0 ? nil : $0 }) { kind in
+                KeyboardNavigationRows(
+                    shown,
+                    activate: { selection = selection == $0 ? nil : $0 },
+                    columns: columns
+                ) { kind in
                     WidgetGalleryCard(
                         kind: kind,
                         size: size(of: kind),

@@ -48,10 +48,10 @@ struct GitHubWidget: View {
             VStack(alignment: .leading, spacing: 8) {
                 title
                 WidgetSection(title: "\(loc("Review requested")) · \(requested.count)")
-                ForEach(requested.prefix(3)) { requestRow($0, showsSize: true) }
+                ForEach(requested.prefix(2)) { requestRow($0, showsSize: true) }
                 Divider()
                 WidgetSection(title: "\(loc("Your pull requests")) · \(mine.count)")
-                ForEach(mine.prefix(3)) { mineRow($0, showsStatus: true) }
+                ForEach(mine.prefix(2)) { mineRow($0, showsStatus: true) }
                 Spacer(minLength: 0)
                 footnote(loc("Click a pull request to open it on GitHub"))
             }
@@ -167,13 +167,17 @@ struct GitHubWidget: View {
 
     private func requestRow(_ pull: PullRequestSummary, showsSize: Bool) -> some View {
         link(pull) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.purple).widgetAccentable()
-                rowText(pull)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.purple).widgetAccentable()
+                    rowText(pull)
+                }
                 if showsSize {
-                    Spacer(minLength: 4)
-                    Text(verbatim: "+\(pull.additions)").foregroundStyle(Palette.green)
-                    Text(verbatim: "−\(pull.deletions)").foregroundStyle(Palette.red)
+                    HStack(spacing: 8) {
+                        Text(verbatim: "+\(pull.additions)").foregroundStyle(Palette.green)
+                        Text(verbatim: "−\(pull.deletions)").foregroundStyle(Palette.red)
+                    }
+                    .padding(.leading, 20)
                 }
             }
             .font(.system(size: 11, weight: .medium))
@@ -183,20 +187,23 @@ struct GitHubWidget: View {
 
     private func rowText(_ pull: PullRequestSummary) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(pull.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            Text(pull.title)
+                .font(.system(size: 13, weight: .semibold))
+                .lineLimit(context.size == .large || context.size == .extraLarge ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
             Text(place(pull)).font(.system(size: 11, weight: .regular)).foregroundStyle(.secondary).lineLimit(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func mineRow(_ pull: PullRequestSummary, showsStatus: Bool) -> some View {
         link(pull) {
-            HStack(spacing: 8) {
-                checkMark(pull.checks)
-                rowText(pull)
-                if showsStatus {
-                    Spacer(minLength: 4)
-                    status(pull)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .top, spacing: 8) {
+                    checkMark(pull.checks)
+                    rowText(pull)
                 }
+                if showsStatus { status(pull).padding(.leading, 22) }
             }
         }
     }

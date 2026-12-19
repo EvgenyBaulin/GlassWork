@@ -25,6 +25,6 @@ public struct MenuBarTabs: View {
     }
 
     public var body: some View {
-        SetupSegments(options: MenuBarTab.allCases, selection: $selection, title: \.title)
+        SetupSegments(options: MenuBarTab.allCases, selection: $selection, label: loc("Menu Bar"), title: \.title)
     }
 }

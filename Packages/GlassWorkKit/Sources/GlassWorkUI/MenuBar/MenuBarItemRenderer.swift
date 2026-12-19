@@ -8,8 +8,8 @@ import SwiftUI
 /// a SwiftUI view in the menu bar costs several percent of a core and most of the app's memory.
 @MainActor
 public final class MenuBarItemRenderer {
-    private let module: ModuleID
-    private let monitor: SystemMonitor
+    let module: ModuleID
+    let monitor: SystemMonitor
     public var style: DisplayStyle
     public var numbers: NumberStyle
     /// The look of the bar, needed by items that are not template images.

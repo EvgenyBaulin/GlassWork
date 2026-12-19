@@ -1,6 +1,204 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "Playing": {
+    "comment": "Current media playback state.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Playing"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Воспроизводится"
+        }
+      }
+    }
+  },
+  "Plugged in": {
+    "comment": "Battery connected to power without charging.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Plugged in"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Подключено к питанию"
+        }
+      }
+    }
+  },
+  "Open Island": {
+    "comment": "Window menu command to open Island with keyboard focus.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Open Island"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Открыть Island"
+        }
+      }
+    }
+  },
+  "Read-only": {
+    "comment": "Storage volume access mode.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Read-only"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Только чтение"
+        }
+      }
+    }
+  },
+  "How the list opens, and when an item shows by itself.": {
+    "comment": "Menu bar options banner.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "How the list opens, and when an item shows by itself."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Как открывается список и когда значки появляются сами."
+        }
+      }
+    }
+  },
+  "widget.weather.detail": {
+    "comment": "Weather gallery detail.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Current weather and temperature, today's high and low, and the next hours. L and XL add the week."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Текущая погода и температура, минимум и максимум за сегодня, прогноз по часам. В размерах L и XL — прогноз на неделю."
+        }
+      }
+    }
+  },
+  "widget.weather.summary": {
+    "comment": "Weather gallery summary.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Current weather and temperature, today's high and low"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Текущая погода и температура, минимум и максимум за сегодня"
+        }
+      }
+    }
+  },
+  "regional.systemWeekday %@": {
+    "comment": "First weekday inherited from macOS.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "System (%@)"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Как в macOS (%@)"
+        }
+      }
+    }
+  },
+  "regional.system": {
+    "comment": "Choice to follow the macOS language or regional format.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "System"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Как в macOS"
+        }
+      }
+    }
+  },
+  "action.stop": {
+    "comment": "Button action to stop the current activity.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Stop"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Остановить"
+        }
+      }
+    }
+  },
+  "action.pause": {
+    "comment": "Button action to pause the current activity.",
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Pause"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Приостановить"
+        }
+      }
+    }
+  },
     "% CPU": {
       "localizations": {
         "ru": {

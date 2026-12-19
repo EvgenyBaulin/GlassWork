@@ -126,27 +126,30 @@ public struct SettingsRow<Trailing: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 12) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .symbolRenderingMode(.hierarchical)
-                    .font(.body)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                if let caption {
-                    Text(caption)
-                        .font(.subheadline)
-                        .foregroundStyle(PageStyle.caption)
-                        .fixedSize(horizontal: false, vertical: true)
+        LabeledContent {
+            trailing
+        } label: {
+            HStack(spacing: 12) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .symbolRenderingMode(.hierarchical)
+                        .font(.body)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    if let caption {
+                        Text(caption)
+                            .font(.subheadline)
+                            .foregroundStyle(PageStyle.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            Spacer(minLength: 0)
-            trailing
         }
+        .labeledContentStyle(SetupLabeledContentStyle())
         .padding(.vertical, 6)
         .frame(minHeight: height ?? (caption == nil ? 30 : 40))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -270,16 +273,18 @@ public struct SettingsSegmented<Value: Hashable>: View {
 
 /// The system pop-up button: the chosen value and the up-down arrows.
 public struct SettingsPopUp<Value: Hashable>: View {
+    private let title: String
     private let options: [(value: Value, title: String)]
     @Binding private var selection: Value
 
-    public init(_ options: [(value: Value, title: String)], selection: Binding<Value>, title _: String? = nil) {
+    public init(_ options: [(value: Value, title: String)], selection: Binding<Value>, title: String? = nil) {
+        self.title = title ?? ""
         self.options = options
         _selection = selection
     }
 
     public var body: some View {
-        Picker("", selection: $selection) {
+        Picker(title, selection: $selection) {
             ForEach(options.indices, id: \.self) { index in
                 Text(options[index].title).tag(options[index].value)
             }

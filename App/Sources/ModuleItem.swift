@@ -19,6 +19,7 @@ final class ModuleItem: NSObject {
     private var pressedAt: Date?
     /// The help text is rebuilt now and then, not on every refresh: it only matters while the pointer rests here.
     private var tooltipBuiltAt = Date.distantPast
+    private var accessibilityBuiltAt = Date.distantPast
 
     var window: NSWindow? {
         item.button?.window
@@ -94,6 +95,7 @@ final class ModuleItem: NSObject {
             item.button?.image = image
         }
         updateTooltip()
+        updateAccessibility()
     }
 
     private func updateTooltip(force: Bool = false) {
@@ -106,6 +108,15 @@ final class ModuleItem: NSObject {
             )
         }
         item.button?.toolTip = renderer.tooltip()
+    }
+
+    private func updateAccessibility(force: Bool = false) {
+        guard force || Date().timeIntervalSince(accessibilityBuiltAt) >= 1, let button = item.button else { return }
+        accessibilityBuiltAt = Date()
+        let label = module.title
+        let value = renderer.accessibilityValue()
+        if button.accessibilityLabel() != label { button.setAccessibilityLabel(label) }
+        if button.accessibilityValue() as? String != value { button.setAccessibilityValue(value) }
     }
 
     private var currentWidth: CGFloat {
@@ -122,6 +133,7 @@ final class ModuleItem: NSObject {
         let size = CGSize(width: width, height: NSStatusBar.system.thickness)
         item.button?.image = renderer.image(size: size, force: true)
         updateTooltip(force: true)
+        updateAccessibility(force: true)
     }
 
     /// ⌘-dragging an item out keeps the module in the Hub.

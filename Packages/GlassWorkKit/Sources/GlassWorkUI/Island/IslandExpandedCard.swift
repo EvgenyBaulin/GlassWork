@@ -209,7 +209,7 @@ struct IslandExpandedCard: View {
             }
             HStack(spacing: 8) {
                 IslandCapsule(title: loc("+1 min"), action: actions.addMinute)
-                IslandCapsule(title: loc("Stop"), tint: Palette.red, action: actions.stopTimers)
+                IslandCapsule(title: loc("action.stop"), tint: Palette.red, action: actions.stopTimers)
                 IslandCapsule(title: loc("Add timer"), action: actions.addTimer)
             }
         }
@@ -383,7 +383,7 @@ struct IslandExpandedCard: View {
             HStack(spacing: 8) {
                 IslandCapsule(title: loc("+15 m")) { actions.extendKeepAwake(900) }
                 IslandCapsule(title: loc("+1 h")) { actions.extendKeepAwake(3600) }
-                IslandCapsule(title: loc("Stop"), tint: Palette.red, action: actions.stopKeepAwake)
+                IslandCapsule(title: loc("action.stop"), tint: Palette.red, action: actions.stopKeepAwake)
             }
         }
     }

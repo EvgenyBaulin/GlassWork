@@ -241,7 +241,7 @@ struct DockKeepAwakeCardContent: View {
             }
             Spacer(minLength: 4)
             if other.canStop {
-                Button(loc("Stop")) { onStop(other.pid) }
+                Button(loc("action.stop")) { onStop(other.pid) }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Palette.red)
