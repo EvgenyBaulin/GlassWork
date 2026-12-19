@@ -29,7 +29,7 @@ struct HealthCheckText {
     let check: HealthCheck
     let snapshot: WidgetSnapshot
     let now: Date
-    /// The medium widget names the free space even when it is low.
+    /// The small, medium and list rows: short names, and the free space alone even when it is low.
     var isCompact = false
 
     var name: String {
@@ -37,10 +37,24 @@ struct HealthCheckText {
         case .heat: loc("Heat")
         case .memory: loc("Memory")
         case .swap: loc("Swap")
-        case .disk: loc("Startup disk")
-        case .battery: loc("Battery health")
+        case .disk: diskName
+        case .battery: batteryName
         case .timeMachine: loc("Time Machine")
         }
+    }
+
+    private var diskName: String {
+        if isCompact {
+            return loc("Disk")
+        }
+        return loc("Startup disk")
+    }
+
+    private var batteryName: String {
+        if isCompact {
+            return loc("Battery")
+        }
+        return loc("Battery health")
     }
 
     /// The explanation under the name.
@@ -67,14 +81,17 @@ struct HealthCheckText {
     }
 
     private var diskWord: String {
-        if check.level == .normal || isCompact {
+        if isCompact {
+            return precise(check.value)
+        }
+        if check.level == .normal {
             return loc("\(precise(check.value)) free")
         }
         return loc("Low")
     }
 
     private func precise(_ bytes: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+        LocalizedFormat.bytes(bytes)
     }
 
     /// The temperature, with the fans when the Mac reported them.
@@ -113,7 +130,7 @@ struct HealthCheckText {
 
     private var backupDetail: String {
         guard let last = snapshot.timeMachine?.lastBackup else { return "" }
-        let relative = RelativeDateTimeFormatter().localizedString(for: last, relativeTo: now)
+        let relative = LocalizedFormat.relative(last, to: now)
         return loc("Last backup \(relative)")
     }
 
@@ -227,15 +244,82 @@ struct HealthUptime: View {
     var suffix: String = ""
 
     var body: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 4) {
-            Text(CompactDuration.format(now.timeIntervalSince(since)))
-                .font(.system(size: size, weight: .heavy, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(loc("up") + suffix)
-                .font(.system(size: size > 40 ? 15 : size > 36 ? 13 : 12))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+        // The label goes first when the figure and the label do not fit side by side.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .lastTextBaseline, spacing: 4) {
+                figure.fixedSize(horizontal: true, vertical: false)
+                Text(loc("up") + suffix)
+                    .font(.system(size: size > 40 ? 15 : size > 36 ? 13 : 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            figure
         }
+    }
+
+    private var figure: some View {
+        Text(CompactDuration.localized(now.timeIntervalSince(since)))
+            .font(.system(size: size, weight: .heavy, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
+/// What the large widget keeps of its parts for the height it has, so nothing runs past the padding. The design
+/// height is the 382 pt of the widget less the padding; a smaller desktop widget gives up the summary line, then
+/// the uptime, then rows, and shortens the rows before that.
+struct MacHealthLargePlan: Equatable {
+    static let designHeight: CGFloat = 350
+    static let rowRange: ClosedRange<CGFloat> = 31 ... 40
+    private static let bare: CGFloat = 75
+    private static let summary: CGFloat = 19
+    private static let uptime: CGFloat = 50
+
+    var showsSummary: Bool
+    var showsUptime: Bool
+    var rows: Int
+    var rowHeight: CGFloat
+
+    static func make(height: CGFloat, checks: Int) -> MacHealthLargePlan {
+        for (summary, uptime) in [(true, true), (false, true), (false, false)] {
+            let fixed = bare + (summary ? Self.summary : 0) + (uptime ? Self.uptime : 0)
+            if height - fixed >= CGFloat(checks) * rowRange.lowerBound {
+                let each = ((height - fixed) / CGFloat(max(checks, 1))).rounded(.down)
+                return MacHealthLargePlan(
+                    showsSummary: summary, showsUptime: uptime, rows: checks, rowHeight: min(each, rowRange.upperBound)
+                )
+            }
+        }
+        let fit = max(Int((height - bare) / rowRange.lowerBound), 1)
+        return MacHealthLargePlan(
+            showsSummary: false, showsUptime: false, rows: min(fit, checks), rowHeight: rowRange.lowerBound
+        )
+    }
+}
+
+/// The same for the extra large widget: the chart and the rows give way first, then the suggestion.
+struct MacHealthExtraLargePlan: Equatable {
+    static let chartRange: ClosedRange<CGFloat> = 36 ... 90
+    static let rowRange: ClosedRange<CGFloat> = 34 ... 52
+    private static let chartDesign: CGFloat = 70
+    private static let suggestion: CGFloat = 46
+    private static let titles: CGFloat = 32
+
+    var chartHeight: CGFloat
+    var showsSuggestion: Bool
+    var rowHeight: CGFloat
+
+    static func make(height: CGFloat, checks: Int) -> MacHealthExtraLargePlan {
+        let change = height - MacHealthLargePlan.designHeight
+        let squeezed = chartDesign + change
+        let hasSuggestion = squeezed >= chartRange.lowerBound
+        // Without the suggestion the chart has its room back.
+        let chart = hasSuggestion ? squeezed : chartDesign + change + suggestion
+        let each = ((height - titles) / CGFloat(max(checks, 1))).rounded(.down)
+        return MacHealthExtraLargePlan(
+            chartHeight: min(max(chart, chartRange.lowerBound), chartRange.upperBound),
+            showsSuggestion: hasSuggestion,
+            rowHeight: min(max(each, rowRange.lowerBound), rowRange.upperBound)
+        )
     }
 }

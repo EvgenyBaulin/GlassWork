@@ -24,6 +24,11 @@ final class NowPlayingBridge {
         listenForRequests()
     }
 
+    /// Covers of the songs coming up, kept between launches. Only the app reads and writes it.
+    private static var artworkDirectory: URL {
+        URL.cachesDirectory.appending(path: "GlassWork/QueueArtwork", directoryHint: .isDirectory)
+    }
+
     /// The script that talks to the system, inside the app bundle.
     static func makeStore() -> NowPlayingStore {
         NowPlayingStore(
@@ -35,7 +40,8 @@ final class NowPlayingBridge {
                     FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")
                 }
             },
-            lyricsFetcher: URLSessionFetcher()
+            lyricsFetcher: URLSessionFetcher(),
+            artworkCache: QueueArtworkCache(directory: artworkDirectory)
         )
     }
 
