@@ -141,7 +141,9 @@ struct PermissionPageRow: View {
             status
             switch model.state {
             case .granted: SettingsButton(loc("Open"), action: open)
-            case .notGranted: SettingsButton(loc("Open System Settings"), kind: .primary, action: open)
+            case .notGranted:
+                let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
+                SettingsButton(title, kind: .primary, action: open)
             case .notNeeded: EmptyView()
             }
         }
@@ -247,11 +249,21 @@ struct PermissionTile: View {
 /// The Permissions page: every permission the app may use.
 public struct PermissionsPaneView: View {
     private let rows: [PermissionRowModel]
+    private let needsRestart: Bool
     private let open: (Permission) -> Void
+    private let restart: () -> Void
 
-    public init(rows: [PermissionRowModel], open: @escaping (Permission) -> Void) {
+    /// `needsRestart`: Screen Recording was allowed in this run, and macOS applies it only to a new start.
+    public init(
+        rows: [PermissionRowModel],
+        needsRestart: Bool = false,
+        open: @escaping (Permission) -> Void,
+        restart: @escaping () -> Void = {}
+    ) {
         self.rows = rows
+        self.needsRestart = needsRestart
         self.open = open
+        self.restart = restart
     }
 
     public var body: some View {
@@ -266,14 +278,46 @@ public struct PermissionsPaneView: View {
                         PermissionPageRow(row) { open(row.permission) }
                     }
                 }
-                Text(loc("Not needed means no enabled module uses it. The list updates when you return from Settings."))
+                if needsRestart {
+                    restartCard
+                }
+                Text(loc("Not needed means no enabled module uses it. The list updates by itself."))
                     .font(.system(size: 11))
                     .foregroundStyle(PageStyle.caption)
+                Text(loc("""
+                Switched on in System Settings but shown as not granted? macOS kept it for an earlier build \
+                of GlassWork. Click Allow… to clear that and allow it again.
+                """))
+                .font(.system(size: 11))
+                .foregroundStyle(PageStyle.caption)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private var restartCard: some View {
+        SettingsCard {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.clockwise.circle.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.system(size: 22))
+                    .foregroundStyle(.tint)
+                    // As wide as a permission tile, so the texts line up with the rows above.
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(loc("Restart to finish")).font(.system(size: 13, weight: .medium))
+                    Text(loc("macOS turns on Screen Recording for GlassWork after it starts again."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
+                }
+                Spacer(minLength: 8)
+                SettingsButton(loc("Restart GlassWork"), kind: .primary, action: restart)
+            }
+            .frame(minHeight: 51)
         }
     }
 }
