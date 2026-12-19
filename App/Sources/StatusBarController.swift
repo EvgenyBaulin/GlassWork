@@ -282,7 +282,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
         )
         setSeparatorMark(
-            HiddenBarMark.symbol(isCollapsed: isCollapsed, systemDrawsMark: systemDrawsMark),
+            HiddenBarMark.symbol(for: .hidden, phase: hidden.machine.phase, systemDrawsMark: systemDrawsMark),
             count: HiddenBarMark.count(hiddenCount, isCollapsed: isCollapsed)
         )
     }
@@ -299,8 +299,9 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         guard let button = alwaysHiddenSeparator.button else { return }
         configureAlwaysHiddenTip()
         alwaysHiddenSeparator.length = Self.separatorLength
-        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
+        // No mark: it is only a boundary. A second chevron next to the separator's own and the menu bar's
+        // would be a control that does nothing.
+        button.image = nil
         alwaysHiddenSeparator.isVisible = false
     }
 
