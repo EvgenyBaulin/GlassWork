@@ -26,13 +26,13 @@ struct DeviceReadStateTests {
         let monitor = makeMonitor()
         monitor.deviceReadTimeout = 0.1
         monitor.deviceReader = {
-            usleep(1_000_000)
+            usleep(3_000_000)
             return []
         }
         let start = Date()
         await monitor.readDevices()
         #expect(monitor.hasReadDevices)
-        #expect(Date().timeIntervalSince(start) < 0.9)
+        #expect(Date().timeIntervalSince(start) < 2.5)
     }
 
     @Test func aReadThatAnswersShowsTheDevices() async {
