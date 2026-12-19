@@ -73,21 +73,19 @@ struct AIUsagePanel: View {
     /// A read is in flight: the footer says so and the refresh button spins.
     var isUpdating = false
     var onRefresh: () -> Void = {}
+    @Environment(\.panelActions) private var actions
 
     var body: some View {
         PanelFrame(module: .aiUsage, subtitle: loc("Local files")) {
             if let reading {
                 // Tools that are not found or not signed in are listed in Settings only.
                 if reading.shownTools.isEmpty {
-                    PanelMessage(
-                        symbol: "sparkle",
-                        title: loc("No signed-in tools found"),
-                        detail: loc("See AI Usage in Settings.")
-                    )
-                    scanButton
+                    emptyState(reading)
                 } else {
-                    ForEach(reading.shownTools) { usage in
-                        toolSection(usage)
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(reading.shownTools) { usage in
+                            toolSection(usage)
+                        }
                     }
                     footer(reading)
                 }
@@ -97,47 +95,101 @@ struct AIUsagePanel: View {
         }
     }
 
-    private var scanButton: some View {
-        Button(action: onRefresh) {
-            HStack(spacing: 6) {
-                if isUpdating {
-                    ProgressView().controlSize(.small)
+    /// No tool on this Mac, or tools with nothing to show yet. A tool whose files could not be read is explained in
+    /// Settings, where its row says why.
+    @ViewBuilder
+    private func emptyState(_ reading: AIUsageReading) -> some View {
+        if reading.tools.isEmpty {
+            AIUsageEmptyState(
+                glyph: .sparkle,
+                title: loc("No AI coding tools found"),
+                message: loc(
+                    "GlassWork reads the usage files of \(Self.list(AITool.allCases.map(\.title))). None were found on this Mac."
+                )
+            ) {
+                HStack(spacing: 8) {
+                    AIUsageButton(
+                        title: isUpdating ? loc("Updating…") : loc("Scan Again"),
+                        isPrimary: true,
+                        action: onRefresh
+                    )
+                    .disabled(isUpdating)
+                    AIUsageButton(title: loc("Learn More")) { actions.openSettings(.aiUsage) }
                 }
-                Text(isUpdating ? loc("Updating…") : loc("Scan again"))
+            }
+        } else if reading.tools.contains(where: \.isUnreadable) {
+            PanelMessage(
+                symbol: "sparkle",
+                title: loc("No signed-in tools found"),
+                detail: loc("See AI Usage in Settings.")
+            )
+        } else {
+            let names = reading.tools.map(\.tool.title)
+            AIUsageEmptyState(
+                glyph: .chart,
+                title: loc("No usage yet"),
+                message: names.count == 1
+                    ? loc("\(names[0]) is installed but has no sessions in the current 5-hour window or this week.")
+                    :
+                    loc(
+                        "\(Self.list(names)) are installed but have no sessions in the current 5-hour window or this week."
+                    )
+            ) {
+                EmptyView()
             }
         }
-        .disabled(isUpdating)
-        .frame(maxWidth: .infinity)
+    }
+
+    /// "A, B and C", without the comma before "and" that the list format would add.
+    private static func list(_ names: [String]) -> String {
+        guard let last = names.last, names.count > 1 else { return names.first ?? "" }
+        return loc("\(names.dropLast().joined(separator: ", ")) and \(last)")
     }
 
     private func footer(_ reading: AIUsageReading) -> some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(isUpdating ? loc("Updating…") : footerText(reading))
-                .font(.system(size: 11))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer()
-            if isUpdating {
-                ProgressView().controlSize(.small).frame(width: 24, height: 24)
-            } else {
-                RowIconButton(symbol: "arrow.clockwise", help: loc("Refresh now"), action: onRefresh)
+            Group {
+                if isUpdating {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button(action: onRefresh) {
+                        PanelGlyph(kind: .refresh, box: 14)
+                            .frame(width: 26, height: 26)
+                            .background(.white.opacity(0.12), in: .rect(cornerRadius: 7))
+                            .contentShape(.rect(cornerRadius: 7))
+                    }
+                    .buttonStyle(.plain)
+                    .help(loc("Refresh now"))
+                }
             }
+            .frame(width: 26, height: 26)
         }
     }
 
     private func footerText(_ reading: AIUsageReading) -> String {
-        loc("Updated \(DeveloperText.relative(reading.readAt, to: now)) · refresh every \(refreshMinutes) min")
+        loc("Updated \(DeveloperText.ago(reading.readAt, to: now)) · refresh every \(refreshMinutes) min")
+    }
+
+    /// "Now" for a read within the last minute, then "25 min ago".
+    private func updatedText(_ date: Date) -> String {
+        now.timeIntervalSince(date) < 60 ? loc("Now") : DeveloperText.ago(date, to: now)
     }
 
     private func toolSection(_ usage: AIToolUsage) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                AIToolBadge(tool: usage.tool)
+                AIToolPromptTile(tool: usage.tool)
                 Text(usage.tool.title).font(.system(size: 13, weight: .semibold))
                 Spacer()
                 if let updated = usage.updatedAt {
-                    Text(DeveloperText.relative(updated, to: now))
+                    Text(updatedText(updated))
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                 }
             }
             // Shown tools always have limits or spend; "can't read" and "no usage" belong to Settings.
@@ -157,18 +209,19 @@ struct AIUsagePanel: View {
     private func windowRow(_ window: AIWindow) -> some View {
         let share = window.used(at: now)
         let tint = share >= reading?.warnLevel ?? AIUsageReading.alertShare ? Palette.orange : Palette.green
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(AIWindowText.title(window.kind)).font(.system(size: 12))
+                Text(AIWindowText.title(window.kind)).font(.system(size: 11)).foregroundStyle(.secondary)
                 Spacer()
                 Text(Format.percent(share))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(tint)
             }
             ThinBar(value: share, tint: tint, readout: AIWindowText.breakdown(window, now: now, tint: tint))
+                .padding(.top, 4)
             if let caption = caption(window) {
-                Text(caption).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(caption).font(.system(size: 10)).foregroundStyle(.tertiary).padding(.top, 5)
             }
         }
     }
@@ -178,9 +231,97 @@ struct AIUsagePanel: View {
         let left = reset.timeIntervalSince(now)
         if left < 86400 {
             let time = reset.timeText
-            return loc("Resets in \(CompactDuration.format(left)) · \(time)")
+            return loc("Resets in \(ConnectionText.duration(left)) · \(time)")
         }
         return loc("Resets \(AIWindowText.resetDay(reset, from: now))")
+    }
+}
+
+/// The tile of a tool in the panel: a dark square edged in the tool's colour, a prompt chevron and its letter.
+struct AIToolPromptTile: View {
+    let tool: AITool
+
+    /// The colours the design gives each tool; the others keep their usual tint.
+    private var color: Color {
+        switch tool {
+        case .claudeCode: Color(red: 0.851, green: 0.467, blue: 0.341)
+        case .codex: Color(red: 0.063, green: 0.639, blue: 0.498)
+        case .geminiCLI: Color(red: 0.310, green: 0.490, blue: 0.953)
+        default: tool.tint
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Image("AIPromptGlyph", bundle: .module)
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: 5, height: 7)
+                .foregroundStyle(color)
+                .offset(x: 3, y: 7.5)
+            Text(verbatim: tool.initial)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(color)
+                .frame(width: 14, height: 24)
+                .offset(x: 8, y: -1)
+        }
+        .frame(width: 24, height: 24, alignment: .topLeading)
+        .background(Color(red: 0.090, green: 0.090, blue: 0.102), in: .rect(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(color.opacity(0.55), lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+}
+
+/// The empty states of the panel: a glyph on a soft purple disc, a title, a line of explanation and buttons.
+struct AIUsageEmptyState<Actions: View>: View {
+    let glyph: PanelGlyph.Kind
+    let title: String
+    let message: String
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Circle().fill(Palette.purple.opacity(0.18))
+                PanelGlyph(kind: glyph, box: 26, color: Palette.purple)
+            }
+            .frame(width: 48, height: 48)
+            Text(title).font(.system(size: 14, weight: .semibold)).padding(.top, 14)
+            Text(message)
+                .font(.system(size: 12))
+                .lineSpacing(16 - 14.32)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(width: 260)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 7)
+            actions.padding(.top, 22)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 7)
+    }
+}
+
+/// A button of the design: 28 high, radius 10; the primary one in the selection blue.
+struct AIUsageButton: View {
+    let title: String
+    var isPrimary = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(isPrimary ? Color.white : Color.primary)
+                .padding(.horizontal, 14)
+                .frame(height: 28)
+                .background(
+                    isPrimary ? Color(red: 0.145, green: 0.388, blue: 0.922) : Color.primary.opacity(0.12),
+                    in: .rect(cornerRadius: 10)
+                )
+                .contentShape(.rect(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -239,10 +239,12 @@ struct InfoRow: View {
 /// Very large figure that opens a panel.
 struct BigFigure: View {
     let text: String
+    var size: CGFloat = 32
+    var weight: Font.Weight = .bold
 
     var body: some View {
         Text(text)
-            .font(.system(size: 32, weight: .bold, design: .rounded))
+            .font(.system(size: size, weight: weight, design: .rounded))
             .monospacedDigit()
             .contentTransition(.numericText())
     }
@@ -253,24 +255,22 @@ struct RangePicker: View {
     @Binding var range: TieredHistory.Range
 
     var body: some View {
-        Picker("", selection: $range) {
-            Text(loc("1 min")).tag(TieredHistory.Range.minute)
-            Text(loc("1 h")).tag(TieredHistory.Range.hour)
-            Text(loc("24 h")).tag(TieredHistory.Range.day)
+        SetupSegments(options: [.minute, .hour, .day], selection: $range) { range in
+            switch range {
+            case .minute: loc("1 min")
+            case .hour: loc("1 h")
+            case .day: loc("24 h")
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
     }
 }
 
-/// Top processes list. Right-click offers Quit and Force Quit with confirmation.
+/// Top processes list with each one's CPU and memory. Right-click offers Quit and Force Quit with confirmation.
 struct TopProcesses: View {
     enum Sort { case cpu, memory }
 
     let processes: [ProcessUsage]
     let sort: Sort
-    let tint: Color
     var limit = 5
     @Environment(\.panelActions) private var actions
     @State private var pending: PendingQuit?
@@ -290,12 +290,8 @@ struct TopProcesses: View {
         return Array(sorted.prefix(limit))
     }
 
-    private var peak: Double {
-        max(top.map { sort == .cpu ? $0.cpu : Double($0.memory) }.max() ?? 1, 0.1)
-    }
-
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             ForEach(top) { process in
                 row(process).contextMenu { menu(process) }
             }
@@ -320,17 +316,20 @@ struct TopProcesses: View {
         item.force ? loc("Force Quit “\(item.process.name)”?") : loc("Quit “\(item.process.name)”?")
     }
 
+    /// Rows are 22 pt apart; the CPU column ends 74 pt before the memory column's right edge.
     private func row(_ process: ProcessUsage) -> some View {
-        let value = sort == .cpu ? process.cpu : Double(process.memory)
-        return HStack(spacing: 10) {
+        HStack(spacing: 0) {
             Text(process.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            ThinBar(value: value / peak, tint: tint).frame(width: 80)
-            Text(sort == .cpu ? String(format: "%.1f", process.cpu) : Format.bytes(value, style: .precise))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .frame(width: 58, alignment: .trailing)
+            Group {
+                Text(String(format: "%.1f%%", process.cpu))
+                Text(DiskText.size(Double(process.memory))).frame(width: 74, alignment: .trailing)
+            }
+            .font(.system(size: 12, design: .monospaced))
+            .foregroundStyle(.secondary)
         }
         .font(.system(size: 12))
+        .frame(height: 22, alignment: .top)
+        .contentShape(.rect)
     }
 
     @ViewBuilder

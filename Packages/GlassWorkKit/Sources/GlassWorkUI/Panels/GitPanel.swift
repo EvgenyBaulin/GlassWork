@@ -72,9 +72,14 @@ struct GitPanel: View {
         ForEach(repositories.filter { $0.problem != nil }) { repository in
             problem(repository)
         }
-        ForEach(readable.prefix(10)) { repository in
-            row(repository)
+        // Rows reach past the content edge by their padding, so their text lines up with the rest of the panel.
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(readable.prefix(10)) { repository in
+                row(repository)
+            }
         }
+        .padding(.horizontal, -8)
+        .padding(.vertical, -6)
         if readable.count > 10 {
             Text(loc("and \(readable.count - 10) more")).font(.system(size: 11)).foregroundStyle(.secondary)
         }
@@ -90,31 +95,37 @@ struct GitPanel: View {
                 HStack(spacing: 6) {
                     Text(repository.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     if repository.path == inMenuBar {
-                        Circle().fill(Palette.blue).frame(width: 6, height: 6)
-                        Text(loc("In menu bar")).font(.system(size: 10)).foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Circle().fill(Palette.blue).frame(width: 6, height: 6)
+                            Text(loc("In menu bar")).font(.system(size: 10)).foregroundStyle(.tertiary)
+                        }
                     }
                 }
-                Label {
-                    Text(repository.status?.head ?? "—").font(.system(size: 11, design: .monospaced))
-                } icon: {
-                    Image(systemName: "arrow.triangle.branch").font(.system(size: 9))
+                HStack(spacing: 4) {
+                    PanelGlyph(kind: .gitBranch, box: 11)
+                    Text(repository.status?.head ?? "—")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
-                .labelStyle(.titleAndIcon)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                Text(caption(repository)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                Text(caption(repository))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .padding(.leading, 15)
             }
             Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 3) {
                 badges(repository.status)
                 if isHovered {
                     rowActions(repository)
                 }
             }
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 6)
-        .background(.white.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 8))
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .background(.white.opacity(isHovered ? 0.08 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onHover { hovered = $0 ? repository.path : nil }
         .onTapGesture { actions.setOption(.git, DeveloperOptions.Key.repository, repository.path) }
@@ -125,7 +136,7 @@ struct GitPanel: View {
             return loc("Behind by \(behind) since your last fetch")
         }
         guard let date = repository.lastCommit else { return loc("No commits yet") }
-        return loc("Last commit \(DeveloperText.relative(date, to: now))")
+        return loc("Last commit \(DeveloperText.ago(date, to: now))")
     }
 
     @ViewBuilder
@@ -160,24 +171,38 @@ struct GitPanel: View {
             .font(.system(size: 11, weight: .semibold))
             .monospacedDigit()
             .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .frame(height: 18)
             .background(.white.opacity(0.12), in: Capsule())
     }
 
+    /// Bare glyphs under the badges, as the design draws them on a hovered row.
     private func rowActions(_ repository: GitRepository) -> some View {
-        HStack(spacing: 4) {
-            RowIconButton(symbol: "terminal", help: loc("Open in Terminal")) {
+        HStack(spacing: 10) {
+            glyphButton(.gitTerminal, help: loc("Open in Terminal")) {
                 openInTerminal(repository.path)
             }
-            RowIconButton(symbol: "folder", help: loc("Reveal in Finder")) {
+            glyphButton(.gitFolder, help: loc("Reveal in Finder")) {
                 actions.openURL(URL(filePath: repository.path))
             }
             if repository.isManual {
-                RowIconButton(symbol: "minus.circle", help: loc("Remove from List")) {
+                Button {
                     setManual(GitRepositoryList.removing(repository.path, from: manual))
+                } label: {
+                    Image(systemName: "minus.circle").font(.system(size: 12)).foregroundStyle(.secondary)
                 }
+                .buttonStyle(.plain)
+                .help(loc("Remove from List"))
             }
         }
+        .padding(.trailing, 8)
+    }
+
+    private func glyphButton(_ kind: PanelGlyph.Kind, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PanelGlyph(kind: kind, box: 14).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 
     private func problem(_ repository: GitRepository) -> some View {

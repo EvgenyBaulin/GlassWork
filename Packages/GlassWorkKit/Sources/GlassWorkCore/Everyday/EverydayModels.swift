@@ -66,15 +66,19 @@ public struct ImportantDate: Codable, Sendable, Equatable, Identifiable {
     public var title: String
     public var date: Date
     public var repeats = DateRepeat.none
+    /// When the date was put on the list, so a one-off date can show how much of the wait is behind.
+    /// Nil for dates saved before this was kept.
+    public var added: Date?
 
-    public init(title: String, date: Date, repeats: DateRepeat = .none) {
+    public init(title: String, date: Date, repeats: DateRepeat = .none, added: Date? = nil) {
         self.title = title
         self.date = date
         self.repeats = repeats
+        self.added = added
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, date, repeats
+        case id, title, date, repeats, added
     }
 
     /// Saved data from before repetition existed has no `repeats`.
@@ -84,6 +88,7 @@ public struct ImportantDate: Codable, Sendable, Equatable, Identifiable {
         title = try values.decode(String.self, forKey: .title)
         date = try values.decode(Date.self, forKey: .date)
         repeats = try values.decodeIfPresent(DateRepeat.self, forKey: .repeats) ?? .none
+        added = try values.decodeIfPresent(Date.self, forKey: .added)
     }
 
     /// The date itself while it is still ahead (or does not repeat); otherwise its next yearly or monthly turn.
@@ -105,6 +110,20 @@ public struct ImportantDate: Codable, Sendable, Equatable, Identifiable {
             from: calendar.startOfDay(for: now),
             to: calendar.startOfDay(for: nextOccurrence(from: now, calendar: calendar))
         ).day ?? 0
+    }
+
+    /// How much of the wait is behind, 0 to 1: since the last turn for a repeating date, since it was added for
+    /// a one-off one. Zero when that start is unknown; one once the date has come.
+    public func elapsedShare(at now: Date, calendar: Calendar = .current) -> Double {
+        let next = nextOccurrence(from: now, calendar: calendar)
+        let start: Date? = switch repeats {
+        case .none: added
+        case .yearly: calendar.date(byAdding: .year, value: -1, to: next)
+        case .monthly: calendar.date(byAdding: .month, value: -1, to: next)
+        }
+        guard next > now else { return 1 }
+        guard let start, next > start else { return 0 }
+        return min(max(now.timeIntervalSince(start) / next.timeIntervalSince(start), 0), 1)
     }
 }
 

@@ -126,8 +126,11 @@ struct ClipboardRow: View {
     let onPin: () -> Void
     let onDelete: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        HStack(spacing: 10) {
+        let ink = EverydayInk(scheme: scheme)
+        HStack(spacing: 6) {
             Button {
                 onUse(NSEvent.modifierFlags.contains(.option))
             } label: {
@@ -138,20 +141,26 @@ struct ClipboardRow: View {
             trailing
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 5)
-        .background(isHovered ? .white.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
+        .padding(.top, 5)
+        .padding(.bottom, 4)
+        .background(isHovered ? ink.strong.opacity(0x17 / 255) : .clear, in: .rect(cornerRadius: 8))
     }
 
     private var label: some View {
-        HStack(spacing: 10) {
-            ClipboardIcon(entry: entry, imageURL: imageURL)
-            VStack(alignment: .leading, spacing: 1) {
+        let ink = EverydayInk(scheme: scheme)
+        return HStack(spacing: 8) {
+            ClipboardPanelTile(entry: entry, imageURL: imageURL)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(clipboardHighlighted(title, query: query))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(entry.kind == .color ? .system(size: 12, weight: .medium, design: .monospaced) : .system(
+                        size: 13,
+                        weight: .medium
+                    ))
+                    .foregroundStyle(ink.strong)
                     .lineLimit(1)
-                Text(clipboardCaption(entry, now: now))
+                Text(clipboardPanelCaption(entry, now: now))
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ink.caption)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -165,23 +174,25 @@ struct ClipboardRow: View {
 
     @ViewBuilder
     private var trailing: some View {
+        let ink = EverydayInk(scheme: scheme)
         if isHovered {
             Button(action: onPin) {
-                Image(systemName: entry.isPinned ? "pin.slash" : "pin")
+                ClipboardGlyph(kind: .pin, box: 14, color: entry.isPinned ? Palette.orange : ink.strong.opacity(0.6))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
             .help(entry.isPinned ? loc("Unpin") : loc("Pin"))
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                EverydayGlyph(
+                    name: "ClipboardTrash", width: 11.6667, height: 11.0833, box: 14,
+                    shift: CGSize(width: 0, height: 0.2917), color: ink.strong
+                )
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
             .help(loc("Delete"))
         } else if entry.isPinned {
-            Image(systemName: "pin.fill").foregroundStyle(Palette.yellow).font(.system(size: 11))
+            ClipboardGlyph(kind: .pin, box: 14, color: Palette.orange)
         } else if let shortcut {
-            Text("⌘\(shortcut)").font(.system(size: 11)).foregroundStyle(.tertiary)
+            Text("⌘\(shortcut)").font(.system(size: 11, weight: .medium)).foregroundStyle(ink.faint)
         }
     }
 }
@@ -248,9 +259,10 @@ struct ClipboardPanel: View {
     @State private var hovered: ClipboardEntry.ID?
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
+    @Environment(\.colorScheme) private var scheme
 
-    private static let rowHeight: CGFloat = 43
-    private static let headerHeight: CGFloat = 20
+    private static let rowHeight: CGFloat = 44
+    private static let headerHeight: CGFloat = 21
     private static let listLimit: CGFloat = 330
 
     private var matches: [ClipboardEntry] {
@@ -274,7 +286,7 @@ struct ClipboardPanel: View {
             } else {
                 filters
                 list
-                Text(hint).font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text(hint).font(.system(size: 11)).foregroundStyle(EverydayInk(scheme: scheme).caption)
             }
         }
         .confirmationDialog(loc("Clear the history?"), isPresented: $isConfirmingClear) {
@@ -311,26 +323,47 @@ struct ClipboardPanel: View {
     }
 
     private var filters: some View {
-        VStack(spacing: 8) {
-            TextField(loc("Search"), text: $query).textFieldStyle(.roundedBorder)
-            HStack(spacing: 4) {
-                chip(loc("All"), nil)
-                ForEach(ClipboardKind.allCases, id: \.self) { chip($0.filterTitle, $0) }
+        let ink = EverydayInk(scheme: scheme)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ClipboardGlyph(kind: .search, box: 14, color: ink.strong).opacity(0.55)
+                TextField("", text: $query, prompt: Text(loc("Search")).foregroundStyle(ink.caption))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(ink.fill, in: .rect(cornerRadius: 10))
+            // The system font is a little wider than the design's, so the chips tighten rather than cut a title.
+            ViewThatFits(in: .horizontal) {
+                chips(padding: 9)
+                chips(padding: 7)
+                chips(padding: 5)
             }
         }
     }
 
-    private func chip(_ title: String, _ value: ClipboardKind?) -> some View {
-        Button {
+    private func chips(padding: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            chip(loc("All"), nil, padding: padding)
+            ForEach(ClipboardKind.allCases, id: \.self) { chip($0.filterTitle, $0, padding: padding) }
+        }
+        .fixedSize()
+    }
+
+    private func chip(_ title: String, _ value: ClipboardKind?, padding: CGFloat) -> some View {
+        let ink = EverydayInk(scheme: scheme)
+        return Button {
             kind = value
         } label: {
             Text(title)
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(kind == value ? Palette.blue : .white.opacity(0.08), in: Capsule())
-                .foregroundStyle(kind == value ? .white : .primary)
+                .padding(.horizontal, padding)
+                .frame(height: 24)
+                .background(kind == value ? Palette.blue : ink.fill, in: Capsule())
+                .foregroundStyle(kind == value ? Color.white : ink.strong.opacity(0xBF / 255))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -343,12 +376,14 @@ struct ClipboardPanel: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 20)
         } else {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 4) {
                     section(loc("Pinned"), entries.filter(\.isPinned), numbered: false)
                     section(loc("Recent"), entries.filter { !$0.isPinned }, numbered: true)
                 }
             }
             .frame(height: min(listHeight(entries), Self.listLimit))
+            // Rows light up 6 pt beyond the text column, as in the design.
+            .padding(.horizontal, -6)
             .overlay(alignment: .bottom) { preview }
         }
     }
@@ -361,10 +396,7 @@ struct ClipboardPanel: View {
     @ViewBuilder
     private func section(_ title: String, _ entries: [ClipboardEntry], numbered: Bool) -> some View {
         if !entries.isEmpty {
-            Text(title.uppercased())
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
+            EverydayCaps(title: title).padding(.top, 4).padding(.leading, 6)
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 ClipboardRow(
                     entry: entry,

@@ -67,6 +67,8 @@ public struct InteractiveChart: View {
     private let emphasized: Date?
     private let showsTotal: Bool
     private let sharedScale: Bool
+    private let areaOpacity: Double
+    private let lineWidth: CGFloat?
     @State private var hover: Date?
     /// The segment of a stacked bar under the cursor.
     @State private var hoverSeries: String?
@@ -77,7 +79,8 @@ public struct InteractiveChart: View {
     /// `sharedScale` draws a mirrored pair on one scale, so a small series stays small next to a large one.
     /// `initialHover` starts the chart as if the cursor were there, for tests of the hover state, and
     /// `initialHoverSeries` picks the segment of a stacked bar. `showsTotal` puts the sum of a stacked bar in the
-    /// tooltip's heading.
+    /// tooltip's heading. `areaOpacity` is how much of a series' colour fills its area, and a nil `lineWidth` leaves
+    /// the area without a line on top.
     public init(
         series: [ChartSeries],
         domain: ClosedRange<Double>? = nil,
@@ -90,7 +93,9 @@ public struct InteractiveChart: View {
         showsTotal: Bool = false,
         sharedScale: Bool = false,
         initialHover: Date? = nil,
-        initialHoverSeries: String? = nil
+        initialHoverSeries: String? = nil,
+        areaOpacity: Double = 0.28,
+        lineWidth: CGFloat? = 1.5
     ) {
         self.series = series
         self.domain = domain
@@ -102,6 +107,8 @@ public struct InteractiveChart: View {
         self.emphasized = emphasized
         self.showsTotal = showsTotal
         self.sharedScale = sharedScale
+        self.areaOpacity = areaOpacity
+        self.lineWidth = lineWidth
         _hover = State(initialValue: initialHover)
         _hoverSeries = State(initialValue: initialHoverSeries)
     }
@@ -168,14 +175,17 @@ public struct InteractiveChart: View {
             yEnd: .value("Value", plotted(point.value, index: index)),
             series: .value("Series", line.id)
         )
-        .foregroundStyle(line.color.opacity(hover == nil ? 0.28 : 0.16))
-        LineMark(
-            x: .value("Time", point.date),
-            y: .value("Value", plotted(point.value, index: index)),
-            series: .value("Series", line.id)
-        )
-        .foregroundStyle(line.color)
-        .lineStyle(StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+        // The cursor tones the areas down to a little over half, so the crosshair and dots stand out.
+        .foregroundStyle(line.color.opacity(hover == nil ? areaOpacity : areaOpacity * 4 / 7))
+        if let lineWidth {
+            LineMark(
+                x: .value("Time", point.date),
+                y: .value("Value", plotted(point.value, index: index)),
+                series: .value("Series", line.id)
+            )
+            .foregroundStyle(line.color)
+            .lineStyle(StrokeStyle(lineWidth: lineWidth, lineJoin: .round))
+        }
     }
 
     /// The bar under the cursor stays bright while the others step back.

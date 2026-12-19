@@ -66,23 +66,30 @@ struct SensorsPanelContent: View {
     @State private var query = ""
 
     var body: some View {
-        PanelFrame(module: .sensors, subtitle: loc("\(sample?.readings.count ?? 0) sensors")) {
+        PanelFrame(
+            module: .sensors,
+            subtitle: loc("\(sample?.readings.count ?? 0) sensors") + " · " + SensorText.unitSymbol,
+            footerTitle: sample?.readings.isEmpty == false ? loc("Copy all") : nil,
+            footerAction: sample.map { sample in { copy(sample) } }
+        ) {
             if let sample, !sample.readings.isEmpty {
+                searchField
                 averages(sample)
                 RangePicker(range: Binding(get: { range }, set: setRange))
-                TextField(loc("Search sensors"), text: $query).textFieldStyle(.roundedBorder)
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(groups, id: \.self) { group in
-                            section(group, readings: filtered(sample, group))
+                VStack(alignment: .leading, spacing: 0) {
+                    columnHeader.frame(height: 20, alignment: .top)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(groups, id: \.self) { group in
+                                section(group, readings: filtered(sample, group))
+                            }
                         }
                     }
+                    .frame(maxHeight: 340)
                 }
-                .frame(maxHeight: 340)
-                Button(loc("Copy all")) { copy(sample) }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.tint)
-                    .font(.system(size: 12))
+                Text(loc("Min/max since launch"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
             } else {
                 Text(loc("No sensors available on this Mac"))
                     .foregroundStyle(.secondary)
@@ -91,14 +98,39 @@ struct SensorsPanelContent: View {
         }
     }
 
+    /// The design's search field: 28 pt tall, white 8%, radius 10, a 14 pt glyph at 55%.
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image("ClipboardSearch", bundle: .module)
+                .renderingMode(.template)
+                .resizable()
+                .frame(width: 10.5, height: 10.5)
+                .padding(1.75)
+                .frame(width: 14, height: 14)
+                .opacity(0.55)
+            TextField(
+                "",
+                text: $query,
+                prompt: Text(loc("Search sensors or SMC keys")).font(.system(size: 12)).foregroundStyle(.tertiary)
+            )
+            .textFieldStyle(.plain)
+            .font(.system(size: 12))
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(SetupStyle.field, in: .rect(cornerRadius: 10))
+    }
+
     private func averages(_ sample: SensorSample) -> some View {
         HStack(spacing: 8) {
             average(loc("avg CPU"), sample.averageCPU, Palette.blue, groups: [.cpuPerformance, .cpuEfficiency], sample)
             average(loc("avg GPU"), sample.averageGPU, Palette.purple, groups: [.gpu], sample)
-            average(loc("avg SoC"), sample.averageSoC, Palette.teal, groups: [.soc], sample)
+            average(loc("avg SoC"), sample.averageSoC, Palette.green, groups: [.soc], sample)
+            average(loc("avg SSD"), sample.average(of: [.storage]), Palette.cyan, groups: [.storage], sample)
         }
     }
 
+    /// A chip 46 pt tall: the title at 10 pt in the group's colour, the value below it at 18 pt.
     private func average(
         _ title: String,
         _ value: Double?,
@@ -113,14 +145,37 @@ struct SensorsPanelContent: View {
             peak: members.compactMap { tracker.track(for: $0.key)?.maximum }.max()
         )
         return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundStyle(tint)
-            Text(value.map(Format.temperature) ?? "—")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint).lineLimit(1)
+            Text(value.map { SensorText.degrees($0) } ?? "—")
+                .font(.system(size: 18, weight: .bold, design: .rounded))
                 .monospacedDigit()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 6)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .topLeading)
+        .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 10))
         .hoverReadout(initialHover: hoveredAverage == title ? CGPoint(x: 8, y: 8) : nil) { _, _ in
             rows.map(\.tooltipRow)
+        }
+    }
+
+    private var columnHeader: some View {
+        SensorColumns(
+            name: Text(loc("SENSOR")),
+            now: Text(loc("NOW")),
+            minimum: Text(loc("MIN")),
+            maximum: Text(loc("MAX")),
+            trailing: Text(rangeTitle).frame(maxWidth: .infinity, alignment: .leading)
+        )
+        .font(.system(size: 9, weight: .semibold))
+        .foregroundStyle(.tertiary)
+    }
+
+    private var rangeTitle: String {
+        switch range {
+        case .minute: loc("1 MIN")
+        case .hour: loc("1 H")
+        case .day: loc("24 H")
         }
     }
 
@@ -132,22 +187,38 @@ struct SensorsPanelContent: View {
         }
     }
 
+    /// A divider, the group in capitals with its average in the group's colour, then a row every 22 pt.
     @ViewBuilder
     private func section(_ group: SensorGroup, readings: [SensorReading]) -> some View {
         if !readings.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(group.title).font(.system(size: 12, weight: .semibold))
-                ForEach(Array(readings.enumerated()), id: \.element.id) { offset, reading in
-                    row(reading, title: showsKeys ? reading.key : loc("Sensor \(offset + 1)"))
+            VStack(alignment: .leading, spacing: 0) {
+                Divider()
+                HStack(alignment: .firstTextBaseline) {
+                    Text(group.title.uppercased()).font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    let values = readings.map(\.celsius)
+                    Text(loc("avg \(SensorText.degrees(values.reduce(0, +) / Double(values.count)))"))
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundStyle(group.tint)
                 }
+                .padding(.top, 6)
+                .frame(height: 26, alignment: .top)
+                ForEach(Array(readings.enumerated()), id: \.element.id) { offset, reading in
+                    row(reading, title: showsKeys ? reading.key : loc("Sensor \(offset + 1)"), tint: group.tint)
+                        .frame(height: 22, alignment: .top)
+                }
+                Spacer(minLength: 0).frame(height: 8)
             }
         }
     }
 
-    private func row(_ reading: SensorReading, title: String) -> some View {
+    private func row(_ reading: SensorReading, title: String, tint: Color) -> some View {
         SensorRow(
             reading: reading,
             title: title,
+            isKey: showsKeys,
+            tint: tint,
             points: tracker.track(for: reading.key)?.points(in: range, now: now) ?? [],
             track: tracker.track(for: reading.key),
             hovered: hoveredKey == reading.key
@@ -161,10 +232,70 @@ struct SensorsPanelContent: View {
     }
 }
 
-/// One sensor: its name, session range, a sparkline of the latest readings and the current value.
+/// The columns of the sensor table: the name, then the current value ending 94 pt before the sparkline's edge, the
+/// minimum and maximum, and the 52 pt sparkline.
+private struct SensorColumns<Name: View, Now: View, Minimum: View, Maximum: View, Trailing: View>: View {
+    let name: Name
+    let now: Now
+    let minimum: Minimum
+    let maximum: Maximum
+    let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 0) {
+            name.frame(maxWidth: .infinity, alignment: .leading)
+            now.frame(width: 50, alignment: .trailing)
+            minimum.frame(width: 42, alignment: .trailing)
+            maximum.frame(width: 40, alignment: .trailing)
+            trailing.frame(width: 52).padding(.leading, 12)
+        }
+        .lineLimit(1)
+    }
+}
+
+extension SensorGroup {
+    /// The colour of a group's average and sparklines.
+    var tint: Color {
+        switch self {
+        case .cpuPerformance, .cpuEfficiency: Palette.blue
+        case .gpu: Palette.purple
+        case .soc, .battery: Palette.green
+        case .storage: Palette.cyan
+        case .power: Palette.yellow
+        case .ambient: Palette.teal
+        case .other: Palette.gray
+        }
+    }
+}
+
+/// Temperatures without the letter, since the panel's subtitle names the unit.
+enum SensorText {
+    private static var isFahrenheit: Bool {
+        switch Format.temperatureUnit {
+        case .fahrenheit: true
+        case .celsius: false
+        case .system: Locale.current.measurementSystem == .us
+        }
+    }
+
+    static var unitSymbol: String {
+        isFahrenheit ? "°F" : "°C"
+    }
+
+    /// "54.2°" with one decimal, "41°" with none.
+    static func degrees(_ celsius: Double, decimals: Int = 0) -> String {
+        let value = isFahrenheit ? celsius * 9 / 5 + 32 : celsius
+        return String(format: "%.\(decimals)f°", value)
+    }
+}
+
+/// One sensor: its name, the current value, the session minimum and maximum, and a sparkline of the range.
 private struct SensorRow: View {
     let reading: SensorReading
     let title: String
+    /// A raw SMC key is set in the monospaced face.
+    let isKey: Bool
+    let tint: Color
     /// The readings of the range the panel is on.
     let points: [History<Double>.Point]
     let track: SensorTrack?
@@ -173,34 +304,27 @@ private struct SensorRow: View {
     @State private var isOver = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if let track {
-                Text("\(Format.temperature(track.minimum)) – \(Format.temperature(track.maximum))")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                sparkline(track)
-            }
-            Text(Format.temperature(reading.celsius))
-                .font(.system(size: 12, weight: .medium))
-                .monospacedDigit()
-                .frame(width: 42, alignment: .trailing)
+        SensorColumns(
+            name: Text(title).font(.system(size: 12, design: isKey ? .monospaced : .default)),
+            now: Text(SensorText.degrees(reading.celsius, decimals: 1))
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .hoverReadout { _, _ in
                     TemperatureHover.rows(celsius: reading.celsius, hottest: nil, peak: track?.maximum)
                         .map(\.tooltipRow)
-                }
-        }
+                },
+            minimum: Text(track.map { SensorText.degrees($0.minimum) } ?? "—")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary),
+            maximum: Text(track.map { SensorText.degrees($0.maximum) } ?? "—")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary),
+            trailing: sparkline
+        )
         .onHover { isOver = $0 }
         .zIndex(isOver || hovered ? 1 : 0)
     }
 
-    private func sparkline(_: SensorTrack) -> some View {
+    private var sparkline: some View {
         let values = points.map(\.value)
         // A flat sensor would fill the whole height, so the scale is at least four degrees wide.
         let low = (values.min() ?? 0)
@@ -211,7 +335,7 @@ private struct SensorRow: View {
                 ChartSeries(
                     id: reading.key,
                     title: reading.key,
-                    color: Palette.orange,
+                    color: tint,
                     points: points,
                     format: Format.temperature
                 ),
@@ -234,11 +358,12 @@ private struct SensorRow: View {
                 ),
             ],
             domain: (low - 1) ... (high + 1),
-            height: 22,
+            height: 16,
             tooltipDate: Date.FormatStyle(date: .omitted, time: .standard).regional,
-            initialHover: hovered ? points.last?.date : nil
+            initialHover: hovered ? points.last?.date : nil,
+            areaOpacity: 0.16,
+            lineWidth: 1.5
         )
-        .frame(width: 64)
     }
 }
 

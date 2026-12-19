@@ -1,8 +1,11 @@
+import AppKit
 import GlassWorkCore
 import SwiftUI
 
 struct NetworkPanel: View {
     let monitor: SystemMonitor
+    /// Interface names the way System Settings shows them, read once per opening.
+    @State private var titles: [String: String] = [:]
 
     var body: some View {
         NetworkPanelContent(
@@ -12,8 +15,10 @@ struct NetworkPanel: View {
             ethernet: monitor.developer.ethernet,
             ethernetPing: monitor.developer.ethernetProbes.latest,
             ethernetLoss: monitor.developer.ethernetProbes.loss,
-            wifi: monitor.developer.wifi
+            wifi: monitor.developer.wifi,
+            titles: titles
         )
+        .task { titles = NetworkText.titles(NetworkReader.interfaces()) }
     }
 }
 
@@ -26,12 +31,19 @@ struct NetworkPanelContent: View {
     var ethernetPing: Double?
     var ethernetLoss: Double?
     var wifi: WiFiReading?
+    /// "Wi-Fi (en0)" by BSD name; an interface without one is shown by its BSD name.
+    var titles: [String: String] = [:]
     @State private var range = TieredHistory.Range.minute
     @State private var showsPublicIP = false
     @State private var publicIP: String?
 
     var body: some View {
-        PanelFrame(module: .network, subtitle: network?.interfaces.first?.name ?? "") {
+        PanelFrame(
+            module: .network,
+            subtitle: network?.interfaces.first.map { title($0.name) } ?? "",
+            footerTitle: localIP == nil ? nil : loc("Copy Local IP"),
+            footerAction: localIP.map { address in { copy(address) } }
+        ) {
             if network?.isOffline == true {
                 PanelBanner(
                     symbol: "wifi.slash",
@@ -40,21 +52,32 @@ struct NetworkPanelContent: View {
                 )
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 18) {
-                    BigFigure(text: network.map { "↓ \(Format.rate($0.download, style: .precise))" } ?? "—")
+                    BigFigure(
+                        text: network.map { "↓ \(Format.rate($0.download, style: .precise))" } ?? "—",
+                        size: 26,
+                        weight: .heavy
+                    )
                     Text(network.map { "↑ \(Format.rate($0.upload, style: .precise))" } ?? "—")
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 RangePicker(range: $range)
-                InteractiveChart(
-                    series: [
-                        series("download", loc("Download"), Palette.teal, .download),
-                        series("upload", loc("Upload"), Palette.blue, .upload),
-                    ],
-                    mirrored: true,
-                    height: 70
-                )
+                VStack(alignment: .leading, spacing: 4) {
+                    InteractiveChart(
+                        series: [
+                            series("upload", loc("Upload"), Palette.teal.opacity(0.9), .upload),
+                            series("download", loc("Download"), Palette.teal.opacity(0.45), .download),
+                        ],
+                        mirrored: true,
+                        height: 52,
+                        areaOpacity: 1,
+                        lineWidth: nil
+                    )
+                    Text("\(loc("upload ↑   download ↓"))   \(rangeTitle)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                }
             }
             Divider()
             if ethernet?.isPrimary == true {
@@ -66,37 +89,83 @@ struct NetworkPanelContent: View {
             }
             if let network {
                 if !network.isOffline {
-                    PanelSection(title: loc("Interfaces"), caption: "↓ · ↑") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(loc("Interfaces")).font(.system(size: 12, weight: .semibold))
+                            Spacer()
+                            Text(loc("↓ down · ↑ up")).font(.system(size: 11)).foregroundStyle(.tertiary)
+                        }
+                        .frame(height: 24, alignment: .top)
                         ForEach(network.interfaces, id: \.name) { interface in
-                            InfoRow(
-                                title: interface.name,
-                                value: "↓ \(Format.rate(interface.download, style: .precise))  ↑ \(Format.rate(interface.upload, style: .precise))"
-                            )
+                            row(title(interface.name), rates(interface)).frame(height: 22, alignment: .top)
                         }
                     }
                     Divider()
                 }
-                InfoRow(
-                    title: loc("This session"),
-                    value: "↓ \(Format.bytes(Double(network.sessionReceived), style: .precise))  ↑ \(Format.bytes(Double(network.sessionSent), style: .precise))"
+                row(
+                    loc("This session"),
+                    "↓ \(Format.size(Double(network.sessionReceived)))  ↑ \(Format.size(Double(network.sessionSent)))"
                 )
             }
-            InfoRow(title: loc("Local IP"), value: localIP ?? "—")
-            Toggle(isOn: $showsPublicIP) {
-                HStack {
-                    Text(loc("Public IP")).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(showsPublicIP ? publicIP ?? "…" : "•••.•••.•••.•••").monospacedDigit()
+            row(loc("Local IP"), localIP ?? "—")
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(isOn: $showsPublicIP) {
+                    HStack {
+                        Text(loc("Public IP")).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(showsPublicIP ? publicIP ?? "…" : "•••.•••.•••.•••")
+                            .font(.system(size: 12, design: .monospaced))
+                    }
+                    .font(.system(size: 12))
                 }
-                .font(.system(size: 12))
-            }
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .help(loc("Contacts an external service"))
-            .task(id: showsPublicIP) {
-                publicIP = showsPublicIP ? await NetworkReader.publicAddress() : nil
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .help(loc("Contacts an external service"))
+                .task(id: showsPublicIP) {
+                    publicIP = showsPublicIP ? await NetworkReader.publicAddress() : nil
+                }
+                Text(Self.publicIPNote)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private static var publicIPNote: String {
+        loc("""
+        Hidden by default. Turning it on asks a public echo service once — the only Network request that leaves \
+        this Mac.
+        """)
+    }
+
+    private var rangeTitle: String {
+        switch range {
+        case .minute: loc("last minute")
+        case .hour: loc("last hour")
+        case .day: loc("last 24 hours")
+        }
+    }
+
+    private func title(_ name: String) -> String {
+        titles[name] ?? name
+    }
+
+    /// An interface with nothing moving reads "idle" instead of two zero rates.
+    private func rates(_ interface: NetworkSample.Interface) -> String {
+        guard interface.download > 0 || interface.upload > 0 else { return loc("idle") }
+        return "↓ \(Format.rate(interface.download, style: .precise))  ↑ \(Format.rate(interface.upload, style: .precise))"
+    }
+
+    /// A label in the secondary colour and a monospaced value.
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(value).font(.system(size: 12, design: .monospaced)).lineLimit(1)
+        }
+        .font(.system(size: 12))
     }
 
     @ViewBuilder
@@ -120,5 +189,24 @@ struct NetworkPanelContent: View {
         ChartSeries(id: id, title: title, color: color, points: points(metric, range)) {
             Format.rate($0, style: .precise)
         }
+    }
+
+    private func copy(_ address: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(address, forType: .string)
+    }
+}
+
+enum NetworkText {
+    /// "Wi-Fi (en0)" by BSD name, from the names System Settings uses ("Wi-Fi · en0").
+    static func titles(_ interfaces: [NetworkInterfaceInfo]) -> [String: String] {
+        var titles: [String: String] = [:]
+        for info in interfaces where titles[info.name] == nil {
+            let suffix = " · \(info.name)"
+            titles[info.name] = info.title.hasSuffix(suffix)
+                ? "\(info.title.dropLast(suffix.count)) (\(info.name))"
+                : info.name
+        }
+        return titles
     }
 }

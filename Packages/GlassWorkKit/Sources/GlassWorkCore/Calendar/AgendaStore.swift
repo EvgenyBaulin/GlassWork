@@ -111,6 +111,38 @@ public final class AgendaStore {
         refresh()
     }
 
+    /// The colours of the calendars with events on each day of the month, up to three a day, in order of the
+    /// events. Empty without access.
+    public func eventColours(in month: Date) -> [Int: [String]] {
+        guard eventsAccess == .granted,
+              let interval = Calendar.current.dateInterval(of: .month, for: month)
+        else { return [:] }
+        let shown = store.calendars(for: .event).filter { calendarOptions.shows(Self.calendarChoice($0)) }
+        guard !shown.isEmpty else { return [:] }
+        let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: shown)
+        let calendar = Calendar.current
+        var colours: [Int: [String]] = [:]
+        let events = store.events(matching: predicate)
+            .sorted { ($0.startDate ?? .distantPast) < ($1.startDate ?? .distantPast) }
+        for event in events {
+            guard let start = event.startDate, let end = event.endDate else { continue }
+            let colour = Self.hex(event.calendar?.cgColor)
+            let last = min(max(end.addingTimeInterval(-1), start), interval.end.addingTimeInterval(-1))
+            var day = calendar.startOfDay(for: max(start, interval.start))
+            while day <= last {
+                let number = calendar.component(.day, from: day)
+                var list = colours[number] ?? []
+                if list.count < 3, !list.contains(colour) {
+                    list.append(colour)
+                }
+                colours[number] = list
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+        }
+        return colours
+    }
+
     /// Days of the month (1...31) that have at least one event in a shown calendar. Empty without access.
     public func eventDays(in month: Date) -> Set<Int> {
         guard eventsAccess == .granted,

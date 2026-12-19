@@ -120,40 +120,45 @@ struct FansPanelContent: View {
 
     private var figures: some View {
         HStack(alignment: .firstTextBaseline) {
-            BigFigure(text: average.map(Format.groupedRPM) ?? "—").foregroundStyle(valueColor)
+            BigFigure(text: average.map(Format.groupedRPM) ?? "—", size: 32, weight: .heavy).foregroundStyle(valueColor)
             Text(loc("rpm avg")).font(.system(size: 12)).foregroundStyle(.secondary)
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
-                Text(loc("avg CPU")).font(.system(size: 11)).foregroundStyle(.secondary)
-                Text(averageCPU.map(Format.temperature) ?? "—")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                Text(loc("avg CPU")).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text(averageCPU.map { SensorText.degrees($0) } ?? "—")
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(valueColor)
             }
         }
     }
 
+    /// The four modes as equal segments across the panel, the chosen one filled in the Fans cyan (orange for Max).
+    /// Max is one click away as a segment, so the panel has no separate Max button.
     private var modeRow: some View {
-        HStack(spacing: 8) {
-            Picker("", selection: Binding(get: { control.mode }, set: { control.select($0) })) {
-                ForEach(FanMode.allCases, id: \.self) { Text($0.title).tag($0) }
+        HStack(spacing: 2) {
+            ForEach(FanMode.allCases, id: \.self) { mode in
+                let isSelected = mode == control.mode
+                Button {
+                    control.select(mode)
+                } label: {
+                    Text(mode.title)
+                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.75))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(
+                            isSelected ? (mode == .max ? Palette.orange : Palette.cyan) : .clear,
+                            in: .rect(cornerRadius: 8)
+                        )
+                        .contentShape(.rect(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-            .frame(maxWidth: .infinity)
-            // Text only: with four modes beside it, an icon pushes the button out of the panel.
-            Button {
-                control.toggleMax()
-            } label: {
-                Text(loc("Max")).font(.system(size: 11, weight: .semibold))
-            }
-            .tint(isMax ? Palette.orange : nil)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .fixedSize()
-            .help(loc("Turn Max on or off with one click"))
         }
+        .padding(2)
+        .background(SetupStyle.field, in: .rect(cornerRadius: 10))
         .disabled(!control.canControl)
     }
 
@@ -189,10 +194,18 @@ struct FansPanelContent: View {
         }
     }
 
+    /// The green shield of the design while the helper runs; the lock while control is off.
     private var footnote: some View {
-        Label(footnoteText, systemImage: control.canControl ? "checkmark.shield" : "lock")
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+        HStack(spacing: 6) {
+            if control.canControl {
+                Image("PanelShieldCheck", bundle: .module).frame(width: 14, height: 14)
+            } else {
+                Image(systemName: "lock").font(.system(size: 10)).frame(width: 14, height: 14)
+            }
+            Text(footnoteText)
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(.secondary)
     }
 
     private var footnoteText: String {
@@ -214,19 +227,29 @@ struct FanCard: View {
         isMax ? Palette.orange : Palette.cyan
     }
 
+    /// A card 12 pt in from each side: the 18 pt fan glyph, the name and speed, the range 6 pt below, and a 36 pt
+    /// graph 12 pt from the bottom.
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "fan").foregroundStyle(tint)
-                Text(title).font(.system(size: 12, weight: .semibold))
-                Spacer()
-                Text(loc("\(Format.rpm(fan.rpm)) rpm"))
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(isMax ? Palette.orange : .primary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 6) {
+                Image("PanelFanSpin", bundle: .module)
+                    .renderingMode(.template)
+                    .foregroundStyle(tint)
+                    .frame(width: 18, height: 18)
+                    .padding(.top, -1)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(title).font(.system(size: 12, weight: .medium))
+                        Spacer()
+                        Text(loc("\(Format.rpm(fan.rpm)) rpm"))
+                            .font(.system(size: 13, weight: .medium, design: .monospaced))
+                            .foregroundStyle(isMax ? Palette.orange : .primary)
+                    }
+                    Text(loc("min \(Format.rpm(fan.minimum)) · max \(Format.rpm(fan.maximum)) rpm"))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
             }
-            Text(loc("min \(Format.rpm(fan.minimum)) · max \(Format.rpm(fan.maximum)) rpm"))
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
             InteractiveChart(
                 series: [ChartSeries(
                     id: "fan\(fan.id)",
@@ -236,11 +259,16 @@ struct FanCard: View {
                     format: { loc("\(Format.rpm($0)) rpm") }
                 )],
                 domain: 0 ... max(fan.maximum, 1),
-                height: 40
+                height: 36,
+                areaOpacity: 0.16,
+                lineWidth: 1.5
             )
+            .padding(.top, 6)
         }
-        .padding(10)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 10))
+        .padding(.top, 12)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
+        .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 12))
     }
 }
 

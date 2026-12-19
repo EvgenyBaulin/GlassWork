@@ -72,20 +72,31 @@ struct RatesPanel: View {
         if store.snapshot.quotes.isEmpty, store.status == .loading || store.status == .idle {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 40)
         } else {
-            VStack(spacing: 2) {
-                ForEach(store.settings.pairs) { pair in
+            // Rows reach past the content edge by their padding, so their text lines up with the rest of the panel.
+            VStack(spacing: 4) {
+                ForEach(Array(store.settings.pairs.enumerated()), id: \.element.id) { index, pair in
+                    let isShown = store.settings.shownPair == pair
                     RateRow(
                         pair: pair,
                         quote: store.snapshot.quote(for: pair),
                         isStale: store.isStale,
                         isUnavailable: store.isUnavailable(pair),
+                        isShown: isShown,
                         digits: store.settings.decimalPlaces
                     )
-                    .background(hovered == pair ? .white.opacity(0.06) : .clear, in: .rect(cornerRadius: 8))
+                    .background(.white.opacity(isShown || hovered == pair ? 0.08 : 0), in: .rect(cornerRadius: 10))
+                    .overlay(alignment: .top) {
+                        if index > 0 {
+                            Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 6)
+                                .offset(y: -4)
+                        }
+                    }
                     .onHover { hovered = $0 ? pair : hovered == pair ? nil : hovered }
                     .zIndex(hovered == pair ? 1 : 0)
                 }
             }
+            .padding(.horizontal, -6)
+            .padding(.vertical, -6)
         }
     }
 
@@ -100,6 +111,8 @@ struct RateRow: View {
     let quote: RateQuote?
     var isStale = false
     var isUnavailable = false
+    /// The pair the menu bar shows, marked with a pin.
+    var isShown = false
     var initialHover: Date?
     /// Fixed decimals from Settings; nil is automatic.
     var digits: Int?
@@ -114,21 +127,27 @@ struct RateRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(pair.id).font(.system(size: 13, weight: .semibold))
-                Text(pair.source?.title ?? "—").font(.system(size: 11)).foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2.5) {
+                HStack(spacing: 6) {
+                    Text(pair.id).font(.system(size: 13, weight: .semibold))
+                    if isShown {
+                        PanelGlyph(kind: .pin, box: 12).help(loc("Shown in the menu bar"))
+                    }
+                }
+                Text(pair.source?.title ?? "—").font(.system(size: 10)).foregroundStyle(.secondary)
             }
-            .frame(width: 78, alignment: .leading)
-            middle.frame(maxWidth: .infinity)
-            VStack(alignment: .trailing, spacing: 1) {
+            .frame(width: 110, alignment: .leading)
+            middle.frame(width: 84).padding(.top, 2)
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 2) {
                 Text(isUnavailable ? "—" : quote.map { Format.exchangeRate($0.value, digits: digits) } ?? "—")
                     .font(.system(size: 14, weight: .semibold))
                     .monospacedDigit()
                 change
             }
-            .frame(width: 98, alignment: .trailing)
         }
+        .frame(height: 36, alignment: .top)
         .opacity(isStale ? 0.7 : 1)
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
@@ -142,24 +161,27 @@ struct RateRow: View {
             InteractiveChart(
                 series: [series(quote), changeSeries(quote)],
                 domain: ItemContent.padded(quote.history.map(\.value)),
-                height: 32,
+                height: 30,
                 tooltipDate: .dateTime.day().month(),
                 initialHover: initialHover
             )
         } else {
             // Keeps the columns in place for a pair that has only one value so far.
-            Color.clear.frame(height: 32)
+            Color.clear.frame(height: 30)
         }
     }
 
     @ViewBuilder
     private var change: some View {
         if let quote, !isOld {
-            Text(changeText(quote))
-                .font(.system(size: 11, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(tint)
-                .lineLimit(1)
+            HStack(spacing: 3) {
+                PanelGlyph(kind: quote.isUp ? .arrowUp : .arrowDown, box: 11, color: tint)
+                Text(changeText(quote))
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+            }
         } else {
             Text("—").font(.system(size: 11)).foregroundStyle(.secondary)
         }
@@ -167,7 +189,7 @@ struct RateRow: View {
 
     private func changeText(_ quote: RateQuote) -> String {
         let amount = Format.exchangeRateChange(quote.change, of: quote.value, digits: digits)
-        return "\(quote.isUp ? "↑" : "↓") \(amount)  \(Format.signedPercent(quote.changeShare))"
+        return "\(amount)  \(Format.signedPercent(quote.changeShare))"
     }
 
     /// Change against the previous day, in the readout only. The first day has none.

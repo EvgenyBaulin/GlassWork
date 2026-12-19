@@ -188,6 +188,17 @@ enum DeveloperText {
         RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
     }
 
+    /// `25 min ago`, `2 h ago`, then `3 days ago` and longer in full words, as the panels write it.
+    static func ago(_ date: Date, to now: Date) -> String {
+        let seconds = now.timeIntervalSince(date)
+        switch seconds {
+        case ..<60: return loc("just now")
+        case ..<3600: return loc("\(Int(seconds / 60)) min ago")
+        case ..<86400: return loc("\(Int(seconds / 3600)) h ago")
+        default: return relative(date, to: now)
+        }
+    }
+
     /// `feature/ab…cd`: the end of a branch name is usually what tells branches apart.
     static func middleTruncated(_ text: String, to limit: Int) -> String {
         guard text.count > limit else { return text }

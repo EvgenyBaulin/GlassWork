@@ -104,6 +104,12 @@ public struct SleepHistory: Codable, Sendable, Equatable {
         return Array(result.reversed().prefix(limit))
     }
 
+    /// Time awake since boot. Nil once old events were dropped, since the sessions no longer add up to it.
+    public func awakeTime(now: Date) -> TimeInterval? {
+        guard !hasLostEvents else { return nil }
+        return sessions(limit: .max).reduce(0) { $0 + $1.duration(now: now) }
+    }
+
     private var hasLostEvents: Bool {
         events.count { $0.kind == .sleep } < sleepCount
     }

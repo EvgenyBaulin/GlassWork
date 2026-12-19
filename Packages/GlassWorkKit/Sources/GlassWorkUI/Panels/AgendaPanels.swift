@@ -66,22 +66,49 @@ struct CalendarPanel: View {
 
     var body: some View {
         let agenda = monitor.agenda
+        CalendarPanelContent(
+            access: agenda.eventsAccess,
+            isLoaded: agenda.eventsLoaded,
+            events: agenda.events,
+            now: Date(),
+            request: { Task { await agenda.requestEventsAccess() } },
+            openSettings: { AgendaPrivacy.calendars.map(actions.openURL) }
+        )
+    }
+}
+
+/// The Calendar panel for a list of events at one moment: what is left of today, then tomorrow's first event.
+struct CalendarPanelContent: View {
+    let access: DataAccess
+    let isLoaded: Bool
+    let events: [AgendaEvent]
+    let now: Date
+    let request: () -> Void
+    var openSettings: (() -> Void)?
+    @Environment(\.panelActions) private var actions
+
+    var body: some View {
         let calendar = Calendar.current
-        let today = agenda.events.filter { calendar.isDateInToday($0.start) && !$0.isDeclined }
-        let tomorrow = agenda.events.first { calendar.isDateInTomorrow($0.start) && !$0.isDeclined }
+        // Events that are over leave the list, so it starts with what is on now.
+        let today = events.filter { calendar.isDate($0.start, inSameDayAs: now) && !$0.isDeclined && $0.end > now }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now).flatMap { day in
+            events.first { calendar.isDate($0.start, inSameDayAs: day) && !$0.isDeclined }
+        }
         PanelFrame(
             module: .calendar,
-            subtitle: Date().formatted(.dateTime.weekday(.wide).day().month()),
+            subtitle: now.formatted(Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated).regional),
             footerTitle: loc("Open Calendar"),
             footerAction: { actions.openApp("com.apple.iCal") }
         ) {
             CalendarAgenda(
-                access: agenda.eventsAccess,
-                isLoaded: agenda.eventsLoaded,
+                access: access,
+                isLoaded: isLoaded,
                 today: today,
                 tomorrow: tomorrow,
-                request: { Task { await agenda.requestEventsAccess() } },
-                openSettings: { AgendaPrivacy.calendars.map(actions.openURL) }
+                now: now,
+                request: request,
+                openSettings: openSettings,
+                open: { actions.openApp("com.apple.iCal") }
             )
         }
     }
@@ -93,8 +120,12 @@ struct CalendarAgenda: View {
     let isLoaded: Bool
     let today: [AgendaEvent]
     let tomorrow: AgendaEvent?
+    var now = Date()
     let request: () -> Void
     var openSettings: (() -> Void)?
+    /// Opens Calendar when an event is clicked.
+    var open: () -> Void = {}
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if access != .granted {
@@ -111,15 +142,192 @@ struct CalendarAgenda: View {
             }
             .frame(maxWidth: .infinity, minHeight: 60)
         } else {
-            if today.isEmpty {
-                Text(loc("No events today")).foregroundStyle(.secondary).font(.system(size: 12))
-            }
-            ForEach(today) { AgendaRow(event: $0, detail: timeRange($0)) }
+            list
+        }
+    }
+
+    /// The first event still to start that shows a countdown, which the design marks in red.
+    private var accented: AgendaEvent.ID? {
+        today.first { $0.start > now && $0.callURL == nil }?.id
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        if today.isEmpty {
+            nothingLeft
+        } else {
+            days
+        }
+    }
+
+    /// Nothing left today: a calm message, and tomorrow's first event on a card.
+    private var nothingLeft: some View {
+        let ink = EverydayInk(scheme: scheme)
+        return VStack(spacing: 0) {
+            EverydayGlyph(name: "CalendarEmpty", width: 30, height: 30, box: 36, color: ink.strong)
+                .padding(.top, 8)
+            Text(loc("Nothing else today"))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(ink.strong)
+                .padding(.top, 12)
+            Text(loc("Enjoy the free evening."))
+                .font(.system(size: 12))
+                .foregroundStyle(ink.normal)
+                .padding(.top, 6)
             if let tomorrow {
-                Divider()
-                PanelSection(title: loc("Tomorrow")) {
-                    AgendaRow(event: tomorrow, detail: timeRange(tomorrow))
+                Button(action: open) {
+                    HStack(spacing: 9) {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(Color(hex: tomorrow.calendarColor))
+                            .frame(width: 3, height: 36)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(loc("Tomorrow · \(tomorrow.title)"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(ink.strong)
+                            Text(tomorrowDetail(tomorrow)).font(.system(size: 11)).foregroundStyle(ink.normal)
+                        }
+                        .lineLimit(1)
+                        .frame(height: 36, alignment: .top)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(ink.strong.opacity(0x12 / 255), in: .rect(cornerRadius: 10))
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .padding(.top, 41)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// "Tue 10:00 – 11:00 · Room 4".
+    private func tomorrowDetail(_ event: AgendaEvent) -> String {
+        let day = event.start.formatted(Date.FormatStyle().weekday(.abbreviated).regional)
+        let times = event.isAllDay ? loc("All day") : timeRange(event)
+        guard let place = event.location, !place.isEmpty else { return "\(day) \(times)" }
+        return "\(day) \(times) · \(place)"
+    }
+
+    private var days: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            EverydayCaps(title: loc("Today")).padding(.bottom, 6)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(today) { event in
+                    CalendarEventRow(
+                        event: event,
+                        detail: detail(event),
+                        trailing: trailing(event),
+                        isAccented: event.id == accented,
+                        isCurrent: event.start <= now,
+                        open: open
+                    )
+                }
+            }
+            if let tomorrow {
+                EverydayDivider().padding(.top, 14).padding(.bottom, 11)
+                EverydayCaps(title: loc("Tomorrow")).padding(.bottom, 6)
+                CalendarEventRow(
+                    event: tomorrow,
+                    detail: detail(tomorrow),
+                    trailing: tomorrowLabel(tomorrow),
+                    isAccented: false,
+                    isCurrent: false,
+                    open: open
+                )
+            }
+        }
+    }
+
+    /// "9:30 – 9:45 · ends in 4 min" for what is on now, else the times and the place.
+    private func detail(_ event: AgendaEvent) -> String {
+        let times = event.start == event.end && !event.isAllDay
+            ? event.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).regional)
+            : timeRange(event)
+        if event.start <= now, event.end > now {
+            return "\(times) · " + loc("ends in \(AgendaPanelText.duration(event.end.timeIntervalSince(now)))")
+        }
+        guard let place = event.location, !place.isEmpty else { return times }
+        return "\(times) · \(place)"
+    }
+
+    private func trailing(_ event: AgendaEvent) -> String? {
+        guard event.start > now else { return nil }
+        return loc("in \(AgendaPanelText.duration(event.start.timeIntervalSince(now)))")
+    }
+
+    /// "Tue 10:00", or the weekday alone for an all-day event.
+    private func tomorrowLabel(_ event: AgendaEvent) -> String {
+        let day = event.start.formatted(Date.FormatStyle().weekday(.abbreviated).regional)
+        guard !event.isAllDay else { return day }
+        return "\(day) \(event.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).regional))"
+    }
+}
+
+/// Durations in the agenda panels: "4 min", "2 hr 9 min".
+enum AgendaPanelText {
+    static func duration(_ interval: TimeInterval) -> String {
+        let span = AgendaDuration(interval)
+        var parts: [String] = []
+        if span.hours > 0 {
+            parts.append(loc("\(span.hours) hr"))
+        }
+        if span.minutes > 0 || span.hours == 0 {
+            parts.append(loc("\(span.minutes) min"))
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// One event: the calendar's colour, the title and the times, and Join for a call or how long until it starts.
+struct CalendarEventRow: View {
+    let event: AgendaEvent
+    let detail: String
+    let trailing: String?
+    let isAccented: Bool
+    let isCurrent: Bool
+    let open: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = EverydayInk(scheme: scheme)
+        HStack(spacing: 0) {
+            Button(action: open) {
+                HStack(spacing: 9) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Color(hex: event.calendarColor))
+                        .frame(width: 3, height: 36)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(event.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(ink.strong)
+                        Text(detail).font(.system(size: 11)).foregroundStyle(ink.normal)
+                    }
+                    .lineLimit(1)
+                    .frame(height: 36, alignment: .top)
+                    Spacer(minLength: 8)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            if let url = event.callURL {
+                // A link, because a plain button does nothing inside a system widget.
+                Link(loc("Join"), destination: url).buttonStyle(EverydayButtonStyle())
+            } else if let trailing {
+                Text(trailing)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isAccented ? Palette.red : ink.normal)
+                    .lineLimit(1)
+            }
+        }
+        .frame(height: 36)
+        .background {
+            if isCurrent {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(ink.fill)
+                    .padding(.horizontal, -6)
+                    .padding(.vertical, -5)
             }
         }
     }
@@ -135,30 +343,90 @@ struct EndsInPanel: View {
 
     var body: some View {
         let agenda = monitor.agenda
-        let now = Date()
-        let includeAllDay = options.flag(ItemOption.includesAllDay, default: false)
-        let state = EndsInState(events: agenda.events, at: now, includeAllDay: includeAllDay)
+        EndsInPanelContent(
+            access: agenda.eventsAccess,
+            events: agenda.events,
+            now: Date(),
+            includeAllDay: options.flag(ItemOption.includesAllDay, default: false),
+            warnMinutes: options.number(ItemOption.warnMinutes, default: 5),
+            request: { Task { await agenda.requestEventsAccess() } },
+            openSettings: { AgendaPrivacy.calendars.map(actions.openURL) }
+        )
+    }
+}
+
+/// The Ends In panel for a list of events at one moment: what is on now, soonest end first, then what is next.
+struct EndsInPanelContent: View {
+    let access: DataAccess
+    let events: [AgendaEvent]
+    let now: Date
+    var includeAllDay = false
+    var warnMinutes = 5
+    let request: () -> Void
+    var openSettings: (() -> Void)?
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let state = EndsInState(events: events, at: now, includeAllDay: includeAllDay)
         PanelFrame(module: .endsIn, subtitle: loc("\(state.current.count) now")) {
-            if agenda.eventsAccess != .granted {
+            if access != .granted {
                 AccessRequest(
                     title: loc("See your events here"),
-                    access: agenda.eventsAccess,
-                    request: { Task { await agenda.requestEventsAccess() } },
-                    openSettings: { AgendaPrivacy.calendars.map(actions.openURL) }
+                    access: access,
+                    request: request,
+                    openSettings: openSettings
                 )
             } else if state.current.isEmpty {
-                Text(freeText(state)).font(.system(size: 15, weight: .semibold))
-                if let next = state.next {
-                    AgendaRow(event: next, detail: timeRange(next))
-                }
+                free(state)
             } else {
-                ForEach(state.current) { row($0, now: now) }
-                if let next = state.next {
-                    Divider()
-                    PanelSection(title: loc("Next")) { AgendaRow(event: next, detail: timeRange(next)) }
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(state.current) { row($0) }
+                    }
+                    if let next = state.next {
+                        EverydayDivider().padding(.top, 16).padding(.bottom, 11)
+                        EverydayCaps(title: loc("Next"), opacity: 0x73 / 255).padding(.bottom, 5)
+                        nextRow(next)
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func free(_ state: EndsInState) -> some View {
+        let ink = EverydayInk(scheme: scheme)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 2) {
+                Text(freeText(state))
+                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .foregroundStyle(ink.strong)
+                Text(freeDetail(state)).font(.system(size: 12)).foregroundStyle(ink.normal)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 16)
+            if let next = state.next {
+                EverydayCaps(title: loc("Next"), opacity: 0x73 / 255).padding(.top, 21).padding(.bottom, 6)
+                HStack(spacing: 9) {
+                    RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: next.calendarColor)).frame(width: 3, height: 36)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(next.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.strong)
+                        Text(timeRange(next)).font(.system(size: 11)).foregroundStyle(ink.normal)
+                    }
+                    .lineLimit(1)
+                    .frame(height: 36, alignment: .top)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    /// "No event right now · 5 hr 19 min free".
+    private func freeDetail(_ state: EndsInState) -> String {
+        guard let next = state.next else { return loc("No event right now") }
+        return loc("No event right now") + " · "
+            + loc("\(AgendaPanelText.duration(next.start.timeIntervalSince(now))) free")
     }
 
     private func freeText(_ state: EndsInState) -> String {
@@ -166,235 +434,53 @@ struct EndsInPanel: View {
         return loc("Free until \(next.start.timeText)")
     }
 
-    private func row(_ event: AgendaEvent, now: Date) -> some View {
+    private func row(_ event: AgendaEvent) -> some View {
+        let ink = EverydayInk(scheme: scheme)
         let remaining = event.end.timeIntervalSince(now)
-        let warnAt = TimeInterval(options.number(ItemOption.warnMinutes, default: 5) * 60)
-        let tint: Color = switch EndsInUrgency(remaining: remaining, warnAt: warnAt) {
-        case .normal: .primary
+        let tint: Color = switch EndsInUrgency(remaining: remaining, warnAt: TimeInterval(warnMinutes * 60)) {
+        case .normal: ink.strong
         case .soon: Palette.orange
         case .lastMinute: Palette.red
         }
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                AgendaRow(event: event, detail: timeRange(event))
-                Text(remaining.clockText)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(tint)
-            }
-            ThinBar(value: event.progress(at: now), tint: Color(hex: event.calendarColor), height: 3)
-        }
-    }
-}
-
-struct TodosPanel: View {
-    let monitor: SystemMonitor
-    /// Nil until the user picks one, so the Settings choice applies until then.
-    @State private var pickedFilter: TodoFilter?
-    @State private var draft = ""
-    @State private var undoItem: TodoItem?
-    @Environment(\.panelActions) private var actions
-
-    private var options: TodoOptions {
-        TodoOptions(options: actions.moduleOptions(.todos))
-    }
-
-    var body: some View {
-        let agenda = monitor.agenda
-        let options = options
-        let filter = pickedFilter ?? options.defaultFilter
-        let items = filter.apply(to: agenda.todos, now: Date())
-        PanelFrame(
-            module: .todos,
-            subtitle: loc("\(items.count) open"),
-            footerTitle: loc("Open Reminders"),
-            footerAction: { actions.openApp("com.apple.reminders") }
-        ) {
-            if agenda.remindersAccess == .granted {
-                TodoFilterPicker(
-                    filter: Binding(get: { filter }, set: { pickedFilter = $0 }),
-                    counts: TodoFilter.counts(in: agenda.todos, now: Date())
-                )
-                if items.isEmpty {
-                    AllClear()
-                }
-                ScrollView {
-                    // Ticked items stay on the list for a while, so a slip can be undone.
-                    let shown = items + (filter == .all ? agenda.todos.filter(\.isCompleted) : [])
-                    VStack(alignment: .leading, spacing: 8) {
-                        if options.groupsByList {
-                            ForEach(TodoGroup.groups(of: shown)) { group in
-                                TodoGroupHeader(name: group.name, color: group.color)
-                                ForEach(group.items) { row($0, agenda: agenda) }
-                            }
-                        } else {
-                            ForEach(shown) { row($0, agenda: agenda) }
-                        }
+        return HStack(alignment: .top, spacing: 9) {
+            RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: event.calendarColor)).frame(width: 3, height: 58)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(event.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.strong)
+                        Text(timeRange(event)).font(.system(size: 11)).foregroundStyle(ink.normal)
                     }
-                }
-                .frame(maxHeight: 280)
-                if let undoItem {
-                    UndoToast(message: loc("Completed")) {
-                        agenda.setCompleted(undoItem, false)
-                        self.undoItem = nil
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let url = event.callURL {
+                        Link(loc("Join"), destination: url).buttonStyle(EverydayButtonStyle()).padding(.top, 4)
                     }
-                    // Restarts for each new item, and stops by itself if the panel closes.
-                    .task(id: undoItem.id) {
-                        try? await Task.sleep(for: .seconds(4))
-                        if !Task.isCancelled {
-                            self.undoItem = nil
-                        }
-                    }
+                    Text(AgendaPanelText.duration(remaining))
+                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                        .padding(.top, 2)
                 }
-                HStack(spacing: 6) {
-                    TextField(loc("Add a reminder"), text: $draft)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit {
-                            guard !draft.isEmpty else { return }
-                            agenda.addTodo(title: draft, listID: destination(agenda, options))
-                            draft = ""
-                        }
-                    destinationPicker(agenda, options)
-                }
-            } else {
-                AccessRequest(
-                    title: loc("See your reminders here"),
-                    access: agenda.remindersAccess,
-                    request: { Task { await agenda.requestRemindersAccess() } },
-                    openSettings: { AgendaPrivacy.reminders.map(actions.openURL) }
-                )
+                .frame(height: 46, alignment: .top)
+                ThinBar(value: event.progress(at: now), tint: Color(hex: event.calendarColor))
             }
         }
+        .frame(height: 58, alignment: .top)
     }
 
-    /// The remembered list while it still exists, and the Mac's own pick otherwise.
-    private func destination(_ agenda: AgendaStore, _ options: TodoOptions) -> String? {
-        let editable = agenda.reminderLists.filter(\.isEditable)
-        if let remembered = options.newItemList, editable.contains(where: { $0.id == remembered }) {
-            return remembered
-        }
-        return agenda.defaultListID
-    }
-
-    /// Where a new reminder goes. The choice is kept in the module's options.
-    @ViewBuilder
-    private func destinationPicker(_ agenda: AgendaStore, _ options: TodoOptions) -> some View {
-        let lists = agenda.reminderLists.filter(\.isEditable)
-        if lists.count > 1 {
-            Picker(
-                loc("Add to"),
-                selection: Binding(
-                    get: { destination(agenda, options) ?? "" },
-                    set: { id in
-                        actions.updateSettings { settings in
-                            settings.update(.todos) { $0.options[ItemOption.todoNewItemList] = id }
-                        }
-                    }
-                )
-            ) {
-                ForEach(lists) { Text(verbatim: $0.title).tag($0.id) }
+    /// The event after the current ones: when, and how long until it starts.
+    private func nextRow(_ event: AgendaEvent) -> some View {
+        let ink = EverydayInk(scheme: scheme)
+        let detail = "\(timeRange(event)) · " +
+            loc("in \(AgendaPanelText.duration(event.start.timeIntervalSince(now)))")
+        return HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: event.calendarColor)).frame(width: 3, height: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.strong)
+                Text(detail).font(.system(size: 11)).foregroundStyle(ink.normal)
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .controlSize(.small)
-            .fixedSize()
-        }
-    }
-
-    private func row(_ item: TodoItem, agenda: AgendaStore) -> some View {
-        TodoRow(item: item) {
-            agenda.setCompleted(item, !item.isCompleted)
-            undoItem = item.isCompleted ? nil : item
-        }
-    }
-}
-
-/// The name of a Reminders list, in the list's colour, above its items.
-struct TodoGroupHeader: View {
-    let name: String
-    let color: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(Color(hex: color)).frame(width: 7, height: 7)
-            Text(verbatim: name).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-        }
-    }
-}
-
-/// The four filters, each with how many reminders it holds.
-struct TodoFilterPicker: View {
-    @Binding var filter: TodoFilter
-    let counts: [TodoFilter: Int]
-
-    var body: some View {
-        Picker("", selection: $filter) {
-            Text(loc("All \(counts[.all] ?? 0)")).tag(TodoFilter.all)
-            Text(loc("Today \(counts[.today] ?? 0)")).tag(TodoFilter.today)
-            Text(loc("Overdue \(counts[.overdue] ?? 0)")).tag(TodoFilter.overdue)
-            Text(loc("Flagged \(counts[.flagged] ?? 0)")).tag(TodoFilter.flagged)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
-    }
-}
-
-/// A short note under a list that offers to take the last action back.
-struct UndoToast: View {
-    let message: String
-    let undo: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.green)
-            Text(message).font(.system(size: 12))
-            Spacer()
-            Button(loc("Undo"), action: undo).buttonStyle(.link).font(.system(size: 12, weight: .medium))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-    }
-}
-
-/// Shown when no reminder is open.
-struct AllClear: View {
-    var body: some View {
-        PanelMessage(symbol: "checkmark.circle", title: loc("All clear"), tint: Palette.green)
-    }
-}
-
-/// One reminder. Clicking the circle ticks it, or takes the tick back.
-struct TodoRow: View {
-    let item: TodoItem
-    let toggle: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(action: toggle) {
-                Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(Color(hex: item.listColor))
-            }
-            .buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.title)
-                    .font(.system(size: 13))
-                    .lineLimit(2)
-                    .strikethrough(item.isCompleted)
-                    .foregroundStyle(item.isCompleted ? .secondary : .primary)
-                if let due = item.due, !item.isCompleted {
-                    Text(due.formatted(date: .abbreviated, time: .omitted))
-                        .font(.system(size: 11))
-                        .foregroundStyle(due < Date() ? Palette.red : .secondary)
-                }
-            }
-            Spacer()
-            if item.level != .none, !item.isCompleted {
-                Text(verbatim: item.level.marks)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(item.level == .high ? Palette.orange : .secondary)
-            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
         }
     }
 }
