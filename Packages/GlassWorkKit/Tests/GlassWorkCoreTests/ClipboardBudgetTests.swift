@@ -24,14 +24,25 @@ struct ClipboardBudgetTests {
         #expect(history.entries.map(\.id) == [newest.id, pin.id])
     }
 
-    @Test func pinsAloneCannotExceedTheBudget() {
+    @Test func pinsAreNeverEvictedByTheBudget() {
         let newest = image(60, age: 0, pinned: true)
         let old = image(60, age: 1, pinned: true)
         var history = ClipboardHistory(entries: [newest, old])
-        history.prune(at: now, retentionDays: 30, byteLimit: 60)
-        #expect(history.entries.map(\.id) == [newest.id])
+        let removed = history.prune(at: now, retentionDays: 30, byteLimit: 60)
+        #expect(removed.isEmpty)
+        #expect(history.entries.map(\.id) == [newest.id, old.id])
         history.prune(at: now, retentionDays: 30, byteLimit: 0)
-        #expect(history.entries.isEmpty)
+        #expect(history.entries.map(\.id) == [newest.id, old.id])
+    }
+
+    @Test func pinsOverTheBudgetEvictAllUnpinned() {
+        let pin = image(100, age: 5, pinned: true)
+        let newest = image(10, age: 0)
+        let older = image(10, age: 1)
+        var history = ClipboardHistory(entries: [newest, older, pin])
+        let removed = history.prune(at: now, retentionDays: 30, byteLimit: 50)
+        #expect(Set(removed.map(\.id)) == [newest.id, older.id])
+        #expect(history.entries.map(\.id) == [pin.id])
     }
 
     @Test func textUsesUtf8AndReferencedFilesUseOnlyStoredPaths() {

@@ -160,7 +160,8 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
         return old
     }
 
-    /// Pins survive age and count limits. The byte budget evicts oldest unpinned entries before pins.
+    /// Pins survive age, count and byte limits. The byte budget evicts only the oldest unpinned entries,
+    /// so pins alone may exceed it.
     @discardableResult
     public mutating func prune(
         at date: Date, retentionDays: Int, limit: Int = entryLimit, byteLimit: Int = byteLimit
@@ -179,12 +180,10 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
         var remaining = entries.reduce(0.0) { $0 + Double($1.storageByteCount) }
         let budget = Double(max(byteLimit, 0))
         var evicted: Set<UUID> = []
-        for pinned in [false, true] {
-            for entry in entries.reversed() where entry.isPinned == pinned && remaining > budget {
-                evicted.insert(entry.id)
-                remaining -= Double(entry.storageByteCount)
-                removed.append(entry)
-            }
+        for entry in entries.reversed() where !entry.isPinned && remaining > budget {
+            evicted.insert(entry.id)
+            remaining -= Double(entry.storageByteCount)
+            removed.append(entry)
         }
         entries.removeAll { evicted.contains($0.id) }
         return removed
