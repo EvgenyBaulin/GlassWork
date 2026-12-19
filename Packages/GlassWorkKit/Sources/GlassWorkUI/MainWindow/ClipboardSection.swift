@@ -6,6 +6,7 @@ import SwiftUI
 public struct ClipboardSection: View {
     private let store: ClipboardStore
     private let now: Date?
+    @State private var searchState: ClipboardSearch
     @State private var query: String
     @State private var kind: ClipboardKind?
     @State private var selection: ClipboardEntry.ID?
@@ -25,6 +26,9 @@ public struct ClipboardSection: View {
         selection: ClipboardEntry.ID? = nil
     ) {
         self.store = store
+        _searchState = State(initialValue: ClipboardSearch(
+            result: query.isEmpty && kind == nil ? store.searchResult : ClipboardSearchResult()
+        ))
         self.now = now
         _query = State(initialValue: query)
         _kind = State(initialValue: kind)
@@ -32,16 +36,16 @@ public struct ClipboardSection: View {
     }
 
     private var matches: [ClipboardEntry] {
-        store.history.matching(query, kind: kind)
+        searchState.result.entries
     }
 
     /// In the order of the list: pinned first, then the rest.
     private var ordered: [ClipboardEntry] {
-        matches.filter(\.isPinned) + matches.filter { !$0.isPinned }
+        searchState.result.ordered
     }
 
     private var selected: ClipboardEntry? {
-        ordered.first { $0.id == selection } ?? matches.first
+        selection.flatMap { searchState.result.byID[$0] } ?? matches.first
     }
 
     private var isPasteAllowed: Bool {
@@ -64,6 +68,12 @@ public struct ClipboardSection: View {
                 .padding(.top, 12)
             }
         }
+        .task(id: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)) {
+            await searchState.update(
+                history: store.history,
+                request: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)
+            )
+        }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mainHeaderAccessory {
@@ -72,14 +82,14 @@ public struct ClipboardSection: View {
                     actions.updateSettings { $0.clipboard.isRecording.toggle() }
                 }
                 Menu {
-                    if !store.history.recent.isEmpty {
+                    if !store.searchResult.recent.isEmpty {
                         Button(loc("Clear all"), role: .destructive) { isConfirmingClear = true }
                     }
                     Button(loc("Settings…")) { actions.openSettings(.clipboard) }
                 } label: {
-                    Text("⋯")
+                    Label(loc("More"), systemImage: "ellipsis.circle")
                 }
-                .menuStyle(.borderlessButton)
+                .menuStyle(.button)
                 .fixedSize()
             }
         }
@@ -194,9 +204,9 @@ public struct ClipboardSection: View {
                 .padding(.vertical, 20)
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: Self.gap) {
-                    section(loc("Pinned"), matches.filter(\.isPinned), numbered: false)
-                    section(loc("Recent"), matches.filter { !$0.isPinned }, numbered: true)
+                LazyVStack(alignment: .leading, spacing: Self.gap) {
+                    section(loc("Pinned"), searchState.result.pinned, numbered: false)
+                    section(loc("Recent"), searchState.result.recent, numbered: true)
                 }
             }
             .scrollIndicators(.never)
@@ -214,7 +224,7 @@ public struct ClipboardSection: View {
     }
 
     private var listHeight: CGFloat {
-        let headings = CGFloat(Set(matches.map(\.isPinned)).count)
+        let headings = CGFloat(searchState.result.sectionCount)
         let items = CGFloat(matches.count) + headings
         return CGFloat(matches.count) * Self.rowHeight + headings * Self.headingHeight + (items - 1) * Self.gap
     }
@@ -232,7 +242,7 @@ public struct ClipboardSection: View {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 ClipboardListRow(
                     entry: entry,
-                    imageURL: store.imageURL(for: entry),
+                    imageURL: store.thumbnailURL(for: entry),
                     query: query,
                     shortcut: numbered && index < 9 ? index + 1 : nil,
                     isSelected: selected?.id == entry.id,
@@ -263,7 +273,7 @@ public struct ClipboardSection: View {
                 Text(hint)
                     .foregroundStyle(SetupStyle.note)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if !store.history.recent.isEmpty {
+                if !store.searchResult.recent.isEmpty {
                     Button(loc("Clear all")) { isConfirmingClear = true }
                         .buttonStyle(.plain)
                         .fontWeight(.medium)

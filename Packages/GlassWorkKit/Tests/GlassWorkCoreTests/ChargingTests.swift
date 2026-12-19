@@ -75,9 +75,9 @@ struct ChargingSettingsTests {
         var settings = ChargingSettings()
         #expect(settings.resumePercent == 79)
         settings.isSailingEnabled = true
-        #expect(settings.resumePercent == 75)
-        settings.sailingRange = 10
         #expect(settings.resumePercent == 70)
+        settings.sailingRange = 5
+        #expect(settings.resumePercent == 75)
     }
 
     @Test func sailingNeverDrainsBelowTheLowestLimit() {
@@ -206,6 +206,7 @@ struct ChargeEngineTests {
         var engine = ChargeEngine()
         var sailing = settings
         sailing.isSailingEnabled = true
+        sailing.sailingRange = 5
         _ = engine.step(input(80, settings: sailing))
         #expect(engine.step(input(78, settings: sailing)) == paused)
         #expect(engine.activity == .sailing(resume: 75))

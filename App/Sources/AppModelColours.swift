@@ -20,7 +20,6 @@ extension AppModel {
 
     /// The Hub opened from another item, below that item and not below the Hub's own icon.
     func toggleHub(from button: NSStatusBarButton) {
-        statusBar.revealHidden()
         panels.toggleHub(from: button)
     }
 }

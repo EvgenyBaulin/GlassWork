@@ -14,7 +14,19 @@ final class MainWindowController {
 
     init(model: AppModel) {
         self.model = model
-        navigation.onChange = { [weak self] in self?.reportVisibleSection() }
+        navigation.onChange = { [weak self] in
+            self?.refreshTitle()
+            self?.reportVisibleSection()
+        }
+    }
+
+    /// The window's title is set here, not by SwiftUI, so it is redrawn when the app's language changes.
+    func relocalize() {
+        refreshTitle()
+    }
+
+    private func refreshTitle() {
+        window?.title = navigation.route.title
     }
 
     func show(_ section: MainSection) {
@@ -31,7 +43,7 @@ final class MainWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = MainWindowView(navigation: navigation, blursBehindWindow: true) {
+        let view = MainWindowView(navigation: navigation) {
             MainWindowContent(route: $0, model: self.model, navigation: self.navigation)
         }
         .environment(\.panelActions, model.actions)
@@ -39,14 +51,11 @@ final class MainWindowController {
         .environment(\.chargeControl, model.charging)
         .appLocale()
         let created = NSWindow(contentViewController: NSHostingController(rootView: view))
-        created.title = "GlassWork"
+        // The page title; `navigationTitle` does not reach a window that AppKit creates.
+        created.title = navigation.route.title
+        // A standard window: the sidebar, the unified toolbar and the backgrounds are the system's.
         created.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        // The sidebar and header are drawn by the view, over a window that shows only the blurred wallpaper.
-        created.titlebarAppearsTransparent = true
-        created.titleVisibility = .hidden
-        created.isOpaque = false
-        created.backgroundColor = .clear
-        created.isMovableByWindowBackground = true
+        created.toolbarStyle = .unified
         // The design's 760x540 minimum and 900x640 start, brought down to the screen the window opens on.
         let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
         let sizes = visible.map(ScreenFit.mainWindow(visible:))

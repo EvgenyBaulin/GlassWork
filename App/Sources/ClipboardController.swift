@@ -75,10 +75,11 @@ private struct SystemPasteboard: PasteboardReading {
         if let png = board.data(forType: .png) {
             return png.count <= limit ? png : nil
         }
-        guard let tiff = board.data(forType: .tiff),
-              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
-        else { return nil }
-        return png.count <= limit ? png : nil
+        return nil
+    }
+
+    func imageTIFF() -> Data? {
+        board.data(forType: .tiff)
     }
 }
 
@@ -91,6 +92,8 @@ final class ClipboardController {
     private unowned let model: AppModel
     private var timer: Timer?
     private var lastChange = 0
+    private var captureTask: Task<Void, Never>?
+    private var useTask: Task<Void, Never>?
     private var isWanted = false
     private var isPaused = false
     private var quickPanel: GlassPanel?
@@ -157,26 +160,37 @@ final class ClipboardController {
         guard !store.isAccessDenied else { return }
         let front = NSWorkspace.shared.frontmostApplication
         let app = ClipboardSourceApp(bundleID: front?.bundleIdentifier, name: front?.localizedName)
-        if let capture = ClipboardReader.capture(
+        if let pending = ClipboardReader.captureInBackground(
             from: SystemPasteboard(board: board),
             app: app,
             settings: store.settings,
             at: Date()
         ) {
-            store.add(capture)
+            let previous = captureTask
+            captureTask = Task {
+                await previous?.value
+                if let capture = await pending.value { store.add(capture) }
+            }
         }
     }
 
     /// Copies an entry, then pastes it into the app in front if the user asked for that.
     /// `plainText` is true when ⌥ was held, which flips the "plain text by default" setting.
     func use(_ entry: ClipboardEntry, plainText: Bool) {
-        write(entry, plainText: plainText != store.settings.pastesPlainByDefault)
+        useTask?.cancel()
+        let plain = plainText != store.settings.pastesPlainByDefault
+        let imageURL = store.imageURL(for: entry)
         model.closePanels()
         closeQuickPaste()
-        guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
-        // Pasting right away would land in the panel, which still has the keyboard.
-        Task {
-            try? await Task.sleep(for: Self.pasteDelay)
+        useTask = Task {
+            let imageData = await Task.detached(priority: .userInitiated) {
+                imageURL.flatMap { try? Data(contentsOf: $0) }
+            }.value
+            guard !Task.isCancelled else { return }
+            write(entry, plainText: plain, imageData: imageData)
+            guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
+            // Wait for the panel to close and the destination to take the keyboard back.
+            do { try await Task.sleep(for: Self.pasteDelay) } catch { return }
             Accessibility.pressPaste()
         }
     }
@@ -184,20 +198,21 @@ final class ClipboardController {
     /// Copies text made inside the app. The next poll treats it like any other copy, so the history keeps
     /// it only if recording is on and the app in front is not excluded.
     func copy(_ text: String) {
+        useTask?.cancel()
         let board = NSPasteboard.general
         board.clearContents()
         board.setString(text, forType: .string)
     }
 
-    private func write(_ entry: ClipboardEntry, plainText: Bool) {
+    private func write(_ entry: ClipboardEntry, plainText: Bool, imageData: Data?) {
         let board = NSPasteboard.general
         board.clearContents()
         // Only a link has a richer form to give up. Images and files have no plain text to fall back to,
         // and the history keeps text without its formatting, so text is plain either way.
         switch entry.kind {
         case .image:
-            if let url = store.imageURL(for: entry), let data = try? Data(contentsOf: url) {
-                board.setData(data, forType: .png)
+            if let imageData {
+                board.setData(imageData, forType: .png)
             }
         case .file:
             board.writeObjects(entry.paths.map { URL(filePath: $0) as NSURL })

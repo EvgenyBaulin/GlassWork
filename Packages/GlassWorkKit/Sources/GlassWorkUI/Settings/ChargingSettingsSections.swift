@@ -161,19 +161,21 @@ struct ChargingSettingsSections: View {
     private var sailingSection: some View {
         Section {
             Toggle(isOn: binding(\.isSailingEnabled)) {
-                Text(loc("Sailing"))
-                Text(loc("Lets the charge drift down before charging again, instead of topping up every percent."))
+                Text(loc("Top-up protection"))
+                Text(
+                    loc(
+                        "After the limit, charging waits until the charge drops, not every percent."
+                    )
+                )
             }
-            CommitSlider(
-                title: loc("Drift down by"),
-                value: Double(settings.clampedSailingRange),
-                range: Double(ChargingSettings.sailingRangeRange.lowerBound) ... Double(
-                    ChargingSettings
-                        .sailingRangeRange.upperBound
-                ),
-                text: { ChargeStatus.percent(Int($0.rounded())) },
-                commit: { value in actions.update { $0.sailingRange = Int(value.rounded()) } }
-            )
+            Picker(loc("Allow dropping by"), selection: Binding(
+                get: { settings.clampedSailingRange },
+                set: { value in actions.update { $0.sailingRange = value } }
+            )) {
+                ForEach(sailingChoices, id: \.self) { value in
+                    Text(ChargeStatus.percent(value)).tag(value)
+                }
+            }
             .disabled(!settings.isSailingEnabled)
             if settings.isSailingEnabled {
                 Text(loc("Charges again at \(ChargeStatus.percent(settings.resumePercent))."))
@@ -181,9 +183,14 @@ struct ChargingSettingsSections: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text(loc("Sailing"))
+            Text(loc("Top-up protection"))
         }
         .disabled(!isLimitOn)
+    }
+
+    /// The fixed steps, plus a value from a hand-edited file so the picker never shows nothing selected.
+    private var sailingChoices: [Int] {
+        Set(ChargingSettings.sailingRangeChoices + [settings.clampedSailingRange]).sorted()
     }
 
     private var heatSection: some View {
