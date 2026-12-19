@@ -182,11 +182,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     private static let firstSlot: CGFloat = 400
     private static let slotWidth: CGFloat = 2
 
-    /// Shows hidden items and hides them again after the configured delay.
-    func revealHidden() {
-        hidden.revealIfCollapsed()
-    }
-
     /// Shows the hidden items for `seconds` because something in them is worth a look.
     func peekHidden(seconds: Int) {
         hidden.peek(seconds: seconds)
