@@ -59,6 +59,13 @@ public struct IslandLifecycle: Sendable, Equatable {
         }
     }
 
+    /// Explicit keyboard opening keeps the card up until focus leaves or the user dismisses it.
+    public mutating func openFromKeyboard() {
+        phase = .expanded
+        enteredAt = nil
+        exitedAt = nil
+    }
+
     public mutating func escape() {
         if phase == .expanded {
             collapse()

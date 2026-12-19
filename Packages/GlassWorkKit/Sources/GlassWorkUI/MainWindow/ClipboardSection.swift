@@ -82,7 +82,7 @@ public struct ClipboardSection: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mainHeaderAccessory {
             HStack(spacing: 8) {
-                Button(store.settings.isRecording ? loc("Pause") : loc("Start")) {
+                Button(store.settings.isRecording ? loc("action.pause") : loc("Start")) {
                     actions.updateSettings { $0.clipboard.isRecording.toggle() }
                 }
                 Menu {

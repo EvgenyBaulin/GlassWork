@@ -20,7 +20,7 @@ struct WidgetGalleryCard: View {
                 Text(kind.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 if onDesktop > 0 {
-                    Text(loc("On desktop")).font(.system(size: 10.5, weight: .medium)).foregroundStyle(Palette.green)
+                    Text(loc("On desktop")).font(.system(size: 10.5, weight: .medium)).foregroundStyle(.secondary)
                 }
             }
             Text(kind.gallerySummary)
@@ -51,24 +51,15 @@ struct WidgetSizeChips: View {
     let choose: (WidgetSize) -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
+        Picker(loc("Size"), selection: Binding(get: { selection }, set: choose)) {
             ForEach(WidgetSize.allCases, id: \.self) { size in
-                let isOn = size == selection
-                Button {
-                    choose(size)
-                } label: {
-                    Text(size.label)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0xBF / 255))
-                        .frame(width: 26, height: 18)
-                        .background(isOn ? Palette.blue : SetupStyle.control, in: .rect(cornerRadius: 5))
-                        .contentShape(.rect(cornerRadius: 5))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(size.label)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
+                Text(size.label).tag(size)
             }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.mini)
+        .fixedSize()
     }
 }
 

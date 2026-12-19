@@ -68,7 +68,7 @@ struct BreathePanel: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .disabled(startedAt != nil)
-            Button(startedAt == nil ? loc("Start") : loc("Stop")) {
+            Button(startedAt == nil ? loc("Start") : loc("action.stop")) {
                 if startedAt == nil {
                     start(session)
                 } else {

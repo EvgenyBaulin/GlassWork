@@ -24,7 +24,7 @@ public struct RegionalSection: View {
         SettingsGroup(loc("Language and formats")) {
             SettingsRow(loc("Language")) {
                 SettingsSegmented([
-                    (AppLanguage.system, loc("System")),
+                    (AppLanguage.system, loc("regional.system")),
                     (AppLanguage.english, "English"),
                     (AppLanguage.russian, "Русский"),
                 ], selection: $settings.language)
@@ -37,7 +37,7 @@ public struct RegionalSection: View {
             SettingsDivider()
             SettingsRow(loc("Time format")) {
                 SettingsSegmented([
-                    (TimeFormat.system, loc("System")),
+                    (TimeFormat.system, loc("regional.system")),
                     (TimeFormat.twelveHour, loc("12-hour")),
                     (TimeFormat.twentyFourHour, loc("24-hour")),
                 ], selection: $settings.timeFormat)
@@ -45,7 +45,7 @@ public struct RegionalSection: View {
             SettingsDivider()
             SettingsRow(loc("First day of week")) {
                 SettingsPopUp([
-                    (FirstWeekday.system, loc("System (\(systemWeekday))")),
+                    (FirstWeekday.system, loc("regional.systemWeekday \(systemWeekday)")),
                     (FirstWeekday.monday, loc("Monday")),
                     (FirstWeekday.sunday, loc("Sunday")),
                 ], selection: $settings.firstWeekday)
@@ -53,7 +53,7 @@ public struct RegionalSection: View {
             SettingsDivider()
             SettingsRow(loc("Temperature"), height: 32) {
                 SettingsSegmented([
-                    (TemperatureUnit.system, loc("System")),
+                    (TemperatureUnit.system, loc("regional.system")),
                     (TemperatureUnit.celsius, "°C"),
                     (TemperatureUnit.fahrenheit, "°F"),
                 ], selection: $temperature)
