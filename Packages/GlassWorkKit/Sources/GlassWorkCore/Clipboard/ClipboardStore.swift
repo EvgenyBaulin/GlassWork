@@ -25,6 +25,7 @@ public final class ClipboardStore {
     @ObservationIgnored private var pendingImages: [String: Data] = [:]
     @ObservationIgnored private var loadFailed = false
     @ObservationIgnored private var lastPrune = Date.distantPast
+    @ObservationIgnored private var defersPruning = false
 
     public static var defaultFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -41,7 +42,9 @@ public final class ClipboardStore {
         do {
             let loaded = try await disk.load()
             // Copies made while the disk was loading belong ahead of the restored history.
-            let hasNewEntries = !history.entries.isEmpty
+            let needsRecovery = await disk.needsRecovery
+            let hasNewEntries = !history.entries.isEmpty && history != loaded
+            defersPruning = needsRecovery && !hasNewEntries
             var merged = loaded
             for entry in history.entries.reversed() { merged.insert(entry) }
             history = merged
@@ -59,11 +62,13 @@ public final class ClipboardStore {
         let retentionChanged = new.retentionDays != settings.retentionDays || new.historyLimit != settings.historyLimit
         settings = new
         if retentionChanged {
+            defersPruning = false
             prune(at: Date())
         }
     }
 
     public func add(_ capture: ClipboardCapture) {
+        defersPruning = false
         if let image = capture.image, let name = capture.entry.imageName {
             pendingImages[name] = image
         }
@@ -74,16 +79,19 @@ public final class ClipboardStore {
     }
 
     public func togglePin(_ entry: ClipboardEntry) {
+        if history.entries.contains(where: { $0.id == entry.id }) { defersPruning = false }
         history.togglePin(entry.id)
         save()
     }
 
     public func delete(_ entry: ClipboardEntry) {
+        if history.entries.contains(where: { $0.id == entry.id }) { defersPruning = false }
         history.remove(entry.id)
         save()
     }
 
     public func clearAll() {
+        if !history.recent.isEmpty { defersPruning = false }
         history.removeUnpinned()
         save()
     }
@@ -111,6 +119,7 @@ public final class ClipboardStore {
     }
 
     private func prune(at date: Date, saveChanges: Bool = true) {
+        guard !defersPruning else { return }
         lastPrune = date
         let removed = history.prune(
             at: date,

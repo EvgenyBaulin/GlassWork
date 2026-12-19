@@ -156,9 +156,14 @@ struct ClipboardDiskTests {
         store.add(ClipboardCapture(entry: clipboardSample("new")))
         await store.flush()
 
-        #expect(try Data(contentsOf: index) == corrupt)
+        let backups = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("index.corrupt-") }
+        #expect(backups.count == 1)
+        #expect(try Data(contentsOf: #require(backups.first)) == corrupt)
         #expect(FileManager.default.fileExists(atPath: image.path))
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Entries/\(entry.id).json").path))
+        let reloaded = try await ClipboardDisk(folder: folder).load()
+        #expect(reloaded.entries.map(\.text) == ["new"])
     }
 
     @Test func loadAndSearchTwoThousandEntries() async throws {
@@ -180,7 +185,7 @@ struct ClipboardDiskTests {
         print("Clipboard 2000 entries: load=\(loadTime), search=\(searchTime)")
     }
 
-    @Test func aMissingPayloadStopsLoadingBeforeCleanup() async throws {
+    @Test func aMissingPayloadIsSkippedWithoutCleanup() async throws {
         let folder = temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let entry = clipboardSample("keep me")
@@ -191,7 +196,8 @@ struct ClipboardDiskTests {
         let image = folder.appending(path: "Images/keep.png")
         try Data([1]).write(to: image)
 
-        await #expect(throws: (any Error).self) { try await ClipboardDisk(folder: folder).load() }
+        let loaded = try await ClipboardDisk(folder: folder).load()
+        #expect(loaded.entries.isEmpty)
 
         #expect(try Data(contentsOf: index) == original)
         #expect(FileManager.default.fileExists(atPath: image.path))
