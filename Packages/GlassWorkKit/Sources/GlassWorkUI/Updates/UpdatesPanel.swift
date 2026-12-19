@@ -30,6 +30,7 @@ struct UpdatesContent: View {
                     checkButton
                 }
             }
+            UpdatesHeader(model: model)
             if model.updates.isEmpty, model.store.errorsBySource.keys.allSatisfy({
                 !model.store.enabledSources.contains($0)
             }) {
@@ -81,16 +82,22 @@ struct UpdatesContent: View {
                             }
                             Spacer()
                             Button(loc("Update all")) { Task { await model.runAll(source: source) } }
-                                .disabled(model.store.isChecking || model.hasRunningUpdate)
+                                .disabled(model.store.isChecking)
                         }
                         .font(.system(size: 11))
                         .controlSize(.small)
                     }
-                    ForEach(sourceRows) { update in
+                    KeyboardNavigationRows(sourceRows, activate: { update in
+                        Task { await model.run(update) }
+                    }) { update in
                         UpdateRow(
                             update: update, state: model.state(for: update),
-                            disabled: model.hasRunningUpdate || model.store.isChecking || model.isCompleted(update)
-                        ) { Task { await model.run(update) } }
+                            disabled: model.store.isChecking || model.isCompleted(update),
+                            output: model.queue.current?.id == update.id ? model.queue.lastOutputLine : nil,
+                            run: { Task { await model.run(update) } },
+                            remove: { model.queue.remove(id: update.id) },
+                            cancel: { model.queue.cancelRunning() }
+                        )
                     }
                 }
                 ForEach(errors, id: \.source) { error in
@@ -106,126 +113,6 @@ struct UpdatesContent: View {
                             .disabled(model.store.isChecking || model.hasRunningUpdate)
                     }
                 }
-            }
-        }
-    }
-}
-
-private struct UpdateRow: View {
-    let update: AvailableUpdate
-    let state: UpdateRunState?
-    let disabled: Bool
-    let run: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
-                icon
-                    .frame(width: 26, height: 26)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(update.name)
-                        .font(.system(size: 12, weight: .medium))
-                        .lineLimit(2)
-                    Text(verbatim: "\(update.installedVersion) → \(update.latestVersion)")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                Spacer(minLength: 0)
-                if state == .running {
-                    ProgressView().controlSize(.small).accessibilityLabel(loc("Updating…"))
-                } else {
-                    Button(actionTitle, action: run)
-                        .controlSize(.small)
-                        .disabled(disabled)
-                        .help(actionHelp)
-                }
-            }
-            if let state {
-                result(state)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 34)
-            }
-        }
-        .padding(.vertical, 3)
-    }
-
-    private var actionTitle: String {
-        if case .command = update.action { return loc("Update") }
-        return loc("Open")
-    }
-
-    private var actionHelp: String {
-        if case let .command(argv, _) = update.action {
-            let prefix = update.action.isBackgroundCommand ? loc("Run command") : loc("Open in Terminal")
-            return prefix + ": " + argv.joined(separator: " ")
-        }
-        return loc("Open")
-    }
-
-    @ViewBuilder
-    private var icon: some View {
-        if let url = appURL {
-            Image(nsImage: appIcon(url))
-                .resizable().scaledToFit()
-        } else {
-            Image(systemName: update.source.symbol)
-                .font(.system(size: 20))
-                .foregroundStyle(Palette.blue)
-        }
-    }
-
-    private func appIcon(_ url: URL) -> NSImage {
-        IconCache.shared.image(for: "updates-app:\(url.path)", size: 26) {
-            if let bundle = Bundle(url: url),
-               let name = bundle.object(forInfoDictionaryKey: "CFBundleIconFile") as? String
-            {
-                let filename = name.hasSuffix(".icns") ? name : name + ".icns"
-                if let resource = bundle.resourceURL?.appending(path: filename),
-                   let image = NSImage(contentsOf: resource) { return image }
-            }
-            return NSWorkspace.shared.icon(forFile: url.path)
-        } ?? NSImage()
-    }
-
-    private var appURL: URL? {
-        if case let .openApp(url) = update.action { return url }
-        for key in update.deduplicationKeys where key.hasPrefix("app:") {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: String(key.dropFirst(4))) {
-                return url
-            }
-        }
-        if update.source == .appStore || update.id.hasPrefix("brew:cask:") {
-            return NSWorkspace.shared.urlForApplication(withBundleIdentifier: update.name)
-                ?? NSWorkspace.shared.fullPath(forApplication: update.name).map { URL(filePath: $0) }
-        }
-        return nil
-    }
-
-    @ViewBuilder
-    private func result(_ state: UpdateRunState) -> some View {
-        switch state {
-        case .running: Text(loc("Updating…"))
-        case .opened: Text(loc("Opened"))
-        case .terminalOpened: Text(loc("Opened in Terminal — finish the update there"))
-        case let .succeeded(output):
-            Label(loc("Updated"), systemImage: "checkmark.circle").foregroundStyle(Palette.green)
-            outputDisclosure(output)
-        case let .failed(output):
-            Label(loc("Update failed"), systemImage: "exclamationmark.circle").foregroundStyle(Palette.orange)
-            outputDisclosure(output)
-        }
-    }
-
-    @ViewBuilder
-    private func outputDisclosure(_ output: String) -> some View {
-        if !output.isEmpty {
-            DisclosureGroup(loc("Command output")) {
-                Text(output).textSelection(.enabled).font(.system(size: 10, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
