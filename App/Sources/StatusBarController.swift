@@ -127,6 +127,13 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         items.values.forEach { $0.refresh() }
     }
 
+    /// The language changed: the items are drawn again, as their width can change too, and the tips rewritten.
+    func relocalize() {
+        items.values.forEach { $0.relocalize() }
+        refreshSeparatorMark()
+        configureAlwaysHiddenTip()
+    }
+
     /// Only our visible status items on the island's display can constrain its right wing.
     func leftmostItemX(on screen: NSScreen) -> CGFloat? {
         // A wide separator is empty room, not an item in the way.
@@ -289,10 +296,16 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
 
     private func configureAlwaysHiddenSeparator() {
         guard let button = alwaysHiddenSeparator.button else { return }
-        button.toolTip = loc("Items dragged left of this mark stay hidden. Option-click ‹ to show them.")
+        configureAlwaysHiddenTip()
         alwaysHiddenSeparator.length = Self.separatorLength
         button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)
         alwaysHiddenSeparator.isVisible = false
+    }
+
+    private func configureAlwaysHiddenTip() {
+        alwaysHiddenSeparator.button?.toolTip = loc(
+            "Items dragged left of this mark stay hidden. Option-click ‹ to show them."
+        )
     }
 
     /// A wide separator is mostly empty room: only its mark at the right end answers a click.

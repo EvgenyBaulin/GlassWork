@@ -168,12 +168,14 @@ public final class MenuBarItemRenderer {
     /// accent is drawn as it is and has to use the bar's text color itself.
     private func baseColor(_ content: ItemContent) -> NSColor {
         let isTemplate = content.accent?.color == nil && content.swatch == nil && !showsArtwork(content)
+            && !ChargingLook.isCharging(content)
         let color = content.alert.map(NSColor.init) ?? (isTemplate ? .black : .labelColor)
         return content.isDimmed ? color.withAlphaComponent(0.5) : color
     }
 
     private func isTemplate(_ content: ItemContent) -> Bool {
         content.alert == nil && content.accent?.color == nil && content.swatch == nil && !showsArtwork(content)
+            && !ChargingLook.isCharging(content)
     }
 
     private func showsArtwork(_ content: ItemContent) -> Bool {
@@ -244,6 +246,28 @@ public final class MenuBarItemRenderer {
             first.draw(at: CGPoint(x: x, y: (bounds.height - first.size().height) / 2))
             drawAccent(content, at: x + first.size().width + Self.padding, attributes: attributes)
         }
+        if ChargingLook.isCharging(content), ChargingLook.boltFollowsFigure(style) {
+            drawBolt(at: x + first.size().width + ChargingLook.boltGap)
+        }
+    }
+
+    /// The green bolt after the figure of a charging battery.
+    private func drawBolt(at x: CGFloat) {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
+            .applying(.init(paletteColors: [ChargingLook.green(dark: isDark)]))
+        guard let bolt = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) else { return }
+        let size = bolt.size
+        bolt.draw(in: CGRect(
+            x: x + (ChargingLook.boltWidth - size.width) / 2,
+            y: (bounds.height - size.height) / 2,
+            width: size.width,
+            height: size.height
+        ))
+    }
+
+    private var isDark: Bool {
+        (appearance ?? NSAppearance.currentDrawing()).bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     }
 
     private func drawAccent(_ content: ItemContent, at x: CGFloat, attributes: [NSAttributedString.Key: Any]) {
@@ -325,7 +349,11 @@ public final class MenuBarItemRenderer {
 
     /// A battery outline with a fill from the left that grows with the charge. The bolt and the plug are cut
     /// out around themselves so they read over the fill and over the empty part alike.
+    ///
+    /// While charging the fill turns green inside an outline in the bar's own text colour, white on a dark bar.
+    /// The bolt then moves out next to the figure in the styles that write one.
     private func drawBattery(level: Double, state: BatteryPowerState, in frame: CGRect, color: NSColor) {
+        let charging = state == .charging
         let cap: CGFloat = 1.5
         let body = CGRect(
             x: frame.minX + 0.5,
@@ -333,24 +361,25 @@ public final class MenuBarItemRenderer {
             width: frame.width - cap - 1,
             height: frame.height - 1
         )
+        let shell = charging ? color : color.withAlphaComponent(0.55)
         let outline = NSBezierPath(roundedRect: body, xRadius: 2.5, yRadius: 2.5)
         outline.lineWidth = 1
-        color.withAlphaComponent(0.55).setStroke()
+        shell.setStroke()
         outline.stroke()
         let nub = CGRect(x: body.maxX + 0.5, y: frame.midY - 2, width: cap, height: 4)
-        color.withAlphaComponent(0.55).setFill()
+        shell.setFill()
         NSBezierPath(roundedRect: nub, xRadius: 0.75, yRadius: 0.75).fill()
         let inner = body.insetBy(dx: 1.5, dy: 1.5)
         let share = CGFloat(min(max(level, 0), 1))
         if share > 0 {
             let width = max(inner.width * share, 1.5)
             let filled = CGRect(x: inner.minX, y: inner.minY, width: width, height: inner.height)
-            color.setFill()
+            (charging ? ChargingLook.green(dark: isDark) : color).setFill()
             NSBezierPath(roundedRect: filled, xRadius: 1, yRadius: 1).fill()
         }
         let name = switch state {
         case .discharging: nil as String?
-        case .charging: "bolt.fill"
+        case .charging: ChargingLook.boltFollowsFigure(style) ? nil : "bolt.fill"
         case .pluggedIn: "powerplug.fill"
         }
         guard let name, let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return }

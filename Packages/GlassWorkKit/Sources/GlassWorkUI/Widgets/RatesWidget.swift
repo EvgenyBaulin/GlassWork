@@ -161,7 +161,7 @@ struct RatesWidget: View {
     private func stats(_ quote: RateQuote) -> some View {
         let values = quote.history.map(\.value)
         return HStack(spacing: 6) {
-            plate(loc("Open"), values.first)
+            plate(loc("Rate open"), values.first)
             plate(loc("High"), values.max())
             plate(loc("Low"), values.min())
         }

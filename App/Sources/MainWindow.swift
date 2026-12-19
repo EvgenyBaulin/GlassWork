@@ -37,6 +37,7 @@ final class MainWindowController {
         .environment(\.panelActions, model.actions)
         .environment(\.fanControl, model.fans)
         .environment(\.chargeControl, model.charging)
+        .appLocale()
         let created = NSWindow(contentViewController: NSHostingController(rootView: view))
         created.title = "GlassWork"
         created.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

@@ -119,6 +119,11 @@ final class PanelController {
         floating.flush()
     }
 
+    /// The floating windows' titles in the new language.
+    func relocalize() {
+        floating.relocalize()
+    }
+
     func toggleHub(from button: NSStatusBarButton?) {
         toggle(.hub, from: button) {
             AnyView(HubView(monitor: self.model.monitor, store: self.model.store))
@@ -203,6 +208,7 @@ final class PanelController {
             .environment(\.panelActions, model.actions)
             .environment(\.fanControl, model.fans)
             .environment(\.chargeControl, model.charging)
+            .appLocale()
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
         let window = GlassPanel()

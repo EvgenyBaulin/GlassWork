@@ -283,12 +283,16 @@ struct ClipboardCard: View {
             cardButton(canPaste ? loc("Paste") : loc("Copy"), fill: SetupStyle.selection, text: .white) {
                 onUse(NSEvent.modifierFlags.contains(.option))
             }
-            cardButton(
-                entry.isPinned ? loc("Unpin") : loc("Pin"),
-                fill: SetupStyle.control,
-                text: .primary,
-                action: onPin
-            )
+            Button(action: onPin) {
+                Image(systemName: entry.isPinned ? "pin.slash" : "pin")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(entry.isPinned ? Palette.orange : .primary)
+                    .frame(width: 32, height: 28)
+                    .background(SetupStyle.control, in: .rect(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .help(entry.isPinned ? loc("Unpin") : loc("Pin"))
+            .accessibilityLabel(entry.isPinned ? loc("Unpin") : loc("Pin"))
             Spacer(minLength: 0)
             cardButton(loc("Delete"), fill: SetupStyle.control, text: Palette.red, action: onDelete)
         }
@@ -298,6 +302,8 @@ struct ClipboardCard: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)

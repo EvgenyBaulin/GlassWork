@@ -84,6 +84,33 @@ struct BatteryAndHardwareTests {
         #expect(ItemContent.battery(nil, style: .compact, options: [:]).glyph == nil)
     }
 
+    @Test func chargingTurnsTheItemGreenAndMakesRoomForTheBolt() throws {
+        func content(charging: Bool, onAC: Bool) -> ItemContent {
+            ItemContent.battery(
+                BatterySample(charge: 0.6, isCharging: charging, isOnAC: onAC),
+                style: .compact,
+                options: [:]
+            )
+        }
+        let charging = content(charging: true, onAC: true)
+        let held = content(charging: false, onAC: true)
+        let bolt = ChargingLook.boltGap + ChargingLook.boltWidth
+        #expect(MenuBarItemView.width(charging, style: .figure) == MenuBarItemView.width(held, style: .figure) + bolt)
+        // Without a figure the bolt stays inside the battery, so the item keeps its width.
+        #expect(MenuBarItemView.width(charging, style: .symbol) == MenuBarItemView.width(held, style: .symbol))
+
+        let renderer = MenuBarItemRenderer(
+            module: .battery,
+            style: .figure,
+            numbers: .compact,
+            monitor: SystemMonitor()
+        )
+        let size = CGSize(width: 80, height: 24)
+        // Green cannot be a template image, which the bar would tint one colour; the held battery still is one.
+        #expect(try #require(renderer.image(content: charging, size: size)).isTemplate == false)
+        #expect(try #require(renderer.image(content: held, size: size)).isTemplate)
+    }
+
     // MARK: Energy apps
 
     @Test func energyAppsAreTheBusiestThreeAtMediumOrHigh() {

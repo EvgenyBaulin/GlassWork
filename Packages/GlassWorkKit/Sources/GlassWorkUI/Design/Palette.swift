@@ -17,9 +17,11 @@ public enum Palette {
     public static let gray = Color(red: 0.557, green: 0.557, blue: 0.576)
 }
 
-/// Localized text from this package's string catalog.
+/// Localized text from this package's string catalog, in the language the app shows now. A view that calls it
+/// is redrawn when that language changes.
 public func loc(_ key: String.LocalizationValue) -> String {
-    String(localized: key, bundle: .module)
+    let current = AppLocalization.current
+    return String(localized: key, bundle: current.bundle, locale: current.locale)
 }
 
 public extension ModuleID {

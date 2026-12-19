@@ -78,6 +78,7 @@ final class HiddenBarController {
         let view = HiddenBarView(model: model)
             .fixedSize()
             .glassEffect(.regular, in: .rect(cornerRadius: HiddenBarView.cornerRadius))
+            .appLocale()
         let hosting = NSHostingView(rootView: view)
         // The bar sizes its window itself, after each change has landed. Left to the hosting view, the window is
         // resized in the middle of its own layout, which moves the view, which asks for another layout, until

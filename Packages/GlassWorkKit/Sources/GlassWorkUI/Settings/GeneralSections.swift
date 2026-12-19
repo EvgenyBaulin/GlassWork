@@ -5,7 +5,8 @@ import SwiftUI
 public struct RegionalSection: View {
     @Binding private var settings: RegionalSettings
     @Binding private var temperature: TemperatureUnit
-    /// What the language is now. It only changes after a restart, so the note shows while it differs.
+    /// The language the app started in. Its own text switches at once, but menus and dialogs drawn by macOS only
+    /// after a restart, so the note shows while the choice differs.
     private let runningLanguage: AppLanguage
     @Environment(\.locale) private var locale
 
@@ -29,7 +30,7 @@ public struct RegionalSection: View {
                 ], selection: $settings.language)
             }
             if settings.language != runningLanguage {
-                SettingsRow(loc("Restart GlassWork to apply the language."), height: 24)
+                SettingsRow(loc("System menus and dialogs switch after GlassWork restarts."), height: 24)
                     .font(.system(size: 11))
                     .foregroundStyle(PageStyle.caption)
             }
