@@ -8155,6 +8155,16 @@
         }
       }
     },
+    "Show in Dock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать в Dock"
+          }
+        }
+      }
+    },
     "Show modules": {
       "localizations": {
         "en": {
@@ -10237,6 +10247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "С включённой всегда скрытой секцией значки, которые вы перетащили с ⌘ левее второй метки, остаются скрытыми при открытии ‹. Щёлкните ‹ с ⌥ или нажмите сочетание с ⌥, чтобы показать и их."
+          }
+        }
+      }
+    },
+    "Without the icon GlassWork keeps working from the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без значка GlassWork продолжает работать из строки меню"
           }
         }
       }

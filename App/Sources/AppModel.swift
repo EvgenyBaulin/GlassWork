@@ -307,12 +307,10 @@ final class AppModel {
         buildWatcher.setEnabled(store.settings.island.isEnabled)
         focusWatcher.setEnabled(store.settings.island.isEnabled) { [weak self] in self?.updateIsland() }
         updateIsland()
-        monitor.temperatureSource = .shown(by: store.settings.module(.sensors)?.options ?? [:])
-        monitor
-            .trackedSensorGroups = Set(
-                SensorGroupOptions(options: store.settings.module(.sensors)?.options ?? [:])
-                    .shownGroups
-            )
+        let sensorOptions = store.settings.module(.sensors)?.options ?? [:]
+        monitor.temperatureSource = .shown(by: sensorOptions)
+        monitor.trackedSensorGroups = Set(SensorGroupOptions(options: sensorOptions).shownGroups)
+        Self.applyDockIcon(shows: store.settings.showsInDock)
         applyPolling()
         diagnostics.apply(keepsLog: store.settings.keepsDiagnosticLog, hasSettingsProblem: store.lastError != nil)
         monitor.activity.watch(store.settings.widgets.endpoints)
