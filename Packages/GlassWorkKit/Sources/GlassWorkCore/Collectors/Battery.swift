@@ -48,8 +48,13 @@ public enum BatteryReader {
     }
 
     private static func health(_ smart: [String: Any]) -> Double? {
-        guard let design = smart["DesignCapacity"] as? Int, design > 0,
-              let actual = (smart["NominalChargeCapacity"] ?? smart["AppleRawMaxCapacity"]) as? Int
+        // macOS 27 moved the capacities into `BatteryData`; earlier systems keep them at the top.
+        let data = smart["BatteryData"] as? [String: Any] ?? [:]
+        func value(_ key: String) -> Int? {
+            smart[key] as? Int ?? data[key] as? Int
+        }
+        guard let design = value("DesignCapacity"), design > 0,
+              let actual = value("NominalChargeCapacity") ?? value("AppleRawMaxCapacity")
         else { return nil }
         return min(Double(actual) / Double(design), 1)
     }

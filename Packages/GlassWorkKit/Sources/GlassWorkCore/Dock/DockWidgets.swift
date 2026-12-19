@@ -17,7 +17,7 @@ public extension ModuleID {
         switch self {
         case .sound, .micCamera, .counter, .breathe, .screenTime, .qrCode, .generator, .textTools: true
         case .shortcuts, .calculator, .emoji, .dictionary, .converter: true
-        case .github, .endpoints, .simulators, .timestamp, .photoFrame: true
+        case .github, .endpoints, .simulators, .timestamp, .photoFrame, .mirror: true
         default: false
         }
     }

@@ -194,6 +194,15 @@ struct ProcessListTests {
 }
 
 struct BatteryTests {
+    /// macOS 27 keeps the capacities inside `BatteryData`.
+    @Test func healthComesFromBatteryDataOnNewerSystems() {
+        let sample = BatteryReader.parse(
+            ["Current Capacity": 80, "Max Capacity": 100],
+            smart: ["BatteryData": ["DesignCapacity": 8579, "NominalChargeCapacity": 7390, "AppleRawMaxCapacity": 7146]]
+        )
+        #expect(abs((sample.health ?? 0) - 7390.0 / 8579.0) < 0.0001)
+    }
+
     @Test func parsesChargingBattery() {
         let sample = BatteryReader.parse(
             [

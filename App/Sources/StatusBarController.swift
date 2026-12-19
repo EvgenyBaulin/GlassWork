@@ -205,7 +205,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         button.target = self
         button.action = #selector(separatorClicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        button.toolTip = loc("Click to hide the items left of this mark. Hold ⌘ and drag an item across it to choose.")
         separator.length = Self.separatorLength
         // Not the button's own image: that is centred, and the mark has to stay at the right end when the
         // separator widens to hide what is left of it.
@@ -225,6 +224,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         separatorMark.image = image
         // Read by VoiceOver and by the menu bar search, as the button's own image was.
         separator.button?.setAccessibilityLabel(isCollapsed ? loc("Show hidden items") : loc("Hide items"))
+        // The tip says what a click does now: show what is hidden, or hide it again.
+        separator.button?.toolTip = isCollapsed
+            ? loc("Click to show the hidden items. Hold ⌘ and drag an item across this mark to choose.")
+            : loc("Click to hide the items left of this mark. Hold ⌘ and drag an item across it to choose.")
     }
 
     /// One arrow at a time: collapsed, the menu bar shows its own mark for what it left out.

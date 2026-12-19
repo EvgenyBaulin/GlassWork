@@ -98,6 +98,7 @@ targets:
         NSAppleEventsUsageDescription: GlassWork asks Finder to empty the Trash when you choose Empty Trash in its Dock.
         NSCalendarsFullAccessUsageDescription: GlassWork shows your events in the menu bar and in widgets.
         NSRemindersFullAccessUsageDescription: GlassWork shows and ticks off your reminders.
+        NSCameraUsageDescription: The Mirror card in the Dock shows your camera only while it is open. Nothing is recorded.
         NSPhotoLibraryUsageDescription: Your photos from this day in past years appear in the On This Day widget.
         NSContactsUsageDescription: Names and birthdays appear in the Birthdays widget. Nothing leaves this Mac.
         NSLocationUsageDescription: Your location is used only to ask Open-Meteo for the forecast.

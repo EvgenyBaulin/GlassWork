@@ -296,7 +296,12 @@ final class IslandController {
         trackDrag()
         guard isEnabled, let panel, panel.isVisible, let surface else { return }
         let inside = surface.contains(NSEvent.mouseLocation, in: surfaceFrame)
-        panel.ignoresMouseEvents = !(inside || isDraggingOverPanel)
+        // Every pointer move lands here; setting the window property each time costs a round trip to the window
+        // server, so it is set only when it changes.
+        let ignores = !(inside || isDraggingOverPanel)
+        if panel.ignoresMouseEvents != ignores {
+            panel.ignoresMouseEvents = ignores
+        }
         // While files are dragged over, the drop zone alone decides what shows.
         guard store.dropPreview == nil else { return }
         if !inside, store.lifecycle.phase == .expanded, store.lifecycle.nextDeadline == nil {

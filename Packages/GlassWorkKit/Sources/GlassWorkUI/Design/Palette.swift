@@ -80,6 +80,7 @@ public extension ModuleID {
         case .simulators: loc("Simulators")
         case .timestamp: loc("Timestamp")
         case .photoFrame: loc("Photo Frame")
+        case .mirror: loc("Mirror")
         default: rawValue
         }
     }
@@ -140,6 +141,7 @@ public extension ModuleID {
         case .simulators: "iphone"
         case .timestamp: "curlybraces"
         case .photoFrame: "photo"
+        case .mirror: "video"
         default: "square.dashed"
         }
     }
@@ -181,6 +183,7 @@ public extension ModuleID {
         case .simulators: Palette.gray
         case .timestamp: Palette.indigo
         case .photoFrame: Palette.orange
+        case .mirror: Palette.purple
         default: Palette.gray
         }
     }
