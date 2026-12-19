@@ -64,6 +64,13 @@ public enum ItemOption {
     public static let letsDisplaySleep = "letDisplaySleep"
     public static let keepAwakeMinutes = "defaultMinutes"
     public static let keepAwakeBatteryFloor = "batteryFloor"
+    public static let keepAwakeWhileApps = "whileApps"
+    /// Bundle identifiers, comma-separated: an identifier never holds a comma.
+    public static let keepAwakeApps = "apps"
+    public static let keepAwakeOnPower = "whileOnPower"
+    public static let keepAwakeWhileAgents = "whileAgents"
+    public static let keepAwakeWhileBuilding = "whileBuilding"
+    public static let keepAwakeWhileDownloading = "whileDownloading"
     public static let timerSound = "sound"
     public static let timerNotifies = "notify"
     public static let ejectAsksFirst = "askBeforeEjectAll"

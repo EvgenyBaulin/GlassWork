@@ -84,6 +84,8 @@ public struct ItemContent {
     public var symbolLevel: Double?
     /// Extra tooltip line.
     public var detail: String?
+    /// A few words the Hub tile shows where a graph would go.
+    public var note: String?
     /// Cover drawn in place of the symbol. The image is no longer a template then.
     public var artwork: Data?
     /// Long text is cut to this width instead of the item taking the template's width.
@@ -138,7 +140,7 @@ public struct ItemContent {
         case .eject:
             eject(monitor.ejectableVolumes, activity: EjectActivity.shared, options: options)
         case .deviceBatteries: deviceBatteries(monitor.deviceBatteries, options: options)
-        case .keepAwake: ItemContent(figure: monitor.everyday.isKeepingAwake ? loc("On") : loc("Off"), template: "Off")
+        case .keepAwake: keepAwake(monitor.everyday)
         case .notes: notes(monitor.everyday.data.note)
         case .colours: colours(monitor.everyday)
         case .vpn: vpn(monitor.developer.vpn, options: options, netGuard: monitor.netGuard?.display)
@@ -167,6 +169,16 @@ public struct ItemContent {
         self.domain = domain
         self.alert = alert
         self.template = template
+    }
+
+    /// "On" or "Off" in the bar; why it is on by itself goes to the tooltip and the Hub tile.
+    static func keepAwake(_ store: EverydayStore) -> ItemContent {
+        var item = ItemContent(figure: store.isKeepingAwake ? loc("On") : loc("Off"), template: "Off")
+        if let reason = store.keepAwakeReason {
+            item.detail = KeepAwakeText.reason(reason)
+            item.note = item.detail
+        }
+        return item
     }
 
     static func notes(_ note: String) -> ItemContent {

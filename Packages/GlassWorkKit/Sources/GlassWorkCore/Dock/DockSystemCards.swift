@@ -20,6 +20,8 @@ public struct KeepAwakeCardState: Sendable, Equatable {
         case off
         case onUntilOff
         case until(Date)
+        /// On by itself, for as long as the reason holds.
+        case automatic(KeepAwakeReason)
     }
 
     /// A program other than GlassWork that keeps the Mac, or its display, from sleeping.
@@ -46,6 +48,7 @@ public struct KeepAwakeCardState: Sendable, Equatable {
     public init(
         isOn: Bool,
         ends: Date?,
+        reason: KeepAwakeReason? = nil,
         keepsDisplayOn: Bool,
         blockers: [SleepBlocker],
         stoppable: Set<Int32> = [],
@@ -53,6 +56,8 @@ public struct KeepAwakeCardState: Sendable, Equatable {
     ) {
         if !isOn {
             status = .off
+        } else if let reason {
+            status = .automatic(reason)
         } else if let ends, ends > date {
             status = .until(ends)
         } else {

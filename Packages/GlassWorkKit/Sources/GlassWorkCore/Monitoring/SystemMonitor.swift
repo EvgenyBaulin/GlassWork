@@ -123,6 +123,8 @@ public final class SystemMonitor {
 
     /// Timers, notes and other small modules, ticking along with the monitor.
     public let everyday: EverydayStore
+    /// Turns Keep Awake on by itself while its triggers hold; it rests with the monitor.
+    public let keepAwakeWatcher: KeepAwakeWatcher
     /// Git, Docker, Ping and the other developer modules, each at its own pace.
     public let developer = DeveloperStore()
     /// Calendar events and reminders.
@@ -206,6 +208,7 @@ public final class SystemMonitor {
         everyday: EverydayStore = EverydayStore()
     ) {
         self.everyday = everyday
+        keepAwakeWatcher = KeepAwakeWatcher(everyday: everyday)
         self.apps = apps
         self.personal = personal
         self.weather = weather
@@ -228,6 +231,7 @@ public final class SystemMonitor {
         pausedLoop?.cancel()
         pausedLoop = nil
         sleeper.reset()
+        keepAwakeWatcher.setPaused(false)
         wakeWhenStoresNeedTicks()
         loop = Task { [weak self] in
             while !Task.isCancelled {
@@ -247,6 +251,7 @@ public final class SystemMonitor {
         powerWatcher = nil
         volumeWatcher = nil
         nowPlaying.stop()
+        keepAwakeWatcher.setPaused(true)
         keepTimeWhilePaused()
     }
 

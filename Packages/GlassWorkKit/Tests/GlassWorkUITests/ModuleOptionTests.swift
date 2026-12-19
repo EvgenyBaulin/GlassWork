@@ -449,7 +449,7 @@ struct ModuleOptionSnapshotTests {
 
     @Test(arguments: [true, false])
     func keepAwake(dark: Bool) {
-        snapshot(.keepAwake, height: 220, name: "keep-awake", dark: dark)
+        snapshot(.keepAwake, height: 540, name: "keep-awake", dark: dark)
     }
 
     @Test(arguments: [true, false])

@@ -27,6 +27,9 @@ public struct ModuleOptionRows: View {
                 ForEach(main) { OptionRow(spec: $0, store: store) }
             }
         }
+        if module == .keepAwake {
+            KeepAwakeAppsSection(store: store)
+        }
         if !advanced.isEmpty {
             Section {
                 DisclosureGroup(isExpanded: advancedIsOpen(advanced)) {

@@ -359,6 +359,12 @@ struct HubTileFace: View {
                 Spacer(minLength: 4)
                 if isEditing, setting.mode == .hubOnly {
                     badge
+                } else if let note = content.note {
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.trailing)
                 } else if let values = content.graphValues(monitor) {
                     Sparkline(
                         values: values,
