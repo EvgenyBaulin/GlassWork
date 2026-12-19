@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// One item another app has put in the menu bar, as the accessibility tree describes it.
@@ -10,6 +11,12 @@ public struct MenuBarEntry: Sendable, Equatable, Identifiable {
     public var title: String?
     public var minX: Double
     public var width: Double
+    /// Top edge and height, in the same top-left screen coordinates as `minX`.
+    public var minY: Double = 0
+    public var height: Double = 0
+    /// The owning app's bundle identifier, and the item's own accessibility identifier when it has one.
+    public var bundleID: String?
+    public var identifier: String?
 
     public init(pid: Int32, index: Int, appName: String, title: String?, minX: Double, width: Double) {
         self.pid = pid
@@ -18,6 +25,15 @@ public struct MenuBarEntry: Sendable, Equatable, Identifiable {
         self.title = title
         self.minX = minX
         self.width = width
+    }
+
+    /// An item the menu bar left out has no place on any screen: no position at all, or no width.
+    public var isOnScreen: Bool {
+        minX.isFinite && width > 0
+    }
+
+    public var frame: CGRect {
+        CGRect(x: minX, y: minY, width: width, height: height)
     }
 
     public var id: String {

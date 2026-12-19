@@ -135,7 +135,8 @@ private struct MainWindowContent: View {
                 shortcuts: model.shortcuts,
                 updates: model.updates,
                 navigation: model.settingsNavigation,
-                openSection: { navigation.go(to: MainRoute(section: $0)) }
+                openSection: { navigation.go(to: MainRoute(section: $0)) },
+                hiddenBar: model.statusBar.hiddenBar.model
             )
             .id(route.section)
         }

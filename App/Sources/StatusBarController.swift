@@ -28,7 +28,9 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         geometry: { [weak self] in self?.searchGeometry() ?? .init() },
         reveal: { [weak self] all in self?.hidden.reveal(includingAlwaysHidden: all) }
     )
-    private var hiding = HidingSettings()
+    private var hiding = HidingSettings.off
+    /// The second bar under the menu bar that a click on ‹ opens.
+    private(set) lazy var hiddenBar = HiddenBarController(app: model, bar: self)
     private var appliedLayout: HiddenBarLayout?
     private lazy var seconds = SecondTicker { [weak self] modules in
         for module in modules {
@@ -85,6 +87,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         separator.isVisible = settings.hiding.isEnabled
         alwaysHiddenSeparator.isVisible = alwaysHiddenOn
         hidden.configure(settings.hiding)
+        hiddenBar.apply(settings.hiding)
         model.shortcuts.setActive(.hiddenBar, settings.hiding.isEnabled)
 
         let wanted = settings.modules.filter { $0.id.isAvailable && $0.mode == .menuBar }
@@ -175,7 +178,17 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// The shortcut. Option held, which the shortcut itself does not use, also opens the always-hidden section.
     func toggleHidden(option: Bool) {
         model.closePanels()
-        hidden.toggle(option: option)
+        openOrCollapse(option: option)
+    }
+
+    /// Collapsed, ‹ opens the Hidden Bar. Opened in the menu bar itself (by hover or the Hub), it hides again.
+    private func openOrCollapse(option: Bool) {
+        if hidden.machine.isCollapsed {
+            hiddenBar.toggle(option: option)
+        } else {
+            hiddenBar.close()
+            hidden.collapse()
+        }
     }
 
     /// The shortcut, and the separator's menu.
@@ -272,7 +285,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         }
         guard clickIsOnSeparatorMark else { return }
         model.closePanels()
-        hidden.toggle(option: NSApp.currentEvent?.modifierFlags.contains(.option) == true)
+        openOrCollapse(option: NSApp.currentEvent?.modifierFlags.contains(.option) == true)
     }
 
     private func applyLayout(_ machine: HiddenBarMachine) {
@@ -425,4 +438,89 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     @objc private func quit() {
         NSApp.terminate(nil)
     }
+}
+
+/// What the Hidden Bar needs of the menu bar: where the separators are, opening and closing it, this app's items.
+extension StatusBarController {
+    struct HiddenGeometry {
+        var separator: CGRect?
+        var alwaysHidden: CGRect?
+        var hub: CGRect?
+    }
+
+    var isHiddenCollapsed: Bool {
+        hidden.machine.isCollapsed
+    }
+
+    var separatorWindowFrame: CGRect? {
+        separator.button?.window?.frame
+    }
+
+    /// Opens the menu bar itself so hidden items are on screen. `all` opens the always-hidden section too.
+    func expandHidden(all: Bool) {
+        hidden.reveal(includingAlwaysHidden: all)
+    }
+
+    func collapseHidden() {
+        hidden.collapse()
+    }
+
+    func holdHiddenOpen(_ isHeld: Bool) {
+        hidden.isHeldOpen = isHeld
+    }
+
+    /// The separators and the GlassWork icon in top-left screen coordinates. Collapsed, the always-hidden
+    /// separator is out of sight with everything else, so its place says nothing.
+    func hiddenGeometry() -> HiddenGeometry {
+        func frame(_ item: NSStatusItem) -> CGRect? {
+            guard item.isVisible, let window = item.button?.window else { return nil }
+            return MenuBarSpace.flipped(window.frame)
+        }
+        return HiddenGeometry(
+            separator: frame(separator),
+            alwaysHidden: hidden.machine.isCollapsed ? nil : frame(alwaysHiddenSeparator),
+            hub: frame(hub)
+        )
+    }
+
+    /// This app's module items, described as other apps' items are. One the menu bar left out has no place.
+    func ownEntries() -> [MenuBarEntry] {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let modules = items.keys.sorted { $0.rawValue < $1.rawValue }
+        return modules.enumerated().map { index, module in
+            let window = items[module]?.window
+            let shown = window.flatMap { window -> CGRect? in
+                let middle = CGPoint(x: window.frame.midX, y: window.frame.midY)
+                guard window.isVisible, NSScreen.screens.contains(where: { $0.frame.contains(middle) }) else {
+                    return nil
+                }
+                return MenuBarSpace.flipped(window.frame)
+            }
+            var entry = MenuBarEntry(
+                pid: pid,
+                index: index,
+                appName: "GlassWork",
+                title: module.title,
+                minX: shown.map { Double($0.minX) } ?? -.infinity,
+                width: shown.map { Double($0.width) } ?? 0
+            )
+            entry.minY = shown.map { Double($0.minY) } ?? 0
+            entry.height = shown.map { Double($0.height) } ?? 0
+            entry.bundleID = Bundle.main.bundleIdentifier
+            entry.identifier = Self.ownIdentifierPrefix + module.rawValue
+            return entry
+        }
+    }
+
+    /// Opens a module's own panel from the Hidden Bar, as a click on its item does.
+    func pressOwn(_ identifier: String?) -> Bool {
+        guard let identifier, identifier.hasPrefix(Self.ownIdentifierPrefix),
+              let module = ModuleID(rawValue: String(identifier.dropFirst(Self.ownIdentifierPrefix.count))),
+              let button = items[module]?.button
+        else { return false }
+        button.performClick(nil)
+        return true
+    }
+
+    fileprivate static let ownIdentifierPrefix = "GlassWork-"
 }

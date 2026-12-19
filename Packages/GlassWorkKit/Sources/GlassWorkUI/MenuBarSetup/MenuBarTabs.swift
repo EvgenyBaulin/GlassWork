@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Items / Options switch in the window's header.
+/// The Items / Hidden Bar / Options switch in the window's header.
 public enum MenuBarTab: String, CaseIterable, Identifiable, Sendable {
-    case items, options
+    case items, hiddenBar, options
 
     public var id: String {
         rawValue
@@ -11,6 +11,7 @@ public enum MenuBarTab: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .items: loc("Items")
+        case .hiddenBar: loc("Hidden Bar")
         case .options: loc("Options")
         }
     }
