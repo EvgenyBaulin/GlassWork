@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A page of the Settings window.
 public enum SettingsDestination: Hashable, Sendable {
-    case general, island, menuBar, widgets, dock, fans, windowTiles, shortcuts, permissions, about
+    case general, island, keepAwake, rates, menuBar, widgets, dock, fans, windowTiles, shortcuts, permissions, about
     case module(ModuleID)
 }
 
