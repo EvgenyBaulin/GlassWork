@@ -413,7 +413,9 @@ final class HiddenBarController {
         actions.openMenuBarSettings = { PermissionReader.openSettings(.menuBar) }
         actions.openPermission = { [weak self] permission in
             self?.close()
-            PermissionReader.openSettings(permission)
+            // Through the same steps as the Permissions page: a switch left on for an earlier build is cleared,
+            // or macOS would show it on and never ask.
+            Task { await PermissionAsker.fix(permission, isNotAsked: false) }
         }
         actions.hideEverything = { [weak self] in self?.hideEverything() }
         actions.showBar = { [weak self] in self?.open(option: false) }

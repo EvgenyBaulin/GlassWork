@@ -87,7 +87,6 @@ public struct PermissionRow: View {
                 .foregroundStyle(stateColor)
                 .font(.callout)
             Button(model.state == .granted ? loc("Open Settings") : loc("Allow…"), action: open)
-                .disabled(model.state == .notNeeded)
         }
         .accessibilityElement(children: .combine)
     }
@@ -144,7 +143,9 @@ struct PermissionPageRow: View {
             case .notGranted:
                 let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
                 SettingsButton(title, kind: .primary, action: open)
-            case .notNeeded: EmptyView()
+            case .notNeeded:
+                // Nothing uses it yet, but it can be allowed ahead of time.
+                SettingsButton(model.permission.canAsk ? loc("Allow…") : loc("Open System Settings"), action: open)
             }
         }
         .frame(height: 51)

@@ -191,14 +191,14 @@ private struct ClipboardOptions: View {
         )
     }
 
-    /// The only place that asks macOS for Accessibility, and only when the switch goes on.
+    /// Asks macOS for Accessibility only when the switch goes on.
     private var pasteOnClick: Binding<Bool> {
         Binding(
             get: { store.settings.clipboard.pasteOnClick },
             set: { value in
                 store.update { $0.clipboard.pasteOnClick = value }
                 if value, !Accessibility.isTrusted {
-                    Accessibility.requestAccess()
+                    Task { await PermissionAsker.fix(.accessibility, isNotAsked: false) }
                 }
             }
         )

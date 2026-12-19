@@ -91,6 +91,11 @@ enum PermissionAsker {
     private static var locationManager: CLLocationManager?
 
     static func fix(_ permission: Permission, isNotAsked: Bool) async {
+        // A granted permission is only shown in System Settings: clearing its record would take it away.
+        if await PermissionReader.granted().contains(permission) {
+            PermissionReader.openSettings(permission)
+            return
+        }
         switch PermissionFix.fix(for: permission, isNotAsked: isNotAsked) {
         case .ask:
             await ask(permission)
