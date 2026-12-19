@@ -54,7 +54,8 @@ public struct SessionUndoView: View {
 }
 
 public enum SessionRestoreSummary {
-    public static func items(_ state: SessionState, now: Date) -> [String] {
+    /// `newlyFinished` limits the finished list to timers that ended while the app was away.
+    public static func items(_ state: SessionState, now: Date, newlyFinished: Set<UUID> = []) -> [String] {
         var items: [String] = []
         let everyday = state.everyday
         if everyday.keepAwake {
@@ -78,7 +79,7 @@ public enum SessionRestoreSummary {
             let left = timer.remaining(at: now).clockText
             items.append(timer.isPaused ? loc("\(title) — paused, \(left) left") : loc("\(title) — \(left) left"))
         }
-        for timer in everyday.finishedTimers {
+        for timer in everyday.finishedTimers where newlyFinished.contains(timer.id) {
             let title = timer.title.isEmpty ? loc("Timer") : timer.title
             items.append(loc("\(title) — finished"))
         }

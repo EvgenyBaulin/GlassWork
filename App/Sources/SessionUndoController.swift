@@ -9,11 +9,11 @@ final class SessionUndoController {
     private var panel: GlassPanel?
     private var dismissal: Task<Void, Never>?
 
-    func show(state: SessionState, cancel: @escaping () -> Void) {
+    func show(state: SessionState, newlyFinished: Set<UUID> = [], cancel: @escaping () -> Void) {
         close()
         let now = Date()
         let deadline = now.addingTimeInterval(10)
-        let items = SessionRestoreSummary.items(state, now: now)
+        let items = SessionRestoreSummary.items(state, now: now, newlyFinished: newlyFinished)
         guard !items.isEmpty else { return }
         let content = TimelineView(.periodic(from: now, by: 1)) { [weak self] context in
             SessionUndoView(

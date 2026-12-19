@@ -80,7 +80,10 @@ public struct SessionRestorePlan: Equatable, Sendable {
         guard behavior != .never, saved.version == 1 else { return }
         state = saved
         state.bootTime = bootTime
-        let sameBoot = bootTime != nil && saved.bootTime == bootTime
+        // kern.boottime moves by seconds when the system clock is stepped, a real reboot by minutes at least.
+        let sameBoot = bootTime.flatMap { current in
+            saved.bootTime.map { abs($0.timeIntervalSince(current)) < Self.bootTimeTolerance }
+        } ?? false
         if !sameBoot {
             state.fans = .init()
             state.netGuard = .init()
@@ -100,9 +103,12 @@ public struct SessionRestorePlan: Equatable, Sendable {
         )
     }
 
+    static let bootTimeTolerance: TimeInterval = 120
+
+    /// Timers dismissed or finished before the restart are history, not something the restart restored.
     public var hasRestoredState: Bool {
         let everyday = state.everyday
-        return everyday.keepAwake || !everyday.timers.isEmpty || !everyday.finishedTimers.isEmpty
+        return everyday.keepAwake || !everyday.timers.isEmpty || !finishedWhileAway.isEmpty
             || everyday.stopwatch != Stopwatch() || state.fans.mode != .auto
             || state.charging.isToppingUp || state.netGuard.pauseEnds != nil
     }

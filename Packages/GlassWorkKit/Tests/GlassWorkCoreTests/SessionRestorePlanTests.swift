@@ -95,6 +95,24 @@ struct SessionRestorePlanTests {
         #expect(plan(saved).state.netGuard.pauseEnds == nil)
     }
 
+    @Test func aSteppedClockIsNotAReboot() {
+        var saved = SessionState(bootTime: boot)
+        saved.fans.mode = .max
+        let stepped = SessionRestorePlan(saved: saved, bootTime: boot.addingTimeInterval(8), now: now)
+        #expect(stepped.state.fans.mode == .max)
+        let rebooted = SessionRestorePlan(saved: saved, bootTime: boot.addingTimeInterval(600), now: now)
+        #expect(rebooted.state.fans.mode == .auto)
+    }
+
+    @Test func finishedHistoryAloneIsNotARestoredState() throws {
+        var saved = SessionState(bootTime: boot)
+        let timer = CountdownTimer(title: "Old", duration: 5, start: now.addingTimeInterval(-600))
+        saved.everyday.finishedTimers = try [FinishedTimer(timer, finishedAt: #require(timer.endDate))]
+        #expect(!plan(saved).hasRestoredState)
+        saved.everyday.timers = [CountdownTimer(title: "New", duration: 5, start: now.addingTimeInterval(-20))]
+        #expect(plan(saved).hasRestoredState)
+    }
+
     @Test func restorePreferencesAndUnknownSchema() {
         var saved = SessionState(bootTime: boot)
         saved.everyday.keepAwake = true
