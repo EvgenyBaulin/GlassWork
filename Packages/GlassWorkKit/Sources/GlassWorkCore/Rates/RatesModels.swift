@@ -18,6 +18,23 @@ public enum RateSource: String, Codable, Sendable, CaseIterable {
         "USD", "ZAR",
     ]
 
+    /// How often this service is asked. Owner's table (2026-11-16): the central bank sets its rates once a day,
+    /// crypto moves all the time.
+    public var refreshInterval: TimeInterval {
+        switch self {
+        case .cbr: 60 * 60
+        case .coinGecko: 15 * 60
+        case .frankfurter: RefreshSchedule.interval
+        }
+    }
+
+    /// Every currency some service can price, crypto first, for choosing a pair. The rouble is there as a quote
+    /// only: the Bank of Russia publishes every other currency in it.
+    public static let currencies: [String] = {
+        let fiat = cbrCurrencies.union(frankfurterCurrencies).union(["RUB"]).sorted()
+        return crypto.sorted() + fiat
+    }()
+
     /// The one service that can answer for a pair, or nil when none can. The ECB does not publish RUB.
     public static func route(_ pair: RatePair) -> RateSource? {
         if crypto.contains(pair.base) {
@@ -76,6 +93,28 @@ public struct RatesSettings: Codable, Sendable, Equatable {
 
     public var shownPair: RatePair? {
         barPair.flatMap { pairs.contains($0) ? $0 : nil } ?? pairs.first
+    }
+
+    /// Adds a pair at the end. Refuses one that is on the list or that no service can price.
+    @discardableResult
+    public mutating func add(_ pair: RatePair) -> Bool {
+        guard pair.source != nil, !pairs.contains(pair) else { return false }
+        pairs.append(pair)
+        return true
+    }
+
+    /// Takes a pair off the list. The menu bar goes back to the first pair when it showed this one.
+    public mutating func remove(_ pair: RatePair) {
+        pairs.removeAll { $0 == pair }
+        if barPair == pair {
+            barPair = nil
+        }
+    }
+
+    /// Moves a pair one place up (`offset` -1) or down (+1); at either end it stays.
+    public mutating func move(_ pair: RatePair, by offset: Int) {
+        guard let index = pairs.firstIndex(of: pair), pairs.indices.contains(index + offset) else { return }
+        pairs.swapAt(index, index + offset)
     }
 
     private enum CodingKeys: String, CodingKey {

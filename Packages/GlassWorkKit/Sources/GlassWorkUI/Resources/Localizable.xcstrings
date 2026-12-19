@@ -1235,6 +1235,16 @@
         }
       }
     },
+    "Add one below to see it in the menu bar." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте пару ниже, чтобы увидеть её в строке меню."
+          }
+        }
+      }
+    },
     "Add to": {
       "localizations": {
         "en": {
@@ -1727,6 +1737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Уже в списке"
+          }
+        }
+      }
+    },
+    "Already on the list" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже в списке"
           }
         }
       }
@@ -2421,6 +2441,16 @@
         }
       }
     },
+    "Command-line AI tools at work" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работают ИИ-инструменты в терминале"
+          }
+        }
+      }
+    },
     "Commits": {
       "localizations": {
         "en": {
@@ -2793,6 +2823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пасмурно"
+          }
+        }
+      }
+    },
+    "CoinGecko" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CoinGecko"
           }
         }
       }
@@ -4847,6 +4887,16 @@
         }
       }
     },
+    "Keep awake for" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не спать в течение"
+          }
+        }
+      }
+    },
     "Keep Awake stays on while any of these apps is running." : {
       "localizations" : {
         "ru" : {
@@ -5541,6 +5591,16 @@
         }
       }
     },
+    "Major currencies, via Frankfurter" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Основные валюты, через Frankfurter"
+          }
+        }
+      }
+    },
     "Medium": {
       "localizations": {
         "ru": {
@@ -6093,6 +6153,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "На этом Mac нет доступных датчиков"
+          }
+        }
+      }
+    },
+    "No service has this pair" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет сервиса для этой пары"
           }
         }
       }
@@ -7043,6 +7113,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пары · перетащите, чтобы изменить порядок"
+          }
+        }
+      }
+    },
+    "Pairs: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пар: %lld"
           }
         }
       }
@@ -8966,6 +9046,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Источник недоступен"
+          }
+        }
+      }
+    },
+    "Sources" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Источники"
           }
         }
       }
@@ -11202,6 +11292,16 @@
         }
       }
     },
+    "Auto drops them from big numbers" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто убирает их у больших чисел"
+          }
+        }
+      }
+    },
     "Average": {
       "localizations": {
         "en": {
@@ -11502,6 +11602,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Каждый вентилятор отдельно"
+          }
+        }
+      }
+    },
+    "Each pair is priced by the one service that publishes it. Rates are fetched while the Rates module is in the menu bar or its panel is open." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждую пару считает один сервис, который её публикует. Курсы загружаются, пока модуль «Курсы» в строке меню или открыта его панель."
           }
         }
       }
@@ -13204,6 +13314,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Диапазон · канал"
+          }
+        }
+      }
+    },
+    "Bank of Russia" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Банк России"
           }
         }
       }
@@ -14936,6 +15056,16 @@
         }
       }
     },
+    "Start now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить"
+          }
+        }
+      }
+    },
     "%lld songs": {
       "localizations": {
         "en": {
@@ -16160,6 +16290,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обороты · 10 минут"
+          }
+        }
+      }
+    },
+    "Rubles, set once a day" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рубли, раз в день"
           }
         }
       }
@@ -20226,6 +20366,16 @@
         }
       }
     },
+    "Keeps the Mac running with the screen off. Applies from the next time it is turned on." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac работает с выключенным экраном. Действует со следующего включения."
+          }
+        }
+      }
+    },
     "GlassWork diagnostic log": {
       "localizations": {
         "ru": {
@@ -20886,6 +21036,16 @@
         }
       }
     },
+    "Working" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает"
+          }
+        }
+      }
+    },
     "done": {
       "localizations": {
         "ru": {
@@ -21428,6 +21588,16 @@
         }
       }
     },
+    "Bitcoin and Ether" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Биткоин и эфир"
+          }
+        }
+      }
+    },
     "No access to Contacts": {
       "localizations": {
         "ru": {
@@ -21494,6 +21664,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "исполнится %lld"
+          }
+        }
+      }
+    },
+    "Turns on by itself" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включается сама"
           }
         }
       }
@@ -22654,6 +22834,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Когда вы закроете GlassWork или выключите его Dock, Dock macOS вернётся таким же, как был."
+          }
+        }
+      }
+    },
+    "Whenever the charger is plugged in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока подключена зарядка"
           }
         }
       }
@@ -23826,6 +24016,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скрыть"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отображение"
           }
         }
       }
@@ -25110,6 +25310,16 @@
         }
       }
     },
+    "Not used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не используется"
+          }
+        }
+      }
+    },
     "Update Now": {
       "localizations": {
         "ru": {
@@ -25860,6 +26070,16 @@
         }
       }
     },
+    "How long the switch keeps the Mac awake" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько выключатель не даёт Mac уснуть"
+          }
+        }
+      }
+    },
     "How many files went onto the Shelf" : {
       "localizations" : {
         "ru" : {
@@ -26090,6 +26310,16 @@
         }
       }
     },
+    "A file coming into the Downloads folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл скачивается в папку «Загрузки»"
+          }
+        }
+      }
+    },
     "Days left to a date that matters": {
       "localizations": {
         "ru": {
@@ -26306,6 +26536,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перегрев процессора или нехватка места на загрузочном диске"
+          }
+        }
+      }
+    },
+    "A Mac on power keeps going, whatever its charge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac на зарядке работает, какой бы ни был заряд"
           }
         }
       }
@@ -26810,6 +27050,16 @@
         }
       }
     },
+    "No pairs yet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пар пока нет."
+          }
+        }
+      }
+    },
     "No photos yet" : {
       "localizations" : {
         "ru" : {
@@ -26936,6 +27186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не похоже на выражение"
+          }
+        }
+      }
+    },
+    "Not answering" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не отвечает"
           }
         }
       }
@@ -28364,6 +28624,16 @@
         }
       }
     },
+    "Xcode, Swift, Cargo, npm and similar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xcode, Swift, Cargo, npm и подобные"
+          }
+        }
+      }
+    },
     "Next page" : {
       "localizations" : {
         "ru" : {
@@ -28540,6 +28810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетащите, чтобы поменять порядок. Бросьте значок на другой, чтобы сделать папку."
+          }
+        }
+      }
+    },
+    "Draws the change in the bar's own colour instead of green and red" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рисует изменение цветом строки меню, а не зелёным и красным"
           }
         }
       }
@@ -29126,6 +29406,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ethernet"
+          }
+        }
+      }
+    },
+    "European Central Bank" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Европейский центральный банк"
           }
         }
       }
@@ -30180,6 +30470,26 @@
         }
       }
     },
+    "Pair" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пара"
+          }
+        }
+      }
+    },
+    "Pairs" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пары"
+          }
+        }
+      }
+    },
     "Frankfurter / ECB — exchange rates" : {
       "localizations" : {
         "ru" : {
@@ -30346,6 +30656,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Начнётся через %@"
+          }
+        }
+      }
+    },
+    "Starts it again if it is on, with the new length" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если уже включено, начнёт заново на выбранное время"
           }
         }
       }
@@ -32128,6 +32448,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выбрать снова"
+          }
+        }
+      }
+    },
+    "Pick the apps below" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите приложения ниже"
           }
         }
       }
