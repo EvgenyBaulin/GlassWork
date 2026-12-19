@@ -25,14 +25,17 @@ struct DeviceReadStateTests {
     @Test func aReadThatIgnoresCancellationStillEndsOnTime() async {
         let monitor = makeMonitor()
         monitor.deviceReadTimeout = 0.1
+        // The reader blocks until the test releases it, so the read can only end through the deadline.
+        // No wall-clock assertion: a busy main actor in a parallel test run delays the resume, not the deadline.
+        let gate = DispatchSemaphore(value: 0)
         monitor.deviceReader = {
-            usleep(3_000_000)
-            return []
+            blockUntilSignalled(gate)
+            return [DeviceBattery(name: "Late", kind: .keyboard, charge: 1)]
         }
-        let start = Date()
         await monitor.readDevices()
+        gate.signal()
         #expect(monitor.hasReadDevices)
-        #expect(Date().timeIntervalSince(start) < 2.5)
+        #expect(monitor.deviceBatteries.isEmpty)
     }
 
     @Test func aReadThatAnswersShowsTheDevices() async {
@@ -42,6 +45,11 @@ struct DeviceReadStateTests {
         #expect(monitor.hasReadDevices)
         #expect(monitor.deviceBatteries.map(\.name) == ["Keyboard"])
     }
+}
+
+/// Stands in for a blocking system call that ignores task cancellation.
+private func blockUntilSignalled(_ gate: DispatchSemaphore) {
+    gate.wait()
 }
 
 struct AsyncTimeoutTests {
