@@ -61,6 +61,8 @@ struct SettingsRoot: View {
     @Bindable var navigation: SettingsNavigation
     /// Opens another main window section, for a search result that lives there.
     let openSection: (MainSection) -> Void
+    /// The menu bar's items by section, for the Hidden Bar tab.
+    var hiddenBar: HiddenBarModel?
     @State private var query = ""
     @State private var toast: SettingsToast?
     /// The older full page of Menu Bar settings (hiding, Hub), reached from the Options tab.
@@ -103,7 +105,8 @@ struct SettingsRoot: View {
                     show(SettingsToast(message: message, actionTitle: loc("Undo"), isUndo: true))
                 },
                 isAllowedInMenuBar: { MenuBarAllowanceReader.isAllowed },
-                openMenuBarSettings: { PermissionReader.openSettings(.menuBar) }
+                openMenuBarSettings: { PermissionReader.openSettings(.menuBar) },
+                hiddenBar: hiddenBar
             )
         }
     }

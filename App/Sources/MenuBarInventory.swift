@@ -10,6 +10,7 @@ enum MenuBarInventory {
     struct App: Sendable {
         var pid: Int32
         var name: String
+        var bundleID: String?
     }
 
     private static let timeout: Float = 0.1
@@ -20,7 +21,13 @@ enum MenuBarInventory {
         let own = ProcessInfo.processInfo.processIdentifier
         return NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy != .prohibited && $0.processIdentifier != own && !$0.isTerminated }
-            .map { App(pid: $0.processIdentifier, name: $0.localizedName ?? $0.bundleIdentifier ?? "") }
+            .map {
+                App(
+                    pid: $0.processIdentifier,
+                    name: $0.localizedName ?? $0.bundleIdentifier ?? "",
+                    bundleID: $0.bundleIdentifier
+                )
+            }
     }
 
     /// All the items, asked of the apps side by side so the wait is that of the slowest one.
@@ -43,9 +50,10 @@ enum MenuBarInventory {
         guard let children = children(of: app), children.indices.contains(entry.index) else { return false }
         let element = children[entry.index]
         // The bar may have changed since it was read: only press what still looks like the same item.
-        guard let found = makeEntry(element, App(pid: entry.pid, name: entry.appName), index: entry.index),
-              found.title == entry.title
-        else { return false }
+        let owner = App(pid: entry.pid, name: entry.appName, bundleID: entry.bundleID)
+        guard let found = makeEntry(element, owner, index: entry.index), found.title == entry.title else {
+            return false
+        }
         return AXUIElementPerformAction(element, "AXPress" as CFString) == .success
     }
 
@@ -67,22 +75,30 @@ enum MenuBarInventory {
         return children.enumerated().compactMap { makeEntry($1, app, index: $0) }
     }
 
+    /// Collapsed on macOS 27, an item the menu bar left out has no position: it is still listed, with none.
     private static func makeEntry(_ element: AXUIElement, _ app: App, index: Int) -> MenuBarEntry? {
         AXUIElementSetMessagingTimeout(element, timeout)
-        guard let position = point(element, "AXPosition"), let size = size(element, "AXSize") else { return nil }
+        let position = point(element, "AXPosition")
+        let size = size(element, "AXSize")
         let title = MenuBarEntry.label(
             title: value(element, "AXTitle") as? String,
             description: value(element, "AXDescription") as? String,
             help: value(element, "AXHelp") as? String
         )
-        return MenuBarEntry(
+        let isPlaced = position != nil && (size?.width ?? 0) > 0
+        var entry = MenuBarEntry(
             pid: app.pid,
             index: index,
             appName: app.name,
             title: title,
-            minX: Double(position.x),
-            width: Double(size.width)
+            minX: isPlaced ? Double(position?.x ?? 0) : -.infinity,
+            width: isPlaced ? Double(size?.width ?? 0) : 0
         )
+        entry.minY = Double(position?.y ?? 0)
+        entry.height = Double(size?.height ?? 0)
+        entry.bundleID = app.bundleID
+        entry.identifier = value(element, "AXIdentifier") as? String
+        return entry
     }
 
     private static func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {

@@ -50,6 +50,8 @@ struct MenuBarSetupSnapshotTests {
                         now: now,
                         openOptions: { _ in }
                     )
+                case .hiddenBar:
+                    HiddenBarListsView(model: HiddenBarModel())
                 case .options:
                     MenuBarOptionsView(store: store, monitor: monitor, now: now, openShortcuts: {})
                 }

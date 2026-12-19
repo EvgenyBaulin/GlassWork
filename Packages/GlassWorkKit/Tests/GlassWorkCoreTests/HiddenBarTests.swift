@@ -111,7 +111,7 @@ struct HiddenBarTests {
 
     @Test func turningHidingOffShowsEverything() {
         var machine = machine(alwaysHidden: true)
-        machine.configure(HidingSettings())
+        machine.configure(.off)
         #expect(machine.layout == HiddenBarLayout(separator: .thin, alwaysHidden: nil))
         #expect(machine.nextDeadline == nil)
     }

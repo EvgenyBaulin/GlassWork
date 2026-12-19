@@ -69,7 +69,9 @@ public struct ModuleSettings: Codable, Sendable, Equatable, Identifiable {
 }
 
 public struct HidingSettings: Codable, Sendable, Equatable {
-    public var isEnabled = false
+    /// On for new installs: the separator starts right next to the GlassWork icon, so everything left of it
+    /// is in the Hidden Bar. Settings saved before without the key keep hiding off.
+    public var isEnabled = true
     public var autoHideSeconds = 10
     /// A second separator to the left of the first. What is dragged left of it stays hidden when the bar opens.
     public var hasAlwaysHidden = false
@@ -78,6 +80,13 @@ public struct HidingSettings: Codable, Sendable, Equatable {
     public var hoverDelay = HiddenBarHoverDelay.medium
 
     public init() {}
+
+    /// Hiding turned off, as an older version saved it.
+    public static var off: HidingSettings {
+        var settings = HidingSettings()
+        settings.isEnabled = false
+        return settings
+    }
 
     /// Missing keys keep their defaults, so settings from an older version still load.
     public init(from decoder: Decoder) throws {
@@ -224,7 +233,7 @@ extension AppSettings {
         )
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
         numberStyle = try container.decodeIfPresent(NumberStyle.self, forKey: .numberStyle) ?? .compact
-        hiding = try container.decodeIfPresent(HidingSettings.self, forKey: .hiding) ?? HidingSettings()
+        hiding = try container.decodeIfPresent(HidingSettings.self, forKey: .hiding) ?? .off
         alerts = try container.decodeIfPresent(AlertSettings.self, forKey: .alerts) ?? AlertSettings()
         widgets = try container.decodeIfPresent(WidgetSettings.self, forKey: .widgets) ?? WidgetSettings()
         dock = try container.decodeIfPresent(DockSettings.self, forKey: .dock) ?? DockSettings()

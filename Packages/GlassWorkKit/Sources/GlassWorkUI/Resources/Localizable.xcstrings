@@ -1577,6 +1577,16 @@
         }
       }
     },
+    "Allow Accessibility to list the hidden items." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите Универсальный доступ, чтобы увидеть скрытые значки."
+          }
+        }
+      }
+    },
     "Allow GlassWork in System Settings to keep a history.": {
       "localizations": {
         "ru": {
@@ -3285,6 +3295,16 @@
         }
       }
     },
+    "Drop items here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите значки сюда"
+          }
+        }
+      }
+    },
     "Drop to park on the Shelf": {
       "localizations": {
         "en": {
@@ -3763,6 +3783,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "За пять минут до события в ваших календарях"
+          }
+        }
+      }
+    },
+    "Fixed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закреплён"
           }
         }
       }
@@ -4265,6 +4295,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скрыт"
+          }
+        }
+      }
+    },
+    "Hidden Bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрытая панель"
+          }
+        }
+      }
+    },
+    "Hidden Bar settings…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки скрытой панели…"
           }
         }
       }
@@ -5501,6 +5551,16 @@
         }
       }
     },
+    "Menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка меню"
+          }
+        }
+      }
+    },
     "Menu bar figures": {
       "localizations": {
         "ru": {
@@ -6707,6 +6767,16 @@
         }
       }
     },
+    "Optional. Shows pictures of the items; without it they show their app's icon and name." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не обязательно. Показывает значки такими, как в строке меню; без этого разрешения видны значок и название приложения."
+          }
+        }
+      }
+    },
     "Or type 25, 1:30 or 1h 5m": {
       "localizations": {
         "en": {
@@ -7527,6 +7597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Распознаю текст…"
+          }
+        }
+      }
+    },
+    "Reading the menu bar…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читаю строку меню…"
           }
         }
       }
@@ -16367,6 +16447,16 @@
         }
       }
     },
+    "Needed to list, open and move menu bar items." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен, чтобы показывать, открывать и перемещать значки строки меню."
+          }
+        }
+      }
+    },
     "Last 5 minutes": {
       "localizations": {
         "en": {
@@ -16667,6 +16757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS скрывает историю копий."
+          }
+        }
+      }
+    },
+    "macOS keeps this item in the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS держит этот значок в строке меню"
           }
         }
       }
@@ -18743,6 +18843,16 @@
         }
       }
     },
+    "Hide %@ in System Settings…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть «%@» в Системных настройках…"
+          }
+        }
+      }
+    },
     "Hide Others": {
       "localizations": {
         "ru": {
@@ -19019,6 +19129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скрывать ниже"
+          }
+        }
+      }
+    },
+    "Hide Everything Left of GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть всё слева от GlassWork"
           }
         }
       }
@@ -19537,6 +19657,16 @@
         }
       }
     },
+    "Read Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
+          }
+        }
+      }
+    },
     "Both": {
       "localizations": {
         "ru": {
@@ -19907,6 +20037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "По умолчанию выключен. Хранится только на этом Mac, ничего не отправляется, пока вы сами не нажмёте «Отправить»."
+          }
+        }
+      }
+    },
+    "Off. Items here stay hidden when the Hidden Bar opens." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключено. Значки отсюда не показываются и в скрытой панели."
           }
         }
       }
@@ -20571,6 +20711,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Солнечный полдень"
+          }
+        }
+      }
+    },
+    "Some items are still shown. Hold ⌘ and drag ‹ next to the GlassWork icon." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые значки всё ещё видны. Перетащите ‹ к значку GlassWork, удерживая ⌘."
           }
         }
       }
@@ -22085,6 +22235,16 @@
         }
       }
     },
+    "Keep in menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить в строке меню"
+          }
+        }
+      }
+    },
     "Add to Folder": {
       "localizations": {
         "ru": {
@@ -23349,6 +23509,16 @@
         }
       }
     },
+    "%@ did not move. Hold ⌘ and drag it across ‹ in the menu bar instead." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» не переместился. Перетащите его через ‹ в строке меню, удерживая ⌘."
+          }
+        }
+      }
+    },
     "Top": {
       "localizations": {
         "ru": {
@@ -23535,6 +23705,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Только Mac"
+          }
+        }
+      }
+    },
+    "macOS" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS"
           }
         }
       }
@@ -23831,6 +24011,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетащите файлы на вырез, чтобы они были под рукой"
+          }
+        }
+      }
+    },
+    "Drag items between lists, or right-click an item in the Hidden Bar. This covers macOS items and other apps too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетаскивайте значки между списками или нажмите на значок в скрытой панели правой кнопкой. Так можно переместить и значки macOS, и значки других приложений."
           }
         }
       }
@@ -26987,6 +27177,16 @@
         }
       }
     },
+    "No always-hidden items" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда скрытых значков нет"
+          }
+        }
+      }
+    },
     "No answer" : {
       "localizations" : {
         "ru" : {
@@ -28709,6 +28909,16 @@
         }
       }
     },
+    "The clock and Control Center cannot be moved: macOS keeps them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы и Пункт управления не перемещаются: их держит macOS."
+          }
+        }
+      }
+    },
     "The home folder only" : {
       "localizations" : {
         "ru" : {
@@ -30045,6 +30255,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показать полный вывод"
+          }
+        }
+      }
+    },
+    "Show Hidden Bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать скрытую панель"
           }
         }
       }

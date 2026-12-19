@@ -48,7 +48,8 @@ public enum HiddenBarZone {
 /// Which hidden items are shown, and when they go back. The clock is passed in, so it is tested without waiting.
 public struct HiddenBarMachine: Sendable, Equatable {
     public private(set) var phase = HiddenBarPhase.revealed
-    private var settings = HidingSettings()
+    /// Starts off, so the first `configure` with hiding on collapses the bar.
+    private var settings = HidingSettings.off
     private var collapseAt: Date?
     private var hoverSince: Date?
     private var openedByHover = false
@@ -114,6 +115,12 @@ public struct HiddenBarMachine: Sendable, Equatable {
     public mutating func revealIfCollapsed(now: Date) {
         guard settings.isEnabled, isCollapsed else { return }
         open(.revealed, now: now, byHover: false)
+    }
+
+    /// Hides everything again at once: after a hidden item was pressed or moved from the Hidden Bar.
+    public mutating func collapse() {
+        guard settings.isEnabled, !isCollapsed else { return }
+        close()
     }
 
     /// Call with every pointer move at the menu bar's height. `inZone` is whether it is at the separator.

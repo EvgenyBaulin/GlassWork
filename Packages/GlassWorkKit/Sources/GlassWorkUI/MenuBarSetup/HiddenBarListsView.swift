@@ -1,0 +1,230 @@
+import AppKit
+import GlassWorkCore
+import SwiftUI
+
+/// Menu Bar → Hidden Bar: every item of the menu bar in three lists. Dragging a row to another list, or its
+/// menu, moves the item in the real menu bar, macOS items and other apps' items too.
+public struct HiddenBarListsView: View {
+    @Bindable private var model: HiddenBarModel
+
+    public init(model: HiddenBarModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(loc("""
+                Drag items between lists, or right-click an item in the Hidden Bar. \
+                This covers macOS items and other apps too.
+                """))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if !model.hasAccessibility || !model.hasScreenRecording {
+                    permissions
+                }
+                HStack(alignment: .top, spacing: 10) {
+                    list(.visible, title: loc("Menu bar"))
+                    list(.hidden, title: loc("Hidden Bar"))
+                    list(.alwaysHidden, title: loc("Always hidden"))
+                }
+                .disabled(!model.hasAccessibility)
+                footer
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+
+    // MARK: Lists
+
+    private func list(_ section: MenuBarSection, title: String) -> some View {
+        let items = model.items(in: section)
+        let isOff = section == .alwaysHidden && !model.hasAlwaysHidden
+        return GroupBox {
+            VStack(alignment: .leading, spacing: 0) {
+                if isOff {
+                    placeholder(loc("Off. Items here stay hidden when the Hidden Bar opens.")) {
+                        Button(loc("Turn On")) { model.actions.turnOnAlwaysHidden() }
+                    }
+                } else if items.isEmpty {
+                    placeholder(emptyText) { EmptyView() }
+                } else {
+                    ForEach(items) { row($0) }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 300, alignment: .topLeading)
+            .contentShape(.rect)
+            .dropDestination(for: String.self) { ids, _ in
+                guard !isOff else { return false }
+                let moving = ids.compactMap(model.item).filter { $0.isMovable && $0.section != section }
+                moving.forEach { model.actions.move($0, section) }
+                return !moving.isEmpty
+            }
+        } label: {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                if !isOff {
+                    Text(items.count, format: .number)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var emptyText: String {
+        if !model.hasAccessibility {
+            return loc("Needs Accessibility")
+        }
+        return model.isLoading ? loc("Reading the menu bar…") : loc("Drop items here")
+    }
+
+    private func placeholder(_ text: String, @ViewBuilder action: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            action()
+        }
+        .padding(6)
+    }
+
+    private func row(_ item: HiddenBarItem) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: item.isMovable ? "line.3.horizontal" : "lock.fill")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .frame(width: 12)
+            HiddenBarAppIcon(image: model.icon(item), size: 16)
+            Text(item.name)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            Text(owner(item))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .opacity(model.busyItem == item.id ? 0.4 : 1)
+        .contentShape(.rect)
+        .contextMenu { HiddenBarItemMenu(item: item, model: model) }
+        .modifier(DraggableItem(item: item))
+        .help(item.isMovable ? item.name : loc("macOS keeps this item in the menu bar"))
+    }
+
+    private func owner(_ item: HiddenBarItem) -> String {
+        guard item.isMovable else { return loc("Fixed") }
+        switch item.owner {
+        case .macOS: return loc("macOS")
+        case .glassWork: return "GlassWork"
+        case .app: return item.entry.appName
+        }
+    }
+
+    // MARK: Footer and permissions
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button(loc("Hide Everything Left of GlassWork")) { model.actions.hideEverything() }
+                    .disabled(!model.hasAccessibility || HiddenBarItems.isEverythingHidden(model.items))
+                Button(loc("Show Hidden Bar")) { model.actions.showBar() }
+                Spacer()
+                if model.isLoading {
+                    ProgressView().controlSize(.small)
+                }
+                Button {
+                    model.actions.refresh()
+                } label: {
+                    Label(loc("Read Again"), systemImage: "arrow.clockwise")
+                }
+                .disabled(!model.hasAccessibility || model.isLoading)
+            }
+            if let message = model.message {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Text(loc("The clock and Control Center cannot be moved: macOS keeps them."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var permissions: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 10) {
+                permission(
+                    .accessibility,
+                    symbol: "hand.raised",
+                    title: loc("Accessibility"),
+                    note: loc("Needed to list, open and move menu bar items."),
+                    isGranted: model.hasAccessibility
+                )
+                Divider()
+                permission(
+                    .screenRecording,
+                    symbol: "rectangle.dashed.badge.record",
+                    title: loc("Screen Recording"),
+                    note: loc("Optional. Shows pictures of the items; without it they show their app's icon and name."),
+                    isGranted: model.hasScreenRecording
+                )
+            }
+            .padding(4)
+        } label: {
+            Text(loc("Permissions")).font(.headline)
+        }
+    }
+
+    private func permission(
+        _ permission: Permission,
+        symbol: String,
+        title: String,
+        note: String,
+        isGranted: Bool
+    ) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .symbolRenderingMode(.hierarchical)
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if isGranted {
+                Label(loc("Granted"), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .font(.callout)
+            } else {
+                Button(loc("Open System Settings")) { model.actions.openPermission(permission) }
+            }
+        }
+    }
+}
+
+/// Only items that can move are dragged; the clock and Control Center are not.
+private struct DraggableItem: ViewModifier {
+    let item: HiddenBarItem
+
+    func body(content: Content) -> some View {
+        if item.isMovable {
+            content.draggable(item.id)
+        } else {
+            content
+        }
+    }
+}
