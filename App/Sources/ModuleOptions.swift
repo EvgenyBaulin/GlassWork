@@ -218,7 +218,7 @@ private struct ClipboardOptions: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        Section(loc("Paste")) {
+        Section(loc("Pasting")) {
             Toggle(loc("Paste on click"), isOn: pasteOnClick)
             Toggle(loc("Paste as plain text by default"), isOn: binding(\.pastesPlainByDefault))
             if store.settings.clipboard.pasteOnClick, !Accessibility.isTrusted {
