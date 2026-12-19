@@ -27,6 +27,12 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// How many items are hidden, shown on the separator while they are. Nil when not shown or not known.
     private var hiddenCount: Int?
     private lazy var watcher = HiddenBarWatcher(model: model, bar: self)
+
+    /// The Hidden Bar's reading of the menu bar stops while the Mac sleeps or is locked.
+    func setPaused(_ paused: Bool) {
+        watcher.setAsleep(paused)
+    }
+
     private lazy var search = MenuBarSearchController(
         model: model,
         geometry: { [weak self] in self?.searchGeometry() ?? .init() },
