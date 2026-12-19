@@ -44,8 +44,26 @@ public enum ProcessRunnerError: Error, Equatable {
 }
 
 /// `Foundation.Process` wrapper with a hard timeout.
+///
+/// Both pipes are drained as data arrives, so a chatty stderr cannot stall the process. At the timeout the process
+/// gets SIGTERM, then SIGKILL after `killGrace`. Output past `outputLimit` bytes per stream is dropped (the
+/// process is still drained), and pipes held open by a surviving child are abandoned shortly after the exit.
 public struct ProcessRunner: ProcessRunning {
-    public init() {}
+    public static let defaultOutputLimit = 16 * 1024 * 1024
+
+    private let outputLimit: Int
+    private let killGrace: TimeInterval
+    private let pipeGrace: TimeInterval
+
+    public init() {
+        self.init(outputLimit: Self.defaultOutputLimit)
+    }
+
+    init(outputLimit: Int, killGrace: TimeInterval = 2, pipeGrace: TimeInterval = 0.5) {
+        self.outputLimit = outputLimit
+        self.killGrace = killGrace
+        self.pipeGrace = pipeGrace
+    }
 
     public func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput {
         try await run(executable, arguments: arguments, timeout: timeout, onStart: { _ in })
@@ -60,13 +78,61 @@ public struct ProcessRunner: ProcessRunning {
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw ProcessRunnerError.notFound(executable)
         }
+        let limits = Limits(output: outputLimit, killGrace: killGrace, pipeGrace: pipeGrace)
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(with: Result {
                     try autoreleasepool {
-                        try Self.execute(executable, arguments: arguments, timeout: timeout, onStart: onStart)
+                        try Self.execute(
+                            executable, arguments: arguments, timeout: timeout,
+                            limits: limits, onStart: onStart
+                        )
                     }
                 })
+            }
+        }
+    }
+
+    private struct Limits {
+        let output: Int
+        let killGrace: TimeInterval
+        let pipeGrace: TimeInterval
+    }
+
+    /// Bytes of one stream, capped. Written by the pipe's dispatch queue, read once the stream has ended.
+    private final class Capture: @unchecked Sendable { // every access goes through `lock`
+        private let lock = NSLock()
+        private var data = Data()
+        private let limit: Int
+
+        init(limit: Int) {
+            self.limit = limit
+        }
+
+        func append(_ chunk: Data) {
+            lock.lock()
+            defer { lock.unlock() }
+            let room = limit - data.count
+            if room > 0 { data.append(chunk.prefix(room)) }
+        }
+
+        var text: String {
+            lock.lock()
+            defer { lock.unlock() }
+            let end = data.isEmpty ? data.startIndex : ProcessRunner.completeUTF8End(in: data)
+            return String(decoding: data[..<end], as: UTF8.self)
+        }
+    }
+
+    private static func drain(_ pipe: Pipe, into capture: Capture, group: DispatchGroup) {
+        group.enter()
+        pipe.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            if chunk.isEmpty {
+                handle.readabilityHandler = nil
+                group.leave()
+            } else {
+                capture.append(chunk)
             }
         }
     }
@@ -75,6 +141,7 @@ public struct ProcessRunner: ProcessRunning {
         _ path: String,
         arguments: [String],
         timeout: TimeInterval,
+        limits: Limits,
         onStart: @Sendable (Int32) -> Void
     ) throws -> ProcessOutput {
         let process = Process()
@@ -85,21 +152,40 @@ public struct ProcessRunner: ProcessRunning {
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
-        try process.run()
-        onStart(process.processIdentifier)
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
+        let outCapture = Capture(limit: limits.output)
+        let errCapture = Capture(limit: limits.output)
+        let streams = DispatchGroup()
+        drain(out, into: outCapture, group: streams)
+        drain(err, into: errCapture, group: streams)
+        do {
+            try process.run()
+        } catch {
+            out.fileHandleForReading.readabilityHandler = nil
+            err.fileHandleForReading.readabilityHandler = nil
+            throw error
+        }
+        let pid = process.processIdentifier
+        onStart(pid)
 
-        let killer = DispatchWorkItem {
-            if process.isRunning {
-                process.terminate()
+        var timedOut = false
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            timedOut = true
+            process.terminate()
+            if exited.wait(timeout: .now() + limits.killGrace) == .timedOut {
+                kill(pid, SIGKILL)
+                exited.wait()
             }
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
-        let stdout = try readText(from: out.fileHandleForReading)
-        let stderr = try readText(from: err.fileHandleForReading)
-        process.waitUntilExit()
-        let timedOut = killer.isCancelled == false && process.terminationReason == .uncaughtSignal
-        killer.cancel()
-        let output = ProcessOutput(status: process.terminationStatus, stdout: stdout, stderr: stderr)
+        // A child that inherited the pipes can keep them open after the process is gone.
+        if streams.wait(timeout: .now() + limits.pipeGrace) == .timedOut {
+            out.fileHandleForReading.readabilityHandler = nil
+            err.fileHandleForReading.readabilityHandler = nil
+        }
+        try? out.fileHandleForReading.close()
+        try? err.fileHandleForReading.close()
+        let output = ProcessOutput(status: process.terminationStatus, stdout: outCapture.text, stderr: errCapture.text)
         if timedOut {
             throw ProcessRunnerError.timedOut(path, output: output)
         }
@@ -126,7 +212,7 @@ public struct ProcessRunner: ProcessRunning {
         return text
     }
 
-    private static func completeUTF8End(in bytes: Data) -> Data.Index {
+    static func completeUTF8End(in bytes: Data) -> Data.Index {
         var index = bytes.endIndex - 1
         var continuations = 0
         while index > bytes.startIndex, bytes[index] & 0xC0 == 0x80, continuations < 3 {
