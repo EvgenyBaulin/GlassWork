@@ -68,17 +68,23 @@ public extension FanCommand {
 
 /// The daemon's XPC server: accepts signed clients, runs commands and watches over them.
 public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
-    // @unchecked: everything mutable is touched only on `queue`, except `connectionCount` under its lock.
+    // @unchecked: everything mutable is touched only on `queue`, except the fan watchdog state under `stateLock`
+    // and `connectionCount` under its lock. The watchdog never waits for `queue`: SMC work can keep it busy for
+    // half a minute.
     private let service: FanHelperService
     private let charging: ChargeHelperService?
     private let queue: DispatchQueue
     private let requirement: String?
     private let acceptsUnsigned: Bool
     private let now: @Sendable () -> TimeInterval
-    private var watchdog: FanWatchdog
+    private let watchdogQueue: DispatchQueue
+    private let stateLock = NSLock()
+    private var watchdogState: FanWatchdog
+    private var armed = false
+    /// The watchdog has found the app silent and fans must go back, whatever commands are still waiting.
+    private var expiryPending = false
+    private var tickQueued = false
     private var timer: DispatchSourceTimer?
-    /// True from the first command that takes a fan until the fans are back with the system.
-    private var fansArmed = false
     /// True from the first command that holds charging until charging is back to normal.
     private var chargingArmed = false
     /// What charging was last set to. Assumed the worst after a failed request.
@@ -90,6 +96,16 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
     /// Guarded by `countLock`, not `queue`: the listener asks for a number on its own thread.
     private var connectionCount = 0
     private let countLock = NSLock()
+
+    /// True from the first command that takes a fan until the fans are back with the system.
+    private var fansArmed: Bool {
+        get { stateLock.withLock { armed } }
+        set { stateLock.withLock { armed = newValue } }
+    }
+
+    private func withWatchdog<T>(_ body: (inout FanWatchdog) -> T) -> T {
+        stateLock.withLock { body(&watchdogState) }
+    }
 
     private var isArmed: Bool {
         fansArmed || chargingArmed
@@ -110,7 +126,8 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         self.requirement = requirement
         self.acceptsUnsigned = acceptsUnsigned
         self.now = now
-        watchdog = FanWatchdog(now: now())
+        watchdogState = FanWatchdog(now: now())
+        watchdogQueue = DispatchQueue(label: "\(queue.label).watchdog")
         lastChargeContact = now()
     }
 
@@ -124,9 +141,10 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
                 // Still held after a failed restore: watched from now on like any other hold.
                 chargeOutput = ChargeOutput(allowsCharging: false, adapterOn: false)
             }
-            let source = DispatchSource.makeTimerSource(queue: queue)
+            // Its own queue: this one can be busy for half a minute waiting for macOS to release the fans.
+            let source = DispatchSource.makeTimerSource(queue: watchdogQueue)
             source.schedule(deadline: .now() + 1, repeating: 1)
-            source.setEventHandler { [weak self] in self?.checkWatchdog() }
+            source.setEventHandler { [weak self] in self?.watchdogTick() }
             source.resume()
             timer = source
         }
@@ -157,16 +175,18 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         let departure = Departure { [weak self] in self?.clientLeft(number) }
         connection.invalidationHandler = { departure.fire() }
         connection.interruptionHandler = { departure.fire() }
-        queue.async { [self] in watchdog.clientConnected() }
+        withWatchdog { $0.clientConnected() }
         connection.resume()
         return true
     }
 
     fileprivate func handle(_ command: FanCommand?, reply: @escaping @Sendable (Bool) -> Void) {
+        // A message proves the app is alive even while earlier work still holds the queue.
+        withWatchdog { $0.contact(at: now()) }
         queue.async { [self] in
             let succeeded = command.map { service.execute($0) } ?? false
-            // Stamped after the work: taking control can block for seconds.
-            watchdog.contact(at: now())
+            // Stamped again after the work: taking control can block for seconds.
+            withWatchdog { $0.contact(at: now()) }
             // Trusts the command as well as the readback: a watchdog disarmed by mistake is the worse error.
             let tookFan = succeeded && command?.action != .auto
             fansArmed = tookFan || !succeeded || service.hasManualFans
@@ -192,10 +212,9 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
 
     /// The fan client's proof of life. Replies true while the helper still holds a fan.
     fileprivate func heartbeat(reply: @escaping @Sendable (Bool) -> Void) {
-        queue.async { [self] in
-            watchdog.contact(at: now())
-            reply(fansArmed)
-        }
+        // Answered at once: it must not wait behind a fan takeover that is still retrying.
+        withWatchdog { $0.contact(at: now()) }
+        reply(fansArmed)
     }
 
     /// For the helper's own sleep notice: a Mac must never sleep running from its battery while plugged in.
@@ -210,8 +229,12 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
     }
 
     private func clientLeft(_ connection: Int) {
+        let wasLast = withWatchdog { $0.clientLeft() }
+        if wasLast {
+            requestFanRestore()
+        }
         queue.async { [self] in
-            if watchdog.clientLeft() {
+            if wasLast {
                 restore()
             } else if chargingArmed, chargeOwner == connection {
                 restoreCharging()
@@ -219,9 +242,37 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         }
     }
 
+    /// Any thread: makes a takeover in progress stop at its next step so the restore queued behind it starts soon.
+    private func requestFanRestore() {
+        stateLock.withLock { expiryPending = true }
+        service.interrupt()
+    }
+
+    /// The timer's step, on the watchdog's own queue. Only looks at state under `stateLock`, then leaves the
+    /// work to `queue`.
+    func watchdogTick() {
+        let expired = stateLock.withLock { armed && watchdogState.hasExpired(at: now()) }
+        if expired {
+            requestFanRestore()
+        }
+        let alreadyQueued = stateLock.withLock {
+            defer { tickQueued = true }
+            return tickQueued
+        }
+        guard !alreadyQueued else { return }
+        queue.async { [self] in
+            stateLock.withLock { tickQueued = false }
+            checkWatchdog()
+        }
+    }
+
     /// Runs on `queue`. A restore that fails stays armed, so it is tried again on the next tick.
     func checkWatchdog() {
-        if fansArmed, watchdog.hasExpired(at: now()) {
+        let expired = stateLock.withLock {
+            defer { expiryPending = false }
+            return expiryPending || (armed && watchdogState.hasExpired(at: now()))
+        }
+        if expired {
             fansArmed = !service.restoreAuto()
         }
         if chargingArmed, now() - lastChargeContact > ChargeHelperService.silenceLimit(for: chargeOutput) {
@@ -230,6 +281,7 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
     }
 
     private func restore() {
+        stateLock.withLock { expiryPending = false }
         fansArmed = !service.restoreAuto()
         if chargingArmed {
             restoreCharging()
