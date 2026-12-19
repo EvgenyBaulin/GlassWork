@@ -140,24 +140,10 @@ final class HiddenBarWatcher {
                 MainActor.assumeIsolated { self?.readSoon() }
             }
         }
-        observers.append(center.addObserver(
-            forName: NSWorkspace.screensDidSleepNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.setAsleep(true) }
-        })
-        observers.append(center.addObserver(
-            forName: NSWorkspace.screensDidWakeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.setAsleep(false) }
-        })
     }
 
-    /// Nobody sees the menu bar while the screens sleep: no reading then.
-    private func setAsleep(_ asleep: Bool) {
+    /// Nobody sees the menu bar while the screens sleep or are locked: no reading then.
+    func setAsleep(_ asleep: Bool) {
         guard asleep != isAsleep else { return }
         isAsleep = asleep
         restartReading(after: asleep ? .zero : Self.settle)

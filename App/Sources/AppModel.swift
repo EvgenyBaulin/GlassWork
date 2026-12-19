@@ -52,7 +52,7 @@ final class AppModel {
     private lazy var runningApps = RunningAppsObserver(store: monitor.apps)
     private lazy var quickQuit = QuickQuitController(model: self)
     private let quitter = QuitService(system: WorkspaceQuitSystem())
-    private lazy var dock = DockController(model: self)
+    lazy var dock = DockController(model: self)
     private(set) lazy var clipboard = ClipboardController(model: self)
     private lazy var textCapture = TextCaptureController(model: self)
     private(set) lazy var windowTiles = WindowTilesController(model: self)
@@ -68,6 +68,8 @@ final class AppModel {
     private var visibleSection: MainSection?
     private var isQuickQuitOpen = false
     var timer: Timer?
+    /// What keeps background reading stopped right now; see `PauseReasons`.
+    var pauseReasons = PauseReasons()
     /// The repository picked in the XL Git widget, written to the snapshot.
     var widgetGitSelection: String?
     var heartbeatSeconds = 0
@@ -393,6 +395,7 @@ final class AppModel {
     }
 
     func writeHeartbeat() {
+        guard !pauseReasons.isPaused else { return }
         checkSystemWidgets()
         Task {
             let hasNewWidgets = await refreshSystemWidgetKinds()

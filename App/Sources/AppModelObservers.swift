@@ -35,10 +35,10 @@ extension AppModel {
         let locked = Notification.Name("com.apple.screenIsLocked")
         let unlocked = Notification.Name("com.apple.screenIsUnlocked")
         center.addObserver(forName: locked, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.screenAway(true) }
+            MainActor.assumeIsolated { self?.setPause(.locked, true) }
         }
         center.addObserver(forName: unlocked, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.screenAway(false) }
+            MainActor.assumeIsolated { self?.setPause(.locked, false) }
         }
     }
 
@@ -55,15 +55,13 @@ extension AppModel {
     func observeSleep() {
         monitor.sleeps.load()
         let center = NSWorkspace.shared.notificationCenter
-        let pause: [Notification.Name] = [
-            NSWorkspace.willSleepNotification,
-            NSWorkspace.screensDidSleepNotification,
-            NSWorkspace.sessionDidResignActiveNotification,
-        ]
-        let resume: [Notification.Name] = [
-            NSWorkspace.didWakeNotification,
-            NSWorkspace.screensDidWakeNotification,
-            NSWorkspace.sessionDidBecomeActiveNotification,
+        let causes: [(name: Notification.Name, change: PauseChange)] = [
+            (NSWorkspace.willSleepNotification, PauseChange(.sleeping, true)),
+            (NSWorkspace.didWakeNotification, PauseChange(.sleeping, false)),
+            (NSWorkspace.screensDidSleepNotification, PauseChange(.displayAsleep, true)),
+            (NSWorkspace.screensDidWakeNotification, PauseChange(.displayAsleep, false)),
+            (NSWorkspace.sessionDidResignActiveNotification, PauseChange(.sessionInactive, true)),
+            (NSWorkspace.sessionDidBecomeActiveNotification, PauseChange(.sessionInactive, false)),
         ]
         // The fan loop keeps running through a locked screen, so only real sleep ends it.
         center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -81,27 +79,52 @@ extension AppModel {
                 self?.charging.didWake()
             }
         }
-        for name in pause {
+        for (name, change) in causes {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.monitor.stop()
-                    self?.clipboard.setPaused(true)
-                    self?.screenAway(true)
-                }
+                MainActor.assumeIsolated { self?.setPause(change.reason, change.isActive) }
             }
         }
-        for name in resume {
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    // A pause the user chose outlasts a wake; it ends on its own clock.
-                    self?.updatePause.resumeIfDue()
-                    if self?.updatePause.isPaused != true {
-                        self?.monitor.start()
-                    }
-                    self?.clipboard.setPaused(false)
-                    self?.screenAway(false)
-                }
-            }
+    }
+
+    /// Adds or removes one cause. Work stops when the first appears and starts again when the last is gone.
+    func setPause(_ reason: PauseReasons, _ isActive: Bool) {
+        let before = pauseReasons
+        if isActive {
+            pauseReasons.insert(reason)
+        } else {
+            pauseReasons.remove(reason)
         }
+        guard pauseReasons.isPaused != before.isPaused else { return }
+        if pauseReasons.isPaused {
+            monitor.stop()
+            clipboard.setPaused(true)
+            statusBar.setPaused(true)
+            dock.state.isPaused = true
+            islandFeeds.setPaused(true)
+            screenAway(true)
+        } else {
+            // A pause the user chose outlasts a wake; it ends on its own clock.
+            updatePause.resumeIfDue()
+            if !updatePause.isPaused {
+                monitor.start()
+            }
+            clipboard.setPaused(false)
+            statusBar.setPaused(false)
+            dock.state.isPaused = false
+            islandFeeds.setPaused(false)
+            screenAway(false)
+            writeHeartbeat()
+        }
+    }
+}
+
+/// One cause of a pause coming or going.
+private struct PauseChange {
+    let reason: PauseReasons
+    let isActive: Bool
+
+    init(_ reason: PauseReasons, _ isActive: Bool) {
+        self.reason = reason
+        self.isActive = isActive
     }
 }
