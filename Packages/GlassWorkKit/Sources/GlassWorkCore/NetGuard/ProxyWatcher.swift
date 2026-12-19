@@ -60,8 +60,9 @@ actor ProxyWatcher {
         }
     }
 
-    private static func probe(endpoint: ProxyEndpoint, timeout: Duration) async -> Bool {
-        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: endpoint.port)) else { return false }
+    static func probe(endpoint: ProxyEndpoint, timeout: Duration) async -> Bool {
+        guard (1 ... 65535).contains(endpoint.port),
+              let port = NWEndpoint.Port(rawValue: UInt16(endpoint.port)) else { return false }
         let connection = NWConnection(host: NWEndpoint.Host(endpoint.host), port: port, using: .tcp)
         let queue = DispatchQueue(label: "io.github.evgenybaulin.GlassWork.netguard.proxyprobe")
         let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18

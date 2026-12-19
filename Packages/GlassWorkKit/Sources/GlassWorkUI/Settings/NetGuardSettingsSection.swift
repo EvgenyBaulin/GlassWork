@@ -87,8 +87,6 @@ public struct NetGuardSettingsSection: View {
                 SettingsDivider()
                 SettingsToggleRow(loc("Pause when the VPN tunnel disappears"), isOn: binding(\.tunnelWatch))
                 SettingsDivider()
-                proxyRow
-                SettingsDivider()
                 SettingsToggleRow(loc("Hide the IP address"), isOn: binding(\.hideIP))
             }
         }
@@ -215,24 +213,6 @@ public struct NetGuardSettingsSection: View {
         case let .unsupported(prefix): loc("Line \(line): “\(prefix)” is not supported")
         case let .invalidListName(name): loc("Line \(line): “\(name)” is not a valid list name")
         }
-    }
-
-    // MARK: Proxy
-
-    private var proxyRow: some View {
-        SettingsToggleRow(
-            loc("Pause when the local proxy stops answering"),
-            caption: settings.proxyWatch.map { loc("Watching \($0.host):\(String($0.port))") },
-            isOn: Binding(
-                get: { settings.proxyWatch != nil },
-                set: { isOn in
-                    let endpoint = isOn
-                        ? controller.systemProxy() ?? ProxyEndpoint(host: "127.0.0.1", port: 1080)
-                        : nil
-                    controller.updateSettings { $0.proxyWatch = endpoint }
-                }
-            )
-        )
     }
 
     // MARK: Helpers

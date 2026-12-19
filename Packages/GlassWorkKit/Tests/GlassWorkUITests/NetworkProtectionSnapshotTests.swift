@@ -19,6 +19,9 @@ private enum NetworkProtectionSamples {
         var settings = GuardSettings()
         settings.allowedCountries = ["DE", "NL"]
         settings.protectionEnabled = display != .off
+        if display == .blocked(.proxyDown) {
+            settings.proxyWatch = ProxyEndpoint(host: "127.0.0.1", port: 1080)
+        }
         let pauseEnds = paused ? now.addingTimeInterval(900) : nil
         var issue: NetGuardFilterIssue?
         if case let .unprotected(value) = display { issue = value }
@@ -36,9 +39,23 @@ private enum NetworkProtectionSamples {
                 country: country,
                 address: "203.0.113.7",
                 lastCheckAt: now.addingTimeInterval(-12),
-                blockedSince: nil
-            )
+                blockedSince: display.isBlocked ? now.addingTimeInterval(-40) : nil
+            ),
+            proxyAlternative: display == .blocked(.proxyDown) ? ProxyEndpoint(host: "127.0.0.1", port: 10808) : nil
         )
+    }
+
+    static func drawProxyRow(dark: Bool, language: AppLanguage, name: String, testName: String) {
+        AppLocalization.$override.withValue(language) {
+            let page = model(.blocked(.proxyDown))
+            snapshotPanel(
+                NetworkProtectionRow(
+                    status: page.status, watched: page.check.settings.proxyWatch,
+                    alternative: page.proxyAlternative
+                ).padding(14).frame(width: 340),
+                name: name, dark: dark, testName: testName
+            )
+        }
     }
 
     /// The model holds texts, so it is made here, in the language the drawing is set to.
@@ -46,20 +63,38 @@ private enum NetworkProtectionSamples {
         _ model: @autoclosure () -> NetworkProtectionPageModel,
         name: String,
         dark: Bool,
+        language: AppLanguage = .english,
         testName: String
     ) {
-        snapshotPanel(
-            NetworkProtectionContent(model: model(), now: now).padding(20).frame(width: 640),
-            name: name,
-            dark: dark,
-            testName: testName
-        )
+        AppLocalization.$override.withValue(language) {
+            snapshotPanel(
+                NetworkProtectionContent(model: model(), now: now).padding(20).frame(width: 640),
+                name: name,
+                dark: dark,
+                testName: testName
+            )
+        }
     }
 }
 
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct NetworkProtectionSnapshotTests {
+    @Test(arguments: [true, false])
+    func proxyDownRowWithHint(dark: Bool) {
+        NetworkProtectionSamples.drawProxyRow(
+            dark: dark, language: .english, name: "proxy-row-en", testName: #function
+        )
+    }
+
+    @Test(arguments: [true, false])
+    func proxyDownWithHint(dark: Bool) {
+        NetworkProtectionSamples.draw(
+            NetworkProtectionSamples.model(.blocked(.proxyDown)),
+            name: "proxy-down-en", dark: dark, testName: #function
+        )
+    }
+
     @Test(arguments: [true, false])
     func on(dark: Bool) {
         NetworkProtectionSamples.draw(
@@ -110,8 +145,23 @@ struct NetworkProtectionRussianSnapshotTests {
         _ model: @autoclosure () -> NetworkProtectionPageModel, name: String, dark: Bool, testName: String
     ) {
         AppLocalization.$override.withValue(.russian) {
-            NetworkProtectionSamples.draw(model(), name: name, dark: dark, testName: testName)
+            NetworkProtectionSamples.draw(model(), name: name, dark: dark, language: .russian, testName: testName)
         }
+    }
+
+    @Test(arguments: [true, false])
+    func proxyDownRowWithHint(dark: Bool) {
+        NetworkProtectionSamples.drawProxyRow(
+            dark: dark, language: .russian, name: "proxy-row-ru", testName: #function
+        )
+    }
+
+    @Test(arguments: [true, false])
+    func proxyDownWithHint(dark: Bool) {
+        draw(
+            NetworkProtectionSamples.model(.blocked(.proxyDown)),
+            name: "proxy-down-ru", dark: dark, testName: #function
+        )
     }
 
     @Test(arguments: [true, false])
