@@ -485,7 +485,7 @@ struct GPUPanelContent: View {
                     RangeSummary(range: range)
                 }
             }
-            ForEach(gpus) { gpu in
+            KeyboardNavigationRows(gpus) { gpu in
                 Divider()
                 block(gpu)
             }

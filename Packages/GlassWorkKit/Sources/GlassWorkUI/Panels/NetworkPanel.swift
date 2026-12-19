@@ -96,7 +96,7 @@ struct NetworkPanelContent: View {
                             Text.arrows(loc("↓ down · ↑ up")).font(.system(size: 11)).foregroundStyle(.tertiary)
                         }
                         .frame(height: 24, alignment: .top)
-                        ForEach(network.interfaces, id: \.name) { interface in
+                        KeyboardNavigationRows(network.interfaces, id: \.name) { interface in
                             row(title(interface.name), rates(interface)).frame(height: 22, alignment: .top)
                         }
                     }

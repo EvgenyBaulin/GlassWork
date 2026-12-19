@@ -74,7 +74,7 @@ struct RatesPanel: View {
         } else {
             // Rows reach past the content edge by their padding, so their text lines up with the rest of the panel.
             VStack(spacing: 4) {
-                ForEach(Array(store.settings.pairs.enumerated()), id: \.element.id) { index, pair in
+                KeyboardNavigationRows(Array(store.settings.pairs.enumerated()), id: \.element.id) { index, pair in
                     let isShown = store.settings.shownPair == pair
                     RateRow(
                         pair: pair,
@@ -84,7 +84,7 @@ struct RatesPanel: View {
                         isShown: isShown,
                         digits: store.settings.decimalPlaces
                     )
-                    .background(.white.opacity(isShown || hovered == pair ? 0.08 : 0), in: .rect(cornerRadius: 10))
+                    .background(.white.opacity(isShown ? 0.08 : 0), in: .rect(cornerRadius: 10))
                     .overlay(alignment: .top) {
                         if index > 0 {
                             Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 6)
@@ -245,6 +245,10 @@ struct RatePairsEditor: View {
                 List {
                     ForEach(store.settings.pairs) { pair in
                         row(pair)
+                            .keyboardNavigationItem(
+                                pair.id,
+                                activate: { actions.updateSettings { $0.rates.barPair = pair } }
+                            )
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                     }

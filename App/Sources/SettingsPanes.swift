@@ -17,7 +17,7 @@ struct WidgetsPane: View {
             GitWidgetSection(store: store)
             CommandsSection(store: store, activity: activity)
             Section(loc("Endpoints")) {
-                ForEach(store.settings.widgets.endpoints) { endpoint in
+                KeyboardNavigationRows(store.settings.widgets.endpoints) { endpoint in
                     EndpointEditor(endpoint: endpoint) { change in
                         store.update { settings in
                             guard let index = settings.widgets.endpoints.firstIndex(where: { $0.id == endpoint.id })
@@ -214,7 +214,7 @@ private extension DockPane {
     var widgetsSection: some View {
         Section {
             // Rows are dragged by hand: `onMove` does nothing inside a `Form`. The arrows do the same by click.
-            ForEach(widgets) { module in
+            KeyboardNavigationRows(widgets) { module in
                 HStack {
                     Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
                     Text(module.title)
@@ -272,7 +272,7 @@ private extension DockPane {
     /// Adding Downloads here is the only thing that makes the app read it.
     var stacksSection: some View {
         Section {
-            ForEach(store.settings.dock.stacks) { stack in
+            KeyboardNavigationRows(store.settings.dock.stacks) { stack in
                 HStack {
                     Text(stack.name)
                     Spacer()

@@ -274,7 +274,7 @@ public struct PermissionsPaneView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Color.primary.opacity(0x99 / 255))
                 SettingsCard {
-                    ForEach(rows) { row in
+                    KeyboardNavigationRows(rows, activate: { open($0.permission) }) { row in
                         if row.id != rows.first?.id { SettingsDivider() }
                         PermissionPageRow(row) { open(row.permission) }
                     }

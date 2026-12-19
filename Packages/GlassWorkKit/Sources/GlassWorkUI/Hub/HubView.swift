@@ -37,6 +37,7 @@ public struct HubView: View {
             }
         }
         .frame(width: Self.width, height: Self.height(maxHeight: maxHeight))
+        .keyboardListNavigation(columns: columns.count, horizontal: true)
     }
 
     private static let width = 700.0
@@ -164,7 +165,9 @@ public struct HubView: View {
 
     private func tiles(_ modules: [ModuleSettings]) -> some View {
         LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(Array(modules.enumerated()), id: \.element.id) { index, setting in
+            KeyboardNavigationRows(Array(modules.enumerated()), id: \.element.id, activate: {
+                if !isEditing { selected = $0.element.id }
+            }) { index, setting in
                 tile(setting, index: index)
             }
         }
@@ -196,7 +199,9 @@ public struct HubView: View {
                     .foregroundStyle(.secondary)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 6) {
-                ForEach(offModules) { setting in
+                KeyboardNavigationRows(offModules, activate: { setting in
+                    store.update { $0.update(setting.id) { $0.mode = .hubOnly } }
+                }, columns: 3) { setting in
                     addButton(setting)
                 }
             }

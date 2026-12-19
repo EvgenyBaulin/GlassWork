@@ -86,7 +86,7 @@ public struct MenuBarSetupView: View {
     private func group(_ mode: ModuleMode, title: String, note: String) -> some View {
         VStack(spacing: 0) {
             MenuBarGroupHeader(title: title, count: modules(mode).count, note: note)
-            ForEach(modules(mode)) { row($0, in: mode) }
+            KeyboardNavigationRows(modules(mode), activate: { selection = $0.id }) { row($0, in: mode) }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
@@ -103,7 +103,7 @@ public struct MenuBarSetupView: View {
             }
             .buttonStyle(.plain)
             if showsOff {
-                ForEach(modules(.off)) { row($0, in: .off) }
+                KeyboardNavigationRows(modules(.off), activate: { selection = $0.id }) { row($0, in: .off) }
                     .padding(.bottom, 4)
             }
         }

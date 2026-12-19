@@ -28,7 +28,11 @@ struct CountdownPanel: View {
             subtitle: CountedText.choose(count, singular: loc("1 date"), plural: loc("\(count) dates"))
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(dates.enumerated()), id: \.element.id) { index, item in
+                KeyboardNavigationRows(
+                    Array(dates.enumerated()),
+                    id: \.element.id,
+                    activate: { editing = $0.element.id }
+                ) { index, item in
                     if index > 0 {
                         EverydayDivider(isRow: true).padding(.bottom, 5)
                     }

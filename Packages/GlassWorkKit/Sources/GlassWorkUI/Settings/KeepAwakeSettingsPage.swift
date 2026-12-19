@@ -164,7 +164,7 @@ struct KeepAwakeSettingsContent: View {
                 SettingsRow(loc("No apps chosen yet."), height: 33)
                 SettingsDivider()
             }
-            ForEach(apps) { app in
+            KeyboardNavigationRows(apps, activate: { removeApp($0.id) }) { app in
                 SettingsRow(app.name) {
                     SettingsButton(loc("Remove")) { removeApp(app.id) }
                 }

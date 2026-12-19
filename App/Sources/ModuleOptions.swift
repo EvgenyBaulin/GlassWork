@@ -228,7 +228,9 @@ private struct ClipboardOptions: View {
             }
         }
         Section(loc("Never record from these apps")) {
-            ForEach(store.settings.clipboard.excludedApps, id: \.self) { app in
+            KeyboardNavigationRows(store.settings.clipboard.excludedApps, id: \.self, activate: { app in
+                store.update { $0.clipboard.excludedApps.removeAll { $0 == app } }
+            }) { app in
                 HStack {
                     Text(app).font(.system(size: 12, design: .monospaced))
                     Spacer()

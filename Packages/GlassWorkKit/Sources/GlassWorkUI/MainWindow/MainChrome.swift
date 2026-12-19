@@ -26,6 +26,7 @@ public extension View {
 struct MainSidebar: View {
     let sections: [MainSection]
     @Binding var selection: MainSection
+    @FocusState private var focused: Bool
 
     var body: some View {
         List(selection: Binding<MainSection?>(get: { selection }, set: { new in if let new { selection = new } })) {
@@ -38,6 +39,8 @@ struct MainSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .focused($focused)
+        .task { focused = true }
     }
 
     private func row(_ section: MainSection) -> some View {
@@ -69,11 +72,17 @@ public struct MainSearchField: View {
     @Binding private var text: String
     private let width: CGFloat
     private let placeholder: String
+    private let focus: FocusState<Bool>.Binding?
+    @FocusState private var localFocus: Bool
 
-    public init(text: Binding<String>, width: CGFloat = 192, placeholder: String = loc("Search")) {
+    public init(
+        text: Binding<String>, width: CGFloat = 192, placeholder: String = loc("Search"),
+        focus: FocusState<Bool>.Binding? = nil
+    ) {
         _text = text
         self.width = width
         self.placeholder = placeholder
+        self.focus = focus
     }
 
     public var body: some View {
@@ -83,6 +92,7 @@ public struct MainSearchField: View {
                 .accessibilityHidden(true)
             TextField(placeholder, text: $text)
                 .textFieldStyle(.plain)
+                .focused(focus ?? $localFocus)
                 .accessibilityLabel(placeholder)
             if !text.isEmpty {
                 Button {

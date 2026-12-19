@@ -93,6 +93,7 @@ struct ShortcutsCard: View {
         return ZStack(alignment: .topLeading) {
             ForEach(Array(shown.enumerated()), id: \.offset) { index, name in
                 button(name, colour: Self.colours[index % Self.colours.count])
+                    .keyboardNavigationItem(name, activate: { onRun(name) })
                     .placed(15 + 146 * Double(index % 2), 51 + 50 * Double(index / 2))
             }
             if let caption = footer(total: names.count, shown: shown.count) {

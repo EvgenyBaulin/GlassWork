@@ -33,6 +33,7 @@ public struct MainWindowView<Detail: View>: View {
             )
         } detail: {
             detail(navigation.route)
+                .keyboardListNavigation(capturesWindowKeys: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .toolbar {
                     ToolbarItemGroup(placement: .navigation) {

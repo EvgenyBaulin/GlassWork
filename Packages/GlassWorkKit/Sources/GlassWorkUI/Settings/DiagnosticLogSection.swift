@@ -122,7 +122,7 @@ public struct SettingsFileSection: View {
             }
             .padding(.top, 6)
             .padding(.bottom, 0)
-            ForEach(backups) { backup in
+            KeyboardNavigationRows(backups, activate: { $0.restore() }) { backup in
                 SettingsDivider().padding(.top, 6)
                 SettingsRow(backup.title) {
                     SettingsButton(loc("Restore")) { backup.restore() }

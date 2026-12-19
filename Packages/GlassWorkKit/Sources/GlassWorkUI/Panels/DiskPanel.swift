@@ -27,7 +27,7 @@ struct DiskPanelContent: View {
             footerTitle: loc("Open Disk Utility"),
             footerAction: { actions.openApp("com.apple.DiskUtility") }
         ) {
-            ForEach(volumes) { volume in
+            KeyboardNavigationRows(volumes) { volume in
                 row(volume)
             }
             Divider()

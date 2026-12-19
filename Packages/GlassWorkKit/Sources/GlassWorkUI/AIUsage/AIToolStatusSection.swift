@@ -69,7 +69,7 @@ public struct AIToolStatusSection: View {
     public var body: some View {
         Section(loc("Tools")) {
             if let reading {
-                ForEach(AITool.allCases) { tool in
+                KeyboardNavigationRows(AITool.allCases) { tool in
                     row(tool, status: reading.status(of: tool))
                 }
                 Text(loc("Only tools that are found and signed in appear in the menu bar, panel and widgets."))

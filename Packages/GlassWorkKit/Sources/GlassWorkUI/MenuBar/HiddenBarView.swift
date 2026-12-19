@@ -44,6 +44,7 @@ public struct HiddenBarView: View {
         }
         .padding(5)
         .coordinateSpace(.named(Self.space))
+        .keyboardListNavigation(horizontal: true)
     }
 
     /// The bar's glass. Applied by the window that shows it: glass does not draw off screen.
@@ -69,7 +70,7 @@ public struct HiddenBarView: View {
                     .padding(.horizontal, 8)
                     .frame(height: 26)
             }
-            ForEach(items) { item in
+            KeyboardNavigationRows(items, activate: { model.actions.press($0) }) { item in
                 HiddenBarTile(
                     item: item,
                     picture: model.picture(of: item),
@@ -122,7 +123,6 @@ private struct HiddenBarTile: View {
     let rows: [MenuBarSection: ClosedRange<Double>]
     let space: String
     let model: HiddenBarModel
-    @State private var isHovered = false
     @State private var offset = CGSize.zero
 
     var body: some View {
@@ -130,14 +130,13 @@ private struct HiddenBarTile: View {
             .frame(height: 26)
             .padding(.horizontal, picture == nil ? 7 : 2)
             .background(
-                isHovered || offset != .zero ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear),
+                offset != .zero ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear),
                 in: .rect(cornerRadius: 7)
             )
             .opacity(isBusy ? 0.4 : 1)
             .offset(offset)
             .zIndex(offset == .zero ? 0 : 1)
             .contentShape(.rect(cornerRadius: 7))
-            .onHover { isHovered = $0 }
             .onTapGesture { model.actions.press(item) }
             .gesture(drag)
             .contextMenu { HiddenBarItemMenu(item: item, model: model) }

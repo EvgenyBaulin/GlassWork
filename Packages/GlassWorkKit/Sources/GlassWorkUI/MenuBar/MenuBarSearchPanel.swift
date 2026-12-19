@@ -135,7 +135,9 @@ public final class MenuBarSearchState {
     private func move(_ step: Int) {
         let rows = results
         guard let current = rows.firstIndex(where: { $0.id == highlighted?.id }) else { return }
-        selection = rows[min(max(current + step, 0), rows.count - 1)].id
+        if let index = KeyboardSelection.moved(current, by: step, count: rows.count) {
+            selection = rows[index].id
+        }
     }
 }
 

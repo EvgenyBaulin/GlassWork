@@ -137,6 +137,11 @@ struct DockUtilityCard<Content: View>: View {
             content
         }
         .frame(width: Self.width, height: height, alignment: .topLeading)
+        .keyboardListNavigation(
+            columns: module == .emoji ? 8 : module == .shortcuts ? 2 : 1,
+            horizontal: module == .emoji || module == .shortcuts,
+            searchField: module == .emoji
+        )
     }
 }
 

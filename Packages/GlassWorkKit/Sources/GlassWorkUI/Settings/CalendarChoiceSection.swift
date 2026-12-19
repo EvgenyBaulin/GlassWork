@@ -36,7 +36,7 @@ struct CalendarChoiceList: View {
     var body: some View {
         Section(loc("Calendars")) {
             if access == .granted {
-                ForEach(calendars) { row($0) }
+                KeyboardNavigationRows(calendars, activate: { change($0, !options.shows($0)) }) { row($0) }
             } else {
                 Text(loc("Allow calendar access in the Calendar panel to choose calendars."))
                     .font(.caption)
