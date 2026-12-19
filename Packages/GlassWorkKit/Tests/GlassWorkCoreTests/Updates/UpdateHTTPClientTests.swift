@@ -4,8 +4,8 @@ import Testing
 
 /// URLProtocol owns its callback lifecycle; this subclass has no mutable stored state.
 private final class UpdateFixtureProtocol: URLProtocol, @unchecked Sendable {
-    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "updates.invalid" }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "updates.invalid" }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let url = request.url else { return }
