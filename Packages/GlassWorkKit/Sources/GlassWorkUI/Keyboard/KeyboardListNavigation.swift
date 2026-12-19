@@ -14,6 +14,16 @@ struct KeyboardRow: Equatable {
 
     /// Refresh actions even when a live reading keeps the same row identities.
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.revision == rhs.revision }
+
+    /// Keep the first match, including an actionless row, just as the preference ordering does.
+    static func actionsByValue(_ rows: [Self]) -> [AnyHashable: () -> Void] {
+        var seen = Set<AnyHashable>()
+        var actions: [AnyHashable: () -> Void] = [:]
+        for row in rows where seen.insert(row.id.value).inserted {
+            actions[row.id.value] = row.activate
+        }
+        return actions
+    }
 }
 
 struct KeyboardRowsPreference: PreferenceKey {
@@ -24,31 +34,58 @@ struct KeyboardRowsPreference: PreferenceKey {
 }
 
 @MainActor @Observable
+final class KeyboardRowHighlight {
+    var isSelected = false
+}
+
+@MainActor @Observable
 final class KeyboardNavigationState {
-    var selection: KeyboardRowID?
+    var selection: KeyboardRowID? {
+        didSet {
+            guard oldValue != selection else { return }
+            highlightedID = selection
+            if let oldValue { highlights[oldValue]?.isSelected = false }
+            if let selection { highlights[selection]?.isSelected = true }
+        }
+    }
+
     var scrollRevision = 0
     @ObservationIgnored var rows: [KeyboardRow] = []
     @ObservationIgnored var initialIndex: Int?
+    @ObservationIgnored private var highlights: [KeyboardRowID: KeyboardRowHighlight] = [:]
+    /// Creating a row highlight must not subscribe that row to the list's shared selection.
+    @ObservationIgnored private var highlightedID: KeyboardRowID?
+
+    func highlight(for id: KeyboardRowID) -> KeyboardRowHighlight {
+        if let highlight = highlights[id] { return highlight }
+        let highlight = KeyboardRowHighlight()
+        highlight.isSelected = highlightedID == id
+        highlights[id] = highlight
+        return highlight
+    }
 
     func update(_ new: [KeyboardRow]) {
         let ids = new.map(\.id)
-        if rows.isEmpty, selection == nil {
-            selection = initialIndex.flatMap { KeyboardSelection.clamped($0, count: ids.count) }.map { ids[$0] }
+        let next: KeyboardRowID? = if rows.isEmpty, selection == nil {
+            initialIndex.flatMap { KeyboardSelection.clamped($0, count: ids.count) }.map { ids[$0] }
         } else {
-            selection = KeyboardSelection.reconciled(selection, old: rows.map(\.id), new: ids)
+            KeyboardSelection.reconciled(selection, old: rows.map(\.id), new: ids)
+        }
+        if selection != next {
+            selection = next
+            if next != nil { scrollRevision += 1 }
         }
         rows = new
+        let retained = Set(ids)
+        highlights = highlights.filter { retained.contains($0.key) }
     }
 
     func move(_ step: Int) -> Bool {
         guard let index = KeyboardSelection.moved(
             rows.firstIndex { $0.id == selection }, by: step, count: rows.count
         ) else { return false }
-        if selection == rows[index].id {
-            scrollRevision += 1
-        } else {
-            selection = rows[index].id
-        }
+        if selection != rows[index].id { selection = rows[index].id }
+        scrollRevision += 1
         return true
     }
 
@@ -101,9 +138,10 @@ public struct KeyboardNavigationRows<Data: RandomAccessCollection, ID: Hashable,
         }
         .transformPreference(KeyboardRowsPreference.self) { children in
             let registered = children
+            let actions = activate == nil ? KeyboardRow.actionsByValue(registered) : [:]
             children = isEnabled ? Array(data.enumerated()).map { index, element in
                 let id = rowID(element)
-                let matched = registered.first(where: { $0.id.value == id.value })?.activate
+                let matched = actions[id.value]
                 let inherited = matched ?? (registered.count == data.count ? registered[index].activate : nil)
                 return KeyboardRow(
                     id: id, activate: activate.map { action in { action(element) } } ?? inherited, columns: columns
@@ -134,15 +172,24 @@ private struct KeyboardNavigationRow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .modifier(KeyboardRowSelection(highlight: navigation?.highlight(for: id)))
+            .onHover { inside in
+                if inside, isEnabled, navigation?.selection != id { navigation?.selection = id }
+            }
+    }
+}
+
+private struct KeyboardRowSelection: ViewModifier {
+    let highlight: KeyboardRowHighlight?
+
+    func body(content: Content) -> some View {
+        content
             .background(
-                navigation?.selection == id ? Color.accentColor.opacity(0.18) : .clear,
+                highlight?.isSelected == true ? Color.accentColor.opacity(0.18) : .clear,
                 in: .rect(cornerRadius: 8)
             )
-            .onHover { inside in
-                if inside, isEnabled { navigation?.selection = id }
-            }
             .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(navigation?.selection == id ? .isSelected : [])
+            .accessibilityAddTraits(highlight?.isSelected == true ? .isSelected : [])
     }
 }
 
@@ -182,12 +229,12 @@ struct KeyboardListNavigation: ViewModifier {
                            let row = rows.first(where: { $0.id.value == value })
                         {
                             navigation.selection = row.id
+                            navigation.scrollRevision += 1
                         }
                         navigation.update(rows)
                     }
                 }
                 .onChange(of: navigation.selection) { _, selected in
-                    if let selected { proxy.scrollTo(selected) }
                     if let selection, selection.wrappedValue != selected?.value {
                         selection.wrappedValue = selected?.value
                     }
@@ -197,7 +244,10 @@ struct KeyboardListNavigation: ViewModifier {
                 }
                 .onChange(of: selection?.wrappedValue) { _, value in
                     if let row = navigation.rows.first(where: { $0.id.value == value }) {
-                        navigation.selection = row.id
+                        if navigation.selection != row.id {
+                            navigation.selection = row.id
+                            navigation.scrollRevision += 1
+                        }
                     }
                 }
                 .onAppear {

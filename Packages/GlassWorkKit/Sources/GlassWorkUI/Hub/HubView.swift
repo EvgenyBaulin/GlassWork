@@ -129,7 +129,7 @@ public struct HubView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if query.isEmpty, !isEditing {
-                        RunningAppsBlock(apps: monitor.apps.apps)
+                        HubRunningApps(monitor: monitor)
                     }
                     if isEditing, isAddingModules {
                         addModules
@@ -427,5 +427,14 @@ struct HubTileBody: View {
                 .help(loc("Hub only"))
                 .accessibilityLabel(loc("Hub only"))
         }
+    }
+}
+
+/// App samples update this block without rebuilding the module grid while it scrolls.
+private struct HubRunningApps: View {
+    let monitor: SystemMonitor
+
+    var body: some View {
+        RunningAppsBlock(apps: monitor.apps.apps)
     }
 }

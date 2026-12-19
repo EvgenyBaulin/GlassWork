@@ -11,7 +11,6 @@ public struct ClipboardSection: View {
     @State private var kind: ClipboardKind?
     @State private var selection: ClipboardEntry.ID?
     @FocusState private var searchFocused: Bool
-    @State private var hovered: ClipboardEntry.ID?
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
 
@@ -244,14 +243,12 @@ public struct ClipboardSection: View {
                     query: query,
                     shortcut: numbered && index < 9 ? index + 1 : nil,
                     isSelected: selected?.id == entry.id,
-                    isHovered: hovered == entry.id,
                     now: now ?? Date(),
                     onSelect: { selection = entry.id },
                     onUse: { actions.useClipboardEntry(entry, $0) },
                     onPin: { store.togglePin(entry) },
                     onDelete: { store.delete(entry) }
                 )
-                .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
             }
         }
     }
@@ -290,7 +287,7 @@ private struct ClipboardListRow: View {
     let query: String
     let shortcut: Int?
     let isSelected: Bool
-    let isHovered: Bool
+    @State private var isHovered = false
     let now: Date
     let onSelect: () -> Void
     let onUse: (Bool) -> Void
@@ -321,6 +318,7 @@ private struct ClipboardListRow: View {
         .frame(height: 40)
         .background(background, in: .rect(cornerRadius: 8))
         .contentShape(.rect)
+        .onHover { isHovered = $0 }
         .onTapGesture(count: 2) { onUse(NSEvent.modifierFlags.contains(.option)) }
         .onTapGesture(perform: onSelect)
         .background {

@@ -121,6 +121,8 @@ struct ClipboardRow: View {
     var query = ""
     var shortcut: Int?
     var isHovered = false
+    var onHoverChanged: (Bool) -> Void = { _ in }
+    @State private var hovering = false
     let now: Date
     let onUse: (Bool) -> Void
     let onPin: () -> Void
@@ -142,6 +144,10 @@ struct ClipboardRow: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 4)
+        .onHover {
+            hovering = $0
+            onHoverChanged($0)
+        }
     }
 
     private var label: some View {
@@ -173,7 +179,7 @@ struct ClipboardRow: View {
     @ViewBuilder
     private var trailing: some View {
         let ink = EverydayInk(scheme: scheme)
-        if isHovered {
+        if isHovered || hovering {
             Button(action: onPin) {
                 ClipboardGlyph(kind: .pin, box: 14, color: entry.isPinned ? Palette.orange : ink.strong.opacity(0.6))
             }
@@ -256,7 +262,7 @@ struct ClipboardPanel: View {
     @State private var query = ""
     @State private var kind: ClipboardKind?
     @FocusState private var searchFocused: Bool
-    @State private var hovered: ClipboardEntry.ID?
+    @State private var hover = ClipboardPreviewHover()
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
     @Environment(\.colorScheme) private var scheme
@@ -398,7 +404,7 @@ struct ClipboardPanel: View {
             .frame(height: min(listHeight(entries), Self.listLimit))
             // Rows light up 6 pt beyond the text column, as in the design.
             .padding(.horizontal, -6)
-            .overlay(alignment: .bottom) { preview }
+            .overlay(alignment: .bottom) { ClipboardHoverPreview(store: store, hover: hover) }
         }
     }
 
@@ -419,21 +425,38 @@ struct ClipboardPanel: View {
                     imageURL: store.thumbnailURL(for: entry),
                     query: query,
                     shortcut: numbered && index < 9 ? index + 1 : nil,
-                    isHovered: hovered == entry.id,
+                    onHoverChanged: { hover.update(entry, inside: $0) },
                     now: now ?? Date(),
                     onUse: { actions.useClipboardEntry(entry, $0) },
                     onPin: { store.togglePin(entry) },
                     onDelete: { store.delete(entry) }
                 )
-                .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
             }
         }
     }
+}
 
-    /// Stays inside the panel, so it cannot cover the app underneath or take the cursor away from the row.
-    @ViewBuilder
-    private var preview: some View {
-        if let entry = store.history.entries.first(where: { $0.id == hovered && $0.kind == .image }) {
+@MainActor @Observable
+final class ClipboardPreviewHover {
+    var entry: ClipboardEntry?
+
+    func update(_ value: ClipboardEntry, inside: Bool) {
+        if inside {
+            let next = value.kind == .image ? value : nil
+            if entry?.id != next?.id { entry = next }
+        } else if entry?.id == value.id {
+            entry = nil
+        }
+    }
+}
+
+/// Stays inside the panel; only this overlay observes changes to the hovered image.
+private struct ClipboardHoverPreview: View {
+    let store: ClipboardStore
+    let hover: ClipboardPreviewHover
+
+    var body: some View {
+        if let hovered = hover.entry, let entry = store.searchResult.byID[hovered.id] {
             ClipboardPreview(entry: entry, url: store.imageURL(for: entry))
                 .allowsHitTesting(false)
                 .transition(.opacity)
