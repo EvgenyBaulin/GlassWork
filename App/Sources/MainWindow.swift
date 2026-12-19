@@ -138,6 +138,7 @@ private struct MainWindowContent: View {
                 detail: loc("Nothing here stores your password until the method and its risks are agreed.")
             )
         case .windowTiles: WindowTilesPage(store: model.store, shortcuts: model.shortcuts)
+        case .networkProtection: NetworkProtectionPage(controller: model.monitor.netGuard, legacy: model.legacyFilter)
         case .overview: OverviewSection(monitor: model.monitor)
         case .menuBar, .settings:
             SettingsRoot(

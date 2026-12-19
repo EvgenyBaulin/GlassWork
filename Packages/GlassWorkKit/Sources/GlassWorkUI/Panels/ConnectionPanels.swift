@@ -44,7 +44,7 @@ struct VPNPanel: View {
             }
             if let netGuard {
                 Divider()
-                LiveNetGuardSection(controller: netGuard)
+                LiveNetworkProtectionRow(controller: netGuard)
             }
         }
     }

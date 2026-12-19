@@ -102,6 +102,7 @@ public struct SettingsRow<Trailing: View>: View {
     private let caption: String?
     private let height: CGFloat?
     private let systemImage: String?
+    private let imageTint: Color
     private let trailing: Trailing
     private let activate: (() -> Void)?
     private let navigationID: String
@@ -112,6 +113,7 @@ public struct SettingsRow<Trailing: View>: View {
         caption: String? = nil,
         height: CGFloat? = nil,
         systemImage: String? = nil,
+        imageTint: Color = .accentColor,
         activate: (() -> Void)? = nil,
         file: String = #fileID, line: Int = #line,
         @ViewBuilder trailing: () -> Trailing
@@ -120,6 +122,7 @@ public struct SettingsRow<Trailing: View>: View {
         self.caption = caption
         self.height = height
         self.systemImage = systemImage
+        self.imageTint = imageTint
         self.trailing = trailing()
         self.activate = activate
         navigationID = "\(file):\(line):\(title)"
@@ -134,7 +137,7 @@ public struct SettingsRow<Trailing: View>: View {
                     Image(systemName: systemImage)
                         .symbolRenderingMode(.hierarchical)
                         .font(.body)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(imageTint)
                         .frame(width: 20)
                         .accessibilityHidden(true)
                 }
@@ -160,12 +163,14 @@ public struct SettingsRow<Trailing: View>: View {
 public extension SettingsRow where Trailing == EmptyView {
     init(
         _ title: String, caption: String? = nil, height: CGFloat? = nil, systemImage: String? = nil,
-        file: String = #fileID, line: Int = #line
+        imageTint: Color = .accentColor, file: String = #fileID, line: Int = #line
     ) {
-        self
-            .init(title, caption: caption, height: height, systemImage: systemImage, file: file, line: line) {
-                EmptyView()
-            }
+        self.init(
+            title, caption: caption, height: height, systemImage: systemImage, imageTint: imageTint,
+            file: file, line: line
+        ) {
+            EmptyView()
+        }
     }
 }
 

@@ -11,6 +11,7 @@ public extension MainSection {
         case .apps: loc("Apps")
         case .clipboard: loc("Clipboard")
         case .windowTiles: loc("Window Tiles")
+        case .networkProtection: loc("Network Protection")
         case .unlock: loc("Unlock")
         case .menuBar: loc("Menu Bar")
         case .widgets: loc("Widgets")
@@ -26,6 +27,7 @@ public extension MainSection {
         case .apps: "square.stack.3d.up"
         case .clipboard: "list.clipboard"
         case .windowTiles: "rectangle.split.2x2"
+        case .networkProtection: "shield.lefthalf.filled"
         case .unlock: "lock.open"
         case .menuBar: "menubar.rectangle"
         case .widgets: "square.grid.2x2"
@@ -42,6 +44,7 @@ public extension MainSection {
         case .apps: "MainNavApps"
         case .clipboard: "MainNavClipboard"
         case .windowTiles: "MainNavWindowTiles"
+        case .networkProtection: ""
         case .unlock: "MainNavUnlock"
         case .menuBar: "MainNavMenuBar"
         case .widgets: "MainNavWidgets"
@@ -55,6 +58,7 @@ public extension MainSection {
         case .overview, .settings: Palette.gray
         case .apps, .menuBar, .updates: Palette.blue
         case .clipboard, .windowTiles: Palette.teal
+        case .networkProtection: Palette.green
         case .unlock: Palette.red
         case .widgets: Palette.purple
         case .dock: Color(red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)
