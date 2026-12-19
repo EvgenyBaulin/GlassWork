@@ -16,14 +16,23 @@ struct BatteryPanelContent: View {
     let apps: [AppUsage]
     @Environment(\.panelActions) private var actions
 
-    /// Apps under this much of one core are not worth a line.
-    static let significantCPU = 1.0
-    static let listLength = 5
+    /// The design lists three apps, each as High or Medium.
+    static let listLength = 3
+
+    /// "High" from half a core, "Medium" from a tenth; below that an app is not listed.
+    static func energyLevel(_ cpu: Double) -> String? {
+        if cpu >= 50 { return loc("High") }
+        if cpu >= 10 { return loc("Medium") }
+        return nil
+    }
 
     /// The busiest apps, by CPU since the last read.
     static func energyApps(_ apps: [AppUsage]) -> [AppUsage] {
-        Array(apps.sorted(by: .cpu).filter { $0.cpu >= significantCPU }.prefix(listLength))
+        Array(apps.sorted(by: .cpu).filter { energyLevel($0.cpu) != nil }.prefix(listLength))
     }
+
+    /// The design's row pitch.
+    private static let row: CGFloat = 22
 
     var body: some View {
         PanelFrame(
@@ -47,23 +56,26 @@ struct BatteryPanelContent: View {
         }
     }
 
+    /// The ring is 72 pt with a 7 pt stroke; the time starts 16 pt to its right and 4 pt below its top.
     private func summary(_ battery: BatterySample) -> some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .top, spacing: 16) {
             RingGauge(
                 value: battery.charge,
                 tint: battery.charge < 0.2 ? Palette.red : Palette.green,
-                lineWidth: 8,
+                lineWidth: 7,
                 readout: RingReadout(usedTitle: loc("Charged"), freeTitle: loc("Empty"))
             ) {
-                Text(Format.percent(battery.charge)).font(.system(size: 18, weight: .bold, design: .rounded))
+                Text(Format.percent(battery.charge)).font(.system(size: 18, weight: .heavy, design: .rounded))
             }
-            .frame(width: 84, height: 84)
+            .frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 3) {
-                Text(timeText(battery)).font(.system(size: 16, weight: .semibold))
-                Text(battery.isCharging ? loc("Charging") : loc("At current use"))
-                    .font(.system(size: 12))
+                Text(Self.timeText(battery)).font(.system(size: 16, weight: .semibold))
+                Text(Self.caption(battery))
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
+            .padding(.top, 4)
+            Spacer(minLength: 0)
         }
     }
 
@@ -72,43 +84,61 @@ struct BatteryPanelContent: View {
         let top = Self.energyApps(apps)
         if !top.isEmpty {
             Divider()
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(loc("Using significant energy"))
                     .font(.system(size: 12, weight: .semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: 24, alignment: .top)
                 ForEach(top) { app in
-                    InfoRow(title: app.name, value: Format.corePercent(app.cpu))
+                    HStack(spacing: 6) {
+                        Image("PanelBolt", bundle: .module).frame(width: 12, height: 12)
+                        Text(app.name).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(Self.energyLevel(app.cpu) ?? "").foregroundStyle(.secondary)
+                    }
+                    .font(.system(size: 12))
+                    .frame(height: Self.row, alignment: .top)
                 }
-                Text(loc("By recent CPU use, as a share of one core"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
-    private func timeText(_ battery: BatterySample) -> String {
+    /// Time left or to full; on the adapter without charging, what the battery is doing instead.
+    static func timeText(_ battery: BatterySample) -> String {
+        if battery.isOnAC, !battery.isCharging {
+            return battery.charge >= 0.995 ? loc("Charged") : loc("Not charging")
+        }
         guard let minutes = battery.minutesRemaining else { return loc("Calculating…") }
         let time = "\(minutes / 60):" + String(format: "%02d", minutes % 60)
         return battery.isCharging ? loc("\(time) to full") : loc("\(time) left")
     }
 
+    static func caption(_ battery: BatterySample) -> String {
+        if battery.isCharging { return loc("Charging") }
+        return battery.isOnAC ? loc("On power adapter") : loc("At current use")
+    }
+
+    /// "Normal · 91% capacity"; under 80% of the design capacity the system recommends service.
+    static func healthText(_ health: Double) -> String {
+        let state = health >= 0.8 ? loc("Normal") : loc("Service recommended")
+        return "\(state) · " + loc("\(Format.percent(health)) capacity")
+    }
+
     private func details(_ battery: BatterySample) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             if let health = battery.health {
-                InfoRow(title: loc("Health"), value: Format.percent(health))
+                InfoRow(title: loc("Health"), value: Self.healthText(health)).frame(height: Self.row, alignment: .top)
             }
             if let cycles = battery.cycleCount {
-                InfoRow(title: loc("Cycle count"), value: "\(cycles)")
+                InfoRow(title: loc("Cycle count"), value: "\(cycles)").frame(height: Self.row, alignment: .top)
             }
             InfoRow(title: loc("Power source"), value: battery.isOnAC ? loc("Power Adapter") : loc("Battery"))
+                .frame(height: Self.row, alignment: .top)
             if let watts = battery.adapterWatts {
-                InfoRow(title: loc("Adapter"), value: "\(watts) W")
+                InfoRow(title: loc("Adapter"), value: "\(watts) W").frame(height: Self.row, alignment: .top)
             }
-            if let celsius = battery
-                .temperature
-            {
+            if let celsius = battery.temperature {
                 InfoRow(title: loc("Temperature"), value: Format.temperature(celsius))
+                    .frame(height: Self.row, alignment: .top)
             }
         }
     }

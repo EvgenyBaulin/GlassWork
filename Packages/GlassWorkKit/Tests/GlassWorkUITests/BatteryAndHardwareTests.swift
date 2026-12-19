@@ -86,13 +86,34 @@ struct BatteryAndHardwareTests {
 
     // MARK: Energy apps
 
-    @Test func energyAppsAreTheBusiestFiveAboveTheThreshold() {
+    @Test func energyAppsAreTheBusiestThreeAtMediumOrHigh() {
         let apps = (0 ..< 8).map {
             AppUsage(id: "app\($0)", pid: Int32($0), name: "App \($0)", cpu: Double($0) * 10, memory: 0)
-        } + [AppUsage(id: "idle", pid: 99, name: "Idle", cpu: 0.4, memory: 0)]
+        } + [AppUsage(id: "idle", pid: 99, name: "Idle", cpu: 9.9, memory: 0)]
         let top = BatteryPanelContent.energyApps(apps)
-        #expect(top.map(\.id) == ["app7", "app6", "app5", "app4", "app3"])
+        #expect(top.map(\.id) == ["app7", "app6", "app5"])
         #expect(BatteryPanelContent.energyApps([apps[0], apps[8]]).isEmpty)
+        #expect(BatteryPanelContent.energyLevel(50) == "High")
+        #expect(BatteryPanelContent.energyLevel(49.9) == "Medium")
+        #expect(BatteryPanelContent.energyLevel(10) == "Medium")
+        #expect(BatteryPanelContent.energyLevel(9.9) == nil)
+    }
+
+    @Test func pluggedInWithoutChargingSaysSoInsteadOfCalculating() {
+        let held = BatterySample(charge: 0.8, isCharging: false, isOnAC: true)
+        #expect(BatteryPanelContent.timeText(held) == "Not charging")
+        #expect(BatteryPanelContent.caption(held) == "On power adapter")
+        #expect(BatteryPanelContent.timeText(BatterySample(charge: 1, isCharging: false, isOnAC: true)) == "Charged")
+        let charging = BatterySample(charge: 0.5, isCharging: true, isOnAC: true, minutesRemaining: 75)
+        #expect(BatteryPanelContent.timeText(charging) == "1:15 to full")
+        #expect(BatteryPanelContent.caption(charging) == "Charging")
+        #expect(BatteryPanelContent
+            .timeText(BatterySample(charge: 0.5, isCharging: false, isOnAC: false)) == "Calculating…")
+    }
+
+    @Test func healthReadsAsTheSystemSaysIt() {
+        #expect(BatteryPanelContent.healthText(0.91) == "Normal · 91% capacity")
+        #expect(BatteryPanelContent.healthText(0.72) == "Service recommended · 72% capacity")
     }
 }
 
