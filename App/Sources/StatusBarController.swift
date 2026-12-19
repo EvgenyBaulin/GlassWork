@@ -243,7 +243,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             : loc("Click to hide the items left of this mark. Hold ⌘ and drag an item across it to choose.")
     }
 
-    /// One arrow at a time: collapsed, the menu bar shows its own mark for what it left out.
+    /// Collapsed, the arrow opens the Hidden Bar; open, it hides the items again.
     private func refreshSeparatorMark() {
         let systemDrawsMark = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
