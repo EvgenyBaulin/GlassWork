@@ -127,3 +127,38 @@ struct CountryCheckLaneTests {
         #expect(OverridableCountryChecker.lanes(families: nil, proxy: true, proxyOnlyNetwork: true).isEmpty)
     }
 }
+
+@MainActor
+struct NetGuardSessionTests {
+    @Test func pauseIsTransientAndCancelTurnsProtectionOn() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let names = try #require(XPCNames(
+            teamIdentifier: "ABCDEFGHIJ",
+            teamPrefix: "ABCDEFGHIJ.",
+            appIdentifier: "io.example.test",
+            appGroup: "ABCDEFGHIJ.io.example.test"
+        ))
+        let store = NetGuardSettingsStore(url: directory.appending(path: "netguard.json"))
+        store.update { $0.protectionEnabled = true }
+        let controller = NetGuardController(
+            names: names,
+            store: store,
+            siteLists: SiteListStore(directory: directory.appending(path: "lists"))
+        )
+        let end = Date().addingTimeInterval(60)
+        var changes = 0
+        controller.onSessionChange = { changes += 1 }
+        controller.restore(.init(pauseEnds: end))
+        #expect(controller.sessionState.pauseEnds == end)
+        #expect(!controller.settings.protectionEnabled)
+        #expect(store.settings.protectionEnabled)
+        #expect(changes == 1)
+        controller.resumeProtection()
+        #expect(controller.sessionState.pauseEnds == nil)
+        #expect(controller.settings.protectionEnabled)
+        controller.restore(.init(pauseEnds: Date().addingTimeInterval(-1)))
+        #expect(controller.sessionState.pauseEnds == nil)
+        #expect(controller.settings.protectionEnabled)
+    }
+}

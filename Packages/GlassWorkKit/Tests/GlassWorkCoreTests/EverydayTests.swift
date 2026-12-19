@@ -168,6 +168,23 @@ struct FinishedTimerTests {
         return (EverydayStore(store: SnapshotStore(directory: folder)), folder)
     }
 
+    @Test func sessionRestoreAndCancelPreserveOtherEverydayData() {
+        let (store, folder) = makeStore()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        store.update { $0.note = "Remember" }
+        var state = EverydayStore.SessionState()
+        state.timers = [CountdownTimer(title: "Tea", duration: 60, start: start)]
+        state.stopwatch.accumulated = 23
+        var changes = 0
+        store.onSessionChange = { changes += 1 }
+        store.restore(state, at: start)
+        #expect(store.sessionState == state)
+        #expect(changes > 0)
+        store.restore(.init())
+        #expect(store.sessionState == .init())
+        #expect(store.data.note == "Remember")
+    }
+
     @Test func finishedTimerMovesToItsOwnListAndStaysUntilDismissed() {
         let (store, folder) = makeStore()
         defer { try? FileManager.default.removeItem(at: folder) }

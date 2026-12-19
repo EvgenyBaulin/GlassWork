@@ -177,6 +177,7 @@ public struct IslandSettings: Codable, Sendable, Equatable {
 
 public struct AppSettings: Codable, Sendable, Equatable {
     public var version = 1
+    public var sessionRestore = SessionRestoreBehavior.withUndo
     public var modules: [ModuleSettings]
     public var numberStyle: NumberStyle = .compact
     public var hiding = HidingSettings()
@@ -241,7 +242,7 @@ extension AppSettings {
     private enum CodingKeys: String, CodingKey {
         case version, modules, numberStyle, hiding, alerts, widgets, dock, weather, rates, clipboard, welcomeCompleted
         case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, showsInDock, shortcuts, island, regional
-        case detachedPanels, charging
+        case detachedPanels, charging, sessionRestore
     }
 
     /// Missing keys fall back to defaults so hand-edited files keep working.
@@ -276,6 +277,7 @@ extension AppSettings {
         regional = (try? container.decodeIfPresent(RegionalSettings.self, forKey: .regional)) ?? RegionalSettings()
         detachedPanels = (try? container.decodeIfPresent(DetachedPanelMemory.self, forKey: .detachedPanels))
             ?? DetachedPanelMemory()
+        sessionRestore = (try? container.decode(SessionRestoreBehavior.self, forKey: .sessionRestore)) ?? .withUndo
         normalize()
     }
 
