@@ -347,7 +347,8 @@ private struct ClipboardListRow: View {
                 .buttonStyle(.plain)
                 .help(entry.isPinned ? loc("Unpin") : loc("Pin"))
                 Button(action: onDelete) {
-                    Image(systemName: "trash").font(.system(size: 11))
+                    // Same 14 pt square as the pin glyph beside it, so both centre on the row.
+                    Image(systemName: "trash").font(.system(size: 11)).frame(width: 14, height: 14)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.6))
