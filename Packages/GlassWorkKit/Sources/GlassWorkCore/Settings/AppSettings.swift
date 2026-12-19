@@ -151,6 +151,8 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var island = IslandSettings()
     /// Off unless the user turns it on. See `DiagnosticLog`.
     public var keepsDiagnosticLog = false
+    /// The app's icon in the Dock. Without it GlassWork keeps running from the menu bar, and its window still opens.
+    public var showsInDock = true
     public var shortcuts = ShortcutSettings()
     public var regional = RegionalSettings()
     public var detachedPanels = DetachedPanelMemory()
@@ -193,7 +195,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
 extension AppSettings {
     private enum CodingKeys: String, CodingKey {
         case version, modules, numberStyle, hiding, alerts, widgets, dock, weather, rates, clipboard, welcomeCompleted
-        case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, shortcuts, island, regional
+        case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, showsInDock, shortcuts, island, regional
         case detachedPanels
     }
 
@@ -222,6 +224,7 @@ extension AppSettings {
             ?? PersonalWidgetSettings()
         hub = (try? container.decodeIfPresent(HubSettings.self, forKey: .hub)) ?? HubSettings()
         keepsDiagnosticLog = try container.decodeIfPresent(Bool.self, forKey: .keepsDiagnosticLog) ?? false
+        showsInDock = try container.decodeIfPresent(Bool.self, forKey: .showsInDock) ?? true
         shortcuts = (try? container.decodeIfPresent(ShortcutSettings.self, forKey: .shortcuts)) ?? ShortcutSettings()
         island = (try? container.decodeIfPresent(IslandSettings.self, forKey: .island)) ?? IslandSettings()
         regional = (try? container.decodeIfPresent(RegionalSettings.self, forKey: .regional)) ?? RegionalSettings()

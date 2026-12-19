@@ -401,6 +401,15 @@ struct GeneralPane: View {
                         try? SMAppService.mainApp.unregister()
                     }
                 }
+                SettingsDivider()
+                SettingsToggleRow(
+                    loc("Show in Dock"),
+                    caption: loc("Without the icon GlassWork keeps working from the menu bar"),
+                    isOn: Binding(
+                        get: { store.settings.showsInDock },
+                        set: { value in store.update { $0.showsInDock = value } }
+                    )
+                )
             }
             GeneralRegionalSection(store: store)
             SettingsGroup(loc("Numbers")) {

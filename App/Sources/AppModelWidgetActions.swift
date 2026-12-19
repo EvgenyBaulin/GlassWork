@@ -174,3 +174,18 @@ extension AppModel {
         }
     }
 }
+
+extension AppModel {
+    /// With the icon hidden GlassWork runs as a menu bar app: the menu bar, widgets, Dock and island keep working,
+    /// and its window opens from the Hub or the menu bar item.
+    static func applyDockIcon(shows: Bool) {
+        let policy: NSApplication.ActivationPolicy = shows ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        let hadKeyWindow = NSApp.keyWindow != nil
+        NSApp.setActivationPolicy(policy)
+        // Turning the icon off deactivates the app; the window the switch was flipped in stays in front.
+        if hadKeyWindow {
+            NSApp.activate()
+        }
+    }
+}
