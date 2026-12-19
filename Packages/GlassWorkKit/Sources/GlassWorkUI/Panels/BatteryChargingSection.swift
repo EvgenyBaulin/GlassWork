@@ -14,7 +14,7 @@ extension ChargeStatus {
         case .charging: loc("Charging")
         case .full, .notCharging: loc("On power adapter")
         case let .heldAtLimit(limit): loc("Charging paused at \(Self.percent(limit))")
-        case let .sailing(resume): loc("Sailing — charges again at \(Self.percent(resume))")
+        case let .sailing(resume): loc("Waiting until \(Self.percent(resume)) — top-up protection")
         case .heatPaused: loc("Charging paused — the battery is warm")
         case .toppingUp: loc("Topping up to \(Self.percent(100))")
         case let .discharging(limit): loc("Running on battery down to \(Self.percent(limit))")

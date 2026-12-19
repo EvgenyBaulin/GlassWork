@@ -415,7 +415,12 @@ extension SettingsIndex {
                 "Ограничить зарядку",
                 keywords: ["charge limit", "80%", "AlDente", "предел заряда", "ограничение"]
             ),
-            page("battery.sailing", "Sailing", "Дрейф заряда", keywords: ["sailing mode", "гистерезис"]),
+            page(
+                "battery.sailing",
+                "Top-up protection",
+                "Защита от подзарядок",
+                keywords: ["sailing mode", "sailing", "гистерезис", "дрейф заряда"]
+            ),
             page("battery.heat", "Heat protection", "Защита от нагрева", keywords: ["temperature", "температура"]),
             page("battery.topUp", "Top Up", "Дозарядка", keywords: ["100%", "full", "полный"]),
             page("battery.discharge", "Discharge", "Разрядка", keywords: ["adapter", "адаптер"]),
