@@ -162,6 +162,8 @@ public struct AppsSection: View {
     }
 
     private var table: some View {
+        // Not lazy: rows register with keyboard navigation through preferences, which a lazy stack reports only
+        // for the rows it has built, and it lays the card out a point off.
         VStack(spacing: 0) {
             header
             if monitor.apps.apps.isEmpty {
