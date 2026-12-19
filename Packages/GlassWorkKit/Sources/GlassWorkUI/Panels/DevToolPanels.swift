@@ -9,16 +9,16 @@ enum Clipboard {
     }
 }
 
-/// Small square button used for row actions.
+/// Small square button used for row actions. The glyph is the design's own drawing, placed by the centre of its
+/// square, so it sits in the middle of the button; a system symbol sits off-centre by its font metrics.
 struct RowIconButton: View {
-    let symbol: String
+    let glyph: PanelGlyph.Kind
     let help: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11))
+            PanelGlyph(kind: glyph, box: 14)
                 .frame(width: 24, height: 24)
                 .background(.white.opacity(0.1), in: .rect(cornerRadius: 6))
                 .contentShape(.rect(cornerRadius: 6))
@@ -173,11 +173,11 @@ struct DevServersPanel: View {
                 Text(detail(server)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
-            RowIconButton(symbol: "doc.on.doc", help: loc("Copy \(server.copyText)")) {
+            RowIconButton(glyph: .copy, help: loc("Copy \(server.copyText)")) {
                 Clipboard.copy(server.copyText)
             }
             if let url = server.url {
-                RowIconButton(symbol: "arrow.up.right.square", help: loc("Open in browser")) {
+                RowIconButton(glyph: .openInBrowser, help: loc("Open in browser")) {
                     BrowserApp.open(url, in: opener, fallback: actions.openURL)
                 }
             }
