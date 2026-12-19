@@ -1,21 +1,15 @@
 import GlassWorkCore
 import SwiftUI
 
-/// The main window: sections on the left, the chosen one on the right under a header with the history buttons.
+/// The main window: a system sidebar on the left and the chosen section on the right, with back and forward buttons
+/// and the page title in the window's toolbar.
 public struct MainWindowView<Detail: View>: View {
     @Bindable private var navigation: MainNavigation
-    private let blursBehindWindow: Bool
     private let detail: (MainRoute) -> Detail
     @State private var query = ""
 
-    /// `blursBehindWindow` is for the real window, which is transparent; tests and previews draw the fill alone.
-    public init(
-        navigation: MainNavigation,
-        blursBehindWindow: Bool = false,
-        @ViewBuilder detail: @escaping (MainRoute) -> Detail
-    ) {
+    public init(navigation: MainNavigation, @ViewBuilder detail: @escaping (MainRoute) -> Detail) {
         self.navigation = navigation
-        self.blursBehindWindow = blursBehindWindow
         self.detail = detail
     }
 
@@ -24,42 +18,38 @@ public struct MainWindowView<Detail: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
+        NavigationSplitView {
             MainSidebar(
                 sections: sections,
-                selection: navigation.route.section,
-                query: $query
-            ) { navigation.go(to: MainRoute(section: $0)) }
-                .padding(MainChrome.sidebarInset)
-            VStack(spacing: 0) {
-                MainHeader(
-                    title: navigation.route.title,
-                    canGoBack: navigation.canGoBack,
-                    canGoForward: navigation.canGoForward,
-                    back: navigation.goBack,
-                    forward: navigation.goForward
+                selection: Binding(
+                    get: { navigation.route.section },
+                    set: { navigation.go(to: MainRoute(section: $0)) }
                 )
-                detail(navigation.route)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
+            )
+            .navigationSplitViewColumnWidth(
+                min: MainChrome.sidebarMinWidth,
+                ideal: MainChrome.sidebarIdealWidth,
+                max: MainChrome.sidebarMaxWidth
+            )
+        } detail: {
+            detail(navigation.route)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigation) {
+                        Button(action: navigation.goBack) {
+                            Label(loc("Back"), systemImage: "chevron.left")
+                        }
+                        .disabled(!navigation.canGoBack)
+                        .help(loc("Back"))
+                        Button(action: navigation.goForward) {
+                            Label(loc("Forward"), systemImage: "chevron.right")
+                        }
+                        .disabled(!navigation.canGoForward)
+                        .help(loc("Forward"))
+                    }
+                }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background {
-            ZStack {
-                if blursBehindWindow { MainWindowGlass() }
-                MainChrome.windowFill
-            }
-            .ignoresSafeArea()
-        }
-        .overlayPreferenceValue(MainHeaderAccessoryKey.self) { accessory in
-            if let accessory {
-                accessory
-                    .padding(.top, 12)
-                    .padding(.trailing, 33)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
-        }
-        .ignoresSafeArea()
+        .searchable(text: $query, placement: .sidebar, prompt: loc("Search"))
     }
 }
 
@@ -79,9 +69,9 @@ public struct MainSectionPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(heading).font(.system(size: 15, weight: .semibold))
+                    Text(heading).font(.headline)
                     Text(message)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -120,21 +110,21 @@ public struct SectionPlaceholder: View {
         MainSectionPage(heading: heading, message: note) {
             VStack(spacing: 10) {
                 Image(systemName: section.symbol)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(section.tint.gradient, in: .rect(cornerRadius: 11))
-                Text(title).font(.system(size: 15, weight: .semibold))
+                Text(title).font(.headline)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 44)
-            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+            .background(PageStyle.cardFill, in: .rect(cornerRadius: PageStyle.cornerRadius))
         }
     }
 }

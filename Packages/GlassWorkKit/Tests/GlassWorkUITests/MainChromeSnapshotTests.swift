@@ -1,6 +1,7 @@
 import AppKit
 @testable import GlassWorkCore
 @testable import GlassWorkUI
+import SnapshotTesting
 import SwiftUI
 import Testing
 
@@ -9,31 +10,93 @@ import Testing
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct MainChromeSnapshotTests {
-    private func window(start: MainRoute, then: MainRoute? = nil, dark: Bool) -> some View {
+    /// The real window: the sidebar list and the toolbar are AppKit views that draw only inside a window.
+    private func settle(_ window: NSWindow) {
+        _ = NSApplication.shared
+        for _ in 0 ..< 20 {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.1))
+            window.contentView?.layoutSubtreeIfNeeded()
+            window.displayIfNeeded()
+        }
+    }
+
+    private func snapshotWindow(
+        start: MainRoute,
+        then: MainRoute? = nil,
+        dark: Bool,
+        name: String,
+        testName: String = #function
+    ) {
         let navigation = MainNavigation(start: start)
         if let then { navigation.go(to: then) }
-        return MainWindowView(navigation: navigation) { route in
+        let root = MainWindowView(navigation: navigation) { route in
             Color.clear.mainHeaderAccessory {
                 if route.section == .menuBar { MenuBarTabs(selection: .constant(.items)) }
             }
         }
-        .frame(width: 900, height: 640)
-        .clipShape(.rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0x1F / 255.0), lineWidth: 1) }
-        .shadow(color: .black.opacity(0x59 / 255.0), radius: 25, y: 20)
-        .frame(width: 960, height: 700)
-        .background { SetupWallpaper(angle: 135.80693) }
-        .environment(\.colorScheme, dark ? .dark : .light)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: root))
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.setContentSize(CGSize(width: 900, height: 640))
+        window.title = navigation.route.title
+        window.makeKeyAndOrderFront(nil)
+        settle(window)
+        snapshotView(window, name: name, dark: dark, testName: testName)
+        window.close()
     }
 
     @Test(arguments: [true, false])
     func menuBarSelected(dark: Bool) {
-        snapshotPanel(window(start: MainRoute(section: .menuBar), dark: dark), name: "menu-bar", dark: dark)
+        snapshotWindow(start: MainRoute(section: .menuBar), dark: dark, name: "menu-bar")
     }
 
     @Test(arguments: [true, false])
     func appsSelectedWithHistory(dark: Bool) {
-        let view = window(start: MainRoute(section: .overview), then: MainRoute(section: .apps), dark: dark)
-        snapshotPanel(view, name: "apps-history", dark: dark)
+        snapshotWindow(
+            start: MainRoute(section: .overview),
+            then: MainRoute(section: .apps),
+            dark: dark,
+            name: "apps-history"
+        )
+    }
+}
+
+/// Snapshots a window as the window server draws it. The sidebar list and the toolbar are AppKit views that
+/// `cacheDisplay` leaves blank, so the window is captured with `screencapture`.
+@MainActor
+func snapshotView(
+    _ window: NSWindow,
+    name: String,
+    dark: Bool,
+    fileID: StaticString = #fileID,
+    file: StaticString = #filePath,
+    testName: String = #function,
+    line: UInt = #line,
+    column: UInt = #column
+) {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("gw-\(UUID().uuidString).png")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let capture = Process()
+    capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
+    guard (try? capture.run()) != nil else { return }
+    capture.waitUntilExit()
+    guard let image = NSImage(contentsOf: url) else {
+        Issue.record("The window could not be captured")
+        return
+    }
+    let record = ProcessInfo.processInfo.environment["GW_RECORD_SNAPSHOTS"] != nil
+    withSnapshotTesting(record: record ? .all : .missing) {
+        assertSnapshot(
+            of: image,
+            as: .image(precision: 0.98),
+            named: name + (dark ? "-dark" : "-light"),
+            fileID: fileID,
+            file: file,
+            testName: testName,
+            line: line,
+            column: column
+        )
     }
 }

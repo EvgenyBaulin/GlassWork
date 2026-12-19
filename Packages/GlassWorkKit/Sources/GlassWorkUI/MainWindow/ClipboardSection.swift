@@ -77,9 +77,9 @@ public struct ClipboardSection: View {
                     }
                     Button(loc("Settings…")) { actions.openSettings(.clipboard) }
                 } label: {
-                    Text("⋯")
+                    Label(loc("More"), systemImage: "ellipsis.circle")
                 }
-                .menuStyle(.borderlessButton)
+                .menuStyle(.button)
                 .fixedSize()
             }
         }

@@ -1,39 +1,25 @@
 import AppKit
 import SwiftUI
 
-/// Colours of the Settings pages. The numbers come from the design.
+/// Metrics and colours of the Settings pages: the grouped form of System Settings, in system colours.
 enum PageStyle {
-    static let horizontalInset: CGFloat = 24
-    static let cardFill = themed(
-        dark: .white.withAlphaComponent(0x0A / 255),
-        light: .black.withAlphaComponent(0x08 / 255)
-    )
-    static let cardBorder = themed(
-        dark: .white.withAlphaComponent(0x14 / 255),
-        light: .black.withAlphaComponent(0x12 / 255)
-    )
-    static let divider = themed(
-        dark: .white.withAlphaComponent(0x14 / 255),
-        light: .black.withAlphaComponent(0x0F / 255)
-    )
-    static let button = themed(
-        dark: .white.withAlphaComponent(0x1F / 255),
-        light: .black.withAlphaComponent(0x14 / 255)
-    )
-    static let popUp = themed(dark: .white.withAlphaComponent(0x1A / 255), light: .black.withAlphaComponent(0.07))
-    static let field = themed(dark: .white.withAlphaComponent(0x0F / 255), light: .black.withAlphaComponent(0.04))
-    static let fieldBorder = themed(dark: .white.withAlphaComponent(0x24 / 255), light: .black.withAlphaComponent(0.12))
-    static let caption = Color.primary.opacity(0x8C / 255)
-    static let value = Color.primary.opacity(0xB3 / 255)
-    static let sectionTitle = Color.primary.opacity(0xE6 / 255)
-    static let green = Color(red: 0x5B / 255, green: 0xD4 / 255, blue: 0x5F / 255)
-    static let red = Color(red: 0xEF / 255, green: 0x44 / 255, blue: 0x44 / 255)
-
-    private static func themed(dark: NSColor, light: NSColor) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-        })
-    }
+    static let horizontalInset: CGFloat = 20
+    static let cornerRadius: CGFloat = 10
+    /// The grouped card: white on the light window, a lifted tone on the dark one.
+    static let cardFill = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.white.withAlphaComponent(0.07)
+            : NSColor.controlBackgroundColor
+    })
+    static let cardBorder = Color(nsColor: .separatorColor).opacity(0.5)
+    static let caption = Color.secondary
+    static let value = Color.secondary
+    static let sectionTitle = Color.secondary
+    static let button = Color(nsColor: .quaternarySystemFill)
+    static let field = Color(nsColor: .quaternarySystemFill)
+    static let fieldBorder = Color(nsColor: .separatorColor)
+    static let green = Color.green
+    static let red = Color.red
 }
 
 /// A Settings page: groups of rows in the window's content area, scrolling when they do not fit.
@@ -70,15 +56,16 @@ public struct SettingsGroup<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(PageStyle.sectionTitle)
-                .frame(height: 18, alignment: .top)
+                .padding(.leading, 10)
+                .padding(.bottom, 6)
             SettingsCard { content }
         }
     }
 }
 
-/// The rounded card: radius 16, a faint fill and border, rows inset by 12 on each side.
+/// The rounded card of a grouped form: rows inset by 10 on each side, hairline separators between them.
 public struct SettingsCard<Content: View>: View {
     private let content: Content
 
@@ -90,11 +77,13 @@ public struct SettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             content
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 1)
+        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PageStyle.cardFill, in: .rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(PageStyle.cardBorder, lineWidth: 1) }
+        .background(PageStyle.cardFill, in: .rect(cornerRadius: PageStyle.cornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: PageStyle.cornerRadius)
+                .strokeBorder(PageStyle.cardBorder, lineWidth: 0.5)
+        }
     }
 }
 
@@ -102,7 +91,7 @@ public struct SettingsDivider: View {
     public init() {}
 
     public var body: some View {
-        PageStyle.divider.frame(height: 1)
+        Divider()
     }
 }
 
@@ -114,7 +103,7 @@ public struct SettingsRow<Trailing: View>: View {
     private let systemImage: String?
     private let trailing: Trailing
 
-    /// `height` is the row's own height; the default is 33, or 44 with a caption.
+    /// `height` is the row's minimum height; the default is 30, or 40 with a caption.
     public init(
         _ title: String,
         caption: String? = nil,
@@ -134,16 +123,16 @@ public struct SettingsRow<Trailing: View>: View {
             if let systemImage {
                 Image(systemName: systemImage)
                     .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 14))
+                    .font(.body)
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 20)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13))
+                Text(title)
                 if let caption {
                     Text(caption)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(PageStyle.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -151,7 +140,8 @@ public struct SettingsRow<Trailing: View>: View {
             Spacer(minLength: 0)
             trailing
         }
-        .frame(minHeight: height ?? (caption == nil ? 33 : 44))
+        .padding(.vertical, 6)
+        .frame(minHeight: height ?? (caption == nil ? 30 : 40))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -191,7 +181,7 @@ public struct SettingsToggleRow: View {
     }
 }
 
-/// The secondary button of the design: 13 semibold, radius 10, 28 high.
+/// A push button in the system style: bordered, prominent for the main action, red for a destructive one.
 public struct SettingsButton: View {
     public enum Kind: Sendable {
         case secondary, primary, destructive
@@ -208,23 +198,16 @@ public struct SettingsButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(
-                    kind == .destructive ? PageStyle
-                        .red : (kind == .primary ? Color.white : Color.primary)
-                )
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background(kind == .primary ? SetupStyle.selection : PageStyle.button, in: .rect(cornerRadius: 10))
-                .contentShape(.rect(cornerRadius: 10))
+        if kind == .primary {
+            Button(title, action: action).buttonStyle(.borderedProminent)
+        } else {
+            Button(title, role: kind == .destructive ? .destructive : nil, action: action)
+                .buttonStyle(.bordered)
         }
-        .buttonStyle(.plain)
     }
 }
 
-/// A row of buttons at the bottom of a card, 40 high.
+/// A row of buttons at the bottom of a card.
 public struct SettingsButtonRow<Content: View>: View {
     private let content: Content
 
@@ -237,11 +220,11 @@ public struct SettingsButtonRow<Content: View>: View {
             content
         }
         .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
     }
 }
 
-/// The segmented control of the design, for a few exclusive choices.
+/// The system segmented control, for a few exclusive choices.
 public struct SettingsSegmented<Value: Hashable>: View {
     private let options: [(value: Value, title: String)]
     @Binding private var selection: Value
@@ -252,63 +235,35 @@ public struct SettingsSegmented<Value: Hashable>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 2) {
+        Picker("", selection: $selection) {
             ForEach(options.indices, id: \.self) { index in
-                let option = options[index]
-                let isSelected = option.value == selection
-                Button {
-                    selection = option.value
-                } label: {
-                    Text(option.title)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0xBF / 255))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 4)
-                        .background(isSelected ? SetupStyle.selectedSegment : .clear, in: .rect(cornerRadius: 8))
-                        .contentShape(.rect(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
+                Text(options[index].title).tag(options[index].value)
             }
         }
-        .padding(2)
-        .background(SetupStyle.field, in: .rect(cornerRadius: 10))
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 }
 
-/// A pop-up button: the chosen value and an up-down chevron.
+/// The system pop-up button: the chosen value and the up-down arrows.
 public struct SettingsPopUp<Value: Hashable>: View {
     private let options: [(value: Value, title: String)]
-    private let title: String
     @Binding private var selection: Value
 
-    public init(_ options: [(value: Value, title: String)], selection: Binding<Value>, title: String? = nil) {
+    public init(_ options: [(value: Value, title: String)], selection: Binding<Value>, title _: String? = nil) {
         self.options = options
         _selection = selection
-        self.title = title ?? options.first { $0.value == selection.wrappedValue }?.title ?? ""
     }
 
     public var body: some View {
-        Menu {
+        Picker("", selection: $selection) {
             ForEach(options.indices, id: \.self) { index in
-                Button(options[index].title) { selection = options[index].value }
+                Text(options[index].title).tag(options[index].value)
             }
-        } label: {
-            HStack(spacing: 6) {
-                Text(title).font(.system(size: 12))
-                Image("SettingsChevronUpDown", bundle: .module)
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: 12, height: 12)
-            }
-            .padding(.leading, 10)
-            .padding(.trailing, 6)
-            .padding(.vertical, 4)
-            .background(PageStyle.popUp, in: .rect(cornerRadius: 10))
-            .contentShape(.rect(cornerRadius: 10))
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .pickerStyle(.menu)
+        .labelsHidden()
         .fixedSize()
     }
 }
