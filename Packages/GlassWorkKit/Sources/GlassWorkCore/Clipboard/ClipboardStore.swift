@@ -1,75 +1,19 @@
 import Foundation
 import Observation
 
-/// The history folder. It is a subfolder because the settings watcher reacts to anything written next
-/// to settings.json. Not encrypted, as decided for this module; only this user can open it.
-actor ClipboardDisk {
-    private let folder: URL
-    private let manager = FileManager.default
-
-    init(folder: URL) {
-        self.folder = folder
-    }
-
-    private var historyURL: URL {
-        folder.appending(path: "history.json", directoryHint: .notDirectory)
-    }
-
-    private var imagesFolder: URL {
-        folder.appending(path: "Images", directoryHint: .isDirectory)
-    }
-
-    func load() -> ClipboardHistory {
-        guard let data = try? Data(contentsOf: historyURL) else { return ClipboardHistory() }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode(ClipboardHistory.self, from: data)) ?? ClipboardHistory()
-    }
-
-    func save(_ history: ClipboardHistory) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        guard prepare(), let data = try? encoder.encode(history) else { return }
-        write(data, to: historyURL)
-    }
-
-    func saveImage(_ data: Data, named name: String) {
-        guard prepare() else { return }
-        write(data, to: imagesFolder.appending(path: name, directoryHint: .notDirectory))
-    }
-
-    func deleteImages(_ names: [String]) {
-        for name in names {
-            try? manager.removeItem(at: imagesFolder.appending(path: name, directoryHint: .notDirectory))
-        }
-    }
-
-    /// Removes images left behind when the app quit between writing one and saving the history.
-    func deleteImages(except kept: Set<String>) {
-        let names = (try? manager.contentsOfDirectory(atPath: imagesFolder.path(percentEncoded: false))) ?? []
-        deleteImages(names.filter { !kept.contains($0) })
-    }
-
-    private func prepare() -> Bool {
-        let owner: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
-        return (try? manager.createDirectory(
-            at: imagesFolder,
-            withIntermediateDirectories: true,
-            attributes: owner
-        )) != nil
-    }
-
-    private func write(_ data: Data, to url: URL) {
-        try? data.write(to: url, options: .atomic)
-        try? manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path(percentEncoded: false))
-    }
-}
-
 /// The clipboard history shown by the panels. The app feeds it; it never reads the pasteboard itself.
 @MainActor
 @Observable
 public final class ClipboardStore {
-    public private(set) var history = ClipboardHistory()
+    public private(set) var history = ClipboardHistory() {
+        didSet {
+            revision &+= 1
+            searchResult = ClipboardSearchResult(entries: history.entries)
+        }
+    }
+
+    public private(set) var revision: UInt64 = 0
+    public private(set) var searchResult = ClipboardSearchResult()
     public private(set) var settings = ClipboardSettings()
     public private(set) var lastCapture: Date?
     /// The user set this app to "Don't Allow" for pasteboard access in System Settings.
@@ -78,6 +22,8 @@ public final class ClipboardStore {
     @ObservationIgnored public let folder: URL
     @ObservationIgnored private let disk: ClipboardDisk
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingImages: [String: Data] = [:]
+    @ObservationIgnored private var loadFailed = false
     @ObservationIgnored private var lastPrune = Date.distantPast
 
     public static var defaultFolder: URL {
@@ -92,9 +38,20 @@ public final class ClipboardStore {
 
     /// Reads the history. Separate from `init`, so a monitor made in a test leaves the user's files alone.
     public func load(at date: Date = Date()) async {
-        history = await disk.load()
-        await disk.deleteImages(except: Set(history.entries.compactMap(\.imageName)))
-        prune(at: date)
+        do {
+            let loaded = try await disk.load()
+            // Copies made while the disk was loading belong ahead of the restored history.
+            let hasNewEntries = !history.entries.isEmpty
+            var merged = loaded
+            for entry in history.entries.reversed() { merged.insert(entry) }
+            history = merged
+            loadFailed = false
+            prune(at: date)
+            if hasNewEntries { save() }
+        } catch {
+            // A damaged index or failed migration must never be replaced with an empty history.
+            loadFailed = true
+        }
     }
 
     public func apply(_ new: ClipboardSettings) {
@@ -107,18 +64,12 @@ public final class ClipboardStore {
     }
 
     public func add(_ capture: ClipboardCapture) {
-        let image = capture.image
-        let name = capture.entry.imageName
-        let replaced = history.insert(capture.entry)
-        lastCapture = capture.entry.date
-        let unused = [replaced?.imageName].compactMap(\.self)
-        Task { [disk] in
-            if let image, let name {
-                await disk.saveImage(image, named: name)
-            }
-            await disk.deleteImages(unused)
+        if let image = capture.image, let name = capture.entry.imageName {
+            pendingImages[name] = image
         }
-        prune(at: capture.entry.date)
+        history.insert(capture.entry)
+        lastCapture = capture.entry.date
+        prune(at: capture.entry.date, saveChanges: false)
         save()
     }
 
@@ -128,13 +79,12 @@ public final class ClipboardStore {
     }
 
     public func delete(_ entry: ClipboardEntry) {
-        let removed = history.remove(entry.id)
-        discard([removed].compactMap(\.self))
+        history.remove(entry.id)
         save()
     }
 
     public func clearAll() {
-        discard(history.removeUnpinned())
+        history.removeUnpinned()
         save()
     }
 
@@ -143,6 +93,10 @@ public final class ClipboardStore {
             folder.appending(path: "Images", directoryHint: .isDirectory)
                 .appending(path: $0, directoryHint: .notDirectory)
         }
+    }
+
+    public func thumbnailURL(for entry: ClipboardEntry) -> URL? {
+        entry.imageName.map { folder.appending(path: "Thumbnails").appending(path: $0) }
     }
 
     /// Called on every monitor read. Old entries only need checking now and then.
@@ -156,32 +110,34 @@ public final class ClipboardStore {
         await saveTask?.value
     }
 
-    private func prune(at date: Date) {
+    private func prune(at date: Date, saveChanges: Bool = true) {
         lastPrune = date
         let removed = history.prune(
             at: date,
             retentionDays: settings.retentionDays,
             limit: max(settings.historyLimit, 1)
         )
-        guard !removed.isEmpty else { return }
-        discard(removed)
+        guard !removed.isEmpty, saveChanges else { return }
         save()
     }
 
-    private func discard(_ entries: [ClipboardEntry]) {
-        let names = entries.compactMap(\.imageName)
-        guard !names.isEmpty else { return }
-        Task { [disk] in await disk.deleteImages(names) }
-    }
-
-    /// A burst of copies ends in one write.
+    /// Small index writes are ordered; payloads are written only for newly captured entries.
     private func save() {
-        saveTask?.cancel()
+        guard !loadFailed else { return }
+        let previous = saveTask
         let snapshot = history
+        let images = pendingImages
+        pendingImages = [:]
         saveTask = Task { [disk] in
-            try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            await disk.save(snapshot)
+            await previous?.value
+            do {
+                try await disk.save(snapshot, images: images)
+            } catch {
+                // Keep image bytes available for a later retry after a transient write failure.
+                for (name, data) in images where pendingImages[name] == nil {
+                    pendingImages[name] = data
+                }
+            }
         }
     }
 }
