@@ -45,7 +45,7 @@ final class AppModel {
     lazy var panels = PanelController(model: self)
     lazy var statusBar = StatusBarController(model: self)
     private lazy var settingsWindow = SettingsWindowController(model: self)
-    private lazy var mainWindow = MainWindowController(model: self)
+    lazy var mainWindow = MainWindowController(model: self)
     /// The settings page chosen under Menu Bar or Settings in the main window.
     let settingsNavigation = SettingsNavigation()
     private lazy var runningApps = RunningAppsObserver(store: monitor.apps)
@@ -234,7 +234,6 @@ final class AppModel {
     }
 
     func toggleHub() {
-        statusBar.revealHidden()
         panels.toggleHub(from: statusBar.hubButton)
     }
 

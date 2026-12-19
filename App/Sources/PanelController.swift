@@ -127,6 +127,8 @@ final class PanelController {
     func toggleHub(from button: NSStatusBarButton?) {
         toggle(.hub, from: button) {
             AnyView(HubView(monitor: self.model.monitor, store: self.model.store))
+        } size: { limit in
+            HubView.size(maxHeight: limit)
         }
     }
 
@@ -184,11 +186,16 @@ final class PanelController {
         return false
     }
 
-    private func toggle(_ new: Content, from button: NSStatusBarButton?, view: () -> AnyView) {
+    private func toggle(
+        _ new: Content,
+        from button: NSStatusBarButton?,
+        view: () -> AnyView,
+        size: ((Double?) -> CGSize)? = nil
+    ) {
         let wasOpen = content == new
         closeTransient()
         guard !wasOpen else { return }
-        show(new, from: button, view: view())
+        show(new, from: button, view: view(), knownSize: size)
     }
 
     private func show(
@@ -196,7 +203,8 @@ final class PanelController {
         from button: NSStatusBarButton?,
         view: AnyView,
         screen: NSScreen? = nil,
-        maxHeight: Double? = nil
+        maxHeight: Double? = nil,
+        knownSize: ((Double?) -> CGSize)? = nil
     ) {
         model.closeQuickPaste()
         model.closeQuickQuit()
@@ -213,7 +221,8 @@ final class PanelController {
         hosting.sizingOptions = [.intrinsicContentSize]
         let window = GlassPanel()
         window.contentView = hosting
-        let size = hosting.fittingSize
+        // A panel of fixed size skips the measuring pass.
+        let size = knownSize?(limit) ?? hosting.fittingSize
         window.setFrame(frame(size: size, under: button, on: screen), display: false)
         window.makeKeyAndOrderFront(nil)
         resize = window.keepTopEdge()

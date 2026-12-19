@@ -20,6 +20,7 @@ extension AppModel {
         if AppLocalization.localization != shown {
             statusBar.relocalize()
             panels.relocalize()
+            mainWindow.relocalize()
             // The widgets read the language from the snapshot.
             Task { await publishSystemWidgets() }
         }
