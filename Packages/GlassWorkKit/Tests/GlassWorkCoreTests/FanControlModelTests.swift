@@ -535,3 +535,22 @@ struct FanControlModelTests {
         #expect(model.mode == .auto)
     }
 }
+
+extension FanControlModelTests {
+    @Test func sessionRecordsManualChoiceAndCancelSelectsAuto() async {
+        let installer = FakeInstaller()
+        installer.state = .installed
+        let model = makeModel(installer: installer)
+        var changes = 0
+        model.onSessionChange = { changes += 1 }
+        model.restore(.init(mode: .max))
+        #expect(model.sessionState.mode == .max)
+        #expect(changes == 1)
+        await model.step()
+        model.restore(.init())
+        await model.step()
+        #expect(model.mode == .auto)
+        #expect(model.sessionState.mode == .auto)
+        #expect(installer.client.commands.last?.action == .auto)
+    }
+}

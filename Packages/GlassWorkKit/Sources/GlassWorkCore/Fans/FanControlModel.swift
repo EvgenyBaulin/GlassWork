@@ -62,6 +62,14 @@ public final class FanControlModel {
     /// Called once when the failsafe switches to Max, with the temperature that caused it.
     @ObservationIgnored public var onFailsafe: ((Double) -> Void)?
 
+    public typealias SessionState = GlassWorkCore.SessionState.Fans
+    @ObservationIgnored public var onSessionChange: (() -> Void)?
+    @ObservationIgnored private var manualMode = FanMode.auto
+
+    public var sessionState: SessionState { SessionState(mode: manualMode) }
+
+    public func restore(_ state: SessionState) { select(state.mode) }
+
     @ObservationIgnored private var engine = FanEngine()
     @ObservationIgnored private let store: SettingsStore
     @ObservationIgnored private let installer: FanHelperInstalling?
@@ -125,7 +133,9 @@ public final class FanControlModel {
 
     public func select(_ newMode: FanMode) {
         guard canControl || newMode == .auto else { return }
+        manualMode = newMode
         engine.select(newMode)
+        onSessionChange?()
         publish()
         Task { await step() }
     }
@@ -133,6 +143,8 @@ public final class FanControlModel {
     public func toggleMax() {
         guard canControl else { return }
         engine.toggleMax()
+        manualMode = engine.mode
+        onSessionChange?()
         publish()
         Task { await step() }
     }
@@ -184,7 +196,9 @@ public final class FanControlModel {
     }
 
     public func uninstall() async {
+        manualMode = .auto
         engine.select(.auto)
+        onSessionChange?()
         publish()
         await step()
         do {
@@ -299,6 +313,16 @@ public final class FanControlModel {
     private func publish() {
         let oldNotice = notice
         mode = engine.mode
+        if mode == .auto {
+            switch engine.notice {
+            case .returnedToAuto(.helperLost), .returnedToAuto(.sensorLost):
+                if manualMode != .auto {
+                    manualMode = .auto
+                    onSessionChange?()
+                }
+            default: break
+            }
+        }
         isWithSystem = engine.isWithSystem
         notice = engine.notice
         if case let .failsafeMax(celsius, _) = notice, notice != oldNotice {

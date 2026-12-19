@@ -1,0 +1,7 @@
+{
+  "name": "@openai/codex",
+  "version": "0.78.0",
+  "dist": {
+    "tarball": "https://registry.npmjs.org/@openai/codex/-/codex-0.78.0.tgz"
+  }
+}

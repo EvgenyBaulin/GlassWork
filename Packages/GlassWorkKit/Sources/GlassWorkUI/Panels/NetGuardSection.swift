@@ -21,6 +21,7 @@ struct NetGuardPanelModel: Equatable {
     var disagreeingCountries: [String] = []
     /// Ways of checking that could not connect to any source in the last check (nil: the proxy).
     var unreachable: [IPFamily?] = []
+    var pauseEnds: Date?
 }
 
 struct NetGuardPanelActions {
@@ -28,6 +29,7 @@ struct NetGuardPanelActions {
     var setProtection: (Bool) -> Void = { _ in }
     var fixFilter: () -> Void = {}
     var addRule: (String) -> Void = { _ in }
+    var pauseProtection: (TimeInterval?) -> Void = { _ in }
 }
 
 /// Network protection inside the VPN panel: is traffic allowed, paused or unprotected, and why.
@@ -57,6 +59,22 @@ struct NetGuardSection: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+            }
+            if let end = model.pauseEnds {
+                HStack {
+                    Text(loc("Network Protection paused until \(end.timeText)"))
+                        .font(.caption)
+                    Spacer()
+                    Button(loc("Resume protection")) { actions.pauseProtection(nil) }
+                }
+            } else if model.settings.protectionEnabled {
+                Menu(loc("Pause protection")) {
+                    Button(loc("Pause for 5 minutes")) { actions.pauseProtection(300) }
+                    Button(loc("Pause for 15 minutes")) { actions.pauseProtection(900) }
+                    Button(loc("Pause for 1 hour")) { actions.pauseProtection(3600) }
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
             if case let .unprotected(issue) = model.display {
                 issueRow(issue)
@@ -185,13 +203,17 @@ struct LiveNetGuardSection: View {
                     undeterminedNames: controller.undeterminedNames,
                     disagreeingCountries: coordinator.lastResult.map { $0.country == nil ? $0.reportedCountries : [] }
                         ?? [],
-                    unreachable: coordinator.lastResult?.unreachable ?? []
+                    unreachable: coordinator.lastResult?.unreachable ?? [],
+                    pauseEnds: controller.pauseEnds
                 ),
                 actions: NetGuardPanelActions(
                     checkNow: { Task { await controller.checkNow() } },
-                    setProtection: { isOn in controller.updateSettings { $0.protectionEnabled = isOn } },
+                    setProtection: { controller.setProtectionEnabled($0) },
                     fixFilter: { controller.fixFilter() },
-                    addRule: { controller.addRule($0) }
+                    addRule: { controller.addRule($0) },
+                    pauseProtection: { interval in
+                        controller.pauseProtection(until: interval.map { Date().addingTimeInterval($0) })
+                    }
                 ),
                 now: context.date
             )

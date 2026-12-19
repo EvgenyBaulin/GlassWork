@@ -1,0 +1,11 @@
+{
+  "info": {
+    "name": "httpie",
+    "version": "3.2.4",
+    "requires_python": ">=3.9"
+  },
+  "releases": {
+    "3.2.4": []
+  },
+  "urls": []
+}
