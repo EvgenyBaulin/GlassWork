@@ -11,7 +11,11 @@ public struct PanelGlass: ViewModifier {
         let tint = scheme == .dark
             ? Color(red: 0.11, green: 0.10, blue: 0.165).opacity(0.55)
             : Color.white.opacity(0.7)
-        content.glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 16))
+        // The glass casts a soft shadow of its own. The window is exactly as big as the glass, so that shadow was cut
+        // square at the window's edge and showed in the corners as a thin dark rectangle around the rounded panel.
+        content
+            .glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 16))
+            .clipShape(.rect(cornerRadius: 16))
     }
 }
 
@@ -243,7 +247,7 @@ struct BigFigure: View {
     var weight: Font.Weight = .bold
 
     var body: some View {
-        Text(text)
+        Text.arrows(text)
             .font(.system(size: size, weight: weight, design: .rounded))
             .monospacedDigit()
             .contentTransition(.numericText())

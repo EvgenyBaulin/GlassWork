@@ -204,6 +204,7 @@ public final class ChargeControlModel {
                 // macOS calls a battery that is merely not charging above 95 % charged, so only the last percent
                 // counts.
                 isFull: battery.map { $0.isCharged == true && $0.percent >= 99 } ?? false,
+                isCharging: battery?.isCharging,
                 settings: settings,
                 capabilities: capabilities
             ))

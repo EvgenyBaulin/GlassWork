@@ -182,11 +182,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     private static let firstSlot: CGFloat = 400
     private static let slotWidth: CGFloat = 2
 
-    /// Shows hidden items and hides them again after the configured delay.
-    func revealHidden() {
-        hidden.revealIfCollapsed()
-    }
-
     /// Shows the hidden items for `seconds` because something in them is worth a look.
     func peekHidden(seconds: Int) {
         hidden.peek(seconds: seconds)
@@ -298,7 +293,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         guard let button = alwaysHiddenSeparator.button else { return }
         configureAlwaysHiddenTip()
         alwaysHiddenSeparator.length = Self.separatorLength
-        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)
+        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
         alwaysHiddenSeparator.isVisible = false
     }
 

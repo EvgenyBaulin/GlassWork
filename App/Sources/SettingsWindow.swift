@@ -153,6 +153,8 @@ struct SettingsRoot: View {
             SettingsSegmented([
                 (SettingsPage.general, loc("General")),
                 (SettingsPage.island, loc("Island")),
+                (SettingsPage.keepAwake, loc("Keep Awake")),
+                (SettingsPage.rates, loc("Rates")),
                 (SettingsPage.fans, loc("Fans")),
                 (SettingsPage.shortcuts, loc("Shortcuts")),
                 (SettingsPage.permissions, loc("Permissions")),
@@ -175,7 +177,7 @@ struct SettingsRoot: View {
         case .widgets: .widgets
         case .dock: .dock
         case .windowTiles: .windowTiles
-        case .general, .island, .fans, .shortcuts, .permissions, .about: .settings
+        case .general, .island, .keepAwake, .rates, .fans, .shortcuts, .permissions, .about: .settings
         }
     }
 
@@ -241,6 +243,8 @@ struct SettingsRoot: View {
         switch navigation.selection {
         case .general: GeneralPane(store: store, updates: updates)
         case .island: IslandPane(store: store)
+        case .keepAwake: KeepAwakeSettingsPane(store: store, monitor: monitor)
+        case .rates: RatesSettingsPane(store: store, rates: monitor.rates)
         case .menuBar: ModulesPane(store: store)
         case let .module(id): ModulePane(module: id, store: store, monitor: monitor)
         case .shortcuts:

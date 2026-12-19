@@ -5,7 +5,10 @@ enum SeparatorMarkImage {
     /// The double chevron with the count of hidden items before it, drawn in one colour so the menu bar tints
     /// both as it tints its own marks.
     static func make(symbol: String?, count: String?) -> NSImage? {
-        let chevron = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        // The size and weight of the menu bar's own chevrons: medium, 13 pt, a template image.
+        let chevron = symbol
+            .flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
         guard let count else { return chevron }
         let text = NSAttributedString(string: count, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),

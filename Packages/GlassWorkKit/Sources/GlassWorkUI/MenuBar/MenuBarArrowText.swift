@@ -1,0 +1,37 @@
+import AppKit
+
+/// Menu bar text with its direction marks (↑ ↓) drawn as SF Symbols: system weight, the text's own size and colour.
+enum MenuBarArrowText {
+    private static let symbols: [Character: String] = ["↑": "arrow.up", "↓": "arrow.down"]
+
+    static func attributed(_ string: String, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        guard string.contains(where: { symbols[$0] != nil }) else {
+            return NSAttributedString(string: string, attributes: attributes)
+        }
+        let font = attributes[.font] as? NSFont ?? .menuBarFont(ofSize: 12)
+        let color = attributes[.foregroundColor] as? NSColor ?? .labelColor
+        let configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize * 0.85, weight: .semibold)
+            .applying(.init(paletteColors: [color]))
+        let result = NSMutableAttributedString()
+        for character in string {
+            guard let name = symbols[character],
+                  let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+                      .withSymbolConfiguration(configuration)
+            else {
+                result.append(NSAttributedString(string: String(character), attributes: attributes))
+                continue
+            }
+            let attachment = NSTextAttachment()
+            attachment.image = image
+            let size = image.size
+            attachment.bounds = CGRect(
+                x: 0,
+                y: (font.capHeight - size.height) / 2,
+                width: size.width,
+                height: size.height
+            )
+            result.append(NSAttributedString(attachment: attachment))
+        }
+        return result
+    }
+}

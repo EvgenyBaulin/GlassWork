@@ -41,12 +41,6 @@ final class HiddenBarDriver {
         changed()
     }
 
-    func revealIfCollapsed() {
-        guard machine.isCollapsed else { return }
-        machine.revealIfCollapsed(now: Date())
-        changed()
-    }
-
     /// Shows the hidden items for a moment, or keeps them shown at least that long.
     func peek(seconds: Int) {
         machine.peek(seconds: seconds, now: Date())

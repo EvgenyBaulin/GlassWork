@@ -40,6 +40,16 @@ struct IslandClipboardPreview: View {
     let actions: IslandActions
 
     @State private var thumbnail: CGImage?
+    @State private var picture: NSImage?
+
+    init(entry: ClipboardEntry, data: Data?, imageURL: URL? = nil, actions: IslandActions) {
+        self.entry = entry
+        self.data = data
+        self.imageURL = imageURL
+        self.actions = actions
+        // Built once, not on every body pass; the first frame already shows the picture.
+        _picture = State(initialValue: data.flatMap { NSImage(data: $0) })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -54,15 +64,23 @@ struct IslandClipboardPreview: View {
                 IslandCapsule(title: loc("History ⇧⌘V"), tint: Palette.teal, action: actions.openHistory)
             }
         }
-        .task(id: imageURL) { thumbnail = await ClipboardIcon.load(imageURL, size: 760) }
+        .task(id: entry.id) {
+            picture = data.flatMap { NSImage(data: $0) }
+            if picture != nil { return }
+            if let data {
+                thumbnail = await ClipboardThumbnails.shared.load(data: data, size: 760)
+            } else {
+                thumbnail = await ClipboardIcon.load(imageURL, size: 760)
+            }
+        }
     }
 
     @ViewBuilder
     private var preview: some View {
         switch entry.kind {
         case .image:
-            if let data, let image = NSImage(data: data) {
-                imagePreview(Image(nsImage: image))
+            if let picture {
+                imagePreview(Image(nsImage: picture))
             } else if let thumbnail {
                 imagePreview(Image(decorative: thumbnail, scale: 1))
             } else {
@@ -73,12 +91,12 @@ struct IslandClipboardPreview: View {
         case .color:
             Color(hex: entry.text).overlay { Text(entry.text).font(.system(size: 16, design: .monospaced)) }
         case .link:
-            Label(entry.text, systemImage: "link").font(.system(size: 13)).lineLimit(3).padding(12)
+            Label(entry.metadata.preview, systemImage: "link").font(.system(size: 13)).lineLimit(3).padding(12)
         case .file:
             Label(URL(fileURLWithPath: entry.text).lastPathComponent, systemImage: "doc")
                 .font(.system(size: 13)).lineLimit(3).padding(12)
         case .text:
-            Text(entry.text).font(.system(size: 13)).lineLimit(5).padding(12)
+            Text(entry.metadata.preview).font(.system(size: 13)).lineLimit(5).padding(12)
         }
     }
 

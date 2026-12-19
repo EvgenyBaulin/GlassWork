@@ -117,13 +117,8 @@ public final class RatesStore {
         }
     }
 
-    /// Owner's table (2026-11-16): the central bank sets its rates once a day, crypto moves all the time.
     nonisolated static func interval(of source: RateSource) -> TimeInterval {
-        switch source {
-        case .cbr: 60 * 60
-        case .coinGecko: 15 * 60
-        case .frankfurter: RefreshSchedule.interval
-        }
+        source.refreshInterval
     }
 
     /// Sources with pairs on screen whose turn has come.

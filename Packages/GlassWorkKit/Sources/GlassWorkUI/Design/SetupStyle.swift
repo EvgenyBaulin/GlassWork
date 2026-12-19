@@ -4,29 +4,22 @@ import SwiftUI
 /// Colours and small parts shared by the setup screens of the main window (Menu Bar, Widgets). The numbers come from
 /// the design.
 enum SetupStyle {
-    static let selection = Color(red: 0x25 / 255, green: 0x63 / 255, blue: 0xEB / 255)
+    static let selection = Color.accentColor
 
-    /// A colour that is one thing in the dark theme and another in the light one.
-    private static func themed(dark: NSColor, light: NSColor) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-        })
-    }
-
-    /// The card behind a group, an item or a block of rows.
-    static let card = themed(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.6))
-    /// Menu buttons and value chips.
-    static let control = themed(dark: .white.withAlphaComponent(0.1), light: .black.withAlphaComponent(0.07))
+    /// The card behind a group, an item or a block of rows: the grouped-form fill of System Settings.
+    static let card = PageStyle.cardFill
+    /// Value chips and other quiet controls.
+    static let control = Color(nsColor: .quaternarySystemFill)
     /// A secondary button, such as "Add app".
-    static let button = themed(dark: .white.withAlphaComponent(0.12), light: .black.withAlphaComponent(0.08))
-    /// Style previews and the segmented controls behind them.
-    static let field = themed(dark: .white.withAlphaComponent(0.08), light: .black.withAlphaComponent(0.06))
-    static let selectedSegment = themed(dark: .white.withAlphaComponent(0.2), light: .white)
-    static let note = Color.primary.opacity(0.55)
+    static let button = Color(nsColor: .quaternarySystemFill)
+    /// Style previews and the wells behind them.
+    static let field = Color(nsColor: .quaternarySystemFill)
+    static let selectedSegment = Color(nsColor: .controlColor)
+    static let note = Color.secondary
     /// The small heading above a group of rows.
-    static let dataTitle = Color.primary.opacity(0.6)
+    static let dataTitle = Color.secondary
     /// A highlighted item of the menu bar strip.
-    static let activeItem = themed(dark: .white.withAlphaComponent(0.24), light: .black.withAlphaComponent(0.12))
+    static let activeItem = Color.primary.opacity(0.14)
 
     static func wallpaperStops(_ scheme: ColorScheme) -> [Gradient.Stop] {
         if scheme == .dark {
@@ -47,7 +40,7 @@ enum SetupStyle {
 
 extension View {
     /// The rounded card behind a group of rows.
-    func setupCard(radius: CGFloat = 10) -> some View {
+    func setupCard(radius: CGFloat = PageStyle.cornerRadius) -> some View {
         modifier(SetupCardBackground(radius: radius))
     }
 }
@@ -111,7 +104,7 @@ struct SetupAsset: View {
     }
 }
 
-/// A button with a value and a chevron that opens a menu.
+/// A pop-up button with a value that opens a menu, drawn by the system.
 struct SetupChip<Items: View>: View {
     let title: String
     /// A choice the app has no setting for yet: drawn off and disabled.
@@ -122,47 +115,23 @@ struct SetupChip<Items: View>: View {
         Menu {
             items
         } label: {
-            HStack(spacing: 4) {
-                Text(title).font(.system(size: 11.5, weight: .medium))
-                SetupAsset("MenuBarChevronDown", width: 11)
-            }
-            .padding(.leading, 9)
-            .padding(.trailing, 6)
-            .frame(height: 24)
-            .background(SetupStyle.control, in: .rect(cornerRadius: 6))
-            .contentShape(.rect(cornerRadius: 6))
+            Text(title)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .controlSize(.small)
         .fixedSize()
         .disabled(isUnavailable)
-        .opacity(isUnavailable ? 0.5 : 1)
         .help(isUnavailable ? loc("Not available yet") : "")
     }
 }
 
-/// The 34 × 20 switch of the design. The design draws it for the dark theme only (the light frames reuse the "on"
-/// picture), so the light "off" picture is the dark one with its track in the light text colour at the same 18%.
+/// The system switch. Callers label it for VoiceOver with `accessibilityLabel`.
 struct SetupSwitch: View {
     @Binding var isOn: Bool
-    @Environment(\.colorScheme) private var scheme
-
-    private var imageName: String {
-        if isOn { return "MenuBarToggleOn" }
-        return scheme == .dark ? "MenuBarToggleOff" : "MenuBarToggleOffLight"
-    }
 
     var body: some View {
-        Button {
-            isOn.toggle()
-        } label: {
-            Image(imageName, bundle: .module)
-                .resizable()
-                .frame(width: 34, height: 21)
-                .frame(width: 34, height: 20, alignment: .top)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isToggle)
+        Toggle("", isOn: $isOn)
+            .labelsHidden()
+            .toggleStyle(.switch)
     }
 }
