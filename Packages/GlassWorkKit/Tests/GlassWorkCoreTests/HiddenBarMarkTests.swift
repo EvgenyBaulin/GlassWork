@@ -7,9 +7,9 @@ struct HiddenBarMarkTests {
         #expect(HiddenBarMark.symbol(isCollapsed: false, systemDrawsMark: false) == "chevron.right.2")
     }
 
-    /// Collapsed, the arrow opens the Hidden Bar; a single chevron tells it apart from the menu bar's own mark.
-    @Test func collapsedKeepsAnArrowForTheHiddenBar() {
-        #expect(HiddenBarMark.symbol(isCollapsed: true, systemDrawsMark: true) == "chevron.left")
+    /// Collapsed on macOS 27 the menu bar's own double chevron shows the items: a second arrow would only confuse.
+    @Test func collapsedLeavesTheMarkToTheMenuBar() {
+        #expect(HiddenBarMark.symbol(isCollapsed: true, systemDrawsMark: true) == nil)
     }
 
     /// Before macOS 27 the menu bar draws no such mark, so the separator keeps the double chevron.
