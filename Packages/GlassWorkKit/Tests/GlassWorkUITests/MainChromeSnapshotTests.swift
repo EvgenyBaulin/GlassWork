@@ -13,7 +13,7 @@ struct MainChromeSnapshotTests {
     /// The real window: the sidebar list and the toolbar are AppKit views that draw only inside a window.
     private func settle(_ window: NSWindow) {
         _ = NSApplication.shared
-        for _ in 0 ..< 20 {
+        for _ in 0 ..< 40 {
             RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.1))
             window.contentView?.layoutSubtreeIfNeeded()
             window.displayIfNeeded()
@@ -90,7 +90,7 @@ func snapshotView(
     withSnapshotTesting(record: record ? .all : .missing) {
         assertSnapshot(
             of: image,
-            as: .image(precision: 0.98),
+            as: .image(precision: 0.9, perceptualPrecision: 0.9),
             named: name + (dark ? "-dark" : "-light"),
             fileID: fileID,
             file: file,

@@ -15,9 +15,18 @@ final class MainWindowController {
     init(model: AppModel) {
         self.model = model
         navigation.onChange = { [weak self] in
-            self?.window?.title = self?.navigation.route.title ?? "GlassWork"
+            self?.refreshTitle()
             self?.reportVisibleSection()
         }
+    }
+
+    /// The window's title is set here, not by SwiftUI, so it is redrawn when the app's language changes.
+    func relocalize() {
+        refreshTitle()
+    }
+
+    private func refreshTitle() {
+        window?.title = navigation.route.title
     }
 
     func show(_ section: MainSection) {
