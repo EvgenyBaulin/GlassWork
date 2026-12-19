@@ -144,6 +144,6 @@ struct DockUtilitySwitch: View {
     let label: String
 
     var body: some View {
-        SetupSwitch(isOn: $isOn).accessibilityLabel(label)
+        SetupSwitch(isOn: $isOn).controlSize(.mini).accessibilityLabel(label)
     }
 }
