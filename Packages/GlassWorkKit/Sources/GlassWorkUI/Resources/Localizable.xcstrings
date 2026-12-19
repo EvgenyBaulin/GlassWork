@@ -25519,6 +25519,26 @@
         }
       }
     },
+    "%@ and %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ и %2$@"
+          }
+        }
+      }
+    },
+    "%@ are installed but have no sessions in the current 5-hour window or this week." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ установлены, но в текущем 5-часовом окне и на этой неделе сессий не было."
+          }
+        }
+      }
+    },
     "%@ h ago" : {
       "localizations" : {
         "ru" : {
@@ -25535,6 +25555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "занято %@"
+          }
+        }
+      }
+    },
+    "%@ is installed but has no sessions in the current 5-hour window or this week." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ установлен, но в текущем 5-часовом окне и на этой неделе сессий не было."
           }
         }
       }
@@ -25973,6 +26003,16 @@
         }
       }
     },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld ч %2$lld мин"
+          }
+        }
+      }
+    },
     "Next week: %lld events" : {
       "localizations" : {
         "ru" : {
@@ -26013,6 +26053,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет адресов для наблюдения"
+          }
+        }
+      }
+    },
+    "No AI coding tools found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты ИИ для кода не найдены"
           }
         }
       }
@@ -26133,6 +26183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последняя проверка обновлений"
+          }
+        }
+      }
+    },
+    "Learn More" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробнее"
           }
         }
       }
@@ -26403,6 +26463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показ и скрытие"
+          }
+        }
+      }
+    },
+    "Shown in the menu bar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывается в строке меню"
           }
         }
       }
@@ -27773,6 +27843,16 @@
         }
       }
     },
+    "Eject all" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Извлечь все"
+          }
+        }
+      }
+    },
     "Elevated" : {
       "localizations" : {
         "ru" : {
@@ -27889,6 +27969,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить PNG…"
+          }
+        }
+      }
+    },
+    "Scan Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Искать снова"
           }
         }
       }
@@ -28243,6 +28333,16 @@
         }
       }
     },
+    "GlassWork reads the usage files of %@. None were found on this Mac." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GlassWork читает файлы расхода %@. На этом Mac ни одного не нашлось."
+          }
+        }
+      }
+    },
     "GlassWork's items in the menu bar" : {
       "localizations" : {
         "ru" : {
@@ -28279,6 +28379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Меньше всего заряда"
+          }
+        }
+      }
+    },
+    "Lowest first" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала низкий заряд"
           }
         }
       }
@@ -28845,6 +28955,16 @@
         }
       }
     },
+    "Disk image · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Образ диска · %@"
+          }
+        }
+      }
+    },
     "disk space" : {
       "localizations" : {
         "ru" : {
@@ -28891,6 +29011,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Метка времени"
+          }
+        }
+      }
+    },
+    "Today %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня %@"
           }
         }
       }

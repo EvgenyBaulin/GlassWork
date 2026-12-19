@@ -32,25 +32,29 @@ struct PingPanel: View {
                 statsRow(stats)
             }
             if let since = log.upSince {
-                Divider()
-                InfoRow(title: loc("Up since"), value: since.timeText)
+                // The design leaves more room above this line than between the other blocks.
+                InfoRow(title: loc("Up since"), value: since.timeText).padding(.top, 8)
             }
         }
     }
 
-    @ViewBuilder
     private var headline: some View {
-        if log.isDown {
-            BigFigure(text: loc("No reply")).foregroundStyle(Palette.red)
-        } else if log.isOffline {
-            BigFigure(text: loc("Offline")).foregroundStyle(.secondary)
-        } else {
-            BigFigure(text: log.latest?.milliseconds.map(DeveloperText.milliseconds) ?? "—")
+        Group {
+            if log.isDown {
+                Text(loc("No reply")).foregroundStyle(Palette.red)
+            } else if log.isOffline {
+                Text(loc("Offline")).foregroundStyle(.secondary)
+            } else {
+                Text(log.latest?.milliseconds.map(DeveloperText.milliseconds) ?? "—")
+            }
         }
+        .font(.system(size: 34, weight: .heavy, design: .rounded))
+        .monospacedDigit()
+        .contentTransition(.numericText())
     }
 
     private var chart: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             InteractiveChart(series: [
                 ChartSeries(
                     id: "latency",
@@ -75,7 +79,7 @@ struct PingPanel: View {
                     isPlotted: false,
                     format: DeveloperText.milliseconds
                 ),
-            ], initialHover: initialHover)
+            ], height: 56, initialHover: initialHover)
             HStack {
                 Text(loc("30 min ago"))
                 Spacer()
@@ -97,8 +101,8 @@ struct PingPanel: View {
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
+        VStack(spacing: 4) {
+            Text(title).font(.system(size: 10)).foregroundStyle(.tertiary)
             Text(value).font(.system(size: 12, weight: .semibold)).monospacedDigit()
         }
         .frame(maxWidth: .infinity)

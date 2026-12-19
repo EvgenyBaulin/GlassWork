@@ -56,12 +56,14 @@ struct VPNPanel: View {
     }
 
     private func status(_ reading: VPNReading) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: reading.isConnected ? "shield.fill" : "shield")
-                .font(.system(size: 30))
-                .foregroundStyle(reading.isConnected ? Palette.green : .secondary)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title(reading)).font(.system(size: 17, weight: .semibold))
+        HStack(spacing: 10) {
+            if reading.isConnected {
+                PanelGlyph(kind: .shieldFill, box: 30, color: Palette.green)
+            } else {
+                PanelGlyph(kind: .shield, box: 30)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title(reading)).font(.system(size: 16, weight: .semibold))
                 if let name = reading.connectedService?.name {
                     Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
@@ -76,26 +78,34 @@ struct VPNPanel: View {
         return reading.isConnecting ? loc("Connecting…") : loc("Not connected")
     }
 
-    @ViewBuilder
     private func details(_ reading: VPNReading) -> some View {
-        if let since {
-            let time = since.timeText
-            InfoRow(title: loc("Since"), value: "\(time) · \(CompactDuration.format(now.timeIntervalSince(since)))")
-        }
-        if let tunnel = reading.tunnels.first {
-            InfoRow(title: loc("Interface"), value: tunnel.name)
-        }
-        if let kind = reading.connectedService?.kind {
-            InfoRow(title: loc("Type"), value: kind)
-        }
-        if let tunnel = reading.tunnels.first {
-            InfoRow(title: loc("Tunnel address"), value: tunnel.address)
+        VStack(alignment: .leading, spacing: ConnectionRow.spacing) {
+            if let since {
+                ConnectionRow(
+                    title: loc("Since"),
+                    value: "\(sinceText(since)) · \(ConnectionText.duration(now.timeIntervalSince(since)))"
+                )
+            }
+            if let tunnel = reading.tunnels.first {
+                ConnectionRow(title: loc("Interface"), value: tunnel.name, isCode: true)
+            }
+            if let kind = reading.connectedService?.kind {
+                ConnectionRow(title: loc("Type"), value: kind)
+            }
+            if let tunnel = reading.tunnels.first {
+                ConnectionRow(title: loc("Tunnel address"), value: tunnel.address, isCode: true)
+            }
         }
     }
 
+    /// "Today 8:21 AM", or the date as well when the tunnel came up on another day.
+    private func sinceText(_ date: Date) -> String {
+        Calendar.current.isDate(date, inSameDayAs: now) ? loc("Today \(date.timeText)") : date.dateTimeText
+    }
+
     private func serviceRow(_ service: VPNService) -> some View {
-        HStack {
-            Image(systemName: "shield").foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            PanelGlyph(kind: .shield, box: 16)
             Text("\(service.name) (\(service.kind))")
             Spacer()
             Text(service.status == .connecting ? loc("Connecting…") : loc("Not connected"))
@@ -150,15 +160,18 @@ struct WiFiPanel: View {
 
     @ViewBuilder
     private func connected(_ link: WiFiLink) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline) {
-                BigFigure(text: DeveloperText.decibels(link.rssi))
+                Text(DeveloperText.decibels(link.rssi))
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
                 Spacer()
                 quality(link.quality)
             }
             Text(loc("Signal (RSSI)")).font(.system(size: 11)).foregroundStyle(.secondary)
         }
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             InteractiveChart(
                 series: [ChartSeries(
                     id: "signal",
@@ -167,7 +180,8 @@ struct WiFiPanel: View {
                     points: signal,
                     format: { DeveloperText.decibels(WiFiSignal.rssi(plotted: $0)) }
                 )],
-                domain: WiFiSignal.domain
+                domain: WiFiSignal.domain,
+                height: 48
             )
             HStack {
                 Text(loc("60 s ago"))
@@ -178,15 +192,18 @@ struct WiFiPanel: View {
             .foregroundStyle(.tertiary)
         }
         Divider()
-        InfoRow(title: loc("Band · channel"), value: channel(link))
-        if let standard = link.standard {
-            InfoRow(title: loc("PHY mode"), value: standard)
+        VStack(alignment: .leading, spacing: ConnectionRow.spacing) {
+            ConnectionRow(title: loc("Band · channel"), value: channel(link))
+            if let standard = link.standard {
+                ConnectionRow(title: loc("PHY mode"), value: standard)
+            }
+            ConnectionRow(title: loc("Tx rate"), value: loc("\(Int(link.transmitRate.rounded())) Mb/s"), isCode: true)
+            ConnectionRow(
+                title: loc("Noise · SNR"),
+                value: "\(DeveloperText.decibels(link.noise)) · \(loc("\(link.signalToNoise) dB"))",
+                isCode: true
+            )
         }
-        InfoRow(title: loc("Tx rate"), value: loc("\(Int(link.transmitRate.rounded())) Mb/s"))
-        InfoRow(
-            title: loc("Noise · SNR"),
-            value: "\(DeveloperText.decibels(link.noise)) · \(loc("\(link.signalToNoise) dB"))"
-        )
         ReadOnlyNote(text: loc("The network name is never read, so no Location permission is needed."))
     }
 
@@ -203,5 +220,42 @@ struct WiFiPanel: View {
         case .weak: (loc("Weak"), Palette.red)
         }
         return Text(label.0).font(.system(size: 13, weight: .semibold)).foregroundStyle(label.1)
+    }
+}
+
+/// Label on the left, value on the right; addresses and measured figures in the monospaced face, as the design sets
+/// them.
+private struct ConnectionRow: View {
+    /// Rows sit 22 apart in the design.
+    static let spacing: CGFloat = 6.5
+
+    let title: String
+    let value: String
+    var isCode = false
+
+    var body: some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 12, design: isCode ? .monospaced : .default))
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+        .font(.system(size: 12))
+    }
+}
+
+enum ConnectionText {
+    /// "1 h 24 min", "5 min", "2 d 3 h".
+    static func duration(_ interval: TimeInterval) -> String {
+        let total = max(0, Int(interval)) / 60
+        let days = total / 1440
+        let hours = total % 1440 / 60
+        let minutes = total % 60
+        if days > 0 {
+            return loc("\(days) d \(hours) h")
+        }
+        return hours > 0 ? loc("\(hours) h \(minutes) min") : loc("\(minutes) min")
     }
 }

@@ -83,6 +83,13 @@ struct AIUsagePanelSnapshotTests {
         snapshotPanel(AIUsagePanel(reading: reading, refreshMinutes: 5, now: now), name: "ai-usage-not-signed-in")
     }
 
+    /// Found tools with nothing in either window yet are named in the empty state.
+    @Test(arguments: [true, false])
+    func noUsageYet(dark: Bool) {
+        let reading = AIUsageReading(tools: [AIToolUsage(tool: .claudeCode)], readAt: now)
+        snapshotPanel(AIUsagePanel(reading: reading, refreshMinutes: 5, now: now), name: "ai-usage-empty", dark: dark)
+    }
+
     /// A tool that was found but has no data is not a row: the signed-in ones close up without it.
     @Test func hidesToolsWithoutData() {
         #expect(sample.shownTools.map(\.tool) == [.claudeCode, .codex])

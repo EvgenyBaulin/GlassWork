@@ -126,7 +126,8 @@ struct ReadOnlyNote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.system(size: 10))
+            .lineSpacing(2)
             .foregroundStyle(.tertiary)
             .fixedSize(horizontal: false, vertical: true)
     }

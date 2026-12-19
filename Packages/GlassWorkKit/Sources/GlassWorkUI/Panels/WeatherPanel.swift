@@ -29,6 +29,35 @@ extension WeatherCondition {
     }
 }
 
+/// The weather glyphs the design draws (sun, sun with cloud, cloud, rain); the conditions it has no glyph for keep
+/// the system symbol in the same colour.
+struct WeatherGlyph: View {
+    let condition: WeatherCondition
+    let isDay: Bool
+    let size: CGFloat
+
+    private var drawn: (PanelGlyph.Kind, Color)? {
+        switch condition {
+        case .clear where isDay: (.sun, Palette.yellow)
+        case .partlyCloudy where isDay: (.cloudSun, Palette.yellow)
+        case .cloudy: (.cloud, .primary)
+        case .drizzle, .rain, .showers: (.rain, Palette.cyan)
+        default: nil
+        }
+    }
+
+    var body: some View {
+        if let (kind, color) = drawn {
+            PanelGlyph(kind: kind, box: size, color: color)
+        } else {
+            Image(systemName: condition.symbol(isDay: isDay))
+                .font(.system(size: size * 0.8))
+                .foregroundStyle(condition.tint)
+                .frame(width: size, height: size)
+        }
+    }
+}
+
 extension UVLevel {
     var title: String {
         switch self {
@@ -185,16 +214,17 @@ struct WeatherForecast: View {
     }
 
     private var summary: some View {
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(placeName).font(.system(size: 17, weight: .semibold)).lineLimit(1)
                 Text(conditionLine).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer(minLength: 8)
-            Image(systemName: report.current.condition.symbol(isDay: report.current.isDay))
-                .font(.system(size: 26))
-                .foregroundStyle(report.current.condition.tint)
-            BigFigure(text: Format.degrees(report.current.temperature))
+            Spacer(minLength: 0)
+            WeatherGlyph(condition: report.current.condition, isDay: report.current.isDay, size: 30)
+            Text(Format.degrees(report.current.temperature))
+                .font(.system(size: 46, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
         }
         .opacity(isStale ? 0.6 : 1)
     }
@@ -222,7 +252,7 @@ struct WeatherForecast: View {
 
     private func detail(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
             Text(value).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -231,21 +261,21 @@ struct WeatherForecast: View {
     private var hours: some View {
         HStack(spacing: 0) {
             ForEach(Array(report.hours.prefix(7).enumerated()), id: \.element.id) { index, hour in
-                VStack(spacing: 6) {
+                VStack(spacing: 0) {
                     Text(index == 0 && !isStale ? loc("Now") : hourLabel(hour.date))
-                        .font(.system(size: 11))
+                        .font(.system(size: 10))
                         .foregroundStyle(.secondary)
-                    Image(systemName: hour.condition.symbol(isDay: hour.isDay))
-                        .font(.system(size: 15))
-                        .foregroundStyle(hour.condition.tint)
-                        .frame(height: 18)
-                    Text(Format.degrees(hour.temperature)).font(.system(size: 12, weight: .medium))
+                    WeatherGlyph(condition: hour.condition, isDay: hour.isDay, size: 18).padding(.top, 8)
+                    Text(Format.degrees(hour.temperature))
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.top, 10)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.vertical, 10)
-        .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
+        .padding(.top, 10)
+        .padding(.bottom, 13)
+        .background(.white.opacity(0.07), in: .rect(cornerRadius: 12))
         .opacity(isStale ? 0.6 : 1)
     }
 
@@ -256,8 +286,12 @@ struct WeatherForecast: View {
     }
 
     private var days: some View {
-        PanelSection(title: loc("7-day forecast")) {
-            VStack(spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(loc("7-day forecast").uppercased())
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(0.4)
+                .foregroundStyle(.secondary)
+            VStack(spacing: 10) {
                 ForEach(Array(report.days.enumerated()), id: \.element.id) { index, day in
                     dayRow(day, isToday: index == 0)
                         .zIndex(hoveredDay == day.date ? 1 : 0)
@@ -270,16 +304,13 @@ struct WeatherForecast: View {
         HStack(spacing: 8) {
             Text(isToday ? loc("Today") : dayLabel(day.date))
                 .font(.system(size: 12, weight: .medium))
-                .frame(width: 46, alignment: .leading)
+                .frame(width: 48, alignment: .leading)
                 .lineLimit(1)
-            Image(systemName: day.condition.symbol(isDay: true))
-                .font(.system(size: 13))
-                .foregroundStyle(day.condition.tint)
-                .frame(width: 20)
+            WeatherGlyph(condition: day.condition, isDay: true, size: 16)
             Text(Format.degrees(day.low))
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(width: 32, alignment: .trailing)
+                .foregroundStyle(.primary.opacity(0.5))
+                .frame(width: 34, alignment: .trailing)
             DayRangeBar(
                 low: day.low,
                 high: day.high,
@@ -289,7 +320,7 @@ struct WeatherForecast: View {
             )
             Text(Format.degrees(day.high))
                 .font(.system(size: 12, weight: .semibold))
-                .frame(width: 32, alignment: .trailing)
+                .frame(width: 28, alignment: .trailing)
         }
         .contentShape(.rect)
         .onHover { isInside in

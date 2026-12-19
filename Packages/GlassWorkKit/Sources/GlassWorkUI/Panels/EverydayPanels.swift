@@ -444,18 +444,37 @@ struct ColourFormatPicker: View {
 
 struct DeviceBatteriesPanel: View {
     let monitor: SystemMonitor
+    @Environment(\.panelActions) private var actions
 
     var body: some View {
-        PanelFrame(module: .deviceBatteries, subtitle: "") {
-            DeviceBatteryList(devices: monitor.deviceBatteries, hasRead: monitor.hasReadDevices)
+        let options = actions.moduleOptions(.deviceBatteries)
+        DeviceBatteriesPanelContent(
+            devices: monitor.deviceBatteries,
+            hasRead: monitor.hasReadDevices,
+            alertBelow: Double(options.number(ItemOption.warnBelow, default: 20)) / 100
+        )
+    }
+}
+
+/// The panel from plain values, so a snapshot can draw it.
+struct DeviceBatteriesPanelContent: View {
+    let devices: [DeviceBattery]
+    let hasRead: Bool
+    /// The level the menu bar item turns red below.
+    var alertBelow = 0.2
+
+    var body: some View {
+        PanelFrame(module: .deviceBatteries, subtitle: devices.count > 1 ? loc("Lowest first") : "") {
+            DeviceBatteryList(devices: devices, hasRead: hasRead, alertBelow: alertBelow)
         }
     }
 }
 
-/// Accessory batteries, or what is happening instead: the first read still running, or no devices.
+/// Accessory batteries, lowest first, or what is happening instead: the first read still running, or no devices.
 struct DeviceBatteryList: View {
     let devices: [DeviceBattery]
     let hasRead: Bool
+    var alertBelow = 0.2
 
     var body: some View {
         if !hasRead {
@@ -467,21 +486,58 @@ struct DeviceBatteryList: View {
                 .foregroundStyle(.secondary)
                 .font(.system(size: 12))
         }
-        ForEach(devices) { device in
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(device.name).font(.system(size: 13))
-                    Spacer()
-                    if device.isCharging {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Palette.green)
-                            .help(loc("Charging"))
-                    }
-                    Text(Format.percent(device.charge)).monospacedDigit().font(.system(size: 13))
-                }
-                ThinBar(value: device.charge, tint: device.charge < 0.2 ? Palette.red : Palette.green)
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(devices.sorted { $0.charge < $1.charge }) { device in
+                row(device)
             }
+        }
+    }
+
+    /// Red below the alert level, orange while still low, green otherwise.
+    private func tint(_ charge: Double) -> Color {
+        if charge < alertBelow {
+            return Palette.red
+        }
+        return charge < 0.3 ? Palette.orange : Palette.green
+    }
+
+    private func row(_ device: DeviceBattery) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            ZStack {
+                Circle().fill(.primary.opacity(0.1))
+                PanelGlyph(kind: device.kind.glyph, box: 16)
+            }
+            .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text(device.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        Text(device.isCharging ? loc("Charging") : loc("Connected"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    if device.isCharging {
+                        PanelGlyph(kind: .bolt, box: 14, color: Palette.green)
+                    }
+                    Text(Format.percent(device.charge))
+                        .font(.system(size: 18, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(tint(device.charge))
+                }
+                ThinBar(value: device.charge, tint: tint(device.charge)).padding(.top, 6)
+            }
+        }
+    }
+}
+
+extension DeviceBattery.Kind {
+    var glyph: PanelGlyph.Kind {
+        switch self {
+        case .headphones: .headphones
+        case .mouse: .mouse
+        case .keyboard: .keyboard
+        case .trackpad, .other: .trackpad
         }
     }
 }
