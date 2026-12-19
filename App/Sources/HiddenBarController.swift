@@ -176,7 +176,8 @@ final class HiddenBarController {
         return items
     }
 
-    private func currentItems() async -> [HiddenBarItem] {
+    /// Every item where it is now, without opening the menu bar.
+    func currentItems() async -> [HiddenBarItem] {
         let entries = await MenuBarInventory.read(MenuBarInventory.runningApps()) + bar.ownEntries()
         let place = bar.hiddenGeometry()
         return HiddenBarItems.items(

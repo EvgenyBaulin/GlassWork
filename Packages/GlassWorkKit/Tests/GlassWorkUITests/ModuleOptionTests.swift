@@ -145,7 +145,7 @@ struct OptionTableTests {
         "Mono": "Моноширинный",
         "Never": "Никогда",
         "Next sunrise or sunset": "Ближайший восход или закат",
-        "None": "Без групп",
+        "No grouping": "Без групп",
         "Numbers": "Числа",
         "Pressure": "Давление",
         "Read / write": "Чтение и запись",

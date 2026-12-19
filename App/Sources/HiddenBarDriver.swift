@@ -47,6 +47,12 @@ final class HiddenBarDriver {
         changed()
     }
 
+    /// Shows the hidden items for a moment, or keeps them shown at least that long.
+    func peek(seconds: Int) {
+        machine.peek(seconds: seconds, now: Date())
+        changed()
+    }
+
     /// Opens what an item is in so it can be pressed. Never closes anything.
     func reveal(includingAlwaysHidden all: Bool) {
         guard machine.isCollapsed || (all && machine.phase == .revealed) else { return }

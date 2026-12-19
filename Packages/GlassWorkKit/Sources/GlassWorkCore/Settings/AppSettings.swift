@@ -78,8 +78,23 @@ public struct HidingSettings: Codable, Sendable, Equatable {
     /// Opens the hidden items when the pointer rests at the separator.
     public var showsOnHover = false
     public var hoverDelay = HiddenBarHoverDelay.medium
+    /// The separator shows how many items are hidden while they are. Read through Accessibility.
+    public var showsHiddenCount = false
+    /// The hidden items show for a moment when the Mac starts running on battery.
+    public var peeksOnBattery = false
+    /// The hidden items show for a moment when a VPN connects.
+    public var peeksOnVPN = false
+    /// The hidden items show for a moment 10 minutes before a calendar event.
+    public var peeksBeforeEvents = false
+    /// The hidden items show for a moment when what a hidden item says about itself changes.
+    public var peeksOnItemChange = false
 
     public init() {}
+
+    /// Something has to show the hidden items now and then.
+    public var peeks: Bool {
+        peeksOnBattery || peeksOnVPN || peeksBeforeEvents || peeksOnItemChange
+    }
 
     /// Hiding turned off, as an older version saved it.
     public static var off: HidingSettings {
@@ -96,6 +111,11 @@ public struct HidingSettings: Codable, Sendable, Equatable {
         hasAlwaysHidden = try container.decodeIfPresent(Bool.self, forKey: .hasAlwaysHidden) ?? false
         showsOnHover = try container.decodeIfPresent(Bool.self, forKey: .showsOnHover) ?? false
         hoverDelay = (try? container.decodeIfPresent(HiddenBarHoverDelay.self, forKey: .hoverDelay)) ?? .medium
+        showsHiddenCount = (try? container.decodeIfPresent(Bool.self, forKey: .showsHiddenCount)) ?? false
+        peeksOnBattery = (try? container.decodeIfPresent(Bool.self, forKey: .peeksOnBattery)) ?? false
+        peeksOnVPN = (try? container.decodeIfPresent(Bool.self, forKey: .peeksOnVPN)) ?? false
+        peeksBeforeEvents = (try? container.decodeIfPresent(Bool.self, forKey: .peeksBeforeEvents)) ?? false
+        peeksOnItemChange = (try? container.decodeIfPresent(Bool.self, forKey: .peeksOnItemChange)) ?? false
     }
 }
 

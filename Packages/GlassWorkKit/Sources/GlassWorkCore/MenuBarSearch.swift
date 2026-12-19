@@ -17,6 +17,8 @@ public struct MenuBarEntry: Sendable, Equatable, Identifiable {
     /// The owning app's bundle identifier, and the item's own accessibility identifier when it has one.
     public var bundleID: String?
     public var identifier: String?
+    /// Everything the item says about itself: title, description, help and value. Changes with what it shows.
+    public var status: String?
 
     public init(pid: Int32, index: Int, appName: String, title: String?, minX: Double, width: Double) {
         self.pid = pid
@@ -50,16 +52,63 @@ public struct MenuBarEntry: Sendable, Equatable, Identifiable {
     }
 
     /// The first of title, description and help that says something. Apps often leave the title empty, and the
-    /// description is then what a screen reader reads.
-    public static func label(title: String?, description: String?, help: String?) -> String? {
+    /// description is then what a screen reader reads. macOS's own items that say nothing are named after their
+    /// identifier.
+    public static func label(
+        title: String?,
+        description: String?,
+        help: String?,
+        identifier: String? = nil
+    ) -> String? {
         for text in [title, description, help] {
             let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if !trimmed.isEmpty {
                 return trimmed
             }
         }
-        return nil
+        return identifier.flatMap(systemName)
     }
+
+    /// Everything an item says, one part per line, for telling when it changes. Nil when it says nothing.
+    public static func status(_ parts: [String?]) -> String? {
+        let said = parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return said.isEmpty ? nil : said.joined(separator: "\n")
+    }
+
+    /// The app as a person knows it. On macOS 27 the menu bar's own process draws the clock, Control Center and
+    /// Live Activities; they are macOS's, not an app called MenuBarAgent.
+    public static func appName(_ name: String, bundleID: String?) -> String {
+        bundleID == "com.apple.MenuBarAgent" ? "macOS" : name
+    }
+
+    /// The name of one of macOS's own items, from its accessibility identifier.
+    public static func systemName(_ identifier: String) -> String? {
+        let prefix = "com.apple.menuextra."
+        guard identifier.hasPrefix(prefix) else { return nil }
+        let kind = identifier.dropFirst(prefix.count).lowercased()
+        return systemNames[kind] ?? (kind.isEmpty ? nil : kind.prefix(1).uppercased() + kind.dropFirst())
+    }
+
+    private static let systemNames = [
+        "airdrop": "AirDrop",
+        "battery": "Battery",
+        "bluetooth": "Bluetooth",
+        "clock": "Clock",
+        "controlcenter": "Control Center",
+        "display": "Display",
+        "focusmode": "Focus",
+        "keyboardbrightness": "Keyboard Brightness",
+        "nowplaying": "Now Playing",
+        "screenmirroring": "Screen Mirroring",
+        "siri": "Siri",
+        "sound": "Sound",
+        "spotlight": "Spotlight",
+        "textinput": "Input Source",
+        "timemachine": "Time Machine",
+        "user": "Fast User Switching",
+        "vpn": "VPN",
+        "wifi": "Wi-Fi",
+    ]
 }
 
 /// Which part of the menu bar an item is in, judged from where the separators are.
