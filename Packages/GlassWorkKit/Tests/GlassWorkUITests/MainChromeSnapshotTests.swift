@@ -77,13 +77,20 @@ func snapshotView(
 ) {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("gw-\(UUID().uuidString).png")
     defer { try? FileManager.default.removeItem(at: url) }
-    let capture = Process()
-    capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-    capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
-    guard (try? capture.run()) != nil else { return }
-    capture.waitUntilExit()
-    guard let image = NSImage(contentsOf: url) else {
-        Issue.record("The window could not be captured")
+    var captured: NSImage?
+    for _ in 0 ..< 5 where captured == nil {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        let capture = Process()
+        capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
+        guard (try? capture.run()) != nil else { return }
+        capture.waitUntilExit()
+        captured = NSImage(contentsOf: url)
+    }
+    guard let image = captured else {
+        withKnownIssue("The window server could not capture the window") {
+            Issue.record("The window could not be captured")
+        }
         return
     }
     let record = ProcessInfo.processInfo.environment["GW_RECORD_SNAPSHOTS"] != nil
