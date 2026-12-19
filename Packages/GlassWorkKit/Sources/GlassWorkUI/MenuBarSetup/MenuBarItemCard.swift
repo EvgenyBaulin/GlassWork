@@ -30,9 +30,18 @@ struct MenuBarItemCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             head
-            preview
-            heading(loc("Style"))
-            styles
+            MenuBarItemStylePicker(
+                module: module,
+                content: ItemContent.content(
+                    module, monitor: monitor, style: store.settings.numberStyle, options: setting.options
+                ),
+                numbers: store.settings.numberStyle,
+                monitor: monitor,
+                selection: Binding(
+                    get: { setting.style },
+                    set: { style in store.update { $0.update(module) { $0.style = style } } }
+                )
+            )
             if !shows.isEmpty {
                 heading(loc("Shows"))
                 ForEach(shows) { spec in
@@ -82,63 +91,6 @@ struct MenuBarItemCard: View {
                 }
             }
         }
-    }
-
-    private var preview: some View {
-        ZStack {
-            SetupWallpaper(angle: 167.1095196796931)
-            item(setting.style).scaleEffect(1.25)
-        }
-        .frame(height: 46)
-        .clipShape(.rect(cornerRadius: 8))
-    }
-
-    private func item(_ style: DisplayStyle) -> some View {
-        MenuBarItemView(
-            module: module,
-            style: style,
-            numbers: store.settings.numberStyle,
-            options: setting.options,
-            monitor: monitor
-        )
-    }
-
-    private var styles: some View {
-        let all = DisplayStyle.allCases
-        return VStack(spacing: 10) {
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(all.prefix(3), id: \.self) { styleCell($0) }
-            }
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(all.dropFirst(3), id: \.self) { styleCell($0) }
-            }
-        }
-    }
-
-    private func styleCell(_ style: DisplayStyle) -> some View {
-        let isSelected = style == setting.style
-        return Button {
-            store.update { $0.update(module) { $0.style = style } }
-        } label: {
-            VStack(spacing: 4) {
-                item(style)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 34)
-                    .background(SetupStyle.field, in: .rect(cornerRadius: 7))
-                    .overlay {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.blue, lineWidth: 2)
-                        }
-                    }
-                Text(style.title)
-                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.7))
-                    .lineLimit(1)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
     }
 
     private func showRow(_ spec: ModuleOptionSpec) -> some View {
