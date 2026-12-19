@@ -7078,7 +7078,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вставка"
+            "value": "Вставить"
           }
         }
       }
@@ -7131,6 +7131,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доступ к буферу обмена запрещён"
+          }
+        }
+      }
+    },
+    "Pasting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставка"
           }
         }
       }
@@ -20421,7 +20431,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Копирование"
+            "value": "Скопировать"
           }
         }
       }
