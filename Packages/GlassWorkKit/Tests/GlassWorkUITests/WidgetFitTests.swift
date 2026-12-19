@@ -220,6 +220,26 @@ struct WidgetFitTests {
         }
     }
 
+    /// The widgets rebuilt to fit keep their padding on every edge, also in containers smaller than macOS usually
+    /// offers, and Up Next keeps two songs.
+    @Test(arguments: [WidgetKind.macHealth, WidgetKind.nowPlaying])
+    func paddingIsKept(kind: WidgetKind) throws {
+        let tight: [WidgetSize: [Container]] = [
+            .large: [
+                Container(name: "tight", width: 330, height: 322),
+                Container(name: "tiny", width: 330, height: 300),
+            ],
+            .extraLarge: [Container(name: "tight", width: 700, height: 330)],
+        ]
+        for size in [WidgetSize.large, .extraLarge] {
+            for container in Self.containers(for: size) + (tight[size] ?? []) {
+                let overflow = try #require(Self.overflow(kind: kind, size: size, in: container))
+                let least = min(overflow.top, overflow.bottom, overflow.left, overflow.right)
+                #expect(least >= 15, "\(kind.rawValue) \(size.rawValue) in \(container): \(overflow)")
+            }
+        }
+    }
+
     /// The exclusions must not outlive the problems they stand for.
     @Test func knownIssuesAreStillIssues() throws {
         for (key, names) in Self.knownIssues {

@@ -374,6 +374,7 @@ final class AppModel {
         demand.nowPlaying = wantsNowPlaying
         demand.simulators = docked.contains(.simulators)
         monitor.nowPlaying.wantsLyrics = wantsLyrics
+        monitor.nowPlaying.wantsQueueArtwork = wantsQueueArtwork
         monitor.demand = demand
         monitor.weather.isActive = isWanted(.weather) || placed.contains(.weather)
         monitor.rates.isActive = isWanted(.rates) || placed.contains(.rates)
@@ -511,6 +512,12 @@ private extension AppModel {
     var wantsNowPlaying: Bool {
         // The island shows music only when Now Playing already runs for something else.
         isWanted(.nowPlaying) || nowPlaying.hasSystemWidget
+    }
+
+    /// Covers of the songs coming up come from the player, or are looked up online like lyrics are.
+    var wantsQueueArtwork: Bool {
+        guard store.settings.module(.nowPlaying)?.options[ModuleOption.onlineLyrics] != "false" else { return false }
+        return wantsNowPlaying
     }
 
     var wantsLyrics: Bool {
