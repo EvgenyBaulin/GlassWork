@@ -134,6 +134,7 @@ struct CPUPanelContent: View {
                             title: loc("CPU"),
                             color: Palette.blue,
                             points: shown,
+                            axisFormat: { Format.percent($0) },
                             format: { Format.percent($0, style: .precise) }
                         ),
                         topAppSeries(shown),
@@ -142,7 +143,8 @@ struct CPUPanelContent: View {
                     height: 56,
                     initialHover: initialHover,
                     areaOpacity: 0.22,
-                    lineWidth: 1.6
+                    lineWidth: 1.6,
+                    axes: .values
                 )
                 RangeSummary(range: range, stats: RangeStats(shown), reachesBeforeStart: reachesBeforeStart(range))
             }
@@ -470,12 +472,14 @@ struct GPUPanelContent: View {
                             title: loc("GPU"),
                             color: Palette.purple,
                             points: points(range),
+                            axisFormat: { Format.percent($0) },
                             format: { Format.percent($0, style: .precise) }
                         )],
                         domain: 0 ... 1,
                         height: 56,
                         areaOpacity: 0.22,
-                        lineWidth: 1.6
+                        lineWidth: 1.6,
+                        axes: .values
                     )
                     RangeSummary(range: range)
                 }

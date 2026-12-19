@@ -13,6 +13,8 @@ struct BatterySnapshotTests {
         ("discharging", BatterySample(charge: 0.62, isCharging: false, isOnAC: false)),
         ("charging", BatterySample(charge: 0.35, isCharging: true, isOnAC: true)),
         ("plugged", BatterySample(charge: 1, isCharging: false, isOnAC: true)),
+        ("held", BatterySample(charge: 0.8, isCharging: false, isOnAC: true)),
+        ("charging-full", BatterySample(charge: 0.97, isCharging: true, isOnAC: true)),
         ("low", BatterySample(charge: 0.08, isCharging: false, isOnAC: false)),
     ]
 
@@ -23,7 +25,7 @@ struct BatterySnapshotTests {
             let strip = NSStackView()
             strip.orientation = .horizontal
             strip.spacing = 8
-            for style in [DisplayStyle.symbol, .figure, .graph, .graphAndFigure] {
+            for style in [DisplayStyle.symbol, .figure, .graph, .graphAndFigure, .labelled] {
                 let renderer = MenuBarItemRenderer(
                     module: .battery,
                     style: style,
@@ -32,9 +34,7 @@ struct BatterySnapshotTests {
                 )
                 renderer.appearance = appearance
                 let content = ItemContent.battery(state.sample, style: .compact, options: [:])
-                let width = MenuBarItemView.width(
-                    module: .battery, style: style, numbers: .compact, monitor: SystemMonitor()
-                )
+                let width = MenuBarItemView.width(content, style: style)
                 let size = CGSize(width: width, height: 24)
                 let view = NSImageView(frame: CGRect(origin: .zero, size: size))
                 view.image = try #require(renderer.image(content: content, size: size))
