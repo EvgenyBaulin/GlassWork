@@ -24382,6 +24382,23 @@
         }
       }
     },
+    "Menu bar items": {
+      "comment": "Nominative title of the Menu Bar settings tab.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значки"
+          }
+        }
+      }
+    },
     "Items": {
       "localizations": {
         "en": {

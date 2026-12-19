@@ -290,7 +290,7 @@ public struct ItemContent {
     }
 }
 
-/// A module in one of the five display styles, at the menu bar's 24 pt height.
+/// A preview drawn by the status item's renderer, at the menu bar's 24 pt height.
 public struct MenuBarItemView: View {
     private let module: ModuleID
     private let style: DisplayStyle
@@ -313,25 +313,13 @@ public struct MenuBarItemView: View {
     }
 
     public var body: some View {
-        let content = ItemContent.content(module, monitor: monitor, style: numbers, options: options)
-        HStack(spacing: 4) {
-            switch style {
-            case .symbol: symbol(content)
-            case .figure:
-                if content.showsSymbol {
-                    symbol(content)
-                }
-                figure(content)
-            case .graph: symbol(content); graph(content)
-            case .graphAndFigure: graph(content); figure(content)
-            case .labelled: label(content); figure(content)
-            }
-        }
-        .foregroundStyle(content.alert ?? .primary)
-        .opacity(content.isDimmed ? 0.5 : 1)
-        .frame(height: 22)
-        .padding(.horizontal, 4)
-        .allowsHitTesting(false)
+        MenuBarItemPreview(
+            module: module,
+            style: style,
+            content: ItemContent.content(module, monitor: monitor, style: numbers, options: options),
+            numbers: numbers,
+            monitor: monitor
+        )
     }
 
     /// Fixed item width, so the menu bar never jiggles as figures change.
@@ -350,8 +338,15 @@ public struct MenuBarItemView: View {
     /// The width for content already read. A charging battery adds its bolt after the figure.
     static func width(_ content: ItemContent, style: DisplayStyle) -> CGFloat {
         let font = NSFont.monospacedDigitSystemFont(ofSize: content.secondLine == nil ? 12 : 9, weight: .medium)
-        var text = content.figureWidth
-            ?? ceil(MenuBarArrowText.attributed(content.template, attributes: [.font: font]).size().width)
+        func measured(_ text: String) -> CGFloat {
+            ceil(MenuBarArrowText.attributed(text, attributes: [.font: font]).size().width)
+        }
+        let accent = content.accent.map { 4 + measured($0.text) } ?? 0
+        var text = content.figureWidth ?? max(
+            measured(content.template),
+            measured(content.text(for: style)) + accent,
+            measured(content.secondLine ?? "")
+        )
         if ChargingLook.isCharging(content), ChargingLook.boltFollowsFigure(style) {
             text += ChargingLook.boltGap + ChargingLook.boltWidth
         }
@@ -359,96 +354,19 @@ public struct MenuBarItemView: View {
         if content.isHidden {
             return 0
         }
+        let graph = MenuBarItemRenderer.graphWidth(content, style: style)
+        let graphGap: CGFloat = graph > 0 ? 4 : 0
         return switch style {
         case .symbol: 16 + padding
         case .figure: (content.showsSymbol ? 16 + 4 : 0) + text + padding
-        case .graph: 16 + 4 + graphWidth + padding
-        case .graphAndFigure: graphWidth + 4 + text + padding
+        case .graph:
+            if case .battery = content.glyph {
+                graph + padding
+            } else {
+                16 + graphGap + graph + padding
+            }
+        case .graphAndFigure: graph + graphGap + text + padding
         case .labelled: 8 + 4 + text + padding
         }
-    }
-
-    private static let graphWidth: CGFloat = 34
-
-    private func symbol(_ content: ItemContent) -> some View {
-        Image(systemName: content.symbol ?? module.symbol, variableValue: content.symbolLevel)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(content.swatch ?? .primary)
-            .frame(width: 16)
-    }
-
-    private func figure(_ content: ItemContent) -> some View {
-        VStack(alignment: .leading, spacing: -1) {
-            HStack(spacing: 4) {
-                Text.arrows(content.text(for: style))
-                if let accent = content.accent {
-                    Text(accent.text).foregroundStyle(accent.color ?? .primary)
-                }
-            }
-            if let second = content.secondLine {
-                Text.arrows(second)
-            }
-        }
-        .font(.system(size: content.secondLine == nil ? 12 : 9, weight: .medium))
-        .monospacedDigit()
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func graph(_ content: ItemContent) -> some View {
-        switch content.glyph {
-        case let .ring(value):
-            Circle()
-                .trim(from: 0, to: min(max(value, 0), 1))
-                .stroke(style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: 12, height: 12)
-        case let .dots(filled, faint):
-            HStack(spacing: 2) {
-                ForEach(0 ..< min(filled + faint, 5), id: \.self) { index in
-                    Circle().opacity(index < filled ? 1 : 0.3).frame(width: 5, height: 5)
-                }
-            }
-        case .symbol:
-            if style == .graphAndFigure {
-                symbol(content)
-            }
-        case let .progress(value):
-            ZStack(alignment: .leading) {
-                Capsule().opacity(0.25)
-                Capsule().frame(width: Self.graphWidth * ItemProgress.clamp(value))
-            }
-            .frame(width: Self.graphWidth, height: 4)
-        case .battery:
-            symbol(content)
-        case let .bars(levels):
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-                    Capsule().frame(width: 3, height: 3 + 11 * level)
-                }
-            }
-        case nil:
-            if let values = content.graphValues(monitor) {
-                Sparkline(
-                    values: values,
-                    domain: content.domain,
-                    color: content.accent?.color ?? content.alert ?? .primary
-                )
-                .frame(width: Self.graphWidth, height: 16)
-            }
-        }
-    }
-
-    private func label(_ content: ItemContent) -> some View {
-        let text = content.label ?? module.shortLabel
-        let isLong = text.count > 3
-        return VStack(spacing: isLong ? -1 : -1.5) {
-            ForEach(Array(text.enumerated()), id: \.offset) { _, letter in
-                Text(String(letter))
-            }
-        }
-        .font(.system(size: isLong ? 5 : 6.5, weight: .bold))
-        .frame(width: 8)
     }
 }
