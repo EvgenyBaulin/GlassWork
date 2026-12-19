@@ -228,7 +228,7 @@ final class ClipboardController {
             onUse: { [weak self] in self?.use($0, plainText: false) },
             onCancel: { [weak self] in self?.closeQuickPaste() }
         )
-        let hosting = NSHostingView(rootView: view.modifier(PanelGlass()))
+        let hosting = NSHostingView(rootView: view.modifier(PanelGlass()).appLocale())
         hosting.sizingOptions = [.intrinsicContentSize]
         let window = GlassPanel()
         window.contentView = hosting

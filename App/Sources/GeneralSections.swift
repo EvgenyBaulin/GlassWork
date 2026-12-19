@@ -3,17 +3,26 @@ import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
 
-/// The language macOS started the app with, read before the override is written.
+/// The language macOS started the app with, read before the override is written. What macOS draws for the app
+/// stays in it until the next launch.
 enum LaunchLanguage {
     static let value = LanguageOverride.stored()
 }
 
 extension AppModel {
-    /// Hands the language, clock and week choices to the formatters, and the language to macOS.
+    /// Hands the language, clock and week choices to the formatters and the app's text, and the language to macOS
+    /// for what it draws itself. SwiftUI views follow on their own; the AppKit parts are rebuilt here.
     func applyRegional() {
         _ = LaunchLanguage.value
-        RegionalFormat.apply(store.settings.regional)
+        let shown = AppLocalization.localization
+        RegionalFormat.apply(store.settings.regional, systemLanguages: LanguageOverride.systemLanguages())
         LanguageOverride.apply(store.settings.regional.language)
+        if AppLocalization.localization != shown {
+            statusBar.relocalize()
+            panels.relocalize()
+            // The widgets read the language from the snapshot.
+            Task { await publishSystemWidgets() }
+        }
     }
 }
 

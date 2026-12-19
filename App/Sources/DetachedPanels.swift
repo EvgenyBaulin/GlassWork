@@ -59,6 +59,13 @@ final class DetachedPanels {
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// The titles in the new language. The panels inside follow on their own.
+    func relocalize() {
+        for (module, window) in windows {
+            window.title = module.title
+        }
+    }
+
     /// Closes the window of a module, if it has one.
     func close(_ module: ModuleID) {
         windows[module]?.close()
@@ -69,6 +76,7 @@ final class DetachedPanels {
             .environment(\.panelActions, model.actions)
             .environment(\.fanControl, model.fans)
             .environment(\.chargeControl, model.charging)
+            .appLocale()
         // The size the panel asks for under the menu bar is where a new window starts.
         let natural = NSHostingView(rootView: panel).fittingSize
         let scrolling = ScrollView(.vertical) {

@@ -7529,6 +7529,23 @@
         }
       }
     },
+    "Rate open" : {
+      "comment" : "Exchange rate at the start of the period, next to High and Low",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытие"
+          }
+        }
+      }
+    },
     "Rates": {
       "localizations": {
         "ru": {
@@ -7987,22 +8004,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сброс"
-          }
-        }
-      }
-    },
-    "Restart GlassWork to apply the language.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart GlassWork to apply the language."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перезапустите GlassWork, чтобы применить язык."
           }
         }
       }
@@ -9251,6 +9252,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Системный Dock"
+          }
+        }
+      }
+    },
+    "System menus and dialogs switch after GlassWork restarts." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные меню и диалоги сменят язык после перезапуска GlassWork."
           }
         }
       }
@@ -17086,7 +17097,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открытие"
+            "value": "Открыть"
           }
         }
       }

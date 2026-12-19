@@ -24,7 +24,7 @@ public extension DockPresets {
     /// The key is built first: written inside the value it would become "Folder %@", which is not in the catalog.
     internal static func folderTitle(_ name: String) -> String {
         let key = "Folder \(name)"
-        return String(localized: String.LocalizationValue(key), bundle: .module)
+        return loc(String.LocalizationValue(key))
     }
 }
 

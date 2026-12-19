@@ -118,7 +118,7 @@ final class DockController {
         guard panel.contentView == nil else { return }
         let hosting = NSHostingView(
             rootView: DockView(state: state, monitor: model.monitor, actions: actions)
-                .environment(\.panelActions, model.actions)
+                .environment(\.panelActions, model.actions).appLocale()
         )
         // The window's size is decided here. Left to the content it would grow from its corner, sideways.
         hosting.sizingOptions = []
