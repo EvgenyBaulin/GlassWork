@@ -16,22 +16,16 @@ public enum UpdateGroup: String, CaseIterable, Sendable {
     }
 }
 
-public enum UpdateRunState: Sendable, Equatable {
-    case running
-    case succeeded(String)
-    case failed(String)
-    case opened
-    case terminalOpened
-}
-
-/// Shared state for the menu bar, Hub and main window. Only `run` starts an update.
+/// Shared state for the menu bar, Hub and main window. Updates start only in response to an explicit action.
 @MainActor
 @Observable
 public final class UpdatesModel {
     public let store: UpdatesStore
-    public private(set) var states: [String: UpdateRunState] = [:]
-    @ObservationIgnored private var executedUpdates: [String: AvailableUpdate] = [:]
-    @ObservationIgnored private let runner: any ProcessRunning
+    public let queue: UpdateQueue
+    public var states: [String: UpdateRunState] { queue.states }
+    @ObservationIgnored public var openTerminal: (@MainActor ([AvailableUpdate]) async throws -> Void)?
+    public private(set) var isOpeningTerminal = false
+    public private(set) var isOpeningManual = false
     @ObservationIgnored public var open: (@MainActor (UpdateAction) async throws -> Void)?
 
     public init(
@@ -39,14 +33,15 @@ public final class UpdatesModel {
         runner: any ProcessRunning = ProcessRunner(environment: UpdateCommandReader.toolEnvironment())
     ) {
         self.store = store
-        self.runner = runner
+        queue = UpdateQueue(runner: runner)
+        queue.onDrained = { [weak self] in await self?.check() }
     }
 
     public var updates: [AvailableUpdate] { store.updates }
 
     public var count: Int { updates.count { !isCompleted($0) } }
 
-    public var hasRunningUpdate: Bool { states.values.contains(.running) }
+    public var hasRunningUpdate: Bool { queue.isRunning }
 
     public func check(only sources: Set<UpdateSourceID>? = nil, ifDue: Bool = false) async {
         guard !hasRunningUpdate, !store.isChecking else { return }
@@ -61,10 +56,12 @@ public final class UpdatesModel {
         guard !Task.isCancelled else { return }
         // A successful command can leave a package pinned or unchanged. A fresh check is authoritative.
         for update in updates where (sources?.contains(update.source) ?? true)
-            && store.errorsBySource[update.source] == nil && isCompleted(update)
+            && store.errorsBySource[update.source] == nil
         {
-            states[update.id] = nil
-            executedUpdates[update.id] = nil
+            switch state(for: update) {
+            case .succeeded, .opened, .terminalOpened: queue.record(nil, for: update)
+            default: break
+            }
         }
     }
 
@@ -83,7 +80,7 @@ public final class UpdatesModel {
     }
 
     public func state(for update: AvailableUpdate) -> UpdateRunState? {
-        executedUpdates[update.id] == update ? states[update.id] : nil
+        queue.state(for: update)
     }
 
     public func isCompleted(_ update: AvailableUpdate) -> Bool {
@@ -91,64 +88,105 @@ public final class UpdatesModel {
         return false
     }
 
-    public func canUpdateAll(source: UpdateSourceID) -> Bool {
-        let rows = updates.filter { $0.source == source && !isCompleted($0) }
-        return !rows.isEmpty && rows.allSatisfy(\.action.isBackgroundCommand)
+    public var backgroundUpdates: [AvailableUpdate] {
+        eligibleUpdates.filter(\.action.isBackgroundCommand)
     }
 
-    public func runAll(source: UpdateSourceID) async {
-        guard !hasRunningUpdate, !store.isChecking, canUpdateAll(source: source) else { return }
-        let pending = updates.filter { $0.source == source && !isCompleted($0) }
-        // Serial execution avoids overlapping package manager locks.
-        for update in pending {
-            guard !Task.isCancelled else { break }
-            await run(update)
-            if case .failed = state(for: update) { break }
+    public var terminalUpdates: [AvailableUpdate] {
+        eligibleUpdates.filter {
+            if case let .command(argv, _) = $0.action {
+                return argv.first.map { !$0.isEmpty } == true && !$0.action.isBackgroundCommand
+            }
+            return false
         }
+    }
+
+    public var manualUpdates: [AvailableUpdate] {
+        eligibleUpdates.filter {
+            if case .command = $0.action { return false }
+            return true
+        }
+    }
+
+    private var eligibleUpdates: [AvailableUpdate] {
+        updates.filter { update in
+            guard update.source != .macOS, !isCompleted(update) else { return false }
+            switch state(for: update) {
+            case .queued, .running, .opened, .terminalOpened: return false
+            default: return true
+            }
+        }.sorted {
+            let left = Self.batchPriority($0), right = Self.batchPriority($1)
+            return left == right ? $0.id < $1.id : left < right
+        }
+    }
+
+    private static func batchPriority(_ update: AvailableUpdate) -> Int {
+        switch update.source {
+        case .homebrew: update.id.hasPrefix("brew:cask:") ? 1 : 0
+        case .npm: 2
+        case .pipx: 3
+        case .gems: 4
+        case .rustup: 5
+        case .codingTools: 6
+        default: 7
+        }
+    }
+
+    public func canUpdateAll(source: UpdateSourceID) -> Bool {
+        backgroundUpdates.contains { $0.source == source }
+    }
+
+    public func runAll(source: UpdateSourceID? = nil) async {
+        guard !store.isChecking else { return }
+        queue.enqueue(backgroundUpdates.filter { source == nil || $0.source == source })
+        await queue.waitUntilIdle()
+    }
+
+    public func runAllInTerminal() async {
+        guard !store.isChecking, !isOpeningTerminal, let openTerminal else { return }
+        let pending = terminalUpdates
+        guard !pending.isEmpty else { return }
+        isOpeningTerminal = true
+        defer { isOpeningTerminal = false }
+        for update in pending { queue.record(.running, for: update) }
+        do {
+            try await openTerminal(pending)
+            for update in pending { queue.record(.terminalOpened, for: update) }
+        } catch {
+            for update in pending { queue.record(.failed(String(describing: error)), for: update) }
+        }
+    }
+
+    public func openAll() async {
+        guard !isOpeningManual else { return }
+        isOpeningManual = true
+        defer { isOpeningManual = false }
+        for update in manualUpdates { await run(update) }
     }
 
     public func run(_ update: AvailableUpdate) async {
-        guard !hasRunningUpdate, !store.isChecking, !isCompleted(update), updates.contains(update) else { return }
-        executedUpdates[update.id] = update
-        states[update.id] = .running
+        guard !store.isChecking, !isCompleted(update), updates.contains(update) else { return }
+        switch state(for: update) {
+        case .queued, .running: return
+        default: break
+        }
+        if update.action.isBackgroundCommand {
+            queue.enqueue([update])
+            await queue.waitUntilIdle()
+            return
+        }
+        queue.record(.running, for: update)
         do {
-            if case let .command(argv, _) = update.action, update.action.isBackgroundCommand {
-                guard let executable = argv.first, !executable.isEmpty else {
-                    throw UpdateError.invalidOutput("Empty command")
-                }
-                let result = try await runner.run(executable, arguments: Array(argv.dropFirst()), timeout: 1800)
-                let output = [result.stdout, result.stderr].filter { !$0.isEmpty }.joined(separator: "\n")
-                let detail = String(output.suffix(4000)).trimmingCharacters(in: .whitespacesAndNewlines)
-                states[update.id] = result.status == 0 ? .succeeded(detail) : .failed(
-                    detail.isEmpty
-                        ? "Exit status: \(result.status)" : detail
-                )
+            guard let open else { throw UpdateError.invalidOutput("Action unavailable") }
+            try await open(update.action)
+            if case .command = update.action {
+                queue.record(.terminalOpened, for: update)
             } else {
-                guard let open else { throw UpdateError.invalidOutput("Action unavailable") }
-                try await open(update.action)
-                if case .command = update.action {
-                    states[update.id] = .terminalOpened
-                } else {
-                    states[update.id] = .opened
-                }
+                queue.record(.opened, for: update)
             }
         } catch {
-            states[update.id] = .failed(String(describing: error))
+            queue.record(.failed(String(describing: error)), for: update)
         }
-    }
-}
-
-public extension UpdateAction {
-    var isBackgroundCommand: Bool {
-        guard case let .command(argv, needsTerminal) = self, let executable = argv.first else { return false }
-        return !needsTerminal && !argv.isEmpty && URL(filePath: executable).lastPathComponent != "sudo"
-    }
-
-    /// Each argument is one shell word, including quotes, newlines and shell substitutions in names.
-    static func terminalScript(argv: [String]) -> String {
-        let command = argv.map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
-            .joined(separator: " ")
-        let cleanup = "/bin/rm -f -- \"$0\"\n/bin/rmdir -- \"${0:h}\" 2>/dev/null\n"
-        return "#!/bin/zsh\n" + command + "\nresult=$?\n" + cleanup + "exit $result\n"
     }
 }
