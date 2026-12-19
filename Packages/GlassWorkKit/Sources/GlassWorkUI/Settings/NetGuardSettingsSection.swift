@@ -4,8 +4,8 @@ import NetGuardCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Network protection on the VPN page in Settings: allowed countries, what to pause, the rule list
-/// and the watches that pause traffic before the next country check.
+/// The settings of network protection, under the status on its page: allowed countries, what to pause, the rule
+/// list and the watches that pause traffic before the next country check.
 public struct NetGuardSettingsSection: View {
     private let controller: NetGuardController
     @State private var rulesDraft: String
@@ -22,80 +22,75 @@ public struct NetGuardSettingsSection: View {
     }
 
     public var body: some View {
-        Section {
-            Toggle(loc("Network Protection"), isOn: Binding(
-                get: { controller.settings.protectionEnabled },
-                set: { controller.setProtectionEnabled($0) }
-            ))
-            Text(loc("""
-            Checks the country of your public IP address and pauses traffic when it is not one you allowed, \
-            for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed \
-            traffic after a few seconds.
-            """))
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            if !NetGuardText.hasEnoughSources(settings) {
-                Text(NetGuardText.tooFewSources)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.orange)
+        VStack(alignment: .leading, spacing: 14) {
+            SettingsGroup(loc("Country Check")) {
+                SettingsRow(
+                    loc("Allowed countries only"),
+                    caption: loc("""
+                    Checks the country of your public IP address and pauses traffic when it is not one you allowed, \
+                    for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed \
+                    traffic after a few seconds.
+                    """)
+                )
+                if !NetGuardText.hasEnoughSources(settings) {
+                    SettingsDivider()
+                    SettingsRow(
+                        NetGuardText.tooFewSources,
+                        systemImage: "exclamationmark.triangle.fill",
+                        imageTint: Palette.orange
+                    )
+                }
             }
-            filterRow
-        } header: {
-            Text(loc("Network Protection"))
-        }
-        Section(loc("Allowed Countries")) {
-            KeyboardNavigationRows(settings.allowedCountries, id: \.self) { code in
-                HStack {
-                    Text("\(NetGuardText.flag(code)) \(NetGuardText.countryName(code))")
-                    Spacer()
-                    Button(loc("Remove")) {
-                        controller.updateSettings { $0.allowedCountries.removeAll { $0 == code } }
+            SettingsGroup(loc("Allowed Countries")) {
+                ForEach(settings.allowedCountries, id: \.self) { code in
+                    SettingsRow("\(NetGuardText.flag(code)) \(NetGuardText.countryName(code))") {
+                        SettingsButton(loc("Remove")) {
+                            controller.updateSettings { $0.allowedCountries.removeAll { $0 == code } }
+                        }
                     }
-                    .buttonStyle(.borderless)
+                    SettingsDivider()
+                }
+                SettingsRow(loc("Add Country")) {
+                    SettingsPopUp(
+                        [(value: "", title: loc("Choose…"))] + Self.countries
+                            .filter { !settings.allowedCountries.contains($0) }
+                            .map { (value: $0, title: "\(NetGuardText.flag($0)) \(NetGuardText.countryName($0))") },
+                        selection: $countryToAdd
+                    )
+                }
+                .onChange(of: countryToAdd) { _, code in
+                    guard !code.isEmpty else { return }
+                    controller.updateSettings { $0.allowedCountries.append(code) }
+                    countryToAdd = ""
                 }
             }
-            Picker(loc("Add Country"), selection: $countryToAdd) {
-                Text(loc("Choose…")).tag("")
-                ForEach(Self.countries.filter { !settings.allowedCountries.contains($0) }, id: \.self) { code in
-                    Text("\(NetGuardText.flag(code)) \(NetGuardText.countryName(code))").tag(code)
+            SettingsGroup(loc("What to Pause")) {
+                SettingsRow(loc("When the country is wrong")) {
+                    SettingsPopUp(
+                        [
+                            (value: BlockMode.blockListed, title: loc("Only the listed sites")),
+                            (value: BlockMode.allowOnlyListed, title: loc("Everything except the listed sites")),
+                        ],
+                        selection: binding(\.mode)
+                    )
                 }
+                SettingsDivider()
+                rulesEditor
+                    .padding(.vertical, 8)
             }
-            .onChange(of: countryToAdd) { _, code in
-                guard !code.isEmpty else { return }
-                controller.updateSettings { $0.allowedCountries.append(code) }
-                countryToAdd = ""
+            SettingsGroup(loc("Pause Sooner")) {
+                SettingsToggleRow(
+                    loc("Pause until the first check after a network change or wake"), isOn: binding(\.strictMode)
+                )
+                SettingsDivider()
+                SettingsToggleRow(loc("Pause when the country can’t be found out"), isOn: binding(\.blockWhenUnknown))
+                SettingsDivider()
+                SettingsToggleRow(loc("Pause when the VPN tunnel disappears"), isOn: binding(\.tunnelWatch))
+                SettingsDivider()
+                proxyRow
+                SettingsDivider()
+                SettingsToggleRow(loc("Hide the IP address"), isOn: binding(\.hideIP))
             }
-        }
-        Section(loc("What to Pause")) {
-            Picker(loc("When the country is wrong"), selection: binding(\.mode)) {
-                Text(loc("Only the listed sites")).tag(BlockMode.blockListed)
-                Text(loc("Everything except the listed sites")).tag(BlockMode.allowOnlyListed)
-            }
-            rulesEditor
-        }
-        Section(loc("Pause Sooner")) {
-            Toggle(loc("Pause until the first check after a network change or wake"), isOn: binding(\.strictMode))
-            Toggle(loc("Pause when the country can’t be found out"), isOn: binding(\.blockWhenUnknown))
-            Toggle(loc("Pause when the VPN tunnel disappears"), isOn: binding(\.tunnelWatch))
-            proxyRow
-            Toggle(loc("Hide the IP address"), isOn: binding(\.hideIP))
-        }
-    }
-
-    // MARK: Filter
-
-    @ViewBuilder
-    private var filterRow: some View {
-        if let issue = controller.filterIssue {
-            HStack {
-                Label(NetGuardText.issue(issue), systemImage: "exclamationmark.shield")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button(NetGuardText.fixTitle(issue)) { controller.fixFilter() }
-            }
-        } else {
-            Label(loc("Network filter installed"), systemImage: "checkmark.shield")
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -224,20 +219,20 @@ public struct NetGuardSettingsSection: View {
 
     // MARK: Proxy
 
-    @ViewBuilder
     private var proxyRow: some View {
-        Toggle(loc("Pause when the local proxy stops answering"), isOn: Binding(
-            get: { settings.proxyWatch != nil },
-            set: { isOn in
-                let endpoint = isOn ? controller.systemProxy() ?? ProxyEndpoint(host: "127.0.0.1", port: 1080) : nil
-                controller.updateSettings { $0.proxyWatch = endpoint }
-            }
-        ))
-        if let proxy = settings.proxyWatch {
-            Text(loc("Watching \(proxy.host):\(String(proxy.port))"))
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-        }
+        SettingsToggleRow(
+            loc("Pause when the local proxy stops answering"),
+            caption: settings.proxyWatch.map { loc("Watching \($0.host):\(String($0.port))") },
+            isOn: Binding(
+                get: { settings.proxyWatch != nil },
+                set: { isOn in
+                    let endpoint = isOn
+                        ? controller.systemProxy() ?? ProxyEndpoint(host: "127.0.0.1", port: 1080)
+                        : nil
+                    controller.updateSettings { $0.proxyWatch = endpoint }
+                }
+            )
+        )
     }
 
     // MARK: Helpers

@@ -49,6 +49,8 @@ final class AppModel {
     lazy var mainWindow = MainWindowController(model: self)
     /// The settings page chosen under Menu Bar or Settings in the main window.
     let settingsNavigation = SettingsNavigation()
+    /// Whether the old SafeNet filter is still on, for the Network Protection page.
+    let legacyFilter = LegacyFilterDetector()
     private lazy var runningApps = RunningAppsObserver(store: monitor.apps)
     private lazy var quickQuit = QuickQuitController(model: self)
     private let quitter = QuitService(system: WorkspaceQuitSystem())
@@ -149,7 +151,8 @@ final class AppModel {
             useClipboardEntry: { [weak self] entry, plain in self?.clipboard.use(entry, plainText: plain) },
             isPasteAllowed: { Accessibility.isTrusted },
             openFanCurves: { [weak self] in self?.showFanCurves() },
-            moduleOptions: { [weak self] in self?.store.settings.module($0)?.options ?? [:] }
+            moduleOptions: { [weak self] in self?.store.settings.module($0)?.options ?? [:] },
+            openMainSection: { [weak self] in self?.showMainWindow($0) }
         )
     }
 

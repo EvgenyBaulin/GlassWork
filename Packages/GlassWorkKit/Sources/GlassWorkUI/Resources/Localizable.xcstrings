@@ -25261,6 +25261,176 @@
         }
       }
     },
+    "Traffic is not checked until then.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До этого времени трафик не проверяется."
+          }
+        }
+      }
+    },
+    "Waiting for approval in System Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждёт подтверждения в Системных настройках"
+          }
+        }
+      }
+    },
+    "The old SafeNet filter is still on.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый фильтр SafeNet всё ещё включён."
+          }
+        }
+      }
+    },
+    "Legacy filter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый фильтр"
+          }
+        }
+      }
+    },
+    "Network filter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сетевой фильтр"
+          }
+        }
+      }
+    },
+    "Current check": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последняя проверка"
+          }
+        }
+      }
+    },
+    "Pause until tomorrow": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза до завтра"
+          }
+        }
+      }
+    },
+    "Legacy filter detected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найден старый фильтр"
+          }
+        }
+      }
+    },
+    "The filter of the old SafeNet app is still on. Two filters at once can conflict. Turn it off in System Settings › General › Login Items & Extensions › Network Extensions.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтр старого приложения SafeNet всё ещё включён. Два фильтра сразу могут мешать друг другу. Выключите его в Системных настройках › Основные › Объекты входа и расширения › Расширения сети."
+          }
+        }
+      }
+    },
+    "Open Network Extensions…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть расширения сети…"
+          }
+        }
+      }
+    },
+    "Not part of this build": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет в этой сборке"
+          }
+        }
+      }
+    },
+    "This build of GlassWork does not include the network filter.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой сборке GlassWork нет сетевого фильтра."
+          }
+        }
+      }
+    },
+    "Pauses traffic when your public IP is not in a country you allowed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ставит трафик на паузу, если ваш внешний IP не в разрешённой стране."
+          }
+        }
+      }
+    },
+    "Network Protection: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита сети: %@"
+          }
+        }
+      }
+    },
+    "Open settings…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки…"
+          }
+        }
+      }
+    },
+    "Country Check": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка страны"
+          }
+        }
+      }
+    },
+    "Allowed countries only": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только разрешённые страны"
+          }
+        }
+      }
+    },
     "One rule per line: domain:, full:, keyword:, regexp:, as in Xray.": {
       "localizations": {
         "ru": {
