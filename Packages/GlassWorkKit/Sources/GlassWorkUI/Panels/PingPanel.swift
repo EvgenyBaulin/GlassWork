@@ -79,7 +79,7 @@ struct PingPanel: View {
                     isPlotted: false,
                     format: DeveloperText.milliseconds
                 ),
-            ], height: 56, initialHover: initialHover)
+            ], height: 56, initialHover: initialHover, axes: .values)
             HStack {
                 Text(loc("30 min ago"))
                 Spacer()

@@ -28,6 +28,8 @@ public struct ChartSeries: Identifiable {
     public let color: Color
     public let points: [History<Double>.Point]
     public let format: (Double) -> String
+    /// Shorter text for the value axis, such as `50%` where the readout says `50.0%`. Nil uses `format`.
+    public let axisFormat: ((Double) -> String)?
     /// False for a value shown only in the hover readout, such as Ping's loss next to its latency.
     public let isPlotted: Bool
 
@@ -37,6 +39,7 @@ public struct ChartSeries: Identifiable {
         color: Color,
         points: [History<Double>.Point],
         isPlotted: Bool = true,
+        axisFormat: ((Double) -> String)? = nil,
         format: @escaping (Double) -> String
     ) {
         self.id = id
@@ -44,6 +47,7 @@ public struct ChartSeries: Identifiable {
         self.color = color
         self.points = points
         self.isPlotted = isPlotted
+        self.axisFormat = axisFormat
         self.format = format
     }
 
@@ -69,6 +73,7 @@ public struct InteractiveChart: View {
     private let sharedScale: Bool
     private let areaOpacity: Double
     private let lineWidth: CGFloat?
+    private let axes: ChartAxes
     @State private var hover: Date?
     /// The segment of a stacked bar under the cursor.
     @State private var hoverSeries: String?
@@ -80,7 +85,7 @@ public struct InteractiveChart: View {
     /// `initialHover` starts the chart as if the cursor were there, for tests of the hover state, and
     /// `initialHoverSeries` picks the segment of a stacked bar. `showsTotal` puts the sum of a stacked bar in the
     /// tooltip's heading. `areaOpacity` is how much of a series' colour fills its area, and a nil `lineWidth` leaves
-    /// the area without a line on top.
+    /// the area without a line on top. `axes` adds value and time labels, for charts with room for them.
     public init(
         series: [ChartSeries],
         domain: ClosedRange<Double>? = nil,
@@ -95,7 +100,8 @@ public struct InteractiveChart: View {
         initialHover: Date? = nil,
         initialHoverSeries: String? = nil,
         areaOpacity: Double = 0.28,
-        lineWidth: CGFloat? = 1.5
+        lineWidth: CGFloat? = 1.5,
+        axes: ChartAxes = .none
     ) {
         self.series = series
         self.domain = domain
@@ -109,14 +115,17 @@ public struct InteractiveChart: View {
         self.sharedScale = sharedScale
         self.areaOpacity = areaOpacity
         self.lineWidth = lineWidth
+        self.axes = axes
         _hover = State(initialValue: initialHover)
         _hoverSeries = State(initialValue: initialHoverSeries)
     }
 
     public var body: some View {
-        chart
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
+        scaled
+            .chartXAxis { axisLayout.timeAxis }
+            .chartXAxis(axes.showsTime ? .visible : .hidden)
+            .chartYAxis { axisLayout.valueAxis }
+            .chartYAxis(axes.showsValues ? .visible : .hidden)
             .chartLegend(.hidden)
             .chartYScale(domain: yDomain)
             .chartOverlay { proxy in
@@ -131,6 +140,20 @@ public struct InteractiveChart: View {
 
     private var plottedSeries: [ChartSeries] {
         series.filter(\.isPlotted)
+    }
+
+    private var axisLayout: ChartAxisLayout {
+        ChartAxisLayout(axes: axes, series: plottedSeries, mirrored: mirrored, sharedScale: sharedScale)
+    }
+
+    /// A time axis holds the chart to its span, so the labels stay put while the history fills up.
+    @ViewBuilder
+    private var scaled: some View {
+        if style == .area, let domain = axisLayout.timeDomain {
+            chart.chartXScale(domain: domain)
+        } else {
+            chart
+        }
     }
 
     private var chart: some View {
@@ -265,33 +288,32 @@ public struct InteractiveChart: View {
     /// keeps one scale for both.
     private func plotted(_ value: Double, index: Int) -> Double {
         guard mirrored else { return value }
-        let peak = max(
-            (sharedScale ? plottedSeries.flatMap(\.points) : plottedSeries[index].points).map(\.value).max() ?? 1,
-            0.000_1
-        )
+        let peak = ChartAxisLayout.peak(of: index, in: plottedSeries, sharedScale: sharedScale)
         return value / peak * (index == 0 ? 1 : -1)
     }
 
+    /// Axes take room around the plot, so the cursor and the tooltip are measured from where the plot starts.
     private func hoverLayer(proxy: ChartProxy, geometry: GeometryProxy) -> some View {
-        ZStack(alignment: .topLeading) {
+        let plot = proxy.plotFrame.map { geometry[$0] } ?? CGRect(origin: .zero, size: geometry.size)
+        return ZStack(alignment: .topLeading) {
             Rectangle()
                 .fill(.clear)
                 .contentShape(Rectangle())
                 .onContinuousHover { phase in
                     switch phase {
                     case let .active(location):
-                        hover = snapped(proxy.value(atX: location.x, as: Date.self))
-                        hoverSeries = segment(atY: proxy.value(atY: location.y, as: Double.self))
+                        hover = snapped(proxy.value(atX: location.x - plot.minX, as: Date.self))
+                        hoverSeries = segment(atY: proxy.value(atY: location.y - plot.minY, as: Double.self))
                     case .ended:
                         hover = nil
                         hoverSeries = nil
                     }
                 }
-            if let hover, let frame = segmentFrame(at: hover, proxy: proxy, size: geometry.size) {
+            if let hover, let frame = segmentFrame(at: hover, proxy: proxy, size: plot.size) {
                 RoundedRectangle(cornerRadius: 2)
                     .strokeBorder(.white, lineWidth: 1.5)
                     .frame(width: frame.width, height: frame.height)
-                    .offset(x: frame.minX, y: frame.minY)
+                    .offset(x: plot.minX + frame.minX, y: plot.minY + frame.minY)
                     .allowsHitTesting(false)
             }
             if let hover, let position = proxy.position(forX: hover) {
@@ -304,7 +326,7 @@ public struct InteractiveChart: View {
                 )
                 .fixedSize()
                 .alignmentGuide(.leading) { size in
-                    -tooltipX(position, width: size.width, container: geometry.size.width)
+                    -tooltipX(plot.minX + position, width: size.width, container: geometry.size.width)
                 }
                 .offset(y: height < Self.tallEnoughForTooltip ? height + 4 : 0)
                 .allowsHitTesting(false)

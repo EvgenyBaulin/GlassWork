@@ -33,6 +33,32 @@ public enum BatteryPowerState: Equatable, Sendable {
     }
 }
 
+/// The charging look of the Battery item: a green battery, and a green bolt after the figure.
+@MainActor
+enum ChargingLook {
+    /// Room the bolt takes after the figure, with the gap before it.
+    static let boltWidth: CGFloat = 8
+    static let boltGap: CGFloat = 2
+
+    static func isCharging(_ content: ItemContent) -> Bool {
+        if case .battery(_, .charging) = content.glyph {
+            return true
+        }
+        return false
+    }
+
+    /// Styles that write the figure get the bolt beside it; the others keep it inside the battery.
+    static func boltFollowsFigure(_ style: DisplayStyle) -> Bool {
+        style == .figure || style == .graphAndFigure || style == .labelled
+    }
+
+    /// The system green on a dark bar. On a light bar it is too pale against white, so a deeper green is used.
+    static func green(dark: Bool) -> NSColor {
+        dark ? NSColor(srgbRed: 0.188, green: 0.820, blue: 0.345, alpha: 1)
+            : NSColor(srgbRed: 0.141, green: 0.541, blue: 0.239, alpha: 1)
+    }
+}
+
 /// Keys in `ModuleSettings.options`.
 public enum ModuleOption {
     public static let sensor = "sensor"
@@ -318,8 +344,16 @@ public struct MenuBarItemView: View {
         monitor: SystemMonitor
     ) -> CGFloat {
         let content = ItemContent.content(module, monitor: monitor, style: numbers, options: options)
+        return width(content, style: style)
+    }
+
+    /// The width for content already read. A charging battery adds its bolt after the figure.
+    static func width(_ content: ItemContent, style: DisplayStyle) -> CGFloat {
         let font = NSFont.monospacedDigitSystemFont(ofSize: content.secondLine == nil ? 12 : 9, weight: .medium)
-        let text = content.figureWidth ?? ceil((content.template as NSString).size(withAttributes: [.font: font]).width)
+        var text = content.figureWidth ?? ceil((content.template as NSString).size(withAttributes: [.font: font]).width)
+        if ChargingLook.isCharging(content), ChargingLook.boltFollowsFigure(style) {
+            text += ChargingLook.boltGap + ChargingLook.boltWidth
+        }
         let padding: CGFloat = 8
         if content.isHidden {
             return 0

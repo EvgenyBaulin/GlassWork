@@ -152,15 +152,29 @@ struct OverviewPage: View {
         _ color: Color,
         _ points: OverviewReadings.Points
     ) -> ChartSeries {
-        ChartSeries(id: id, title: title, color: color, points: points) { Format.percent($0, style: .precise) }
+        ChartSeries(id: id, title: title, color: color, points: points, axisFormat: { Format.percent($0) }) {
+            Format.percent($0, style: .precise)
+        }
     }
 
     private var networkSeries: [ChartSeries] {
         [
-            ChartSeries(id: "download", title: loc("Download"), color: Palette.teal, points: readings.downloadPoints) {
+            ChartSeries(
+                id: "download",
+                title: loc("Download"),
+                color: Palette.teal,
+                points: readings.downloadPoints,
+                axisFormat: { "↓ \(Format.rate($0))" }
+            ) {
                 Format.rate($0, style: .precise)
             },
-            ChartSeries(id: "upload", title: loc("Upload"), color: Palette.blue, points: readings.uploadPoints) {
+            ChartSeries(
+                id: "upload",
+                title: loc("Upload"),
+                color: Palette.blue,
+                points: readings.uploadPoints,
+                axisFormat: { "↑ \(Format.rate($0))" }
+            ) {
                 Format.rate($0, style: .precise)
             },
         ]
@@ -176,12 +190,20 @@ struct OverviewPage: View {
         )
     }
 
+    /// Taller than a panel's chart, to leave the plot its height next to the value and time labels.
     private func chart(
         _ series: [ChartSeries],
         domain: ClosedRange<Double>? = nil,
         mirrored: Bool = false
     ) -> some View {
-        InteractiveChart(series: series, domain: domain, mirrored: mirrored, initialHover: chartHover)
+        InteractiveChart(
+            series: series,
+            domain: domain,
+            mirrored: mirrored,
+            height: 104,
+            initialHover: chartHover,
+            axes: .lastMinute
+        )
     }
 
     private var topApps: some View {
