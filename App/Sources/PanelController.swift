@@ -202,6 +202,7 @@ final class PanelController {
             .modifier(PanelGlass())
             .environment(\.panelActions, model.actions)
             .environment(\.fanControl, model.fans)
+            .environment(\.chargeControl, model.charging)
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
         let window = GlassPanel()

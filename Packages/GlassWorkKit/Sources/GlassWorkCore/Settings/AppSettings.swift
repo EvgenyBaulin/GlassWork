@@ -161,6 +161,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var clipboard = ClipboardSettings()
     public var welcomeCompleted = false
     public var fans = FanSettings()
+    public var charging = ChargingSettings()
     public var windowTiles = WindowTilesSettings()
     public var hub = HubSettings()
     public var island = IslandSettings()
@@ -211,7 +212,7 @@ extension AppSettings {
     private enum CodingKeys: String, CodingKey {
         case version, modules, numberStyle, hiding, alerts, widgets, dock, weather, rates, clipboard, welcomeCompleted
         case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, showsInDock, shortcuts, island, regional
-        case detachedPanels
+        case detachedPanels, charging
     }
 
     /// Missing keys fall back to defaults so hand-edited files keep working.
@@ -233,6 +234,7 @@ extension AppSettings {
         welcomeCompleted = try container.decodeIfPresent(Bool.self, forKey: .welcomeCompleted) ?? false
         // A broken hand edit of the fan section must not cost the rest of the file.
         fans = (try? container.decodeIfPresent(FanSettings.self, forKey: .fans)) ?? FanSettings()
+        charging = (try? container.decodeIfPresent(ChargingSettings.self, forKey: .charging)) ?? ChargingSettings()
         windowTiles = (try? container.decodeIfPresent(WindowTilesSettings.self, forKey: .windowTiles))
             ?? WindowTilesSettings()
         personalWidgets = (try? container.decodeIfPresent(PersonalWidgetSettings.self, forKey: .personalWidgets))

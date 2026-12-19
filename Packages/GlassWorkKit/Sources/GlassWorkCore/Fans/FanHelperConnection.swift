@@ -1,7 +1,7 @@
 import Foundation
 
 /// The app's XPC connection to the helper.
-public final class FanHelperConnection: FanHelperClient, @unchecked Sendable {
+public final class FanHelperConnection: FanHelperClient, ChargeHelperClient, @unchecked Sendable {
     // @unchecked: `connection` is immutable and NSXPCConnection is safe to call from any thread.
     private let connection: NSXPCConnection
 
@@ -31,6 +31,12 @@ public final class FanHelperConnection: FanHelperClient, @unchecked Sendable {
         await call { proxy, reply in
             let wire = command.wire
             proxy.setFan(command.fan, action: wire.action.rawValue, rpm: wire.rpm, reply: reply)
+        }
+    }
+
+    public func setCharging(_ output: ChargeOutput) async -> Bool {
+        await call { proxy, reply in
+            proxy.setCharging(output.allowsCharging, adapterOn: output.adapterOn, reply: reply)
         }
     }
 

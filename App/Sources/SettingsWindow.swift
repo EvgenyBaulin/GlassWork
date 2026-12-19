@@ -300,6 +300,7 @@ struct ModulePane: View {
     let monitor: SystemMonitor
     /// Read once: a Mac does not gain or lose its battery while Settings is open.
     private let hasBattery = HardwareAvailability.current.hasBattery
+    @Environment(\.chargeControl) private var chargeControl
 
     private var lacksBattery: Bool {
         module == .battery && !hasBattery
@@ -347,6 +348,12 @@ struct ModulePane: View {
                 ModuleOptionRows(module: module, store: store)
             }
             .disabled(lacksBattery)
+            if module == .battery, hasBattery, let chargeControl {
+                ChargingSettingsPane(control: chargeControl, battery: monitor.battery) {
+                    NSWorkspace.shared
+                        .open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
+                }
+            }
             if module == .sensors {
                 SensorsMenuBarSection(selection: sensor, sample: monitor.sensors)
                 SensorGroupsSection(store: store)

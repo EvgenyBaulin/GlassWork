@@ -3,10 +3,44 @@ import SwiftUI
 
 struct BatteryPanel: View {
     let monitor: SystemMonitor
+    @Environment(\.chargeControl) private var control
+    @Environment(\.panelActions) private var actions
 
     var body: some View {
-        BatteryPanelContent(battery: monitor.battery, apps: monitor.apps.apps)
-            .onAppear { monitor.apps.refresh() }
+        BatteryPanelContent(
+            battery: monitor.battery,
+            apps: monitor.apps.apps,
+            charging: chargingState,
+            chargingActions: chargingActions
+        )
+        .onAppear {
+            monitor.apps.refresh()
+            // Approval happens in System Settings, so the state may have changed since last time.
+            control?.refreshHelperState()
+        }
+    }
+
+    /// Nil on a Mac whose firmware has no charging switch: there is nothing to offer.
+    private var chargingState: ChargingPanelState? {
+        guard let control, control.capabilities.canLimit else { return nil }
+        return ChargingPanelState(
+            settings: control.settings,
+            capabilities: control.capabilities,
+            activity: control.activity,
+            isHelperReady: control.canControl,
+            isToppingUp: control.isToppingUp,
+            isDischarging: control.isDischarging,
+            hasProblem: control.problem != nil
+        )
+    }
+
+    private var chargingActions: ChargingPanelActions {
+        ChargingPanelActions(
+            update: { change in control?.updateSettings(change) },
+            setTopUp: { start in start ? control?.startTopUp() : control?.stopTopUp() },
+            setDischarge: { start in start ? control?.startDischarge() : control?.stopDischarge() },
+            openSettings: { actions.openSettings(.battery) }
+        )
     }
 }
 
@@ -14,6 +48,8 @@ struct BatteryPanel: View {
 struct BatteryPanelContent: View {
     let battery: BatterySample?
     let apps: [AppUsage]
+    var charging: ChargingPanelState?
+    var chargingActions = ChargingPanelActions()
     @Environment(\.panelActions) private var actions
 
     /// The design lists three apps, each as High or Medium.
@@ -45,6 +81,10 @@ struct BatteryPanelContent: View {
         ) {
             if let battery {
                 summary(battery)
+                if let charging {
+                    Divider()
+                    BatteryChargingSection(state: charging, battery: battery, actions: chargingActions)
+                }
                 Divider()
                 details(battery)
                 energyApps
@@ -70,9 +110,10 @@ struct BatteryPanelContent: View {
             .frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 3) {
                 Text(Self.timeText(battery)).font(.system(size: 16, weight: .semibold))
-                Text(Self.caption(battery))
+                Text(Self.caption(battery, status: status(battery)))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 4)
             Spacer(minLength: 0)
@@ -112,9 +153,17 @@ struct BatteryPanelContent: View {
         return battery.isCharging ? loc("\(time) to full") : loc("\(time) left")
     }
 
-    static func caption(_ battery: BatterySample) -> String {
-        if battery.isCharging { return loc("Charging") }
-        return battery.isOnAC ? loc("On power adapter") : loc("At current use")
+    /// Why the battery charges or not: GlassWork's own reason first, then what macOS reports.
+    private func status(_ battery: BatterySample) -> ChargeStatus {
+        ChargeStatus.classify(
+            battery: battery,
+            activity: charging?.activity ?? .idle,
+            systemLimit: charging?.capabilities.systemLimit
+        )
+    }
+
+    static func caption(_ battery: BatterySample, status: ChargeStatus? = nil) -> String {
+        (status ?? ChargeStatus.classify(battery: battery)).caption
     }
 
     /// "Normal · 91% capacity"; under 80% of the design capacity the system recommends service.

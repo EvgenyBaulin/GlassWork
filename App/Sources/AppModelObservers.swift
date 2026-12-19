@@ -71,12 +71,14 @@ extension AppModel {
                 guard let self else { return }
                 self.monitor.sleeps.record(.sleep)
                 Task { await self.fans.willSleep() }
+                Task { await self.charging.willSleep() }
             }
         }
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.monitor.sleeps.record(.wake)
                 self?.fans.didWake()
+                self?.charging.didWake()
             }
         }
         for name in pause {

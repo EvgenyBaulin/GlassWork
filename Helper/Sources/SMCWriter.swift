@@ -4,6 +4,7 @@ import IOKit
 
 /// The only code in the project that can write to the SMC. It needs root, and lives in this target
 /// so that the app and the tests cannot reach it. Everything else goes through `FanSMCAccess`.
+/// It writes nothing but fan keys and the charging switches `ChargeHelperService` lists.
 final class SMCWriter: FanSMCAccess {
     private static let selector: UInt32 = 2
     private static let writeCommand: UInt8 = 6
@@ -29,7 +30,8 @@ final class SMCWriter: FanSMCAccess {
     }
 
     func write(_ key: String, bytes: [UInt8]) -> Bool {
-        guard FanHelperService.isWritable(key),
+        // Fan keys take any value the fan service checked; charging keys only their fixed values.
+        guard FanHelperService.isWritable(key) || ChargeHelperService.isAllowedWrite(key, bytes: bytes),
               let current = reader.read(key),
               current.bytes.count == bytes.count,
               bytes.count <= MemoryLayout<SMCMessage>.size

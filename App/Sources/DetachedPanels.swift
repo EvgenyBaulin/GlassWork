@@ -68,6 +68,7 @@ final class DetachedPanels {
         let panel = ModulePanel(module: module, monitor: model.monitor)
             .environment(\.panelActions, model.actions)
             .environment(\.fanControl, model.fans)
+            .environment(\.chargeControl, model.charging)
         // The size the panel asks for under the menu bar is where a new window starts.
         let natural = NSHostingView(rootView: panel).fittingSize
         let scrolling = ScrollView(.vertical) {
