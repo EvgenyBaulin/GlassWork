@@ -8,9 +8,10 @@ public struct ChargingSettings: Sendable, Equatable {
     /// Stops charging at `limit`. Every other option works only while this is on.
     public var isEnabled = false
     public var limit = 80
-    /// Lets the charge drift down by `sailingRange` before charging again.
+    /// Top-up protection: after reaching the limit, charging stays paused until the charge has fallen by
+    /// `sailingRange` percent. The keys keep their first name so saved settings carry over.
     public var isSailingEnabled = false
-    public var sailingRange = 5
+    public var sailingRange = 10
     /// Pauses charging while the battery is at or above `heatCelsius`.
     public var isHeatProtectionEnabled = false
     public var heatCelsius = 35.0
@@ -23,6 +24,8 @@ public struct ChargingSettings: Sendable, Equatable {
 
     public static let limitRange = 20 ... 100
     public static let sailingRangeRange = 1 ... 20
+    /// What the picker offers; a saved value outside it is still shown.
+    public static let sailingRangeChoices = [5, 10, 15, 20]
     public static let heatRange = 30.0 ... 45.0
     /// Charging resumes this far below the heat threshold, so it does not flicker at the edge.
     public static let heatHysteresis = 2.0
@@ -67,7 +70,7 @@ extension ChargingSettings: Codable {
         isEnabled = lossy(.isEnabled, false)
         limit = lossy(.limit, 80)
         isSailingEnabled = lossy(.isSailingEnabled, false)
-        sailingRange = lossy(.sailingRange, 5)
+        sailingRange = lossy(.sailingRange, 10)
         isHeatProtectionEnabled = lossy(.isHeatProtectionEnabled, false)
         heatCelsius = lossy(.heatCelsius, 35)
         isTopUpEnabled = lossy(.isTopUpEnabled, false)

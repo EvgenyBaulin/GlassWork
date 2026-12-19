@@ -46,6 +46,21 @@ struct ChargingSnapshotTests {
     }
 
     @Test(arguments: [true, false])
+    func panelWaitingWithTopUpProtection(dark: Bool) {
+        var settings = limitOn
+        settings.isSailingEnabled = true
+        let state = ChargingPanelState(
+            settings: settings,
+            capabilities: both,
+            activity: .sailing(resume: 70),
+            isHelperReady: true
+        )
+        var below = held
+        below.charge = 0.76
+        snapshotPanel(panel(below, charging: state), name: "charging-waiting", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
     func panelWhenMacOSWillFinishLater(dark: Bool) {
         let state = ChargingPanelState(settings: ChargingSettings(), capabilities: both, isHelperReady: true)
         var waiting = held
@@ -128,7 +143,7 @@ struct ChargingSnapshotTests {
 struct ChargeStatusTextTests {
     @Test func everyReasonReadsAsASentence() {
         #expect(ChargeStatus.heldAtLimit(80).caption == "Charging paused at 80%")
-        #expect(ChargeStatus.sailing(resume: 75).caption == "Sailing — charges again at 75%")
+        #expect(ChargeStatus.sailing(resume: 75).caption == "Waiting until 75% — top-up protection")
         #expect(ChargeStatus.systemWillFinishLater.caption == "Charging on hold — macOS will finish charging later")
         #expect(ChargeStatus.heldBySystem(limit: 80).caption == "macOS holds the charge at 80%")
         #expect(ChargeStatus.toppingUp.caption == "Topping up to 100%")

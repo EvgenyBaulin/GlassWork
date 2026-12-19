@@ -1399,6 +1399,16 @@
         }
       }
     },
+    "After the limit, charging waits until the charge drops, not every percent." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После предела зарядка ждёт, пока заряд снизится, а не включается на каждый процент."
+          }
+        }
+      }
+    },
     "AI agent running" : {
       "localizations" : {
         "ru" : {
@@ -18512,6 +18522,16 @@
         }
       }
     },
+    "Top-up protection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Защита от подзарядок"
+          }
+        }
+      }
+    },
     "Topping up to %@" : {
       "localizations" : {
         "ru" : {
@@ -26930,6 +26950,16 @@
         }
       }
     },
+    "Waiting until %@ — top-up protection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт до %@ — защита от подзарядок"
+          }
+        }
+      }
+    },
     "Waning crescent" : {
       "localizations" : {
         "ru" : {
@@ -30806,6 +30836,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешить камеру…"
+          }
+        }
+      }
+    },
+    "Allow dropping by" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить снижение на"
           }
         }
       }
