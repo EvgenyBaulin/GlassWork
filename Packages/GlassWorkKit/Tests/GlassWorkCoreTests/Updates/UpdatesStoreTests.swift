@@ -92,13 +92,15 @@ struct UpdatesStoreTests {
     }
 
     @Test func deadlineDoesNotWaitForAnUncooperativeProcess() async {
-        let runner = UpdateTestRunner(delay: 1)
+        // The process takes far longer than any plausible scheduling delay on a busy test machine, so the
+        // bound below only fails if the store really waited for it.
+        let runner = UpdateTestRunner(delay: 30)
         let commands = await runner.commands(installed: ["npm"])
         let source = UpdateTestSource(id: .npm, timeout: 0.01) { try await NPMUpdateSource(commands: commands).check() }
         let store = UpdatesStore(sources: [source, UpdateTestSource(id: .gems) { [] }])
         let start = ContinuousClock.now
         await store.check()
-        #expect(start.duration(to: .now) < .milliseconds(500))
+        #expect(start.duration(to: .now) < .seconds(15))
         #expect(store.errorsBySource[.npm] != nil)
         #expect(store.errorsBySource[.gems] == nil)
         #expect(!store.isChecking)
