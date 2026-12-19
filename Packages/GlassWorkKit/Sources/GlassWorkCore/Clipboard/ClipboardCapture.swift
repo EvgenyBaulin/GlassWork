@@ -15,6 +15,11 @@ public protocol PasteboardReading {
     func colorHex() -> String?
     /// An image as PNG, or nil when there is none or it would be over `limit` bytes.
     func imagePNG(limit: Int) -> Data?
+    func imageTIFF() -> Data?
+}
+
+public extension PasteboardReading {
+    func imageTIFF() -> Data? { nil }
 }
 
 /// The app in front when something was copied.
@@ -38,7 +43,7 @@ public struct ClipboardCapture: Sendable, Equatable {
 /// Decides what may be kept, and reads it only after that.
 public enum ClipboardReader {
     public static let imageLimit = 10 * 1000 * 1000
-    /// Longer text is left out: the history is one file, read at launch.
+    /// Caps the work and memory needed for one capture.
     public static let textLimit = 1000 * 1000
 
     /// Marks from nspasteboard.org. The last one is the same rule's older spelling.
@@ -59,36 +64,64 @@ public enum ClipboardReader {
         settings: ClipboardSettings,
         at date: Date
     ) -> ClipboardCapture? {
-        guard !isPrivate(types: pasteboard.typeNames) else { return nil }
-        let excluded = Set(settings.excludedApps)
-        if let bundleID = app?.bundleID, excluded.contains(bundleID) {
-            return nil
+        snapshot(from: pasteboard, app: app, settings: settings).flatMap {
+            process($0, appName: app?.name, at: date)
         }
-        if let declared = pasteboard.declaredSource(), excluded.contains(declared) {
-            return nil
-        }
-        return read(pasteboard, appName: app?.name, at: date)
     }
 
-    /// Files first, because Finder also offers their names as text. Text goes before images, because
-    /// office apps add a picture of the same text.
+    /// Pasteboard access stays on the main thread; classification, hashing and metadata do not.
     @MainActor
-    private static func read(
-        _ pasteboard: any PasteboardReading,
-        appName: String?,
+    public static func captureInBackground(
+        from pasteboard: any PasteboardReading,
+        app: ClipboardSourceApp?,
+        settings: ClipboardSettings,
         at date: Date
-    ) -> ClipboardCapture? {
+    ) -> Task<ClipboardCapture?, Never>? {
+        guard let raw = snapshot(from: pasteboard, app: app, settings: settings) else { return nil }
+        return Task.detached(priority: .utility) { process(raw, appName: app?.name, at: date) }
+    }
+
+    private enum Raw: Sendable {
+        case files([String]), text(String), color(String), png(Data), tiff(Data)
+    }
+
+    @MainActor
+    private static func snapshot(
+        from pasteboard: any PasteboardReading,
+        app: ClipboardSourceApp?,
+        settings: ClipboardSettings
+    ) -> Raw? {
+        guard !isPrivate(types: pasteboard.typeNames) else { return nil }
+        let excluded = Set(settings.excludedApps)
+        if let bundleID = app?.bundleID, excluded.contains(bundleID) { return nil }
+        if let declared = pasteboard.declaredSource(), excluded.contains(declared) { return nil }
+        // Finder also offers file names as text; office apps offer pictures of their text.
         let paths = pasteboard.filePaths()
-        if !paths.isEmpty {
-            return ClipboardCapture(entry: entry(.file, paths.joined(separator: "\n"), appName, date))
+        if !paths.isEmpty { return .files(paths) }
+        if let text = pasteboard.plainText() { return text.isEmpty ? nil : .text(text) }
+        if let hex = pasteboard.colorHex() { return .color(hex) }
+        if let data = pasteboard.imagePNG(limit: imageLimit) { return .png(data) }
+        return pasteboard.imageTIFF().map { .tiff($0) }
+    }
+
+    private static func process(_ raw: Raw, appName: String?, at date: Date) -> ClipboardCapture? {
+        switch raw {
+        case let .files(paths):
+            ClipboardCapture(entry: entry(.file, paths.joined(separator: "\n"), appName, date))
+        case let .text(text): capture(text: text, appName: appName, at: date)
+        case let .color(hex): ClipboardCapture(entry: entry(.color, hex, appName, date))
+        case let .png(data): capture(image: data, appName: appName, at: date)
+        case let .tiff(data): png(from: data).flatMap { capture(image: $0, appName: appName, at: date) }
         }
-        if let text = pasteboard.plainText() {
-            return text.isEmpty ? nil : capture(text: text, appName: appName, at: date)
-        }
-        if let hex = pasteboard.colorHex() {
-            return ClipboardCapture(entry: entry(.color, hex, appName, date))
-        }
-        return pasteboard.imagePNG(limit: imageLimit).flatMap { capture(image: $0, appName: appName, at: date) }
+    }
+
+    private static func png(from data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImageFromSource(destination, source, 0, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
     }
 
     private static func capture(text: String, appName: String?, at date: Date) -> ClipboardCapture? {

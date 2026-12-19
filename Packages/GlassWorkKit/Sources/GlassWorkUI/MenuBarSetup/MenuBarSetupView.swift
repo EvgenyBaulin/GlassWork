@@ -170,8 +170,8 @@ struct MenuBarOffHeader: View {
             Spacer(minLength: 0)
             Text(loc("Modules not in use")).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                 .accessibilityHidden(true)
         }

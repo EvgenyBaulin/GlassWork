@@ -48,19 +48,20 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
 
 public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
     public var id = UUID()
-    public var kind: ClipboardKind
+    public var kind: ClipboardKind { didSet { refreshMetadata() } }
     /// Text, link or hex color. For files, the paths on separate lines. Empty for images.
-    public var text: String
+    public var text: String { didSet { refreshMetadata() } }
     /// Name of the image in the history folder.
     public var imageName: String?
     public var pixelWidth: Int?
     public var pixelHeight: Int?
     public var byteCount: Int
-    public var appName: String?
+    public var appName: String? { didSet { refreshMetadata() } }
     public var date: Date
     public var isPinned = false
     /// Equal content has an equal fingerprint, so copying something twice keeps one entry.
     public var fingerprint: String
+    public private(set) var metadata: ClipboardMetadata
 
     public init(
         kind: ClipboardKind,
@@ -76,29 +77,45 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
         self.appName = appName
         self.date = date
         self.fingerprint = fingerprint
+        metadata = ClipboardMetadata(text: text, kind: kind, appName: appName)
     }
 
-    public var paths: [String] {
-        kind == .file ? text.components(separatedBy: "\n") : []
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, text, imageName, pixelWidth, pixelHeight, byteCount, appName, date, isPinned, fingerprint,
+             metadata
     }
 
-    /// One line for lists: the text itself, or the file's name.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        kind = try values.decode(ClipboardKind.self, forKey: .kind)
+        text = try values.decode(String.self, forKey: .text)
+        imageName = try values.decodeIfPresent(String.self, forKey: .imageName)
+        pixelWidth = try values.decodeIfPresent(Int.self, forKey: .pixelWidth)
+        pixelHeight = try values.decodeIfPresent(Int.self, forKey: .pixelHeight)
+        byteCount = try values.decode(Int.self, forKey: .byteCount)
+        appName = try values.decodeIfPresent(String.self, forKey: .appName)
+        date = try values.decode(Date.self, forKey: .date)
+        isPinned = try values.decode(Bool.self, forKey: .isPinned)
+        fingerprint = try values.decode(String.self, forKey: .fingerprint)
+        metadata = try values.decodeIfPresent(ClipboardMetadata.self, forKey: .metadata)
+            ?? ClipboardMetadata(text: text, kind: kind, appName: appName)
+    }
+
+    private mutating func refreshMetadata() {
+        metadata = ClipboardMetadata(text: text, kind: kind, appName: appName)
+    }
+
+    public var paths: [String] { metadata.paths }
+
+    /// A bounded first line for lists; image dimensions can be filled in after capture.
     public var title: String {
-        switch kind {
-        case .file:
-            let name = paths.first.map { ($0 as NSString).lastPathComponent } ?? ""
-            return paths.count > 1 ? "\(name) +\(paths.count - 1)" : name
-        case .image:
-            return "\(pixelWidth ?? 0) × \(pixelHeight ?? 0)"
-        case .link:
-            return text.replacing(/^https?:\/\//, with: "")
-        default:
-            return text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-        }
+        kind == .image ? "\(pixelWidth ?? 0) × \(pixelHeight ?? 0)" : metadata.title
     }
 
-    func matches(_ query: String) -> Bool {
-        query.isEmpty || text.localizedStandardContains(query) || appName?.localizedStandardContains(query) == true
+    func matches(_ normalizedQuery: String) -> Bool {
+        normalizedQuery.isEmpty || metadata.searchText.contains(normalizedQuery)
+            || metadata.searchApp.contains(normalizedQuery)
     }
 }
 
@@ -169,6 +186,7 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
     }
 
     public func matching(_ query: String, kind: ClipboardKind?) -> [ClipboardEntry] {
-        entries.filter { (kind == nil || $0.kind == kind) && $0.matches(query) }
+        let normalized = ClipboardMetadata.normalize(query)
+        return entries.filter { (kind == nil || $0.kind == kind) && $0.matches(normalized) }
     }
 }

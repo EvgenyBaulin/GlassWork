@@ -19,6 +19,63 @@ extension SettingsIndex {
             )
         }
         return [
+            page(
+                "page.keepAwake",
+                "Keep Awake",
+                "Не спать",
+                .keepAwake,
+                ["Keep Awake"],
+                keywords: ["sleep", "caffeine", "caffeinate", "сон", "не засыпать", "timer", "таймер"]
+            ),
+            page(
+                "keepAwake.automatic",
+                "Turns on by itself",
+                "Включается сама",
+                .keepAwake,
+                ["Keep Awake"],
+                keywords: ["builds", "downloads", "agents", "apps", "сборка", "загрузки", "агенты", "приложения"]
+            ),
+            page(
+                "keepAwake.start",
+                "Keep awake for",
+                "Не спать в течение",
+                .keepAwake,
+                ["Keep Awake"],
+                keywords: ["duration", "minutes", "длительность", "минуты"]
+            ),
+            page(
+                "page.rates",
+                "Rates",
+                "Курсы",
+                .rates,
+                ["Rates"],
+                keywords: ["currency", "bitcoin", "dollar", "euro", "валюта", "доллар", "евро", "биткоин"]
+            ),
+            page(
+                "rates.pairs",
+                "Pairs",
+                "Пары",
+                .rates,
+                ["Rates"],
+                keywords: ["add", "remove", "order", "добавить", "удалить", "порядок"]
+            ),
+            page(
+                "rates.add",
+                "Add a pair",
+                "Добавить пару",
+                .rates,
+                ["Rates"],
+                keywords: ["currency", "crypto", "валюта", "крипта"]
+            ),
+            page(
+                "rates.sources",
+                "Sources",
+                "Источники",
+                .rates,
+                ["Rates"],
+                keywords: ["ECB", "CoinGecko", "central bank", "ЦБ", "банк России", "Frankfurter"]
+            ),
+            page("rates.decimals", "Decimal places", "Знаков после запятой", .rates, ["Rates"]),
             page("widgets.photoFrame", "Photo Frame", "Фоторамка", .widgets, ["Widgets"], keywords: ["photos", "фото"]),
             page(
                 "widgets.photoSubfolders",
@@ -415,7 +472,12 @@ extension SettingsIndex {
                 "Ограничить зарядку",
                 keywords: ["charge limit", "80%", "AlDente", "предел заряда", "ограничение"]
             ),
-            page("battery.sailing", "Sailing", "Дрейф заряда", keywords: ["sailing mode", "гистерезис"]),
+            page(
+                "battery.sailing",
+                "Top-up protection",
+                "Защита от подзарядок",
+                keywords: ["sailing mode", "sailing", "гистерезис", "дрейф заряда"]
+            ),
             page("battery.heat", "Heat protection", "Защита от нагрева", keywords: ["temperature", "температура"]),
             page("battery.topUp", "Top Up", "Дозарядка", keywords: ["100%", "full", "полный"]),
             page("battery.discharge", "Discharge", "Разрядка", keywords: ["adapter", "адаптер"]),

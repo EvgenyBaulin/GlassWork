@@ -180,8 +180,8 @@ struct ClipboardCard: View {
         switch entry.kind {
         case .image: picture
         case .color: swatch
-        case .text, .link: words(entry.text, lines: entry.text.components(separatedBy: .newlines).count)
-        case .file: words(entry.paths.joined(separator: "\n"), lines: entry.paths.count)
+        case .text, .link: words(entry.metadata.preview, lines: entry.metadata.lineCount)
+        case .file: words(entry.metadata.preview, lines: entry.paths.count)
         }
     }
 
@@ -229,7 +229,7 @@ struct ClipboardCard: View {
 
     private var heading: String {
         switch entry.kind {
-        case .text: loc("Text · \(entry.text.count) characters")
+        case .text: loc("Text · \(entry.metadata.characterCount) characters")
         case .link: loc("Link")
         case .image: loc("Image · \(entry.title)")
         case .file: fileHeading
@@ -244,12 +244,12 @@ struct ClipboardCard: View {
     private var detail: String {
         switch entry.kind {
         case .text:
-            let words = entry.text.split(whereSeparator: \.isWhitespace).count
-            let lines = entry.text.components(separatedBy: .newlines).count
+            let words = entry.metadata.wordCount
+            let lines = entry.metadata.lineCount
             let wordCount = CountedText.choose(words, singular: loc("1 word"), plural: loc("\(words) words"))
             let lineCount = CountedText.choose(lines, singular: loc("1 line"), plural: loc("\(lines) lines"))
             return wordCount + " · " + lineCount
-        case .link: return URL(string: entry.text)?.host() ?? entry.title
+        case .link: return entry.metadata.linkHost ?? entry.title
         case .image: return Format.bytes(Double(entry.byteCount), style: .precise)
         case .file: return entry.title
         case .color: return entry.text.uppercased()

@@ -50,6 +50,9 @@ public struct ChargeInput: Sendable {
     public var celsius: Double?
     /// macOS counts the battery as charged, which can be short of 100 %.
     public var isFull: Bool
+    /// The battery takes charge right now; nil when unknown. Tells a paused battery from a charging one
+    /// when the engine has no history, after a restart.
+    public var isCharging: Bool?
     public var settings: ChargingSettings
     public var capabilities: ChargeCapabilities
 
@@ -58,6 +61,7 @@ public struct ChargeInput: Sendable {
         isPluggedIn: Bool,
         celsius: Double?,
         isFull: Bool = false,
+        isCharging: Bool? = nil,
         settings: ChargingSettings,
         capabilities: ChargeCapabilities
     ) {
@@ -65,6 +69,7 @@ public struct ChargeInput: Sendable {
         self.isPluggedIn = isPluggedIn
         self.celsius = celsius
         self.isFull = isFull
+        self.isCharging = isCharging
         self.settings = settings
         self.capabilities = capabilities
     }
@@ -77,7 +82,8 @@ public struct ChargeEngine: Sendable {
     public private(set) var isToppingUp = false
     public private(set) var isDischarging = false
     /// Reached the limit and has not yet drifted down to where charging starts again.
-    private var isAtLimit = false
+    /// Nil until known: after a start, a reset or a sleep the engine reads it from the battery.
+    private var isAtLimit: Bool?
     private var isHot = false
 
     public init() {}
@@ -122,11 +128,14 @@ public struct ChargeEngine: Sendable {
             isDischarging = false
         }
         updateHeat(input.celsius, settings: settings)
-        if percent >= limit, limit < 100 {
-            isAtLimit = true
-        } else if percent <= settings.resumePercent || limit >= 100 {
-            isAtLimit = false
-        }
+        let isWaiting = ChargeHysteresis.isWaiting(
+            previous: isAtLimit,
+            percent: percent,
+            limit: limit,
+            resume: settings.resumePercent,
+            isChargingNow: input.isPluggedIn ? input.isCharging : nil
+        )
+        isAtLimit = isWaiting
         // With the adapter disconnected by GlassWork the Mac may report that nothing is plugged in.
         guard input.isPluggedIn || !output.adapterOn else {
             // Unplugged: one-off actions end, so plugging in later does not resume them unasked.
@@ -150,7 +159,7 @@ public struct ChargeEngine: Sendable {
         } else if isToppingUp {
             activity = .toppingUp
             output = .normal
-        } else if isAtLimit {
+        } else if isWaiting {
             activity = percent < limit ? .sailing(resume: settings.resumePercent) : .holding(limit: limit)
             output = paused
         } else {
@@ -168,7 +177,7 @@ public struct ChargeEngine: Sendable {
         output = keepsPause ? ChargeOutput(allowsCharging: false, adapterOn: true) : .normal
         if !keepsPause {
             activity = .idle
-            isAtLimit = false
+            isAtLimit = nil
         }
         return output
     }
