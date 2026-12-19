@@ -6,6 +6,8 @@ struct SetupSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let label: String
+    @State private var isEditing = false
+    @Environment(\.settingsEditing) private var editing
     @Environment(\.isEnabled) private var isEnabled
     private static let length = 190.0
     private static let knob = 16.0
@@ -36,9 +38,19 @@ struct SetupSlider: View {
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
             guard isEnabled else { return }
+            if !isEditing {
+                isEditing = true
+                editing(true)
+            }
             let share = min(max(drag.location.x / Self.length, 0), 1)
             value = (range.lowerBound + share * (range.upperBound - range.lowerBound)).rounded()
+        }.onEnded { _ in
+            isEditing = false
+            editing(false)
         })
+        .onDisappear {
+            if isEditing { editing(false) }
+        }
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(Text(value, format: .number))
@@ -48,4 +60,8 @@ struct SetupSlider: View {
             value = min(max(value + step, range.lowerBound), range.upperBound)
         }
     }
+}
+
+public extension EnvironmentValues {
+    @Entry var settingsEditing: (Bool) -> Void = { _ in }
 }

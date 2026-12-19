@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct DockSettingsPersistenceTests {
-    @Test func loadAndNoOpUpdatesDoNotRewriteEvenAnOlderSettingsFile() throws {
+    @Test func loadAndNoOpUpdatesDoNotRewriteEvenAnOlderSettingsFile() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "DockNoRewrite-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -24,6 +24,7 @@ struct DockSettingsPersistenceTests {
         #expect(try FileManager.default.attributesOfItem(atPath: file.url.path)[.modificationDate] as? Date == date)
         // The next real save persists the migration. Loading and saving that result is idempotent.
         store.update { $0.dock.iconSize = 64 }
+        await store.flush()
         let migrated = try Data(contentsOf: file.url)
         let loaded = try #require(try file.load())
         try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.url.path)

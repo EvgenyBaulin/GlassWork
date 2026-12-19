@@ -1,6 +1,7 @@
 import AppKit
 import GlassWorkCore
 import GlassWorkUI
+import Observation
 import SwiftUI
 
 /// The GlassWork icon, the hiding separator and one status item per module.
@@ -31,6 +32,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// The Hidden Bar's reading of the menu bar stops while the Mac sleeps or is locked.
     func setPaused(_ paused: Bool) {
         watcher.setAsleep(paused)
+        secondsPaused = paused
+        updateSeconds()
     }
 
     private lazy var search = MenuBarSearchController(
@@ -42,6 +45,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// The second bar under the menu bar that a click on ‹ opens.
     private(set) lazy var hiddenBar = HiddenBarController(app: model, bar: self)
     private var appliedLayout: HiddenBarLayout?
+    private var secondsPaused = false
+    private var watchingSeconds = false
     private lazy var seconds = SecondTicker { [weak self] modules in
         for module in modules {
             self?.items[module]?.refresh()
@@ -126,7 +131,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
                 items[setting.id] = ModuleItem(setting: setting, numbers: settings.numberStyle, model: model)
             }
         }
-        seconds.follow(Set(wanted.map(\.id)))
+        updateSeconds()
     }
 
     func refreshItems() {
@@ -571,4 +576,21 @@ extension StatusBarController {
     }
 
     fileprivate static let ownIdentifierPrefix = "GlassWork-"
+}
+
+extension StatusBarController {
+    private func updateSeconds() {
+        let data = model.monitor.everyday.data
+        seconds.follow(SecondTickDemand.modules(shown: Set(items.keys), data: data, paused: secondsPaused))
+        guard !watchingSeconds else { return }
+        watchingSeconds = true
+        withObservationTracking {
+            _ = model.monitor.everyday.data
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.watchingSeconds = false
+                self?.updateSeconds()
+            }
+        }
+    }
 }

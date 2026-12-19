@@ -23,6 +23,7 @@ public final class ClipboardStore {
     @ObservationIgnored private let disk: ClipboardDisk
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var pendingImages: [String: Data] = [:]
+    public private(set) var readyImages: Set<String> = []
     @ObservationIgnored private var loadFailed = false
     @ObservationIgnored private var lastPrune = Date.distantPast
     @ObservationIgnored private var defersPruning = false
@@ -41,6 +42,7 @@ public final class ClipboardStore {
     public func load(at date: Date = Date()) async {
         do {
             let loaded = try await disk.load()
+            readyImages.formUnion(loaded.entries.compactMap(\.imageName))
             // Copies made while the disk was loading belong ahead of the restored history.
             let needsRecovery = await disk.needsRecovery
             let hasNewEntries = !history.entries.isEmpty && history != loaded
@@ -60,6 +62,7 @@ public final class ClipboardStore {
     public func apply(_ new: ClipboardSettings) {
         guard new != settings else { return }
         let retentionChanged = new.retentionDays != settings.retentionDays || new.historyLimit != settings.historyLimit
+            || new.byteLimit != settings.byteLimit
         settings = new
         if retentionChanged {
             defersPruning = false
@@ -97,14 +100,24 @@ public final class ClipboardStore {
     }
 
     public func imageURL(for entry: ClipboardEntry) -> URL? {
-        entry.imageName.map {
-            folder.appending(path: "Images", directoryHint: .isDirectory)
-                .appending(path: $0, directoryHint: .notDirectory)
+        entry.imageName.flatMap { name in
+            guard readyImages.contains(name) else { return nil }
+            return folder.appending(path: "Images", directoryHint: .isDirectory)
+                .appending(path: name, directoryHint: .notDirectory)
         }
     }
 
     public func thumbnailURL(for entry: ClipboardEntry) -> URL? {
-        entry.imageName.map { folder.appending(path: "Thumbnails").appending(path: $0) }
+        entry.imageName.flatMap { name in
+            readyImages.contains(name) ? folder.appending(path: "Thumbnails").appending(path: name) : nil
+        }
+    }
+
+    /// New captures can be copied while their disk transaction is still pending.
+    public func imageData(for entry: ClipboardEntry) async -> Data? {
+        guard let name = entry.imageName else { return nil }
+        if let data = pendingImages[name] { return data }
+        return await disk.imageData(name: name)
     }
 
     /// Called on every monitor read. Old entries only need checking now and then.
@@ -124,7 +137,8 @@ public final class ClipboardStore {
         let removed = history.prune(
             at: date,
             retentionDays: settings.retentionDays,
-            limit: max(settings.historyLimit, 1)
+            limit: max(settings.historyLimit, 1),
+            byteLimit: settings.byteLimit
         )
         guard !removed.isEmpty, saveChanges else { return }
         save()
@@ -136,11 +150,12 @@ public final class ClipboardStore {
         let previous = saveTask
         let snapshot = history
         let images = pendingImages
-        pendingImages = [:]
         saveTask = Task { [disk] in
             await previous?.value
             do {
                 try await disk.save(snapshot, images: images)
+                readyImages = Set(snapshot.entries.compactMap(\.imageName))
+                for (name, data) in images where pendingImages[name] == data { pendingImages[name] = nil }
             } catch {
                 // Keep image bytes available for a later retry after a transient write failure.
                 for (name, data) in images where pendingImages[name] == nil {

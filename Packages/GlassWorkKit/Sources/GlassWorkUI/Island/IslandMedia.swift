@@ -10,7 +10,7 @@ struct IslandNowPlaying: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                ArtworkTile(data: presentation.event.context.artwork, size: 56)
+                ArtworkTile(data: presentation.event.context.artwork, size: 56, artworkID: presentation.artworkID)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Text(presentation.subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)

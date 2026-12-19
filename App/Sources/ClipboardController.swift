@@ -209,16 +209,13 @@ final class ClipboardController {
     func use(_ entry: ClipboardEntry, plainText: Bool) {
         useTask?.cancel()
         let plain = plainText != store.settings.pastesPlainByDefault
-        let imageURL = store.imageURL(for: entry)
         // Taken now: the main window is in front when the click comes from there.
         let destination = Self.external(NSWorkspace.shared.frontmostApplication) ?? lastExternalApp
         model.closePanels()
         closeQuickPaste()
         useTask = Task {
-            let imageData = await Task.detached(priority: .userInitiated) {
-                imageURL.flatMap { try? Data(contentsOf: $0) }
-            }.value
-            guard !Task.isCancelled else { return }
+            let imageData = await store.imageData(for: entry)
+            guard !Task.isCancelled, entry.kind != .image || imageData != nil else { return }
             write(entry, plainText: plain, imageData: imageData)
             guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
             // Wait for the panel to close and the destination to take the keyboard back.

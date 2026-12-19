@@ -175,7 +175,12 @@ public final class SystemMonitor {
     @ObservationIgnored let sampler = Sampler()
     @ObservationIgnored var loop: Task<Void, Never>?
     @ObservationIgnored var isWatchingStores = false
-    @ObservationIgnored private var pausedLoop: Task<Void, Never>?
+    @ObservationIgnored var pausedLoop: Task<Void, Never>?
+    @ObservationIgnored let refreshGate = RefreshGate()
+    @ObservationIgnored var generation: UInt64 = 0
+    @ObservationIgnored var forceSlow = false
+    @ObservationIgnored private var appliedDate = Date.distantPast
+    @ObservationIgnored var hasStopped = false
     @ObservationIgnored var networkTracker = NetworkWidgetTracker()
     /// How often timers and Keep Awake are looked at while nothing else is read.
     @ObservationIgnored var pausedInterval: TimeInterval = 5
@@ -234,6 +239,8 @@ public final class SystemMonitor {
 
     public func start() {
         guard loop == nil else { return }
+        generation &+= 1
+        hasStopped = false
         pausedLoop?.cancel()
         pausedLoop = nil
         sleeper.reset()
@@ -252,26 +259,16 @@ public final class SystemMonitor {
 
     /// Nothing is read while the Mac sleeps or the screen is locked, except for what timers and Keep Awake need.
     public func stop() {
+        generation &+= 1
+        hasStopped = true
         loop?.cancel()
         loop = nil
         powerWatcher = nil
         volumeWatcher = nil
         nowPlaying.stop()
         keepAwakeWatcher.setPaused(true)
+        wakeWhenStoresNeedTicks()
         keepTimeWhilePaused()
-    }
-
-    /// A timer has to ring and Keep Awake has to end with the display off, when the regular tick is paused.
-    private func keepTimeWhilePaused() {
-        guard pausedLoop == nil else { return }
-        pausedLoop = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let interval = self?.pausedInterval else { return }
-                try? await Task.sleep(for: .seconds(interval))
-                guard !Task.isCancelled, let self else { return }
-                everyday.tick(at: Date(), battery: everyday.isKeepingAwake ? BatteryReader.sample() : nil)
-            }
-        }
     }
 
     /// One read of what `kinds` want and the regular tick does not cover.
@@ -282,10 +279,10 @@ public final class SystemMonitor {
         guard isRunning, extra.readsSamples else { return }
         // Once a minute is rare enough, and a widget must not wait for the monitor's own pace.
         extra.sensorDetail = .live
-        await apply(
-            sampler.read(extra, includeSlow: true, events: .all, temperature: temperatureSource),
-            at: Date()
-        )
+        let version = generation
+        let reading = await sampler.read(extra, includeSlow: true, events: .all, temperature: temperatureSource)
+        guard version == generation, isRunning else { return }
+        apply(reading, at: reading.date)
     }
 
     /// What `kinds` show, from the latest readings. Nothing is read here, so calling it often costs little.
@@ -388,11 +385,8 @@ public final class SystemMonitor {
     /// - Parameter includingSlow: Also reads what normally waits for the slow pace, such as disk space, for a
     ///   screen that would otherwise stay empty until then.
     public func refresh(includingSlow: Bool = false) {
-        if includingSlow {
-            lastSlow = .distantPast
-            lastBattery = nil
-            lastVolumes = nil
-        }
+        guard !hasStopped else { return }
+        forceSlow = forceSlow || includingSlow
         Task { await tick() }
     }
 
@@ -423,47 +417,7 @@ public final class SystemMonitor {
         return battery?.isOnAC == false ? interval * 2 : interval
     }
 
-    private func tick() async {
-        let now = Date()
-        watchEvents()
-        let includeSlow = now.timeIntervalSince(lastSlow) >= slowInterval
-        if includeSlow {
-            lastSlow = now
-        }
-        var events: EventReads = []
-        if demand.battery, ReadSchedule.isDue(
-            last: lastBattery, interval: eventDrivenInterval, event: batteryEvent, at: now
-        ) {
-            events.insert(.battery)
-            lastBattery = now
-            batteryEvent = false
-        }
-        if demand.disk, ReadSchedule.isDue(
-            last: lastVolumes, interval: eventDrivenInterval, event: volumesEvent, at: now
-        ) {
-            events.insert(.volumes)
-            lastVolumes = now
-            volumesEvent = false
-        }
-        let reading = await sampler.read(
-            demand, includeSlow: includeSlow, events: events, temperature: temperatureSource
-        )
-        apply(reading, at: now)
-        everyday.tick(at: now, battery: battery)
-        var networkDemand = demand.developer
-        if demand.network { networkDemand.insert(.network) }
-        developer.tick(at: now, demand: networkDemand, live: demand.developerLive)
-        apps.tick(at: now, isLive: demand.liveApps)
-        weather.tick(at: now)
-        rates.tick(at: now)
-        clipboard.tick(at: now)
-        nowPlaying.tick(wanted: demand.nowPlaying, at: now)
-        simulators.tick(wanted: demand.simulators, at: now)
-        readOccasional(at: now)
-        onUpdate?()
-    }
-
-    private func readOccasional(at date: Date) {
+    func readOccasional(at date: Date) {
         if demand.devices, date.timeIntervalSince(lastDevices) >= Self.occasionalInterval {
             lastDevices = date
             Task { await readDevices() }
@@ -476,6 +430,8 @@ public final class SystemMonitor {
     }
 
     func apply(_ reading: Sampler.Reading, at date: Date) {
+        guard date >= appliedDate else { return }
+        appliedDate = date
         applyCompute(reading, at: date)
         applyStorage(reading, at: date)
         if let value = reading.battery {

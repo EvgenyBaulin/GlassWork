@@ -12,7 +12,7 @@ import SwiftUI
 final class WindowTilesController {
     /// A move waiting for its preview to be seen.
     private struct PendingMove {
-        let window: FrontWindow
+        let window: WindowAccessibility.Window
         let plan: TilePlan
     }
 
@@ -23,6 +23,8 @@ final class WindowTilesController {
 
     private unowned let model: AppModel
     private var isRunning = false
+    private var commandTask: Task<Void, Never>?
+    private var commandRevision: UInt64 = 0
     private var memory: TileMemory?
     private var pending: PendingMove?
     private var preview: GlassPanel?
@@ -50,21 +52,38 @@ final class WindowTilesController {
     }
 
     private func stop() {
+        commandRevision &+= 1
+        commandTask?.cancel()
         memory = nil
         pending = nil
         closePreview()
     }
 
     private func perform(_ command: TileCommand) {
+        commandRevision &+= 1
+        let revision = commandRevision
+        let previous = commandTask
+        commandTask = Task {
+            await previous?.value
+            guard revision == commandRevision, !Task.isCancelled else { return }
+            await prepare(command, revision: revision)
+        }
+    }
+
+    private func prepare(_ command: TileCommand, revision: UInt64) async {
         // A press during a preview goes on from where the window was about to land.
-        finishPendingMove()
+        await finishPendingMove()
         closePreview()
         guard Accessibility.isTrusted else {
             show(.needsAccessibility)
             return
         }
         let height = primaryHeight
-        guard let window = FrontWindow.current(primaryHeight: height) else {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        let found = await WindowAccessibility.shared.current(pid: pid, primaryHeight: height)
+        guard revision == commandRevision, !Task.isCancelled,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+        guard let window = found else {
             show(.noWindow)
             return
         }
@@ -85,12 +104,12 @@ final class WindowTilesController {
             show(.oneDisplay)
             return
         }
-        run(PendingMove(window: window, plan: plan), command: command)
+        await run(PendingMove(window: window, plan: plan), command: command)
     }
 
-    private func run(_ move: PendingMove, command: TileCommand) {
+    private func run(_ move: PendingMove, command: TileCommand) async {
         guard model.store.settings.windowTiles.showsPreview else {
-            finish(move)
+            await finish(move)
             return
         }
         pending = move
@@ -99,22 +118,26 @@ final class WindowTilesController {
         previewTask = Task { [weak self] in
             try? await Task.sleep(for: Self.previewLead)
             guard !Task.isCancelled else { return }
-            self?.finishPendingMove()
+            await self?.finishPendingMove()
             try? await Task.sleep(for: Self.previewLinger)
             guard !Task.isCancelled else { return }
             self?.closePreview()
         }
     }
 
-    private func finishPendingMove() {
+    private func finishPendingMove() async {
         guard let move = pending else { return }
         pending = nil
-        finish(move)
+        await finish(move)
     }
 
-    private func finish(_ move: PendingMove) {
+    private func finish(_ move: PendingMove) async {
+        let revision = commandRevision
         let plan = move.plan
-        let landed = move.window.place(plan.frame, in: plan.display.visibleFrame)
+        let landed = await WindowAccessibility.shared.place(
+            move.window, target: plan.frame, visible: plan.display.visibleFrame
+        )
+        guard revision == commandRevision, !Task.isCancelled else { return }
         memory = zip(plan.tile, landed).map { TileMemory(app: move.window.app, tile: $0, frame: $1) }
     }
 

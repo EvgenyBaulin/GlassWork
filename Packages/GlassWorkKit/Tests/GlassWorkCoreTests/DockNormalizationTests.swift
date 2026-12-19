@@ -127,7 +127,7 @@ struct DockNormalizationTests {
 
 @MainActor
 struct DockSettingsMigrationTests {
-    @Test func savingMigrationKeepsUnknownFieldsAndDoesNotCountOldPathsAgain() throws {
+    @Test func savingMigrationKeepsUnknownFieldsAndDoesNotCountOldPathsAgain() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "DockMigration-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -150,6 +150,7 @@ struct DockSettingsMigrationTests {
         }
         #expect(store.settings.dock.items.first == .app(.finder))
         #expect(store.settings.dock.showsTrash)
+        await store.flush()
         #expect(try file.load()?.dock.folders.first?.launchCounts == [path: 5])
         let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file.url)) as? [String: Any])
         let dock = try #require(object["dock"] as? [String: Any])
@@ -166,6 +167,7 @@ struct DockSettingsMigrationTests {
         #expect(apps.first?["futureApp"] as? Int == 3)
         #expect(apps.first?["anotherFutureApp"] as? Int == 4)
         store.update { $0.dock.iconSize = 48 }
+        await store.flush()
         #expect(try file.load()?.dock.folders.first?.launchCounts == [path: 5])
     }
 }

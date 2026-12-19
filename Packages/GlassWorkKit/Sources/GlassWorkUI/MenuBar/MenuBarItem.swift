@@ -114,6 +114,7 @@ public struct ItemContent {
     public var note: String?
     /// Cover drawn in place of the symbol. The image is no longer a template then.
     public var artwork: Data?
+    public var artworkID: String?
     /// Long text is cut to this width instead of the item taking the template's width.
     public var figureWidth: CGFloat?
     /// Takes no room in the menu bar. The item stays, so it can come back by itself.

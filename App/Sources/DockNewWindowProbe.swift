@@ -17,7 +17,7 @@ final class DockNewWindowProbe {
         }
         guard pending.insert(pid).inserted else { return false }
         Task { [weak self] in
-            let found = await Task.detached { DockAppWindows.hasNewWindow(pid: pid) }.value
+            let found = await WindowAccessibility.shared.hasNewWindow(pid: pid)
             self?.pending.remove(pid)
             self?.cache.store(found, for: pid, now: Date())
         }
