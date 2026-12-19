@@ -30,6 +30,14 @@ public final class ChargeControlModel {
     public private(set) var isToppingUp = false
     public private(set) var isDischarging = false
 
+    public typealias SessionState = GlassWorkCore.SessionState.Charging
+    @ObservationIgnored public var onSessionChange: (() -> Void)?
+    public var sessionState: SessionState { SessionState(isToppingUp: engine.isToppingUp) }
+
+    public func restore(_ state: SessionState) {
+        if state.isToppingUp { startTopUp() } else { stopTopUp() }
+    }
+
     @ObservationIgnored private var engine = ChargeEngine()
     @ObservationIgnored private let store: SettingsStore
     @ObservationIgnored private let installer: FanHelperInstalling?
@@ -94,6 +102,7 @@ public final class ChargeControlModel {
         if !settings.isDischargeEnabled {
             engine.stopDischarge()
         }
+        publish()
         Task { await step() }
     }
 
@@ -122,17 +131,20 @@ public final class ChargeControlModel {
     public func startTopUp() {
         guard settings.isTopUpEnabled else { return }
         engine.startTopUp()
+        publish()
         Task { await step() }
     }
 
     public func stopTopUp() {
         engine.stopTopUp()
+        publish()
         Task { await step() }
     }
 
     public func startDischarge() {
         guard settings.isDischargeEnabled, capabilities.canDischarge else { return }
         engine.startDischarge()
+        publish()
         Task { await step() }
     }
 
@@ -201,9 +213,8 @@ public final class ChargeControlModel {
                 percent: battery?.percent,
                 isPluggedIn: battery.map { $0.isAdapterConnected ?? $0.isOnAC } ?? false,
                 celsius: battery?.temperature,
-                // macOS calls a battery that is merely not charging above 95 % charged, so only the last percent
-                // counts.
-                isFull: battery.map { $0.isCharged == true && $0.percent >= 99 } ?? false,
+                // macOS may call a battery charged below 100 %. A one-off top-up needs the full percentage.
+                isFull: battery.map { $0.isCharged == true && $0.percent >= 100 } ?? false,
                 isCharging: battery?.isCharging,
                 settings: settings,
                 capabilities: capabilities
@@ -272,9 +283,11 @@ public final class ChargeControlModel {
     }
 
     private func publish() {
+        let changed = isToppingUp != engine.isToppingUp
         activity = engine.activity
         isToppingUp = engine.isToppingUp
         isDischarging = engine.isDischarging
+        if changed { onSessionChange?() }
     }
 
     private func startLoop(every seconds: Double) {

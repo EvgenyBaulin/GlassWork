@@ -11,6 +11,9 @@ import WidgetKit
 final class AppModel {
     let updates: UpdateController
     let store = SettingsStore()
+    let sessionStore = SessionStore()
+    let sessionBootTime = SessionStore.bootTime()
+    let sessionUndo = SessionUndoController()
     let island = IslandStore()
     let buildWatcher = BuildWatcher()
     let focusWatcher = FocusWatcher()
@@ -106,7 +109,7 @@ final class AppModel {
                 body: loc("Average CPU went above 95 °C. Max stays on until you pick a mode.")
             )
         }
-        fans.applyLaunchMode()
+        restoreSession()
         charging.start()
         buildWatcher.onChange = { [weak self] in self?.updateIsland() }
         monitor.onUpdate = { [weak self] in
@@ -151,6 +154,8 @@ final class AppModel {
 
     /// Gives the system Dock back when the app quits.
     func prepareToQuit() {
+        saveSession()
+        sessionUndo.close()
         endpointConnectivity.stop()
         monitor.netGuard?.prepareToQuit()
         islandController.stop()

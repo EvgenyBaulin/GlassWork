@@ -56,6 +56,14 @@ struct NetGuardSectionSnapshotTests {
         draw(unknown, name: "netguard-unknown", dark: dark)
     }
 
+    @Test(arguments: [true, false])
+    func temporarilyPaused(dark: Bool) {
+        var paused = model(.off)
+        paused.settings.protectionEnabled = false
+        paused.pauseEnds = now.addingTimeInterval(900)
+        draw(paused, name: "netguard-temporary-pause", dark: dark)
+    }
+
     @Test func off() {
         var off = model(.off, country: nil)
         off.settings.allowedCountries = []

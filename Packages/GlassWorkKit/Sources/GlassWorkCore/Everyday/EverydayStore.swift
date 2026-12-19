@@ -32,6 +32,38 @@ public final class EverydayStore {
     /// Called when a timer reaches zero.
     @ObservationIgnored public var onTimerFinished: ((CountdownTimer) -> Void)?
 
+    public typealias SessionState = GlassWorkCore.SessionState.Everyday
+    @ObservationIgnored public var onSessionChange: (() -> Void)?
+
+    public var sessionState: SessionState {
+        var state = SessionState()
+        state.keepAwake = isManualKeepAwake && isKeepingAwake
+        state.keepAwakeEnds = state.keepAwake ? keepAwakeEnds : nil
+        state.timers = data.timers
+        state.finishedTimers = data.finishedTimers
+        state.stopwatch = data.stopwatch
+        return state
+    }
+
+    public func restore(_ state: SessionState, at date: Date = Date(), suppressingTriggers: Bool = false) {
+        if suppressingTriggers {
+            keepAwakeAutomation.turnedOffByHand(triggers: keepAwakeRule.triggers, conditions: keepAwakeConditions)
+        }
+        stopKeepAwake()
+        update {
+            $0.timers = state.timers
+            $0.finishedTimers = state.finishedTimers
+            $0.stopwatch = state.stopwatch
+        }
+        if state.keepAwake, state.keepAwakeEnds.map({ $0 > date }) ?? true {
+            let remaining = state.keepAwakeEnds?.timeIntervalSince(date) ?? 0
+            isManualKeepAwake = startAssertion(seconds: remaining)
+            keepAwakeEnds = isManualKeepAwake ? state.keepAwakeEnds : nil
+        }
+        evaluateKeepAwake()
+        onSessionChange?()
+    }
+
     @ObservationIgnored private let store: SnapshotStore
     @ObservationIgnored private var assertion: IOPMAssertionID = 0
     /// The user turned Keep Awake on, as opposed to a trigger.
@@ -47,6 +79,7 @@ public final class EverydayStore {
     public func update(_ change: (inout EverydayData) -> Void) {
         change(&data)
         try? store.write(data, for: EverydayData.key)
+        onSessionChange?()
     }
 
     public func noteColourCopied(at date: Date = Date()) {
@@ -124,13 +157,15 @@ public final class EverydayStore {
         )
         if status == kIOReturnSuccess {
             keepAwakeEnds = extended
+            onSessionChange?()
         }
     }
 
     private func startManualKeepAwake(minutes: Int, at date: Date) {
-        isManualKeepAwake = startAssertion(minutes: minutes)
+        isManualKeepAwake = startAssertion(seconds: TimeInterval(minutes) * 60)
         keepAwakeEnds = isManualKeepAwake && minutes > 0 ? date.addingTimeInterval(TimeInterval(minutes) * 60) : nil
         keepAwakeReason = nil
+        onSessionChange?()
     }
 
     private func stopKeepAwake() {
@@ -141,6 +176,7 @@ public final class EverydayStore {
         isManualKeepAwake = false
         keepAwakeEnds = nil
         keepAwakeReason = nil
+        onSessionChange?()
     }
 
     /// Joins the user's switch with the triggers. A trigger keeps the Mac awake for as long as it holds, so its
@@ -160,19 +196,19 @@ public final class EverydayStore {
         }
         guard let reason = outcome.reason else { return }
         if !isKeepingAwake {
-            _ = startAssertion(minutes: 0)
+            _ = startAssertion(seconds: 0)
         }
         keepAwakeReason = isKeepingAwake ? reason : nil
     }
 
-    private func startAssertion(minutes: Int) -> Bool {
-        let properties = assertionProperties(minutes: minutes) as CFDictionary
+    private func startAssertion(seconds: TimeInterval) -> Bool {
+        let properties = assertionProperties(seconds: seconds) as CFDictionary
         isKeepingAwake = IOPMAssertionCreateWithProperties(properties, &assertion) == kIOReturnSuccess
         return isKeepingAwake
     }
 
     /// The system lets go by itself at the end, because no tick runs while the Mac sleeps.
-    private func assertionProperties(minutes: Int) -> [String: Any] {
+    private func assertionProperties(seconds: TimeInterval) -> [String: Any] {
         let type = letsDisplaySleep
             ? kIOPMAssertionTypePreventUserIdleSystemSleep
             : kIOPMAssertionTypePreventUserIdleDisplaySleep
@@ -181,8 +217,8 @@ public final class EverydayStore {
             kIOPMAssertionLevelKey: kIOPMAssertionLevelOn,
             kIOPMAssertionNameKey: "GlassWork Keep Awake",
         ]
-        if minutes > 0 {
-            properties[kIOPMAssertionTimeoutKey] = minutes * 60
+        if seconds > 0 {
+            properties[kIOPMAssertionTimeoutKey] = seconds
             properties[kIOPMAssertionTimeoutActionKey] = kIOPMAssertionTimeoutActionRelease
         }
         return properties
