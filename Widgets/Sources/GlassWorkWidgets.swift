@@ -178,10 +178,12 @@ struct KindView: View {
     }
 
     var body: some View {
+        // Set before anything is read: the text and the dates follow the app's language from the snapshot.
+        let snapshot = withRegionalFormat(entry.snapshot)
         Group {
             if entry.isPlaceholder {
                 WidgetPlaceholder(size: size)
-            } else if let snapshot = withRegionalFormat(entry.snapshot) {
+            } else if let snapshot {
                 staleChecked(
                     WidgetFace(kind: kind, size: size, snapshot: snapshot, now: entry.date, showsSeconds: false),
                     snapshot: snapshot
@@ -191,6 +193,7 @@ struct KindView: View {
             }
         }
         .redacted(reason: entry.isPlaceholder ? .placeholder : [])
+        .environment(\.locale, AppLocalization.locale)
         .environment(\.widgetActions, .intents)
         .containerBackground(.fill.tertiary, for: .widget)
         .widgetURL(WidgetLink.url(for: kind.destination))

@@ -25,7 +25,7 @@ final class SettingsWindowController {
                 self?.welcome = nil
             }
         )
-        let created = NSWindow(contentViewController: NSHostingController(rootView: view))
+        let created = NSWindow(contentViewController: NSHostingController(rootView: view.appLocale()))
         created.title = loc("Welcome to GlassWork")
         created.styleMask = [.titled, .closable, .fullSizeContentView]
         created.titlebarAppearsTransparent = true

@@ -72,6 +72,11 @@ final class ModuleItem: NSObject {
         render()
     }
 
+    /// Drawn again in the new language, which can change the width.
+    func relocalize() {
+        render()
+    }
+
     func remove() {
         visibility = nil
         NSStatusBar.system.removeStatusItem(item)

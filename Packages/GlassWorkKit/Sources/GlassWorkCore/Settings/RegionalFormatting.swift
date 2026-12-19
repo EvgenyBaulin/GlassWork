@@ -1,9 +1,12 @@
 import Foundation
 
 public extension Date.FormatStyle {
-    /// The same style, written with the clock the user chose. Identical to the style itself on System.
+    /// The same style, written in the app's language and with the clock the user chose. Identical to the style
+    /// itself when both follow the system.
     var regional: Date.FormatStyle {
-        regional(RegionalFormat.settings)
+        var style = self
+        style.locale = RegionalFormat.locale
+        return style
     }
 
     func regional(_ settings: RegionalSettings, base: Locale = .current) -> Date.FormatStyle {
