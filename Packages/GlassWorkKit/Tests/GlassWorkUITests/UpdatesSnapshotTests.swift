@@ -122,6 +122,12 @@ struct UpdatesTextTests {
             #expect(UpdatesText.checked(date, now: date.addingTimeInterval(7200)) == "Checked 2 h ago")
             #expect(UpdatesText.checked(date, now: date.addingTimeInterval(172_800)) == "Checked 2 d ago")
         }
+    }
+
+    /// Toolchains that do not compile the String Catalog into .lproj folders have no Russian strings.
+    @Test(.enabled(if: AppLocalization.available.contains("ru")))
+    func relativeTimeInRussian() {
+        let date = Date(timeIntervalSince1970: 10000)
         AppLocalization.$override.withValue(.russian) {
             #expect(UpdatesText.checked(date, now: date.addingTimeInterval(300)) == "Проверено 5 мин назад")
         }
