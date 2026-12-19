@@ -1,17 +1,19 @@
 /// Which mark the hiding separator draws.
 ///
-/// Once items are left out, the menu bar draws its own double chevron next to them, and that chevron shows them.
-/// A second arrow of ours beside it would only raise the question of which one to press, so collapsed, the
-/// separator draws nothing. Open, it draws the same kind of double chevron, pointing the way the items go.
+/// Open, the separator draws a double chevron pointing the way the items go. Collapsed, its arrow opens the
+/// Hidden Bar. From macOS 27 the menu bar also draws its own double chevron next to the items it left out, so the
+/// separator's arrow is a single chevron there, to tell the two apart.
 public enum HiddenBarMark {
     public static let hide = "chevron.right.2"
 
     public static let show = "chevron.left.2"
 
-    /// `systemDrawsMark`: the menu bar draws its own mark for left-out items (macOS 27 and later). Earlier the
-    /// separator is the only way back, so it keeps its arrow.
-    public static func symbol(isCollapsed: Bool, systemDrawsMark: Bool) -> String? {
+    /// The arrow that opens the Hidden Bar beside the menu bar's own mark.
+    public static let openBar = "chevron.left"
+
+    /// `systemDrawsMark`: the menu bar draws its own mark for left-out items (macOS 27 and later).
+    public static func symbol(isCollapsed: Bool, systemDrawsMark: Bool) -> String {
         guard isCollapsed else { return hide }
-        return systemDrawsMark ? nil : show
+        return systemDrawsMark ? openBar : show
     }
 }

@@ -75,6 +75,9 @@ final class HiddenBarController {
             .glassEffect(.regular, in: .rect(cornerRadius: HiddenBarView.cornerRadius))
         let hosting = NSHostingView(rootView: view)
         hosting.sizingOptions = [.intrinsicContentSize]
+        // Hung just under the menu bar, the window would get the notch's safe area, which changes its size, which
+        // moves it, which changes the safe area again. The bar has nothing to keep clear of, so it takes none.
+        hosting.safeAreaRegions = []
         let window = GlassPanel()
         window.contentView = hosting
         window.setFrame(frame(for: hosting.fittingSize), display: false)
@@ -359,11 +362,16 @@ final class HiddenBarController {
             object: window,
             queue: .main
         ) { [weak window, weak self] _ in
-            MainActor.assumeIsolated {
-                guard let window else { return }
-                self?.fitOnScreen(window)
-                guard window.frame.maxX != corner.x || window.frame.maxY != corner.y else { return }
-                window.setFrameTopLeftPoint(CGPoint(x: max(corner.x - window.frame.width, 8), y: corner.y))
+            // The notice comes in the middle of the window's layout, when the hosting view resizes it. Moving the
+            // window or changing what the view shows right then starts another layout inside this one, which
+            // AppKit stops with an exception, so both wait until the layout is over.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let window, window.isVisible else { return }
+                    self?.fitOnScreen(window)
+                    guard window.frame.maxX != corner.x || window.frame.maxY != corner.y else { return }
+                    window.setFrameTopLeftPoint(CGPoint(x: max(corner.x - window.frame.width, 8), y: corner.y))
+                }
             }
         }
     }
