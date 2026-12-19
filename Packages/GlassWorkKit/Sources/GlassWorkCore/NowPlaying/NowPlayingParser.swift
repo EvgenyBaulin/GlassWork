@@ -39,6 +39,7 @@ public enum NowPlayingParser {
         var artist: String?
         var album: String?
         var duration: Double?
+        var artworkID: String?
     }
 
     public static func parse(_ text: String) -> NowPlayingEvent? {
@@ -78,7 +79,13 @@ public enum NowPlayingParser {
         session.lyrics = lyricLines(line.lyrics)
         session.queue = (line.queue ?? []).compactMap { item in
             item.title.map {
-                NowPlayingTrack(title: $0, artist: item.artist, album: item.album, duration: known(item.duration))
+                NowPlayingTrack(
+                    title: $0,
+                    artist: item.artist,
+                    album: item.album,
+                    duration: known(item.duration),
+                    artworkID: item.artworkID
+                )
             }
         }
         return session
