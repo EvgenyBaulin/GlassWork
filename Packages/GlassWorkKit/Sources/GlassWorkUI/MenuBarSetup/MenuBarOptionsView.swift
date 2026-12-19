@@ -58,9 +58,8 @@ public struct MenuBarOptionsView: View {
                     row(loc("Close after"), note: loc("The list stays while your pointer is on it")) {
                         closeAfter
                     }
-                    row(loc("Count on the icon"), note: loc("How many items are hidden")) { unavailable() }
-                    row(loc("Keep clear of the notch"), note: loc("Items that do not fit go to the list")) {
-                        unavailable()
+                    row(loc("Count on the icon"), note: loc("How many items are hidden")) {
+                        SetupSwitch(isOn: hiding.showsHiddenCount)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -68,10 +67,14 @@ public struct MenuBarOptionsView: View {
                 .setupCard()
                 Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold))
                 VStack(spacing: 0) {
-                    row(loc("Battery"), note: loc("When unplugged")) { unavailable() }
-                    row(loc("VPN"), note: loc("While connected")) { unavailable() }
-                    row(loc("Calendar"), note: loc("10 minutes before an event")) { unavailable() }
-                    row(loc("Any item"), note: loc("For 5 seconds after its picture changes")) { unavailable() }
+                    row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
+                    row(loc("VPN"), note: loc("When it connects")) { SetupSwitch(isOn: hiding.peeksOnVPN) }
+                    row(loc("Calendar"), note: loc("10 minutes before an event")) {
+                        SetupSwitch(isOn: hiding.peeksBeforeEvents)
+                    }
+                    row(loc("Any item"), note: loc("For 5 seconds when its status changes")) {
+                        SetupSwitch(isOn: hiding.peeksOnItemChange)
+                    }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 3)
@@ -104,7 +107,7 @@ public struct MenuBarOptionsView: View {
     /// The key combination, which the Shortcuts page changes.
     private func shortcutChip(_ action: ShortcutAction) -> some View {
         Button(action: openShortcuts) {
-            Text(store.settings.shortcuts.shortcut(for: action)?.label ?? loc("None"))
+            Text(store.settings.shortcuts.shortcut(for: action)?.label ?? loc("Not set"))
                 .font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 9)
                 .frame(height: 24)
@@ -133,13 +136,5 @@ public struct MenuBarOptionsView: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-    }
-
-    /// A switch for something the settings file has no field for yet: shown as designed, and off limits.
-    /// Options the app does not have yet stay off, so the switch never promises what does not happen.
-    private func unavailable() -> some View {
-        SetupSwitch(isOn: .constant(false))
-            .disabled(true)
-            .help(loc("Not available yet"))
     }
 }
