@@ -34,6 +34,7 @@ struct NetworkProtectionPageModel: Equatable {
     var installError: String?
     /// The last country check, and the settings it was made with.
     var check: NetGuardPanelModel
+    var proxyAlternative: ProxyEndpoint?
 }
 
 struct NetworkProtectionActions {
@@ -44,6 +45,9 @@ struct NetworkProtectionActions {
     var checkNow: () -> Void = {}
     /// System Settings › General › Login Items & Extensions, where extensions are approved and switched off.
     var openSystemSettings: () -> Void = {}
+    var detectProxy: () async -> ProxyEndpoint? = { nil }
+    var setProxy: (ProxyEndpoint?) -> Void = { _ in }
+    var useProxyAlternative: () -> Void = {}
 }
 
 /// The top of the Network Protection page: the state with its switch, the filter, the old filter's warning and
@@ -60,6 +64,13 @@ struct NetworkProtectionContent: View {
                 SettingsGroup(loc("Legacy filter")) { legacyRow }
             }
             SettingsGroup(loc("Network filter")) { filterRows }
+            SettingsGroup(loc("Local proxy")) {
+                ProxyWatchSettings(
+                    endpoint: model.check.settings.proxyWatch, alternative: model.proxyAlternative,
+                    detect: actions.detectProxy, setEndpoint: actions.setProxy,
+                    useAlternative: actions.useProxyAlternative
+                )
+            }
             if showsCheck {
                 SettingsGroup(loc("Current check")) { checkRows }
             }
@@ -188,7 +199,7 @@ struct NetworkProtectionContent: View {
         }
         if let blockedSince = check.blockedSince, check.display.isBlocked {
             SettingsRow(loc("Paused for")) {
-                Text(CompactDuration.format(now.timeIntervalSince(blockedSince))).foregroundStyle(PageStyle.value)
+                Text(CompactDuration.localized(now.timeIntervalSince(blockedSince))).foregroundStyle(PageStyle.value)
             }
         }
         SettingsRow(NetGuardText.checked(check.lastCheckAt, now: now)) {
@@ -263,7 +274,8 @@ public struct NetworkProtectionPage: View {
                 lastCheckAt: coordinator.lastCheckAt,
                 blockedSince: coordinator.blockedSince,
                 rulesHaveProblems: controller.rulesHaveProblems
-            )
+            ),
+            proxyAlternative: controller.proxyAlternative
         )
     }
 
@@ -273,7 +285,10 @@ public struct NetworkProtectionPage: View {
             pause: { controller.pauseProtection(until: $0) },
             fixFilter: { controller.fixFilter() },
             checkNow: { Task { await controller.checkNow() } },
-            openSystemSettings: { Self.loginItems.map(panelActions.openURL) }
+            openSystemSettings: { Self.loginItems.map(panelActions.openURL) },
+            detectProxy: { await controller.detectLocalProxy() },
+            setProxy: { endpoint in controller.updateSettings { $0.proxyWatch = endpoint } },
+            useProxyAlternative: { controller.useProxyAlternative() }
         )
     }
 }
@@ -281,9 +296,21 @@ public struct NetworkProtectionPage: View {
 /// The one line the VPN panel and the VPN settings keep: the state, and a way to the page.
 struct NetworkProtectionRow: View {
     let status: NetworkProtectionStatusModel
+    var watched: ProxyEndpoint?
+    var alternative: ProxyEndpoint?
+    var useAlternative: () -> Void = {}
     var open: () -> Void = {}
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            statusRow
+            if let watched, let alternative {
+                ProxyAlternativeHint(watched: watched, alternative: alternative, use: useAlternative)
+            }
+        }
+    }
+
+    private var statusRow: some View {
         HStack(spacing: 8) {
             Image(systemName: status.symbol)
                 .foregroundStyle(status.tint)
@@ -318,6 +345,9 @@ public struct LiveNetworkProtectionRow: View {
                 pauseEnds: controller.pauseEnds,
                 legacyDetected: legacy?.isDetected ?? false
             ),
+            watched: controller.settings.proxyWatch,
+            alternative: controller.proxyAlternative,
+            useAlternative: { controller.useProxyAlternative() },
             open: { actions.openMainSection(.networkProtection) }
         )
     }
