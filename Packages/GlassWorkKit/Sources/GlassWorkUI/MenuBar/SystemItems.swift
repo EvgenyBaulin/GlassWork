@@ -424,7 +424,7 @@ extension SystemMonitor {
 public extension ModuleID {
     /// Items that can leave the menu bar by themselves, so their width is measured again on every read.
     var canHideItself: Bool {
-        [.nowPlaying, .battery, .todos, .vpn, .endsIn, .timers, .eject].contains(self)
+        [.nowPlaying, .battery, .todos, .vpn, .endsIn, .timers, .eject, .updates].contains(self)
     }
 }
 

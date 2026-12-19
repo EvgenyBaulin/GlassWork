@@ -12,11 +12,22 @@ public final class UpdatesStore {
     public var isPaused = false
     public static let checkInterval: TimeInterval = 6 * 60 * 60
 
-    @ObservationIgnored private let sources: [any UpdateSource]
+    @ObservationIgnored private var sources: [any UpdateSource]
     @ObservationIgnored private let now: @Sendable () -> Date
 
+    public private(set) var enabledSources = Set(UpdateSourceID.allCases)
+    @ObservationIgnored private var greedyCasks = false
+
+    public func apply(_ settings: UpdatesSettings) {
+        enabledSources = settings.enabledSources
+        if greedyCasks != settings.greedyCasks {
+            greedyCasks = settings.greedyCasks
+            sources = UpdateSources.standard(greedyCasks: greedyCasks)
+        }
+    }
+
     public var updates: [AvailableUpdate] {
-        AvailableUpdate.deduplicated(resultsBySource.values.flatMap(\.self))
+        AvailableUpdate.deduplicated(resultsBySource.filter { enabledSources.contains($0.key) }.values.flatMap(\.self))
     }
 
     public init(
@@ -34,12 +45,12 @@ public final class UpdatesStore {
         await check()
     }
 
-    public func check() async {
+    public func check(only requested: Set<UpdateSourceID>? = nil) async {
         guard !isChecking else { return }
         isChecking = true
         defer { isChecking = false }
         await withTaskGroup(of: (UpdateSourceID, Result<[AvailableUpdate], any Error>).self) { group in
-            for source in sources {
+            for source in sources where enabledSources.contains(source.id) && (requested?.contains(source.id) ?? true) {
                 group.addTask {
                     let result = await UpdateDeadline.run(timeout: source.timeout) { try await source.check() }
                     return (source.id, result)
@@ -65,7 +76,7 @@ public final class UpdatesStore {
                 }
             }
         }
-        if !Task.isCancelled { lastCheckDate = now() }
+        if !Task.isCancelled, requested == nil { lastCheckDate = now() }
     }
 }
 

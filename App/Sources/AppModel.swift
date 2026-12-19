@@ -10,6 +10,7 @@ import WidgetKit
 @MainActor
 final class AppModel {
     let updates: UpdateController
+    private(set) lazy var softwareUpdates = SoftwareUpdatesController(model: monitor.softwareUpdates)
     let store = SettingsStore()
     let sessionStore = SessionStore()
     let sessionBootTime = SessionStore.bootTime()
@@ -162,24 +163,12 @@ final class AppModel {
         islandFeeds.stop()
         focusWatcher.stop()
         charging.prepareToQuit()
+        softwareUpdates.stop()
         dock.restoreSystemDock()
         monitor.apps.saveNow()
         monitor.nowPlaying.stop()
         nowPlaying.prepareToQuit()
         panels.flushDetached()
-    }
-
-    /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
-    func showSettings(module: ModuleID? = nil) {
-        panels.closeTransient()
-        if let module, module.isDockOnly {
-            showSettingsForDockOnly(module)
-        } else if let module {
-            settingsNavigation.selection = .module(module)
-            mainWindow.show(.menuBar)
-        } else {
-            mainWindow.show(.settings)
-        }
     }
 
     func showMainWindow() {
@@ -285,6 +274,7 @@ final class AppModel {
             Task { @MainActor in self?.applySettings() }
         }
         shortcuts.apply(store.settings.shortcuts)
+        softwareUpdates.apply(store.settings.updates)
         applyRegional()
         if timer != nil {
             scheduleHeartbeat()
@@ -532,6 +522,21 @@ private extension AppModel {
 
 /// Builds the models that talk to the privileged helper.
 extension AppModel {
+    /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
+    func showSettings(module: ModuleID? = nil) {
+        panels.closeTransient()
+        if module == .updates {
+            mainWindow.show(.updates)
+        } else if let module, module.isDockOnly {
+            showSettingsForDockOnly(module)
+        } else if let module {
+            settingsNavigation.selection = .module(module)
+            mainWindow.show(.menuBar)
+        } else {
+            mainWindow.show(.settings)
+        }
+    }
+
     private func makeFans() -> FanControlModel {
         let sensors = fanSensors
         return FanControlModel(

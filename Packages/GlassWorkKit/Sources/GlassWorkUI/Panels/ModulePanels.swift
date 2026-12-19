@@ -13,6 +13,7 @@ public struct ModulePanel: View {
 
     public var body: some View {
         switch module {
+        case .updates: UpdatesPanel(model: monitor.softwareUpdates)
         case .overview: OverviewPanel(monitor: monitor)
         case .cpu: CPUPanel(monitor: monitor)
         case .memory: MemoryPanel(monitor: monitor)

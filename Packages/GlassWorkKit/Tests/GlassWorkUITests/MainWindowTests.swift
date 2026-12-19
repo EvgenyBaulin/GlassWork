@@ -66,7 +66,7 @@ struct MainSectionTests {
     @Test
     func theSidebarFollowsTheDesign() {
         #expect(MainSection.availableCases == [
-            .overview, .apps, .clipboard, .windowTiles, .menuBar, .widgets, .dock, .settings,
+            .overview, .apps, .updates, .clipboard, .windowTiles, .menuBar, .widgets, .dock, .settings,
         ])
     }
 

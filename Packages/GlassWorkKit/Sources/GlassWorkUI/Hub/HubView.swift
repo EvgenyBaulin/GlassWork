@@ -350,7 +350,23 @@ struct HubTileFace: View {
     var isEditing = false
 
     var body: some View {
-        let content = ItemContent.content(setting.id, monitor: monitor, style: .compact, options: setting.options)
+        HubTileBody(
+            setting: setting,
+            content: ItemContent.content(setting.id, monitor: monitor, style: .compact, options: setting.options),
+            monitor: monitor,
+            isEditing: isEditing
+        )
+    }
+}
+
+/// The tile layout takes a reading separately so snapshots can show a fixed state.
+struct HubTileBody: View {
+    let setting: ModuleSettings
+    let content: ItemContent
+    let monitor: SystemMonitor
+    var isEditing = false
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 ModuleIcon(setting.id, size: 20)
@@ -365,7 +381,7 @@ struct HubTileFace: View {
             }
             .padding(.trailing, isEditing ? 14 : 0)
             HStack(alignment: .bottom) {
-                Text(content.text(for: .figure))
+                Text(setting.id == .updates && content.figure.isEmpty ? "0" : content.text(for: .figure))
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)

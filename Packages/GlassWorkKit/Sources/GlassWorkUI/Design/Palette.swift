@@ -27,6 +27,7 @@ public func loc(_ key: String.LocalizationValue) -> String {
 public extension ModuleID {
     var title: String {
         switch self {
+        case .updates: loc("Updates")
         case .overview: loc("Overview")
         case .cpu: loc("CPU")
         case .memory: loc("Memory")
@@ -89,6 +90,7 @@ public extension ModuleID {
 
     var symbol: String {
         switch self {
+        case .updates: "arrow.down.circle"
         case .overview: "gauge.with.dots.needle.33percent"
         case .cpu: "cpu"
         case .memory: "memorychip"
@@ -151,7 +153,7 @@ public extension ModuleID {
     var tint: Color {
         switch self {
         case .overview, .uptime: Palette.gray
-        case .cpu, .docker, .vpn, .wifi: Palette.blue
+        case .cpu, .docker, .vpn, .wifi, .updates: Palette.blue
         case .aiUsage, .git: Palette.orange
         case .memory, .battery, .deviceBatteries, .devServers: Palette.green
         case .disk, .fans: Palette.cyan
@@ -193,6 +195,7 @@ public extension ModuleID {
     /// Short label for the Labelled style, shown in tiny vertical capitals.
     var shortLabel: String {
         switch self {
+        case .updates: "UPD"
         case .overview: "ALL"
         case .cpu: "CPU"
         case .memory: "MEM"
@@ -232,7 +235,7 @@ public extension ModuleID {
     /// Whether the module has anything to show on a Mac with this hardware.
     func isAvailable(on hardware: HardwareAvailability) -> Bool {
         switch self {
-        case .overview, .cpu, .memory, .disk, .network, .gpu, .sensors, .uptime: true
+        case .overview, .cpu, .memory, .disk, .network, .gpu, .sensors, .uptime, .updates: true
         case .battery: hardware.hasBattery
         case .worldClocks, .timers, .keepAwake, .notes, .countdown, .stopwatch: true
         case .colours, .appearance, .eject, .sunMoon, .date: true
