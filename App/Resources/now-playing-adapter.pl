@@ -8,7 +8,7 @@
 #
 # Output: one JSON object per line.
 #   {"event":"state",...}    the session changed; nothing is printed otherwise
-#   {"event":"artwork",...}  base64 image for the artworkID in the last state
+#   {"event":"artwork",...}  base64 image for the artworkID of the current or a coming song
 #   {"event":"unavailable","reason":"..."} MediaRemote cannot be used; exits with 3
 #
 # Input: one command per line: play, pause, toggle, next, previous, seek <seconds>.
@@ -24,6 +24,8 @@ use PerlObjCBridge;
 my $framework = '/System/Library/PrivateFrameworks/MediaRemote.framework';
 my $artwork_pixels = 360;
 my $queue_length = 7;
+# How many of the songs coming up get their cover read.
+my $queue_covers = 6;
 
 # Quick at first so an opening panel fills in, then once a second: the framework
 # keeps the response current by itself, so a pass only compares values in memory.
@@ -124,7 +126,27 @@ sub track {
         artist => text($metadata->trackArtistName),
         album => text($metadata->albumName),
         duration => number($metadata->duration),
+        artworkID => eval { text($metadata->artworkIdentifier) },
     };
+}
+
+# The covers of the songs after the current one, by their artwork identifier, when the player sends them. Some do
+# not; the app looks those up. A failure here must not lose the rest of the state.
+sub queue_covers {
+    my ($items) = @_;
+    my %covers;
+    my $last = $items->count - 1;
+    $last = $queue_covers if $last > $queue_covers;
+    for my $index (1 .. $last) {
+        my ($id, $image) = eval {
+            my $item = $items->objectAtIndex_($index);
+            my $id = text($item->metadata->artworkIdentifier);
+            my $artwork = $item->artwork;
+            (defined $id && present($artwork)) ? ($id, $artwork->imageData) : ();
+        };
+        $covers{$id} = $image if defined $id && present($image);
+    }
+    return \%covers;
 }
 
 sub read_state {
@@ -157,7 +179,7 @@ sub read_state {
     $state{queue} = [map { track($items->objectAtIndex_($_)) } 1 .. $items->count - 1];
 
     my $artwork = $current->artwork;
-    return (\%state, present($artwork) ? $artwork->imageData : undef);
+    return (\%state, present($artwork) ? $artwork->imageData : undef, queue_covers($items));
 }
 
 sub perform {
@@ -182,6 +204,7 @@ my $input = IO::Select->new(\*STDIN);
 my $buffer = '';
 my $last_state = '';
 my $last_artwork = '';
+my %sent_covers;
 my $ticks = 0;
 
 while (1) {
@@ -197,7 +220,7 @@ while (1) {
     }
     $ticks++;
 
-    my ($state, $image) = eval { read_state($controller) };
+    my ($state, $image, $covers) = eval { read_state($controller) };
     next unless $state;
     # The framework needs a moment to load, so an early empty answer means nothing yet.
     next if $ticks < $fast_ticks && !$state->{isActive};
@@ -211,6 +234,12 @@ while (1) {
     if (present($image) && defined $id && $id ne $last_artwork) {
         $last_artwork = $id;
         print $json->encode({event => 'artwork', id => $id, data => $image->base64EncodedStringWithOptions_(0)->UTF8String}), "\n";
+    }
+    # A cover of the queue is sent once. The ones already sent are forgotten when the list outgrows its use.
+    %sent_covers = () if keys %sent_covers > 200;
+    for my $cover_id (keys %{$covers || {}}) {
+        next if $sent_covers{$cover_id}++;
+        print $json->encode({event => 'artwork', id => $cover_id, data => $covers->{$cover_id}->base64EncodedStringWithOptions_(0)->UTF8String}), "\n";
     }
 }
 
