@@ -104,7 +104,7 @@ struct ShelfPanel: View {
             columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
             spacing: 12
         ) {
-            ForEach(store.items) { item in
+            KeyboardNavigationRows(store.items, activate: { actions.openURL($0.url) }) { item in
                 ShelfTile(item: item, showsThumbnail: store.settings.showsThumbnails) {
                     actions.openURL(item.url)
                 } onReveal: {

@@ -204,7 +204,7 @@ struct SensorsPanelContent: View {
                 }
                 .padding(.top, 6)
                 .frame(height: 26, alignment: .top)
-                ForEach(Array(readings.enumerated()), id: \.element.id) { offset, reading in
+                KeyboardNavigationRows(Array(readings.enumerated()), id: \.element.id) { offset, reading in
                     row(reading, title: showsKeys ? reading.key : loc("Sensor \(offset + 1)"), tint: group.tint)
                         .frame(height: 22, alignment: .top)
                 }

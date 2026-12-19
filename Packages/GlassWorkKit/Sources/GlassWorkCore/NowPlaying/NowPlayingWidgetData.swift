@@ -7,11 +7,31 @@ public struct NowPlayingWidgetData: Codable, Sendable, Equatable {
     public var session: NowPlayingSession
     public var artwork: Data?
     public var outputDevice: String?
+    /// Small covers of the songs coming up, by `NowPlayingTrack.artworkKey`.
+    public var queueArtwork: [String: Data] = [:]
 
-    public init(session: NowPlayingSession, artwork: Data? = nil, outputDevice: String? = nil) {
+    public init(
+        session: NowPlayingSession,
+        artwork: Data? = nil,
+        outputDevice: String? = nil,
+        queueArtwork: [String: Data] = [:]
+    ) {
         self.session = session
         self.artwork = artwork
         self.outputDevice = outputDevice
+        self.queueArtwork = queueArtwork
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case session, artwork, outputDevice, queueArtwork
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        session = try container.decode(NowPlayingSession.self, forKey: .session)
+        artwork = try container.decodeIfPresent(Data.self, forKey: .artwork)
+        outputDevice = try container.decodeIfPresent(String.self, forKey: .outputDevice)
+        queueArtwork = try container.decodeIfPresent([String: Data].self, forKey: .queueArtwork) ?? [:]
     }
 }
 
@@ -50,12 +70,15 @@ public enum ArtworkImage {
 public struct NowPlayingSnapshots: Sendable {
     public static let sessionKey = "nowPlaying"
     public static let artworkKey = "nowPlayingArtwork"
+    public static let queueArtworkKey = "nowPlayingQueueArtwork"
 
     private struct Record: Codable {
         var session: NowPlayingSession?
         var outputDevice: String?
         /// The track the saved image belongs to. The image of a new track arrives after its title.
         var savedArtworkID: String?
+        /// The covers of the queue the saved file holds.
+        var savedQueueArtwork: [String]?
     }
 
     private let store: SnapshotStore
@@ -66,12 +89,24 @@ public struct NowPlayingSnapshots: Sendable {
 
     /// Writes what changed. An idle session clears the record, so widgets go back to their empty look.
     public func write(_ data: NowPlayingWidgetData?) throws {
-        var saved = store.read(Record.self, for: Self.sessionKey)?.savedArtworkID
+        let previous = store.read(Record.self, for: Self.sessionKey)
+        var saved = previous?.savedArtworkID
         if let artwork = data?.artwork, saved != data?.session.artworkID {
             try store.writeData(artwork, for: Self.artworkKey)
             saved = data?.session.artworkID
         }
-        let record = Record(session: data?.session, outputDevice: data?.outputDevice, savedArtworkID: saved)
+        let queueArtwork = data?.queueArtwork ?? [:]
+        var savedQueue = previous?.savedQueueArtwork
+        if Set(queueArtwork.keys) != Set(savedQueue ?? []) {
+            try store.write(queueArtwork, for: Self.queueArtworkKey)
+            savedQueue = queueArtwork.keys.sorted()
+        }
+        let record = Record(
+            session: data?.session,
+            outputDevice: data?.outputDevice,
+            savedArtworkID: saved,
+            savedQueueArtwork: savedQueue
+        )
         try store.write(record, for: Self.sessionKey)
     }
 
@@ -81,7 +116,12 @@ public struct NowPlayingSnapshots: Sendable {
         }
         let hasArtwork = session.artworkID != nil && session.artworkID == record.savedArtworkID
         let artwork = hasArtwork ? store.readData(for: Self.artworkKey) : nil
-        return NowPlayingWidgetData(session: session, artwork: artwork, outputDevice: record.outputDevice)
+        let queueArtwork = record.savedQueueArtwork?.isEmpty == false
+            ? store.read([String: Data].self, for: Self.queueArtworkKey) ?? [:]
+            : [:]
+        return NowPlayingWidgetData(
+            session: session, artwork: artwork, outputDevice: record.outputDevice, queueArtwork: queueArtwork
+        )
     }
 }
 

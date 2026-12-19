@@ -28,7 +28,7 @@ struct VPNPanel: View {
                 }
                 if !reading.otherServices.isEmpty {
                     Divider()
-                    ForEach(reading.otherServices) { service in
+                    KeyboardNavigationRows(reading.otherServices) { service in
                         serviceRow(service)
                     }
                 }

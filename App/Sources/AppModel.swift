@@ -10,7 +10,11 @@ import WidgetKit
 @MainActor
 final class AppModel {
     let updates: UpdateController
+    private(set) lazy var softwareUpdates = SoftwareUpdatesController(model: monitor.softwareUpdates)
     let store = SettingsStore()
+    let sessionStore = SessionStore()
+    let sessionBootTime = SessionStore.bootTime()
+    let sessionUndo = SessionUndoController()
     let island = IslandStore()
     let buildWatcher = BuildWatcher()
     let focusWatcher = FocusWatcher()
@@ -108,7 +112,7 @@ final class AppModel {
                 body: loc("Average CPU went above 95 °C. Max stays on until you pick a mode.")
             )
         }
-        fans.applyLaunchMode()
+        restoreSession()
         charging.start()
         buildWatcher.onChange = { [weak self] in self?.updateIsland() }
         monitor.onUpdate = { [weak self] in
@@ -153,30 +157,20 @@ final class AppModel {
 
     /// Gives the system Dock back when the app quits.
     func prepareToQuit() {
+        saveSession()
+        sessionUndo.close()
         endpointConnectivity.stop()
         monitor.netGuard?.prepareToQuit()
         islandController.stop()
         islandFeeds.stop()
         focusWatcher.stop()
         charging.prepareToQuit()
+        softwareUpdates.stop()
         dock.restoreSystemDock()
         monitor.apps.saveNow()
         monitor.nowPlaying.stop()
         nowPlaying.prepareToQuit()
         panels.flushDetached()
-    }
-
-    /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
-    func showSettings(module: ModuleID? = nil) {
-        panels.closeTransient()
-        if let module, module.isDockOnly {
-            showSettingsForDockOnly(module)
-        } else if let module {
-            settingsNavigation.selection = .module(module)
-            mainWindow.show(.menuBar)
-        } else {
-            mainWindow.show(.settings)
-        }
     }
 
     func showMainWindow() {
@@ -282,6 +276,7 @@ final class AppModel {
             Task { @MainActor in self?.applySettings() }
         }
         shortcuts.apply(store.settings.shortcuts)
+        softwareUpdates.apply(store.settings.updates)
         applyRegional()
         if timer != nil {
             scheduleHeartbeat()
@@ -371,6 +366,7 @@ final class AppModel {
         demand.nowPlaying = wantsNowPlaying
         demand.simulators = docked.contains(.simulators)
         monitor.nowPlaying.wantsLyrics = wantsLyrics
+        monitor.nowPlaying.wantsQueueArtwork = wantsQueueArtwork
         monitor.demand = demand
         monitor.weather.isActive = isWanted(.weather) || placed.contains(.weather)
         monitor.rates.isActive = isWanted(.rates) || placed.contains(.rates)
@@ -511,6 +507,12 @@ private extension AppModel {
         isWanted(.nowPlaying) || nowPlaying.hasSystemWidget
     }
 
+    /// Covers of the songs coming up come from the player, or are looked up online like lyrics are.
+    var wantsQueueArtwork: Bool {
+        guard store.settings.module(.nowPlaying)?.options[ModuleOption.onlineLyrics] != "false" else { return false }
+        return wantsNowPlaying
+    }
+
     var wantsLyrics: Bool {
         guard store.settings.module(.nowPlaying)?.options[ModuleOption.onlineLyrics] != "false" else { return false }
         return nowPlaying.hasSystemLyricsWidget
@@ -523,6 +525,21 @@ private extension AppModel {
 
 /// Builds the models that talk to the privileged helper.
 extension AppModel {
+    /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
+    func showSettings(module: ModuleID? = nil) {
+        panels.closeTransient()
+        if module == .updates {
+            mainWindow.show(.updates)
+        } else if let module, module.isDockOnly {
+            showSettingsForDockOnly(module)
+        } else if let module {
+            settingsNavigation.selection = .module(module)
+            mainWindow.show(.menuBar)
+        } else {
+            mainWindow.show(.settings)
+        }
+    }
+
     private func makeFans() -> FanControlModel {
         let sensors = fanSensors
         return FanControlModel(

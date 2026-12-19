@@ -70,7 +70,9 @@ struct EjectList: View {
             Text(loc("Nothing to eject")).foregroundStyle(.secondary).font(.system(size: 12))
         } else {
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(volumes) { volume in
+                KeyboardNavigationRows(volumes, activate: { volume in
+                    if !ejecting.contains(volume.path) { eject([volume]) }
+                }) { volume in
                     row(volume)
                 }
             }

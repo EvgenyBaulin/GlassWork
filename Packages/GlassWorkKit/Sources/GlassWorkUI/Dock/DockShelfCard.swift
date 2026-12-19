@@ -22,6 +22,7 @@ struct DockShelfCard: View {
         }
         .padding(14)
         .frame(width: Self.width, alignment: .leading)
+        .keyboardListNavigation()
         .dropDestination(for: URL.self) { urls, _ in ShelfDrop.add(urls, to: store) } isTargeted: { isTargeted = $0 }
         .confirmationDialog(loc("Clear the shelf?"), isPresented: $isConfirmingClear) {
             Button(loc("Clear all"), role: .destructive) { store.clearAll() }
@@ -53,7 +54,7 @@ struct DockShelfCard: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            ForEach(store.items) { item in
+            KeyboardNavigationRows(store.items, activate: { actions.openURL($0.url) }) { item in
                 DockShelfRow(item: item) {
                     actions.openURL(item.url)
                 } onReveal: {

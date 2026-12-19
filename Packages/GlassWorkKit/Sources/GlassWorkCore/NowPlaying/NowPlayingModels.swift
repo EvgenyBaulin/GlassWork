@@ -7,12 +7,21 @@ public struct NowPlayingTrack: Codable, Sendable, Equatable {
     public var album: String?
     /// Nil when the player does not say. Live streams report zero.
     public var duration: TimeInterval?
+    /// The player's name for the cover, when it sends one for songs that are not playing yet.
+    public var artworkID: String?
 
-    public init(title: String, artist: String? = nil, album: String? = nil, duration: TimeInterval? = nil) {
+    public init(
+        title: String,
+        artist: String? = nil,
+        album: String? = nil,
+        duration: TimeInterval? = nil,
+        artworkID: String? = nil
+    ) {
         self.title = title
         self.artist = artist
         self.album = album
         self.duration = duration
+        self.artworkID = artworkID
     }
 }
 

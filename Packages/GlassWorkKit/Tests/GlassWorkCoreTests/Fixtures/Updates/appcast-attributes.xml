@@ -1,0 +1,5 @@
+<?xml version="1.0"?><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
+<item><enclosure sparkle:version="23" sparkle:shortVersionString="2.1" url="https://example.com/app.zip"/></item>
+<item><enclosure sparkle:version="1000" sparkle:os="windows" url="https://example.com/app.exe"/></item>
+<item><enclosure sparkle:version="22" url="https://example.com/app-old.zip"/></item>
+</channel></rss>

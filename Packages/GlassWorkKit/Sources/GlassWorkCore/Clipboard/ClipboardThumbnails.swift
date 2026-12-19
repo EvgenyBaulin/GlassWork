@@ -1,10 +1,12 @@
 import Foundation
 import ImageIO
+import os
 
 /// Bounded, shared across the history, quick paste and island. Decoding runs on this actor's executor.
 public actor ClipboardThumbnails {
     public static let shared = ClipboardThumbnails()
     private let cache = NSCache<NSString, CGImage>()
+    private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "clipboard")
 
     public init() {
         cache.totalCostLimit = 24 * 1024 * 1024
@@ -17,9 +19,14 @@ public actor ClipboardThumbnails {
         // A missing disk thumbnail can be rebuilt from the original without decoding it at full size.
         let original = url.deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Images").appending(path: url.lastPathComponent)
-        let source = Self.source(url) ?? (url.deletingLastPathComponent().lastPathComponent == "Thumbnails"
-            ? Self.source(original) : nil)
-        guard let source, let image = Self.downsample(source, size: size) else { return nil }
+        var decoded = Self.source(url).flatMap { Self.downsample($0, size: size) }
+        if decoded == nil {
+            log.warning("Skipped 1 unreadable clipboard thumbnail")
+            if url.deletingLastPathComponent().lastPathComponent == "Thumbnails" {
+                decoded = Self.source(original).flatMap { Self.downsample($0, size: size) }
+            }
+        }
+        guard let image = decoded else { return nil }
         cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
         return image
     }

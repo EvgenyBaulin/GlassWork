@@ -83,7 +83,7 @@ struct AIUsagePanel: View {
                     emptyState(reading)
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(reading.shownTools) { usage in
+                        KeyboardNavigationRows(reading.shownTools) { usage in
                             toolSection(usage)
                         }
                     }

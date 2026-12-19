@@ -17,7 +17,7 @@ struct DockScheduleSection: View {
                 set: { value in store.update { $0.dock.followsSchedule = value } }
             ))
             if dock.followsSchedule {
-                ForEach(dock.schedule) { rule in
+                KeyboardNavigationRows(dock.schedule) { rule in
                     DockRuleRow(rule: rule, presets: DockPresets.offered(in: dock)) { change in
                         store.update { settings in
                             guard let index = settings.dock.schedule.firstIndex(where: { $0.id == rule.id }) else {

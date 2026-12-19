@@ -64,6 +64,7 @@ struct SettingsRoot: View {
     /// The menu bar's items by section, for the Hidden Bar tab.
     var hiddenBar: HiddenBarModel?
     @State private var query = ""
+    @FocusState private var isSearching: Bool
     @State private var toast: SettingsToast?
     /// The older full page of Menu Bar settings (hiding, Hub), reached from the Options tab.
     @State private var showsAllMenuBarSettings = false
@@ -124,7 +125,7 @@ struct SettingsRoot: View {
     private var settingsBody: some View {
         VStack(spacing: 0) {
             HStack {
-                MainSearchField(text: $query, width: 280, placeholder: loc("Search settings"))
+                MainSearchField(text: $query, width: 280, placeholder: loc("Search settings"), focus: $isSearching)
                     .onSubmit {
                         if let first = SettingsIndex.search(query).first {
                             open(first.result)
@@ -144,7 +145,9 @@ struct SettingsRoot: View {
                     .environment(\.settingsHighlight, navigation.openedResult)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                SettingsSearchResults(query: query, opened: navigation.openedResult, open: open)
+                SettingsSearchResults(
+                    query: query, opened: navigation.openedResult, capturesWindowKeys: isSearching, open: open
+                )
             }
         }
         .background { undoButtons }
@@ -445,6 +448,7 @@ struct GeneralPane: View {
                 )
             }
             GeneralRegionalSection(store: store)
+            GeneralSessionSection(store: store)
             SettingsGroup(loc("Numbers")) {
                 SettingsRow(loc("Menu bar figures"), height: 32) {
                     SettingsSegmented([

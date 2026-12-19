@@ -29,7 +29,43 @@ public final class NetGuardController {
     let checker: OverridableCountryChecker
 
     public var settings: GuardSettings {
-        store.settings
+        var value = store.settings
+        if isProtectionPaused { value.protectionEnabled = false }
+        return value
+    }
+
+    public typealias SessionState = GlassWorkCore.SessionState.NetGuard
+    public private(set) var isProtectionPaused = false
+    public private(set) var pauseEnds: Date?
+    @ObservationIgnored public var onSessionChange: (() -> Void)?
+    @ObservationIgnored private var pauseTask: Task<Void, Never>?
+
+    public var sessionState: SessionState { SessionState(pauseEnds: isProtectionPaused ? pauseEnds : nil) }
+
+    public func restore(_ state: SessionState) { pauseProtection(until: state.pauseEnds) }
+
+    /// Temporary suspension never changes the user's saved protection preference.
+    public func pauseProtection(until end: Date?) {
+        pauseTask?.cancel()
+        pauseTask = nil
+        pauseEnds = end.flatMap { $0 > Date() ? $0 : nil }
+        isProtectionPaused = pauseEnds != nil
+        coordinator.handle(.settingsChanged(settings))
+        reconfigureProxyWatch()
+        onSessionChange?()
+        guard let pauseEnds else { return }
+        pauseTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, pauseEnds.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            self?.pauseProtection(until: nil)
+        }
+    }
+
+    public func resumeProtection() { setProtectionEnabled(true) }
+
+    public func setProtectionEnabled(_ enabled: Bool) {
+        pauseProtection(until: nil)
+        updateSettings { $0.protectionEnabled = enabled }
     }
 
     /// True once the filter link has been disconnected for longer than `linkGrace`.
@@ -141,7 +177,7 @@ public final class NetGuardController {
                 problems: siteLists.expansionProblems(forRules: new.rulesText)
             )
         }
-        coordinator.handle(.settingsChanged(new))
+        coordinator.handle(.settingsChanged(settings))
         if !new.tunnelWatch {
             tunnelBaseline = nil
         }
@@ -373,7 +409,7 @@ public final class NetGuardController {
 
     private func reconfigureProxyWatch() {
         let current = store.settings
-        let wanted = current.protectionEnabled ? current.proxyWatch : nil
+        let wanted = current.protectionEnabled && !isProtectionPaused ? current.proxyWatch : nil
         guard wanted != proxyEndpoint || (wanted != nil && proxyTask == nil) else { return }
         proxyTask?.cancel()
         proxyTask = nil
@@ -413,6 +449,7 @@ public final class NetGuardController {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
             for await _ in wakes {
                 guard let self else { return }
+                if let pauseEnds, pauseEnds <= Date() { pauseProtection(until: nil) }
                 log.info("netguard: did wake")
                 coordinator.handle(.didWake)
                 siteLists.resume()

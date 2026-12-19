@@ -49,7 +49,7 @@ struct ScreenTimeCard: View {
         Divider()
         VStack(alignment: .leading, spacing: 5) {
             WidgetSection(title: loc("Most used today"))
-            ForEach(summary.topApps, id: \.name) { app in
+            KeyboardNavigationRows(summary.topApps, id: \.name) { app in
                 WidgetAppRow(
                     app: app.name,
                     seconds: app.seconds,

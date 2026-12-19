@@ -160,6 +160,13 @@ public extension ModuleOptionSpec {
         typealias Key = ItemOption
         let temperature = OptionKind.number(60 ... 110, step: 5, unit: "°C")
         return [
+            toggle(
+                .updates,
+                ModuleOption.hideWhenIdle,
+                "Hide when there are no updates",
+                "Скрывать, когда нет обновлений",
+                fallback: false
+            ),
             toggle(.overview, Key.showsCPU, "Show CPU", "Показывать процессор", fallback: true),
             toggle(.overview, Key.showsMemory, "Show memory", "Показывать память", fallback: true),
             toggle(.overview, Key.showsDisk, "Show disk", "Показывать диск", fallback: false),

@@ -75,3 +75,14 @@ struct GeneralUpdatesSection: View {
         .onAppear { local.refresh() }
     }
 }
+
+struct GeneralSessionSection: View {
+    let store: SettingsStore
+
+    var body: some View {
+        SessionRestoreSection(behavior: Binding(
+            get: { store.settings.sessionRestore },
+            set: { value in store.update { $0.sessionRestore = value } }
+        ))
+    }
+}

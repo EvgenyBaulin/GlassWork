@@ -173,7 +173,7 @@ public struct WidgetsSetupSection<Options: View>: View {
         let grid = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns)
         return ScrollView {
             LazyVGrid(columns: grid, spacing: 12) {
-                ForEach(shown) { kind in
+                KeyboardNavigationRows(shown, activate: { selection = selection == $0 ? nil : $0 }) { kind in
                     WidgetGalleryCard(
                         kind: kind,
                         size: size(of: kind),

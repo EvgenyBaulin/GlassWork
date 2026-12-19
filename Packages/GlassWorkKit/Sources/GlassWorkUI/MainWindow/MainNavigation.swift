@@ -6,6 +6,7 @@ import SwiftUI
 public extension MainSection {
     var title: String {
         switch self {
+        case .updates: loc("Updates")
         case .overview: loc("Overview")
         case .apps: loc("Apps")
         case .clipboard: loc("Clipboard")
@@ -20,6 +21,7 @@ public extension MainSection {
 
     internal var symbol: String {
         switch self {
+        case .updates: "arrow.down.circle"
         case .overview: "gauge.with.dots.needle.33percent"
         case .apps: "square.stack.3d.up"
         case .clipboard: "list.clipboard"
@@ -35,6 +37,7 @@ public extension MainSection {
     /// The sidebar tile's asset, exported from the design.
     internal var glyphAsset: String {
         switch self {
+        case .updates: ""
         case .overview: "MainNavOverview"
         case .apps: "MainNavApps"
         case .clipboard: "MainNavClipboard"
@@ -50,7 +53,7 @@ public extension MainSection {
     internal var tint: Color {
         switch self {
         case .overview, .settings: Palette.gray
-        case .apps, .menuBar: Palette.blue
+        case .apps, .menuBar, .updates: Palette.blue
         case .clipboard, .windowTiles: Palette.teal
         case .unlock: Palette.red
         case .widgets: Palette.purple

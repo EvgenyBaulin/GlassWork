@@ -170,7 +170,7 @@ public struct AppsSection: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 24)
             }
-            ForEach(apps) { app in
+            KeyboardNavigationRows(apps, activate: open) { app in
                 row(app)
             }
         }

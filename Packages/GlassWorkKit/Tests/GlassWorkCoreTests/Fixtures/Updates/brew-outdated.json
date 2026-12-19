@@ -1,0 +1,25 @@
+{
+  "formulae": [
+    {
+      "name": "jq",
+      "installed_versions": [
+        "1.6",
+        "1.7.1"
+      ],
+      "current_version": "1.8.1",
+      "pinned": true,
+      "pinned_version": "1.7.1"
+    }
+  ],
+  "casks": [
+    {
+      "name": "rectangle",
+      "installed_versions": [
+        "0.86"
+      ],
+      "current_version": "0.87",
+      "pinned": false,
+      "pinned_version": null
+    }
+  ]
+}

@@ -221,10 +221,12 @@ struct TrackLabels: View {
 /// One song in the Up Next list.
 struct QueueRow: View {
     let track: NowPlayingTrack
+    /// The song's own cover, small. A soft placeholder until there is one.
+    var artwork: Data?
 
     var body: some View {
         HStack(spacing: 10) {
-            ArtworkTile(data: nil, size: 30, radius: 6)
+            ArtworkTile(data: artwork, size: 30, radius: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 if let artist = track.artist {

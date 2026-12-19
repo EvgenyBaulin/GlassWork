@@ -207,3 +207,22 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
         return date.formatted(style.regional(RegionalFormat.settings, base: locale))
     }
 }
+
+/// What happens to temporary choices when the app launches again.
+public struct SessionRestoreSection: View {
+    @Binding private var behavior: SessionRestoreBehavior
+
+    public init(behavior: Binding<SessionRestoreBehavior>) { _behavior = behavior }
+
+    public var body: some View {
+        SettingsGroup(loc("Session")) {
+            SettingsRow(loc("After GlassWork restarts")) {
+                SettingsPopUp([
+                    (SessionRestoreBehavior.withUndo, loc("Restore with undo (10 s)")),
+                    (SessionRestoreBehavior.silently, loc("Restore silently")),
+                    (SessionRestoreBehavior.never, loc("Don’t restore")),
+                ], selection: $behavior)
+            }
+        }
+    }
+}

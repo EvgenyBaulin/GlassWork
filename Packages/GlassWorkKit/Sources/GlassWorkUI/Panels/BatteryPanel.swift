@@ -129,7 +129,7 @@ struct BatteryPanelContent: View {
                 Text(loc("Using significant energy"))
                     .font(.system(size: 12, weight: .semibold))
                     .frame(height: 24, alignment: .top)
-                ForEach(top) { app in
+                KeyboardNavigationRows(top) { app in
                     HStack(spacing: 6) {
                         Image("PanelBolt", bundle: .module).frame(width: 12, height: 12)
                         Text(app.name).lineLimit(1)

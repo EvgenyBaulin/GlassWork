@@ -100,7 +100,7 @@ public struct ShortcutsPane: View {
     public var body: some View {
         Form {
             Section {
-                ForEach(
+                KeyboardNavigationRows(
                     [
                         ShortcutAction.hub, .quickPaste, .textCapture, .quickQuit, .hiddenBar, .searchMenuBar,
                         .pauseUpdates,
@@ -113,13 +113,13 @@ public struct ShortcutsPane: View {
                 Text(footer)
             }
             Section(loc("Window Tiles")) {
-                ForEach(TileCommand.all.map(ShortcutAction.tile), id: \.self) { row($0) }
+                KeyboardNavigationRows(TileCommand.all.map(ShortcutAction.tile), id: \.self) { row($0) }
             }
             Section(loc("Fans")) {
                 row(.fansMax)
             }
             Section(loc("Modules")) {
-                ForEach(ModuleID.shortcutModules.map(ShortcutAction.openModule), id: \.self) { row($0) }
+                KeyboardNavigationRows(ModuleID.shortcutModules.map(ShortcutAction.openModule), id: \.self) { row($0) }
             }
             Section(loc("In the app")) {
                 LabeledContent(loc("Open Settings"), value: "⌘,")
@@ -158,6 +158,7 @@ public struct ShortcutsPane: View {
                 toggleRecording(action)
             }
         }
+        .keyboardNavigationItem(action, activate: { toggleRecording(action) })
         if let pending, pending.action == action {
             ShortcutBanner(
                 pending: pending,

@@ -1,0 +1,30 @@
+{
+  "pipx_spec_version": "0.1",
+  "venvs": {
+    "httpie": {
+      "metadata": {
+        "pipx_metadata_version": "0.5",
+        "main_package": {
+          "package": "httpie",
+          "package_version": "3.2.2",
+          "package_or_url": "httpie",
+          "apps": [
+            "http",
+            "https"
+          ]
+        },
+        "python_version": "Python 3.12.8",
+        "injected_packages": {}
+      }
+    },
+    "local-tool": {
+      "metadata": {
+        "main_package": {
+          "package": "local-tool",
+          "package_version": "0.1",
+          "package_or_url": "git+https://example.com/tool.git"
+        }
+      }
+    }
+  }
+}

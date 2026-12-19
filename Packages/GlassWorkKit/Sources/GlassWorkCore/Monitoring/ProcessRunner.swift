@@ -54,15 +54,22 @@ public struct ProcessRunner: ProcessRunning {
     private let outputLimit: Int
     private let killGrace: TimeInterval
     private let pipeGrace: TimeInterval
+    private let environment: [String: String]?
 
-    public init() {
-        self.init(outputLimit: Self.defaultOutputLimit)
+    public init(environment: [String: String]? = nil) {
+        self.init(outputLimit: Self.defaultOutputLimit, environment: environment)
     }
 
-    init(outputLimit: Int, killGrace: TimeInterval = 2, pipeGrace: TimeInterval = 0.5) {
+    init(
+        outputLimit: Int,
+        killGrace: TimeInterval = 2,
+        pipeGrace: TimeInterval = 0.5,
+        environment: [String: String]? = nil
+    ) {
         self.outputLimit = outputLimit
         self.killGrace = killGrace
         self.pipeGrace = pipeGrace
+        self.environment = environment
     }
 
     public func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput {
@@ -78,7 +85,9 @@ public struct ProcessRunner: ProcessRunning {
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw ProcessRunnerError.notFound(executable)
         }
-        let limits = Limits(output: outputLimit, killGrace: killGrace, pipeGrace: pipeGrace)
+        let limits = Limits(
+            output: outputLimit, killGrace: killGrace, pipeGrace: pipeGrace, environment: environment
+        )
         return try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(with: Result {
@@ -97,6 +106,7 @@ public struct ProcessRunner: ProcessRunning {
         let output: Int
         let killGrace: TimeInterval
         let pipeGrace: TimeInterval
+        let environment: [String: String]?
     }
 
     /// Bytes of one stream, capped. Written by the pipe's dispatch queue, read once the stream has ended.
@@ -149,6 +159,7 @@ public struct ProcessRunner: ProcessRunning {
         let err = Pipe()
         process.executableURL = URL(filePath: path)
         process.arguments = arguments
+        process.environment = limits.environment
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice

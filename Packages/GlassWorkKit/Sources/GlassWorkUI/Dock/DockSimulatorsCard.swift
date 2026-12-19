@@ -113,6 +113,7 @@ struct SimulatorsCard: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .keyboardNavigationItem(device.id, activate: { onToggle(device) })
                 .placed(31, y)
                 DevDot(tint: device.isBooted ? Palette.green : Palette.gray).placed(15, y + 5)
             }

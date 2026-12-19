@@ -1,24 +1,18 @@
 import Foundation
+import os
 
 /// Serial disk transactions: payloads first, then an atomic index, then obsolete files.
 actor ClipboardDisk {
-    private struct Item: Codable {
-        let id: UUID
-        let isPinned: Bool
-    }
-
-    private struct Index: Codable {
-        var version = 1
-        let entries: [Item]
-        let legacyImages: Set<String>?
-    }
-
     private let folder: URL
     private let manager = FileManager.default
+    private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "clipboard")
     private var persisted: [UUID: ClipboardEntry] = [:]
     private var legacyImages: Set<String> = []
     private var isLoaded = false
     private var pendingImages: [String: Data] = [:]
+    private(set) var needsRecovery = false
+    private var recoveryHistory: ClipboardHistory?
+    private var needsIndexBackup = false
 
     init(folder: URL) { self.folder = folder }
 
@@ -31,38 +25,107 @@ actor ClipboardDisk {
     private func payloadURL(_ id: UUID) -> URL { payloads.appending(path: "\(id.uuidString).json") }
 
     func load() throws -> ClipboardHistory {
+        if isLoaded { return ClipboardHistory(entries: loadedEntries) }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        // The untouched legacy file remains a migration backup, including its image references.
-        if !manager.fileExists(atPath: indexURL.path), manager.fileExists(atPath: legacyURL.path) {
-            let legacy = try decoder.decode(ClipboardHistory.self, from: Data(contentsOf: legacyURL))
-            legacyImages = Set(legacy.entries.compactMap(\.imageName))
-            isLoaded = true
-            try save(legacy)
-            return legacy
+        guard manager.fileExists(atPath: indexURL.path) else {
+            return try loadLegacy(using: decoder)
         }
-        var entries: [ClipboardEntry] = []
-        if manager.fileExists(atPath: indexURL.path) {
-            let index = try decoder.decode(Index.self, from: Data(contentsOf: indexURL))
-            legacyImages = index.legacyImages ?? []
+        let index: ClipboardIndex
+        do {
+            index = try decoder.decode(ClipboardIndex.self, from: Data(contentsOf: indexURL))
             guard index.version == 1 else { throw CocoaError(.fileReadCorruptFile) }
-            for item in index.entries {
+        } catch {
+            log.warning("Skipped 1 unreadable clipboard index; trying the legacy backup")
+            // If preservation fails, leave the original in place and refuse subsequent writes.
+            try preserveIndex(move: true)
+            needsRecovery = true
+            return try loadLegacy(using: decoder)
+        }
+        legacyImages = index.legacyImages ?? []
+        var entries: [ClipboardEntry] = []
+        var seen = Set<UUID>()
+        var skipped = index.skippedCount
+        for item in index.entries {
+            do {
                 var entry = try decoder.decode(ClipboardEntry.self, from: Data(contentsOf: payloadURL(item.id)))
-                guard entry.id == item.id else { throw CocoaError(.fileReadCorruptFile) }
+                guard entry.id == item.id, seen.insert(entry.id).inserted else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
                 entry.isPinned = item.isPinned
                 entries.append(entry)
+            } catch {
+                skipped += 1
             }
+        }
+        if skipped > 0 {
+            log
+                .warning(
+                    "Skipped \(skipped, privacy: .public) clipboard entries; loaded \(entries.count, privacy: .public)"
+                )
+            needsRecovery = true
+            needsIndexBackup = true
         }
         persisted = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         isLoaded = true
-        cleanOrphans()
-        return ClipboardHistory(entries: entries)
+        loadedEntries = entries
+        let history = ClipboardHistory(entries: entries)
+        if needsRecovery { recoveryHistory = history } else { cleanOrphans() }
+        return history
+    }
+
+    private var loadedEntries: [ClipboardEntry] = []
+
+    private func loadLegacy(using decoder: JSONDecoder) throws -> ClipboardHistory {
+        // A previous launch may have preserved a broken index without writing a replacement yet.
+        let names = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
+        if names.contains(where: { $0.hasPrefix("index.corrupt-") && $0.hasSuffix(".json") }) {
+            needsRecovery = true
+        }
+        var legacy: ClipboardLegacyHistory?
+        if manager.fileExists(atPath: legacyURL.path) {
+            do {
+                legacy = try decoder.decode(ClipboardLegacyHistory.self, from: Data(contentsOf: legacyURL))
+            } catch {
+                log.warning("Skipped 1 unreadable clipboard legacy backup; loaded 0 entries")
+                needsRecovery = true
+            }
+        }
+        let history = ClipboardHistory(entries: legacy?.entries ?? [])
+        legacyImages = Set(history.entries.compactMap(\.imageName))
+        if let legacy, legacy.skippedCount > 0 {
+            needsRecovery = true
+            log
+                .warning(
+                    "Skipped \(legacy.skippedCount, privacy: .public) legacy clipboard entries; loaded \(history.entries.count, privacy: .public)"
+                )
+        }
+        // The untouched legacy file remains a migration backup, including its image references.
+        if legacy != nil, !needsRecovery {
+            isLoaded = true
+            do { try save(history) } catch {
+                isLoaded = false
+                throw error
+            }
+        } else {
+            persisted = [:]
+            isLoaded = true
+            if needsRecovery { recoveryHistory = history } else { cleanOrphans() }
+        }
+        loadedEntries = history.entries
+        return history
     }
 
     func save(_ history: ClipboardHistory, images newImages: [String: Data] = [:]) throws {
         // Recording may start before startup loading finishes. Never overwrite unread history.
         if !isLoaded, manager.fileExists(atPath: indexURL.path) || manager.fileExists(atPath: legacyURL.path) {
             throw CocoaError(.fileReadUnknown)
+        }
+        // Loading a partial history alone must not replace the original index or its payloads.
+        if history == recoveryHistory, newImages.isEmpty { return }
+        if needsIndexBackup {
+            try preserveIndex(move: false)
+            needsIndexBackup = false
         }
         pendingImages.merge(newImages, uniquingKeysWith: { _, new in new })
         try prepare()
@@ -79,8 +142,8 @@ actor ClipboardDisk {
                 try? write(thumbnail, to: thumbnails.appending(path: name))
             }
         }
-        let index = Index(
-            entries: history.entries.map { Item(id: $0.id, isPinned: $0.isPinned) },
+        let index = ClipboardIndex(
+            entries: history.entries.map { ClipboardIndex.Item(id: $0.id, isPinned: $0.isPinned) },
             legacyImages: legacyImages
         )
         try write(encoder.encode(index), to: indexURL)
@@ -96,6 +159,31 @@ actor ClipboardDisk {
         persisted = current
         pendingImages = [:]
         isLoaded = true
+        loadedEntries = history.entries
+        needsRecovery = false
+        recoveryHistory = nil
+    }
+
+    private func preserveIndex(move: Bool) throws {
+        let stamp = Date().ISO8601Format(.iso8601(timeZone: .gmt, includingFractionalSeconds: true))
+            .replacingOccurrences(of: ":", with: "-")
+        var suffix = 0
+        var backup = folder.appending(path: "index.corrupt-\(stamp)-000000.json")
+        while manager.fileExists(atPath: backup.path) {
+            suffix += 1
+            let sequence = String(format: "%06d", suffix)
+            backup = folder.appending(path: "index.corrupt-\(stamp)-\(sequence).json")
+        }
+        if move {
+            try manager.moveItem(at: indexURL, to: backup)
+        } else {
+            try manager.copyItem(at: indexURL, to: backup)
+        }
+        try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
+        let backups = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("index.corrupt-") && $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for old in backups.dropFirst(3) { try manager.removeItem(at: old) }
     }
 
     private func cleanOrphans() {

@@ -23,7 +23,10 @@ public struct NetGuardSettingsSection: View {
 
     public var body: some View {
         Section {
-            Toggle(loc("Network Protection"), isOn: binding(\.protectionEnabled))
+            Toggle(loc("Network Protection"), isOn: Binding(
+                get: { controller.settings.protectionEnabled },
+                set: { controller.setProtectionEnabled($0) }
+            ))
             Text(loc("""
             Checks the country of your public IP address and pauses traffic when it is not one you allowed, \
             for example when the VPN drops. GlassWork must keep running: without it the filter pauses listed \
@@ -41,7 +44,7 @@ public struct NetGuardSettingsSection: View {
             Text(loc("Network Protection"))
         }
         Section(loc("Allowed Countries")) {
-            ForEach(settings.allowedCountries, id: \.self) { code in
+            KeyboardNavigationRows(settings.allowedCountries, id: \.self) { code in
                 HStack {
                     Text("\(NetGuardText.flag(code)) \(NetGuardText.countryName(code))")
                     Spacer()

@@ -50,17 +50,18 @@ public final class MenuBarItemRenderer {
         return image(content: content, size: size, force: force)
     }
 
-    func image(content: ItemContent, size: CGSize, force: Bool = false) -> NSImage? {
+    func image(content: ItemContent, size: CGSize, force: Bool = false, scale: CGFloat = 1) -> NSImage? {
         guard size.width > 0 else { return nil }
         if content.spin > 0, style == .symbol || style == .figure || style == .graph {
             spinAngle = (spinAngle + 20 + 40 * content.spin).truncatingRemainder(dividingBy: 360)
         }
-        let current = signature(content, size: size)
+        let current = signature(content, size: size) + "|\(scale)"
         guard force || current != lastSignature else { return nil }
         lastSignature = current
         bounds = CGRect(origin: .zero, size: size)
-        let image = NSImage(size: size)
+        let image = NSImage(size: CGSize(width: size.width * scale, height: size.height * scale))
         image.lockFocus()
+        NSGraphicsContext.current?.cgContext.scaleBy(x: scale, y: scale)
         (appearance ?? NSAppearance.currentDrawing()).performAsCurrentDrawingAppearance { draw(content) }
         image.unlockFocus()
         // Template images follow the menu bar's light or dark look; alerts and accents keep their color.
@@ -157,7 +158,8 @@ public final class MenuBarItemRenderer {
             drawGraph(content, at: x, color: color)
         case .graphAndFigure:
             drawGraph(content, at: x, color: color)
-            drawFigure(content, at: x + Self.graphWidth + Self.padding, color: color)
+            let width = Self.graphWidth(content, style: style)
+            drawFigure(content, at: x + width + (width > 0 ? Self.padding : 0), color: color)
         case .labelled:
             drawLabel(content, at: &x, color: color)
             drawFigure(content, at: x, color: color)
@@ -285,7 +287,14 @@ public final class MenuBarItemRenderer {
             drawGlyph(glyph, content, at: x, color: color)
             return
         }
-        guard let values = content.graphValues(monitor), values.count > 1 else { return }
+        guard let values = content.graphValues(monitor), values.count > 1 else {
+            // Modules without a history keep their symbol beside the figure.
+            if style == .graphAndFigure {
+                var position = x
+                drawSymbol(content, at: &position, color: color)
+            }
+            return
+        }
         let color = content.accent?.color.map(NSColor.init) ?? color
         let height = Self.graphHeight
         let bottom = (bounds.height - height) / 2
@@ -447,5 +456,25 @@ public final class MenuBarItemRenderer {
             y -= lineHeight
         }
         x += Self.labelWidth + Self.padding
+    }
+}
+
+extension MenuBarItemRenderer {
+    /// The graph's actual footprint, shared by item measurement and drawing.
+    static func graphWidth(_ content: ItemContent, style: DisplayStyle) -> CGFloat {
+        switch content.glyph {
+        case .battery: 28
+        case .ring: symbolWidth
+        case let .dots(filled, faint): CGFloat(max(0, min(filled + faint, 5) * 7 - 2))
+        case let .bars(levels): CGFloat(max(0, levels.count * 5 - 2))
+        case .progress: graphWidth
+        case .symbol: style == .graph ? 0 : symbolWidth
+        case nil:
+            if content.metric != nil || (content.values?.count ?? 0) > 1 {
+                graphWidth
+            } else {
+                style == .graph ? 0 : symbolWidth
+            }
+        }
     }
 }

@@ -196,6 +196,7 @@ struct CalendarAgenda: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .keyboardNavigationItem(tomorrow.id, activate: open)
                 .padding(.top, 41)
             }
         }
@@ -214,7 +215,7 @@ struct CalendarAgenda: View {
         VStack(alignment: .leading, spacing: 0) {
             EverydayCaps(title: loc("Today")).padding(.bottom, 6)
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(today) { event in
+                KeyboardNavigationRows(today, activate: { _ in open() }) { event in
                     CalendarEventRow(
                         event: event,
                         detail: detail(event),
@@ -236,6 +237,7 @@ struct CalendarAgenda: View {
                     isCurrent: false,
                     open: open
                 )
+                .keyboardNavigationItem(tomorrow.id, activate: open)
             }
         }
     }
@@ -364,6 +366,7 @@ struct EndsInPanelContent: View {
     var warnMinutes = 5
     let request: () -> Void
     var openSettings: (() -> Void)?
+    @Environment(\.panelActions) private var actions
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -381,12 +384,14 @@ struct EndsInPanelContent: View {
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(state.current) { row($0) }
+                        KeyboardNavigationRows(state.current, activate: { event in
+                            if let url = event.callURL { actions.openURL(url) }
+                        }) { row($0) }
                     }
                     if let next = state.next {
                         EverydayDivider().padding(.top, 16).padding(.bottom, 11)
                         EverydayCaps(title: loc("Next"), opacity: 0x73 / 255).padding(.bottom, 5)
-                        nextRow(next)
+                        nextRow(next).keyboardNavigationItem(next.id)
                     }
                 }
             }
@@ -418,6 +423,7 @@ struct EndsInPanelContent: View {
                     .frame(height: 36, alignment: .top)
                     Spacer(minLength: 0)
                 }
+                .keyboardNavigationItem(next.id)
             }
         }
     }

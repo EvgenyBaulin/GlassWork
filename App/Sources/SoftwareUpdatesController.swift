@@ -1,0 +1,126 @@
+import AppKit
+import GlassWorkCore
+import GlassWorkUI
+
+/// Owns automatic checks and the actions that need the app's workspace.
+@MainActor
+final class SoftwareUpdatesController {
+    private let model: UpdatesModel
+    private var settings = UpdatesSettings()
+    private var schedule = UpdatesSchedule()
+    private var task: Task<Void, Never>?
+    private var automaticCheck: Task<Void, Never>?
+    private var workspaceObservers: [any NSObjectProtocol] = []
+    private var sessionObservers: [any NSObjectProtocol] = []
+
+    init(model: UpdatesModel) {
+        self.model = model
+        model.open = Self.open
+        observePauses()
+    }
+
+    func apply(_ settings: UpdatesSettings) {
+        self.settings = settings
+        model.store.apply(settings)
+        guard task == nil else { return }
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(120))
+            while !Task.isCancelled {
+                await self?.checkAutomatic()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        automaticCheck?.cancel()
+        task = nil
+        workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        sessionObservers.forEach(DistributedNotificationCenter.default().removeObserver)
+        workspaceObservers = []
+        sessionObservers = []
+    }
+
+    private func checkAutomatic() async {
+        guard !model.hasRunningUpdate, !model.store.isChecking, !settings.enabledSources.isEmpty,
+              schedule.isDue(at: Date(), lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck)
+        else { return }
+        let previousCount = model.count
+        let checking = Task { await model.check(ifDue: true) }
+        automaticCheck = checking
+        await checking.value
+        automaticCheck = nil
+        guard !Task.isCancelled, !checking.isCancelled, model.count > previousCount else { return }
+        await AppModel.notifyIfAllowed(
+            title: loc("Updates"), body: loc("\(model.count) updates available"), identifier: "software-updates"
+        )
+    }
+
+    private func pause(_ reason: String, _ paused: Bool) {
+        if paused {
+            schedule.pauseReasons.insert(reason)
+        } else {
+            schedule.pauseReasons.remove(reason)
+        }
+        model.store.isPaused = !schedule.pauseReasons.isEmpty
+        if model.store.isPaused { automaticCheck?.cancel() }
+    }
+
+    private func observePauses() {
+        let pairs: [(reason: String, names: [Notification.Name])] = [
+            ("sleep", [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification]),
+            ("display", [NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification]),
+            (
+                "session",
+                [NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification]
+            ),
+        ]
+        let center = NSWorkspace.shared.notificationCenter
+        for pair in pairs {
+            for (index, name) in pair.names.enumerated() {
+                let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.pause(pair.reason, index == 0) }
+                }
+                workspaceObservers.append(observer)
+            }
+        }
+        for (name, paused) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            sessionObservers.append(DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name(name), object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.pause("lock", paused) } })
+        }
+    }
+
+    private static func open(_ action: UpdateAction) async throws {
+        switch action {
+        case let .openURL(url):
+            // Feed data is untrusted: only web pages and the App Store may be opened.
+            guard url.scheme?.lowercased() == "https" && url.host != nil || url.scheme?.lowercased() == "macappstore",
+                  NSWorkspace.shared.open(url)
+            else { throw UpdateError.invalidOutput("Could not open URL") }
+        case let .openApp(url):
+            guard url.isFileURL, url.pathExtension == "app" else { throw UpdateError.invalidOutput("Not an app") }
+            _ = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        case let .command(argv, _):
+            guard !argv.isEmpty,
+                  let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal")
+            else { throw UpdateError.invalidOutput("Terminal unavailable") }
+            // A private 0700 directory per run; the script removes itself and the directory when it ends.
+            let directory = FileManager.default.temporaryDirectory
+                .appending(path: "GlassWork-update-\(UUID().uuidString)", directoryHint: .isDirectory)
+            let script = directory.appending(path: "update.command")
+            do {
+                try FileManager.default.createDirectory(
+                    at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+                )
+                try UpdateAction.terminalScript(argv: argv).write(to: script, atomically: false, encoding: .utf8)
+                try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+                _ = try await NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: .init())
+            } catch {
+                try? FileManager.default.removeItem(at: directory)
+                throw error
+            }
+        }
+    }
+}

@@ -87,7 +87,6 @@ struct DevServersPanel: View {
     let reading: DevServerReading?
     var opener: String?
     @Environment(\.panelActions) private var actions
-    @State private var hovered: String?
 
     private var servers: [DevServer] {
         if case let .servers(servers) = reading {
@@ -120,7 +119,13 @@ struct DevServersPanel: View {
                     detail: loc("Servers you start show up here.")
                 )
             case .servers:
-                ForEach(servers.prefix(12)) { server in
+                KeyboardNavigationRows(servers.prefix(12), activate: { server in
+                    if let url = server.url {
+                        BrowserApp.open(url, in: opener, fallback: actions.openURL)
+                    } else {
+                        Clipboard.copy(server.copyText)
+                    }
+                }) { server in
                     row(server)
                 }
                 if servers.count > 12 {
@@ -179,8 +184,6 @@ struct DevServersPanel: View {
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 6)
-        .background(.white.opacity(hovered == server.id ? 0.07 : 0), in: .rect(cornerRadius: 8))
-        .onHover { hovered = $0 ? server.id : nil }
     }
 
     private func detail(_ server: DevServer) -> String {
@@ -302,7 +305,7 @@ struct DockerPanel: View {
         let running = containers.count(where: \.isRunning)
         Text(loc("\(running) running · \(containers.count - running) stopped"))
             .font(.system(size: 13, weight: .semibold))
-        ForEach(containers.prefix(12)) { container in
+        KeyboardNavigationRows(containers.prefix(12), activate: { selected = $0.id }) { container in
             row(container)
         }
         if containers.count > 12 {
@@ -334,7 +337,6 @@ struct DockerPanel: View {
         }
         .padding(.vertical, 3)
         .padding(.horizontal, 4)
-        .background(.white.opacity(selected == container.id ? 0.07 : 0), in: .rect(cornerRadius: 8))
         .contentShape(.rect)
         .onTapGesture { selected = container.id }
     }
