@@ -1,0 +1,141 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+public final class UpdatesStore {
+    public private(set) var resultsBySource: [UpdateSourceID: [AvailableUpdate]] = [:]
+    public private(set) var errorsBySource: [UpdateSourceID: String] = [:]
+    public private(set) var lastCheckedBySource: [UpdateSourceID: Date] = [:]
+    public private(set) var lastCheckDate: Date?
+    public private(set) var isChecking = false
+    public var isPaused = false
+    public static let checkInterval: TimeInterval = 6 * 60 * 60
+
+    @ObservationIgnored private let sources: [any UpdateSource]
+    @ObservationIgnored private let now: @Sendable () -> Date
+
+    public var updates: [AvailableUpdate] {
+        AvailableUpdate.deduplicated(resultsBySource.values.flatMap(\.self))
+    }
+
+    public init(
+        sources: [any UpdateSource] = UpdateSources.standard(),
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        var seen: Set<UpdateSourceID> = []
+        self.sources = sources.filter { seen.insert($0.id).inserted }
+        self.now = now
+    }
+
+    /// The app can call this on wake or from its existing timer. Manual checks remain available during a pause.
+    public func checkIfDue(at date: Date = Date()) async {
+        guard !isPaused, lastCheckDate.map({ date.timeIntervalSince($0) >= Self.checkInterval }) ?? true else { return }
+        await check()
+    }
+
+    public func check() async {
+        guard !isChecking else { return }
+        isChecking = true
+        defer { isChecking = false }
+        await withTaskGroup(of: (UpdateSourceID, Result<[AvailableUpdate], any Error>).self) { group in
+            for source in sources {
+                group.addTask {
+                    let result = await UpdateDeadline.run(timeout: source.timeout) { try await source.check() }
+                    return (source.id, result)
+                }
+            }
+            for await (id, result) in group {
+                guard !Task.isCancelled else { group.cancelAll(); continue }
+                lastCheckedBySource[id] = now()
+                switch result {
+                case let .success(updates):
+                    resultsBySource[id] = updates
+                    errorsBySource[id] = nil
+                case let .failure(failure as UpdateSourceFailure):
+                    var merged = Dictionary(
+                        (resultsBySource[id] ?? []).map { ($0.id, $0) },
+                        uniquingKeysWith: { _, new in new }
+                    )
+                    for update in failure.updates { merged[update.id] = update }
+                    resultsBySource[id] = merged.values.sorted { $0.id < $1.id }
+                    errorsBySource[id] = failure.messages.joined(separator: "; ")
+                case let .failure(error):
+                    errorsBySource[id] = String(describing: error)
+                }
+            }
+        }
+        if !Task.isCancelled { lastCheckDate = now() }
+    }
+}
+
+public enum UpdateSources {
+    public static func base(
+        commands: UpdateCommandReader = UpdateCommandReader(), http: any UpdateHTTPReading = UpdateHTTPClient(),
+        catalog: any UpdateAppReading = UpdateAppCatalog(), greedyCasks: Bool = false
+    ) -> [any UpdateSource] {
+        [
+            MacOSUpdateSource(commands: commands), AppStoreUpdateSource(
+                commands: commands,
+                http: http,
+                catalog: catalog
+            ),
+            HomebrewUpdateSource(commands: commands, greedyCasks: greedyCasks),
+            SparkleUpdateSource(catalog: catalog, http: http), NPMUpdateSource(commands: commands),
+            PipxUpdateSource(commands: commands, http: http), RustupUpdateSource(commands: commands),
+            GemUpdateSource(commands: commands),
+        ]
+    }
+}
+
+/// An unstructured worker lets the deadline return even when a reader ignores cancellation.
+/// Production command and HTTP readers also have their own bounded timeouts.
+enum UpdateDeadline {
+    static func run(
+        timeout: TimeInterval, operation: @escaping @Sendable () async throws -> [AvailableUpdate]
+    ) async -> Result<[AvailableUpdate], any Error> {
+        let race = Race()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                Task { await race.start(continuation: continuation, timeout: timeout, operation: operation) }
+            }
+        } onCancel: {
+            Task { await race.finish(.failure(CancellationError())) }
+        }
+    }
+
+    private actor Race {
+        var continuation: CheckedContinuation<Result<[AvailableUpdate], any Error>, Never>?
+        var result: Result<[AvailableUpdate], any Error>?
+        var worker: Task<Void, Never>?
+        var timer: Task<Void, Never>?
+
+        func start(
+            continuation: CheckedContinuation<Result<[AvailableUpdate], any Error>, Never>, timeout: TimeInterval,
+            operation: @escaping @Sendable () async throws -> [AvailableUpdate]
+        ) {
+            if let result { continuation.resume(returning: result); return }
+            self.continuation = continuation
+            worker = Task.detached(priority: .utility) {
+                let result: Result<[AvailableUpdate], any Error>
+                do { result = try await .success(operation()) } catch { result = .failure(error) }
+                await self.finish(result)
+            }
+            timer = Task.detached {
+                do { try await Task.sleep(for: .seconds(max(0, timeout))) } catch { return }
+                await self.finish(.failure(UpdateError.timedOut))
+            }
+        }
+
+        func finish(_ result: Result<[AvailableUpdate], any Error>) {
+            guard self.result == nil else { return }
+            self.result = result
+            continuation?.resume(returning: result)
+            continuation = nil
+            worker?.cancel()
+            timer?.cancel()
+            worker = nil
+            timer = nil
+        }
+    }
+}
