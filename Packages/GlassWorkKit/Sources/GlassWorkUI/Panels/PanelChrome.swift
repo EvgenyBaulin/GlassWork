@@ -243,7 +243,7 @@ struct BigFigure: View {
     var weight: Font.Weight = .bold
 
     var body: some View {
-        Text(text)
+        Text.arrows(text)
             .font(.system(size: size, weight: weight, design: .rounded))
             .monospacedDigit()
             .contentTransition(.numericText())

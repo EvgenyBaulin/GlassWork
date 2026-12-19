@@ -167,7 +167,7 @@ struct GitPanel: View {
     }
 
     private func badge(_ text: String) -> some View {
-        Text(verbatim: text)
+        Text.arrows(text)
             .font(.system(size: 11, weight: .semibold))
             .monospacedDigit()
             .padding(.horizontal, 6)

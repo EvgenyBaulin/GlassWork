@@ -175,7 +175,10 @@ struct RateRow: View {
     private var change: some View {
         if let quote, !isOld {
             HStack(spacing: 3) {
-                PanelGlyph(kind: quote.isUp ? .arrowUp : .arrowDown, box: 11, color: tint)
+                Image(systemName: quote.isUp ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
+                    .font(.system(size: 8))
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
                 Text(changeText(quote))
                     .font(.system(size: 11, weight: .medium))
                     .monospacedDigit()

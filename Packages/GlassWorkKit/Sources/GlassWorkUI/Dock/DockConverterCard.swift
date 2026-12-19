@@ -144,7 +144,7 @@ struct ConverterCard: View {
     private var footer: some View {
         let units = current
         if let quote = CurrencyRates.footerQuote(from: units.from, to: units.target, quotes: quotes) {
-            Text(CurrencyRates.line(for: quote, locale: locale))
+            Text.arrows(CurrencyRates.line(for: quote, locale: locale))
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .foregroundStyle(DockUtilityInk.secondary)
                 .lineLimit(1)

@@ -350,7 +350,8 @@ public struct MenuBarItemView: View {
     /// The width for content already read. A charging battery adds its bolt after the figure.
     static func width(_ content: ItemContent, style: DisplayStyle) -> CGFloat {
         let font = NSFont.monospacedDigitSystemFont(ofSize: content.secondLine == nil ? 12 : 9, weight: .medium)
-        var text = content.figureWidth ?? ceil((content.template as NSString).size(withAttributes: [.font: font]).width)
+        var text = content.figureWidth
+            ?? ceil(MenuBarArrowText.attributed(content.template, attributes: [.font: font]).size().width)
         if ChargingLook.isCharging(content), ChargingLook.boltFollowsFigure(style) {
             text += ChargingLook.boltGap + ChargingLook.boltWidth
         }
@@ -379,13 +380,13 @@ public struct MenuBarItemView: View {
     private func figure(_ content: ItemContent) -> some View {
         VStack(alignment: .leading, spacing: -1) {
             HStack(spacing: 4) {
-                Text(content.text(for: style))
+                Text.arrows(content.text(for: style))
                 if let accent = content.accent {
                     Text(accent.text).foregroundStyle(accent.color ?? .primary)
                 }
             }
             if let second = content.secondLine {
-                Text(second)
+                Text.arrows(second)
             }
         }
         .font(.system(size: content.secondLine == nil ? 12 : 9, weight: .medium))

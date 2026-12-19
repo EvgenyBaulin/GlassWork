@@ -124,7 +124,10 @@ struct SetupChip<Items: View>: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title).font(.system(size: 11.5, weight: .medium))
-                SetupAsset("MenuBarChevronDown", width: 11)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(.leading, 9)
             .padding(.trailing, 6)

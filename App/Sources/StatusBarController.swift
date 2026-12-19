@@ -298,7 +298,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         guard let button = alwaysHiddenSeparator.button else { return }
         configureAlwaysHiddenTip()
         alwaysHiddenSeparator.length = Self.separatorLength
-        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)
+        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
         alwaysHiddenSeparator.isVisible = false
     }
 

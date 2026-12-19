@@ -162,8 +162,10 @@ struct NetworkWidget: View {
         let value = direction == .download ? snapshot.network?.download : snapshot.network?.upload
         let parts = Format.rateParts(value ?? 0, bits: usesBits)
         return ZStack(alignment: .topLeading) {
-            Image(direction == .download ? "NetworkArrowDown" : "NetworkArrowUp", bundle: .module)
-                .widgetAccentable().place(x + 2.8, arrowY + 2.2)
+            Image(systemName: direction == .download ? "arrow.down" : "arrow.up")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(ink.strong)
+                .widgetAccentable().place(x, arrowY)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(parts.value)
                     .font(.system(size: number, weight: .heavy, design: .rounded)).monospacedDigit()
@@ -179,7 +181,7 @@ struct NetworkWidget: View {
         HStack {
             Text(title).foregroundStyle(ink.normal)
             Spacer(minLength: 8)
-            Text(value).fontWeight(.medium).monospacedDigit().foregroundStyle(ink.strong)
+            Text.arrows(value).fontWeight(.medium).monospacedDigit().foregroundStyle(ink.strong)
         }
         .font(.system(size: 12)).lineLimit(1).place(x, y, width: width)
     }

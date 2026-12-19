@@ -11,7 +11,7 @@ struct PanelGlyph: View {
         case headphones, mouse, keyboard, trackpad, bolt
         case drive, disc, eject, alert
         case cloudSun, cloud, rain, sun
-        case arrowUp, arrowDown, pin
+        case pin
 
         // File, size of the drawing at `reference`, the square it was drawn in, and how far its centre sits from
         // the square's centre, as a share of the square.
@@ -41,8 +41,6 @@ struct PanelGlyph: View {
             case .cloud: ("WeatherCloudGlyph", 13.6302, 9.93851, 16, CGSize(width: 0.0223, height: 0.0231))
             case .rain: ("WeatherRainGlyph", 13.0179, 13.2674, 16, CGSize(width: 0.0206, height: 0.0021))
             case .sun: ("WeatherSunGlyph", 14.6667, 14.6667, 16, .zero)
-            case .arrowUp: ("RatesArrowUpGlyph", 6.41667, 7.33333, 11, .zero)
-            case .arrowDown: ("RatesArrowDownGlyph", 6.41667, 7.33333, 11, .zero)
             case .pin: ("RatesPinGlyph", 7.00003, 10, 12, .zero)
             }
         }

@@ -243,8 +243,11 @@ public struct HubView: View {
                 selected = nil
             } label: {
                 Label(loc("Hub"), systemImage: "chevron.left")
+                    .imageScale(.small)
+                    .fontWeight(.medium)
             }
             .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
             .padding([.top, .horizontal], 16)
             ScrollView {
                 ModulePanel(module: module, monitor: monitor)

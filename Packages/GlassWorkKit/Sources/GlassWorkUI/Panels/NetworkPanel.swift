@@ -57,7 +57,7 @@ struct NetworkPanelContent: View {
                         size: 26,
                         weight: .heavy
                     )
-                    Text(network.map { "↑ \(Format.rate($0.upload, style: .precise))" } ?? "—")
+                    Text.arrows(network.map { "↑ \(Format.rate($0.upload, style: .precise))" } ?? "—")
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -74,7 +74,7 @@ struct NetworkPanelContent: View {
                         areaOpacity: 1,
                         lineWidth: nil
                     )
-                    Text("\(loc("upload ↑   download ↓"))   \(rangeTitle)")
+                    Text.arrows("\(loc("upload ↑   download ↓"))   \(rangeTitle)")
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                 }
@@ -93,7 +93,7 @@ struct NetworkPanelContent: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(loc("Interfaces")).font(.system(size: 12, weight: .semibold))
                             Spacer()
-                            Text(loc("↓ down · ↑ up")).font(.system(size: 11)).foregroundStyle(.tertiary)
+                            Text.arrows(loc("↓ down · ↑ up")).font(.system(size: 11)).foregroundStyle(.tertiary)
                         }
                         .frame(height: 24, alignment: .top)
                         ForEach(network.interfaces, id: \.name) { interface in
@@ -163,7 +163,7 @@ struct NetworkPanelContent: View {
         HStack {
             Text(title).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 8)
-            Text(value).font(.system(size: 12, design: .monospaced)).lineLimit(1)
+            Text.arrows(value).font(.system(size: 12, design: .monospaced)).lineLimit(1)
         }
         .font(.system(size: 12))
     }
