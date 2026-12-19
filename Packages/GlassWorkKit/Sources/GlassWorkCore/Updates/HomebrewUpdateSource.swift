@@ -15,7 +15,7 @@ public struct HomebrewUpdateSource: UpdateSource {
         var arguments = ["outdated", "--json=v2"]
         if greedyCasks { arguments.append("--greedy") }
         guard let output = try await commands.read("brew", arguments) else { return [] }
-        return try Self.parse(Data(output.utf8), executable: commands.resolve("brew") ?? "brew")
+        return try autoreleasepool { try Self.parse(Data(output.utf8), executable: commands.resolve("brew") ?? "brew") }
     }
 
     private struct Outdated: Decodable {

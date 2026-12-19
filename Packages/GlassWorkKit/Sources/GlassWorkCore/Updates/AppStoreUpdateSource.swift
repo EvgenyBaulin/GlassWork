@@ -23,12 +23,17 @@ public struct AppStoreUpdateSource: UpdateSource {
     }
 
     public func check() async throws -> [AvailableUpdate] {
-        if let output = try await commands.read("mas", ["outdated"]) { return Self.parseOutdated(output) }
+        try await check(context: UpdateCheckContext())
+    }
+
+    public func check(context: UpdateCheckContext) async throws -> [AvailableUpdate] {
+        if let output = try await commands
+            .read("mas", ["outdated"]) { return autoreleasepool { Self.parseOutdated(output) } }
         var observations: [String: [AvailableUpdate]] = [:]
         var failures: [String] = []
         var seen: Set<String> = []
         // Use one bundle ID per lookup; batching is documented for numeric IDs.
-        let apps = catalog.apps().filter { $0.isAppStore && seen.insert($0.bundleID).inserted }
+        let apps = context.apps(using: catalog).filter { $0.isAppStore && seen.insert($0.bundleID).inserted }
         let selected = await Set(batches.select(apps.map(\.bundleID), limit: requestLimit))
         for app in apps where selected.contains(app.bundleID) {
             try Task.checkCancellation()
@@ -37,8 +42,7 @@ public struct AppStoreUpdateSource: UpdateSource {
                 URLQueryItem(name: "bundleId", value: app.bundleID), URLQueryItem(name: "country", value: region),
             ]
             do {
-                let data = try await http.get(components.url!, timeout: 8)
-                observations[app.bundleID] = try Self.parseLookup(data, app: app)
+                observations[app.bundleID] = try await lookup(components.url!, app: app)
             } catch is CancellationError {
                 throw CancellationError()
             } catch { failures.append("\(app.name): \(error)") }
@@ -46,6 +50,11 @@ public struct AppStoreUpdateSource: UpdateSource {
         let updates = await batches.record(observations)
         if !failures.isEmpty { throw UpdateSourceFailure(updates: updates, messages: failures) }
         return updates
+    }
+
+    private func lookup(_ url: URL, app: InstalledUpdateApp) async throws -> [AvailableUpdate] {
+        let data = try await http.get(url, timeout: 8)
+        return try autoreleasepool { try Self.parseLookup(data, app: app) }
     }
 
     public static func parseOutdated(_ output: String) -> [AvailableUpdate] {

@@ -74,8 +74,7 @@ public struct AIToolUpdateSource: UpdateSource {
         let package = tool == .opencode && UpdateVersion.compare(installed, "2") != .orderedAscending
             ? "@opencode/cli" : tool.npmPackage
         let registry = Self.registryURL(tool: tool, package: package, path: path)
-        let data = try await http.get(registry, timeout: 8)
-        guard let latest = try Self.latestVersion(data, tool: tool, registry: registry),
+        guard let latest = try await latestVersion(at: registry, tool: tool),
               UpdateVersion.isNewer(latest, than: installed)
         else { return nil }
         var keys: Set = ["brew:\(tool.brewToken)"]
@@ -87,6 +86,11 @@ public struct AIToolUpdateSource: UpdateSource {
             action: action(tool: tool, package: package, executable: executable, path: path),
             deduplicationKeys: keys
         )
+    }
+
+    private func latestVersion(at registry: URL, tool: Tool) async throws -> String? {
+        let data = try await http.get(registry, timeout: 8)
+        return try autoreleasepool { try Self.latestVersion(data, tool: tool, registry: registry) }
     }
 
     private func executable(for tool: Tool) -> String? {
