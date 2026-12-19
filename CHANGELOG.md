@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-18
+## [1.0.0] - 2026-12-19
 
 ### Added
 
@@ -21,6 +21,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A banner and a Permissions row when macOS hides the app's menu bar items.
 - The extra large Network widget lists the apps using the network now, with their speed and share.
 - A Photo Frame widget for the Dock, showing the desktop widget's photos.
+- A Mirror widget for the Dock: the camera runs only while its card is open.
+- Hidden Bar: hidden menu bar items open in a second bar under the menu bar, can be clicked there and moved between the menu bar, the Hidden Bar and Always hidden.
+- Battery charge management: a charge limit with sailing, heat protection, Top Up and Discharge, and the reason a plugged-in Mac is not charging, including macOS holding the charge to finish later.
+- An Island page in Settings: which events the island reacts to, how long they stay and what it keeps.
+- A Show in Dock switch: GlassWork keeps running from the menu bar without its Dock icon.
 
 ### Changed
 
@@ -28,6 +33,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Hidden menu bar items use one arrow: the menu bar's own mark shows them, the separator's double chevron hides them.
 - Settings: one Updates section, Fans laid out like the other tabs; Window Tiles and Clipboard fill a wide window.
 - The unfinished Unlock section is hidden.
+- Menu bar panels follow the design more closely; memory is shown in binary units.
+- The Permissions page updates by itself and can ask macOS again when a grant made for an earlier build no longer applies.
 
 ### Fixed
 
@@ -35,6 +42,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Up Next and other widgets no longer overflow at the sizes macOS gives them.
 - Plural word and line counts in Clipboard; the magnified size slider is off while magnification is off.
 - Show All Windows in the Dock's app menu opens App Exposé, as the system Dock does.
+- Timestamps reject impossible dates and offsets.
+- The Battery panel reads health on macOS 27 and says "Not charging" instead of "Calculating…" on the adapter.
+- The island costs less CPU on every pointer move.
 
 ## [0.1.0] - 2026-12-15
 
