@@ -7,6 +7,12 @@ struct NowPlayingPanel: View {
     /// Set by tests to freeze the clock.
     var fixedNow: Date?
     @Environment(\.panelActions) private var actions
+    @Environment(\.colorScheme) private var scheme
+
+    /// Buttons that send the command to the player.
+    private var maker: NowPlayingButtonMaker {
+        NowPlayingButtonMaker { command in store.perform(command) }
+    }
 
     var body: some View {
         PanelFrame(
@@ -16,9 +22,7 @@ struct NowPlayingPanel: View {
             footerAction: footerAction
         ) {
             if let session = store.session {
-                track(session).environment(\.nowPlayingButton, NowPlayingButtonMaker { command in
-                    store.perform(command)
-                })
+                track(session)
             } else {
                 empty
             }
@@ -35,28 +39,82 @@ struct NowPlayingPanel: View {
     }
 
     private func track(_ session: NowPlayingSession) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                ArtworkTile(data: store.artwork, size: 76)
-                TrackLabels(track: session.track, titleSize: 15, titleLines: 2)
+        let ink = EverydayInk(scheme: scheme)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                ArtworkTile(data: store.artwork, size: 76, radius: 10)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(session.track.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(ink.strong)
+                    if let artist = session.track.artist {
+                        Text(artist).font(.system(size: 12)).foregroundStyle(ink.normal).padding(.top, 4)
+                    }
+                    if let album = session.track.album {
+                        Text(album).font(.system(size: 11)).foregroundStyle(ink.faint).padding(.top, 3)
+                    }
+                }
+                .lineLimit(1)
+                .padding(.top, 6)
                 Spacer(minLength: 0)
             }
-            progress(session)
-            TransportRow(session: session, size: 16, spacing: 22)
+            progress(session).padding(.top, 13)
+            transport(session).padding(.top, 12)
         }
+    }
+
+    /// Back and forward around a round play or pause button, as drawn in the design.
+    private func transport(_ session: NowPlayingSession) -> some View {
+        let ink = EverydayInk(scheme: scheme)
+        return HStack(spacing: 29) {
+            skip(.previous, name: "NowPlayingPrevious", shift: -0.4167, isEnabled: session.canGoPrevious, ink: ink)
+            maker.button(
+                .toggle,
+                label: Group {
+                    if session.isPlaying {
+                        EverydayGlyph(name: "NowPlayingPause", width: 11.6667, height: 15, box: 20, color: ink.strong)
+                    } else {
+                        EverydayGlyph(
+                            name: "TimersPlay", width: 12.5, height: 15, box: 20, shift: CGSize(width: 1.25, height: 0),
+                            color: ink.strong
+                        )
+                    }
+                }
+                .frame(width: 42, height: 42)
+                .background(ink.strong.opacity(0.14), in: Circle())
+                .contentShape(Circle())
+            )
+            skip(.next, name: "NowPlayingNext", shift: 0.4167, isEnabled: session.canGoNext, ink: ink)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func skip(
+        _ command: NowPlayingCommand, name: String, shift: CGFloat, isEnabled: Bool, ink: EverydayInk
+    ) -> some View {
+        maker.button(
+            command,
+            label: EverydayGlyph(
+                name: name, width: 15.8333, height: 13.3333, box: 20, shift: CGSize(width: shift, height: 0),
+                color: ink.strong
+            )
+            .contentShape(.rect)
+        )
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.35)
     }
 
     /// Ticks only while the track plays and the panel is open.
     @ViewBuilder
     private func progress(_ session: NowPlayingSession) -> some View {
         if let fixedNow {
-            PlaybackScrubber(session: session, now: fixedNow, seek: seek)
+            PlaybackScrubber(session: session, now: fixedNow, style: .panel, seek: seek)
         } else if session.isPlaying {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                PlaybackScrubber(session: session, now: context.date, seek: seek)
+                PlaybackScrubber(session: session, now: context.date, style: .panel, seek: seek)
             }
         } else {
-            PlaybackScrubber(session: session, now: Date(), seek: seek)
+            PlaybackScrubber(session: session, now: Date(), style: .panel, seek: seek)
         }
     }
 
@@ -92,37 +150,48 @@ struct NowPlayingPanel: View {
 
 /// The track position: hovering reads a time, and clicking or dragging moves there when the player allows it.
 struct PlaybackScrubber: View {
+    /// The island's larger times, or the panel's as its design draws them.
+    enum Style { case standard, panel }
+
     let session: NowPlayingSession
     let now: Date
+    var style = Style.standard
     let seek: (TimeInterval) -> Void
     @State private var hover: Double?
     @State private var dragged: Double?
+    @Environment(\.colorScheme) private var scheme
 
     /// `initialHover` starts it as if the cursor were there, for tests of the hover state.
     init(
         session: NowPlayingSession,
         now: Date,
+        style: Style = .standard,
         initialHover: Double? = nil,
         seek: @escaping (TimeInterval) -> Void
     ) {
         self.session = session
         self.now = now
+        self.style = style
         self.seek = seek
         _hover = State(initialValue: initialHover)
     }
 
     var body: some View {
         if let duration = session.track.duration {
-            VStack(spacing: 4) {
-                track(duration).frame(height: 14)
+            let isPanel = style == .panel
+            VStack(spacing: isPanel ? 3 : 4) {
+                track(duration).frame(height: isPanel ? 10 : 14)
                 HStack {
                     Text(PlaybackTime.text(shownPosition(duration)))
                     Spacer()
                     Text(PlaybackTime.remaining(duration - shownPosition(duration)))
                 }
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: isPanel ? 10 : 11, weight: isPanel ? .regular : .medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(
+                    isPanel ? AnyShapeStyle(EverydayInk(scheme: scheme).caption) :
+                        AnyShapeStyle(.secondary)
+                )
             }
         }
     }

@@ -76,7 +76,7 @@ struct AgendaEverydayPanelSnapshotTests {
         let view = DatePanel(
             monitor: SystemMonitor(),
             moment: Date(timeIntervalSince1970: 1_771_416_000),
-            eventDays: [3, 18, 24]
+            eventColours: [3: ["#3B82F6", "#EC4899", "#5BD45F"], 18: ["#F59E0B"], 24: ["#A855F7"]]
         )
         .frame(width: 320)
         snapshotPanel(view, name: "date-weeks-events", dark: dark)
