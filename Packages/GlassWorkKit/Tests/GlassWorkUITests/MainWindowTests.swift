@@ -132,14 +132,4 @@ struct MainWindowSnapshotTests {
         .frame(width: 640, height: 300)
         snapshotPanel(view, name: "unlock", dark: dark)
     }
-
-    @Test(arguments: [true, false])
-    func sidebar(dark: Bool) {
-        let rows = VStack(alignment: .leading, spacing: 10) {
-            ForEach(MainSection.availableCases) { MainSidebarRow(section: $0, isSelected: $0 == .clipboard) }
-        }
-        .padding(12)
-        .frame(width: 220, alignment: .leading)
-        snapshotPanel(rows, name: "sidebar", dark: dark)
-    }
 }

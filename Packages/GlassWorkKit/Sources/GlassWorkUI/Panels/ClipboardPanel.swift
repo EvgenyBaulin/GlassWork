@@ -61,15 +61,15 @@ struct ClipboardIcon: View {
     /// Reads only a small version, so a long list of screenshots stays cheap.
     static func load(_ url: URL?, size: Int) async -> CGImage? {
         guard let url else { return nil }
-        return await Task.detached(priority: .utility) {
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: size,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-            ]
-            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        }.value
+        // A new capture may still be finishing its atomic disk transaction.
+        for attempt in 0 ..< 4 {
+            if Task.isCancelled { return nil }
+            if let image = await ClipboardThumbnails.shared.load(url, size: size) { return image }
+            if attempt < 3 {
+                do { try await Task.sleep(for: .milliseconds(40)) } catch { return nil }
+            }
+        }
+        return nil
     }
 }
 
@@ -254,6 +254,7 @@ struct ClipboardBanners: View {
 struct ClipboardPanel: View {
     let store: ClipboardStore
     var now: Date?
+    @State private var searchState: ClipboardSearch
     @State private var query = ""
     @State private var kind: ClipboardKind?
     @State private var hovered: ClipboardEntry.ID?
@@ -265,8 +266,14 @@ struct ClipboardPanel: View {
     private static let headerHeight: CGFloat = 21
     private static let listLimit: CGFloat = 330
 
+    init(store: ClipboardStore, now: Date? = nil) {
+        self.store = store
+        self.now = now
+        _searchState = State(initialValue: ClipboardSearch(result: store.searchResult))
+    }
+
     private var matches: [ClipboardEntry] {
-        store.history.matching(query, kind: kind)
+        searchState.result.entries
     }
 
     private var isFiltering: Bool {
@@ -277,7 +284,7 @@ struct ClipboardPanel: View {
         PanelFrame(
             module: .clipboard,
             subtitle: subtitle,
-            footerTitle: store.history.recent.isEmpty ? nil : loc("Clear all"),
+            footerTitle: store.searchResult.recent.isEmpty ? nil : loc("Clear all"),
             footerAction: { isConfirmingClear = true }
         ) {
             ClipboardBanners(store: store)
@@ -288,6 +295,12 @@ struct ClipboardPanel: View {
                 list
                 Text(hint).font(.system(size: 11)).foregroundStyle(EverydayInk(scheme: scheme).caption)
             }
+        }
+        .task(id: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)) {
+            await searchState.update(
+                history: store.history,
+                request: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)
+            )
         }
         .confirmationDialog(loc("Clear the history?"), isPresented: $isConfirmingClear) {
             Button(loc("Clear all"), role: .destructive) { store.clearAll() }
@@ -377,8 +390,8 @@ struct ClipboardPanel: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
-                    section(loc("Pinned"), entries.filter(\.isPinned), numbered: false)
-                    section(loc("Recent"), entries.filter { !$0.isPinned }, numbered: true)
+                    section(loc("Pinned"), searchState.result.pinned, numbered: false)
+                    section(loc("Recent"), searchState.result.recent, numbered: true)
                 }
             }
             .frame(height: min(listHeight(entries), Self.listLimit))
@@ -389,7 +402,7 @@ struct ClipboardPanel: View {
     }
 
     private func listHeight(_ entries: [ClipboardEntry]) -> CGFloat {
-        let sections = Set(entries.map(\.isPinned)).count
+        let sections = searchState.result.sectionCount
         return CGFloat(entries.count) * Self.rowHeight + CGFloat(sections) * Self.headerHeight
     }
 
@@ -400,7 +413,7 @@ struct ClipboardPanel: View {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 ClipboardRow(
                     entry: entry,
-                    imageURL: store.imageURL(for: entry),
+                    imageURL: store.thumbnailURL(for: entry),
                     query: query,
                     shortcut: numbered && index < 9 ? index + 1 : nil,
                     isHovered: hovered == entry.id,
@@ -457,6 +470,7 @@ public struct QuickPasteView: View {
     private let onUse: (ClipboardEntry) -> Void
     private let onCancel: () -> Void
     @State private var query = ""
+    @State private var searchState: ClipboardSearch
     @State private var selection = 0
     @FocusState private var isFocused: Bool
 
@@ -469,13 +483,14 @@ public struct QuickPasteView: View {
         onCancel: @escaping () -> Void
     ) {
         self.store = store
+        _searchState = State(initialValue: ClipboardSearch(result: store.searchResult))
         self.now = now
         self.onUse = onUse
         self.onCancel = onCancel
     }
 
     private var entries: [ClipboardEntry] {
-        Array(store.history.matching(query, kind: nil).prefix(Self.limit))
+        Array(searchState.result.entries.prefix(Self.limit))
     }
 
     public var body: some View {
@@ -512,6 +527,12 @@ public struct QuickPasteView: View {
         .padding(10)
         .frame(width: 300)
         .onAppear { isFocused = true }
+        .task(id: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)) {
+            await searchState.update(
+                history: store.history,
+                request: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)
+            )
+        }
     }
 
     private func row(_ entry: ClipboardEntry, index: Int) -> some View {
@@ -519,7 +540,7 @@ public struct QuickPasteView: View {
             onUse(entry)
         } label: {
             HStack(spacing: 8) {
-                ClipboardIcon(entry: entry, imageURL: store.imageURL(for: entry), isSelected: index == selection)
+                ClipboardIcon(entry: entry, imageURL: store.thumbnailURL(for: entry), isSelected: index == selection)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.kind == .image ? loc("Image · \(entry.title)") : entry.title)
                         .font(.system(size: 13, weight: .medium))

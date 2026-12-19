@@ -36,7 +36,18 @@ public struct HubView: View {
                 footer
             }
         }
-        .frame(width: 700, height: min(640, maxHeight ?? 640))
+        .frame(width: Self.width, height: Self.height(maxHeight: maxHeight))
+    }
+
+    private static let width = 700.0
+
+    /// The Hub's fixed size, known without laying the view out, so the panel opens without a measuring pass.
+    public static func size(maxHeight: Double?) -> CGSize {
+        CGSize(width: width, height: height(maxHeight: maxHeight))
+    }
+
+    private static func height(maxHeight: Double?) -> Double {
+        min(640, maxHeight ?? 640)
     }
 
     private var available: [ModuleSettings] {
@@ -387,14 +398,13 @@ struct HubTileFace: View {
     @ViewBuilder
     private var badge: some View {
         if setting.mode == .hubOnly {
-            Text(loc("Hub only"))
-                .font(.system(size: 9, weight: .medium))
-                .lineLimit(1)
+            // A small mark instead of a text capsule, which took the title's room.
+            Image(systemName: "eye.slash")
+                .font(.system(size: 12))
+                .foregroundStyle(.tertiary)
                 .fixedSize()
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(Color.primary.opacity(0.12), in: Capsule())
-                .foregroundStyle(.secondary)
+                .help(loc("Hub only"))
+                .accessibilityLabel(loc("Hub only"))
         }
     }
 }
