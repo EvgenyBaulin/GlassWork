@@ -112,36 +112,41 @@ struct CPUPanelContent: View {
             footerTitle: loc("Open Activity Monitor"),
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
-            BigFigure(text: cpu.map { Format.percent($0.total) } ?? "—")
-            if let cpu, options.flag(ItemOption.splitsUserSystem, default: true) {
-                Text(
-                    loc(
-                        "User \(Format.percent(cpu.user)) · System \(Format.percent(cpu.system)) · Idle \(Format.percent(cpu.idle))"
+            VStack(alignment: .leading, spacing: 0) {
+                BigFigure(text: cpu.map { Format.percent($0.total) } ?? "—", size: 34, weight: .heavy)
+                if let cpu, options.flag(ItemOption.splitsUserSystem, default: true) {
+                    Text(
+                        loc(
+                            "User \(Format.percent(cpu.user)) · System \(Format.percent(cpu.system)) · Idle \(Format.percent(cpu.idle))"
+                        )
                     )
-                )
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                }
             }
             RangePicker(range: Binding(get: { range }, set: setRange))
-            InteractiveChart(
-                series: [
-                    ChartSeries(
-                        id: "cpu",
-                        title: loc("CPU"),
-                        color: Palette.blue,
-                        points: shown,
-                        format: { Format.percent($0, style: .precise) }
-                    ),
-                    topAppSeries(shown),
-                ],
-                domain: 0 ... 1,
-                initialHover: initialHover
-            )
-            RangeSummary(
-                stats: RangeStats(shown),
-                reachesBeforeStart: reachesBeforeStart(range),
-                format: { Format.percent($0, style: .precise) }
-            )
+                .padding(.top, -3)
+            VStack(alignment: .leading, spacing: 4) {
+                InteractiveChart(
+                    series: [
+                        ChartSeries(
+                            id: "cpu",
+                            title: loc("CPU"),
+                            color: Palette.blue,
+                            points: shown,
+                            format: { Format.percent($0, style: .precise) }
+                        ),
+                        topAppSeries(shown),
+                    ],
+                    domain: 0 ... 1,
+                    height: 56,
+                    initialHover: initialHover,
+                    areaOpacity: 0.22,
+                    lineWidth: 1.6
+                )
+                RangeSummary(range: range, stats: RangeStats(shown), reachesBeforeStart: reachesBeforeStart(range))
+            }
+            .padding(.top, 3)
             Divider()
             PanelSection(
                 title: loc("Cores"),
@@ -219,29 +224,46 @@ struct CoreBars: View {
         let isPerformance: Bool
     }
 
+    /// Bars of 18 pt with 6 pt between them, narrower only when a Mac has more cores than fit. Each group is labelled
+    /// under its first bar, and a hovered bar's load takes the place of its group's label.
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(ordered, id: \.index) { core in
-                    bar(core.load, tint: core.isPerformance ? Palette.blue : Palette.cyan, index: core.index)
-                }
+        HStack(alignment: .top, spacing: 6) {
+            group(ordered.filter(\.isPerformance), label: loc("P-cores"))
+            let efficiency = ordered.filter { !$0.isPerformance }
+            if !efficiency.isEmpty {
+                group(efficiency, label: loc("E-cores"))
             }
-            .frame(height: 52)
-            Text(caption).font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
+            Spacer(minLength: 0)
         }
     }
 
-    private var caption: String {
-        guard let hovered, cores.indices.contains(hovered) else {
-            return showsEfficiency ? loc("P-cores, then E-cores") : loc("Performance cores")
+    private func group(_ group: [Core], label: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 6) {
+                ForEach(group, id: \.index) { core in
+                    bar(core.load, tint: core.isPerformance ? Palette.blue : Palette.cyan, index: core.index)
+                        .frame(maxWidth: 18)
+                }
+            }
+            .frame(height: 52)
+            Text(group.contains { $0.index == hovered } ? readout : label)
+                .font(.system(size: 10))
+                .foregroundStyle(.tertiary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
         }
+    }
+
+    private var readout: String {
+        guard let hovered, cores.indices.contains(hovered) else { return "" }
         return loc("Core \(hovered + 1): \(Format.percent(cores[hovered], style: .precise))")
     }
 
     private func bar(_ load: Double, tint: Color, index: Int) -> some View {
         GeometryReader { geometry in
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 3).fill(.quaternary)
+                RoundedRectangle(cornerRadius: 4).fill(.quaternary)
                 RoundedRectangle(cornerRadius: 3)
                     .fill(tint.opacity(hovered == nil || hovered == index ? 1 : 0.35))
                     .frame(height: max(geometry.size.height * load, 2))
@@ -256,30 +278,58 @@ struct MemoryPanel: View {
     @Environment(\.panelActions) private var actions
 
     var body: some View {
-        let memory = monitor.memory
+        MemoryPanelContent(
+            memory: monitor.memory,
+            apps: monitor.apps.apps,
+            points: monitor.points(.memory, in: .minute),
+            showsSwap: actions.moduleOptions(.memory).flag(ItemOption.showsSwap, default: true)
+        )
+    }
+}
+
+/// Memory in use, a minute of pressure, what the memory holds and the apps that use the most.
+struct MemoryPanelContent: View {
+    let memory: MemorySample?
+    let apps: [AppUsage]
+    /// The used share over the last minute.
+    let points: [History<Double>.Point]
+    var showsSwap = true
+    @Environment(\.panelActions) private var actions
+
+    var body: some View {
         PanelFrame(
             module: .memory,
-            subtitle: loc("\(Format.bytes(Double(memory?.total ?? 0), style: .precise)) unified memory"),
+            subtitle: loc("\(MemoryText.bytes(memory?.total ?? 0)) unified memory"),
             footerTitle: loc("Open Activity Monitor"),
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
-            BigFigure(text: memory.map { Format.percent($0.usedShare) } ?? "—")
+            VStack(alignment: .leading, spacing: 0) {
+                BigFigure(text: memory.map { Format.percent($0.usedShare) } ?? "—", size: 34, weight: .heavy)
+                if let memory {
+                    Text(loc("\(MemoryText.bytes(memory.used)) of \(MemoryText.bytes(memory.total)) in use"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+            }
             if let memory {
-                Text(
-                    loc(
-                        "\(Format.bytes(Double(memory.used), style: .precise)) of \(Format.bytes(Double(memory.total), style: .precise)) in use"
-                    )
-                )
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
                 pressure(memory)
                 Divider()
                 breakdown(memory)
             }
             Divider()
             PanelSection(title: loc("Using the most")) {
-                TopApps(apps: monitor.apps.apps, sort: .memory, limit: 4)
+                TopApps(apps: apps, sort: .memory, limit: 4)
             }
+        }
+    }
+
+    /// Twenty bars of 13.5 pt, each the average of a twentieth of the minute.
+    static func bars(_ points: [History<Double>.Point], count: Int = 20) -> [History<Double>.Point] {
+        guard points.count > count else { return points }
+        return (0 ..< count).compactMap { index in
+            let slice = points[index * points.count / count ..< (index + 1) * points.count / count]
+            guard let last = slice.last else { return nil }
+            return History.Point(date: last.date, value: slice.map(\.value).reduce(0, +) / Double(slice.count))
         }
     }
 
@@ -289,18 +339,13 @@ struct MemoryPanel: View {
         case .warning: (loc("Medium"), Palette.orange)
         case .critical: (loc("High"), Palette.red)
         }
-        return PanelSection(title: loc("Memory pressure"), caption: title) {
-            InteractiveChart(
-                series: [ChartSeries(
-                    id: "memory",
-                    title: loc("Used"),
-                    color: tint,
-                    points: monitor.points(.memory, in: .minute),
-                    format: { Format.percent($0, style: .precise) }
-                )],
-                domain: 0 ... 1,
-                height: 36
-            )
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(loc("Memory pressure")).font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+            }
+            PressureBars(points: Self.bars(points), tint: tint)
         }
     }
 
@@ -311,22 +356,28 @@ struct MemoryPanel: View {
             MemoryPart(title: loc("Compressed"), bytes: memory.compressed, tint: Palette.purple),
             MemoryPart(title: loc("Cached"), bytes: memory.cached, tint: Palette.cyan),
         ]
-        return PanelSection(title: loc("Breakdown")) {
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(loc("Breakdown")).font(.system(size: 12, weight: .semibold))
             StackedBar(
                 parts: parts.map { StackedPart(title: $0.title, bytes: $0.bytes, tint: $0.tint) },
                 total: memory.total
             )
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            .padding(.top, 7)
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 7) {
                 GridRow { legend(parts[0]); legend(parts[1]) }
                 GridRow { legend(parts[2]); legend(parts[3]) }
             }
-            if actions.moduleOptions(.memory).flag(ItemOption.showsSwap, default: true) {
-                InfoRow(
-                    title: loc("Swap used"),
-                    value: loc(
-                        "\(Format.bytes(Double(memory.swapUsed), style: .precise)) of \(Format.bytes(Double(memory.swapTotal), style: .precise))"
-                    )
-                )
+            .padding(.trailing, 6)
+            .padding(.top, 10)
+            if showsSwap {
+                HStack {
+                    Text(loc("Swap used")).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(loc("\(MemoryText.bytes(memory.swapUsed)) of \(MemoryText.bytes(memory.swapTotal))"))
+                        .font(.system(size: 12, design: .monospaced))
+                }
+                .font(.system(size: 12))
+                .padding(.top, 15)
             }
         }
     }
@@ -342,67 +393,38 @@ struct MemoryPanel: View {
             Circle().fill(part.tint).frame(width: 7, height: 7)
             Text(part.title).foregroundStyle(.secondary)
             Spacer(minLength: 4)
-            Text(Format.bytes(Double(part.bytes), style: .precise)).monospacedDigit()
+            Text(MemoryText.bytes(part.bytes)).font(.system(size: 11, design: .monospaced))
         }
-        .font(.system(size: 12))
+        .font(.system(size: 11))
+        .frame(maxWidth: .infinity)
     }
 }
 
-struct DiskPanel: View {
-    let monitor: SystemMonitor
-    @Environment(\.panelActions) private var actions
+/// The used share as bars of 13.5 pt with 2 pt between them, the newest on the right; hovering one shows its value.
+struct PressureBars: View {
+    let points: [History<Double>.Point]
+    let tint: Color
+    private static let height: CGFloat = 36
 
     var body: some View {
-        PanelFrame(
-            module: .disk,
-            subtitle: loc("\(monitor.volumes.count) volumes"),
-            footerTitle: loc("Open Disk Utility"),
-            footerAction: { actions.openApp("com.apple.DiskUtility") }
-        ) {
-            ForEach(monitor.volumes) { volume in
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        Image(systemName: volume.isInternal ? "internaldrive" : "externaldrive")
-                            .foregroundStyle(.secondary)
-                        Text(volume.name).fontWeight(.semibold).lineLimit(1)
-                        Spacer()
-                        Text(
-                            loc(
-                                "\(Format.bytes(Double(volume.free), style: .precise)) free of \(Format.bytes(Double(volume.total), style: .precise))"
-                            )
-                        )
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                    }
-                    .font(.system(size: 12))
-                    ThinBar(
-                        value: 1 - volume.freeShare,
-                        tint: volume.freeShare < 0.1 ? Palette.orange : Palette.cyan
-                    )
-                }
-            }
-            Divider()
-            PanelSection(title: loc("Read · Write"), caption: caption) {
-                InteractiveChart(
-                    series: [
-                        rateSeries("read", loc("Read"), Palette.cyan, .diskRead),
-                        rateSeries("write", loc("Write"), Palette.purple, .diskWrite),
-                    ],
-                    mirrored: true,
-                    height: 60
-                )
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(points, id: \.date) { point in
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(tint)
+                    .frame(maxWidth: 13.5)
+                    .frame(height: max(Self.height * min(point.value, 1), 1))
             }
         }
-    }
-
-    private var caption: String {
-        let activity = monitor.diskActivity
-        return "R \(Format.rate(activity?.read ?? 0)) · W \(Format.rate(activity?.write ?? 0))"
-    }
-
-    private func rateSeries(_ id: String, _ title: String, _ color: Color, _ metric: Metric) -> ChartSeries {
-        ChartSeries(id: id, title: title, color: color, points: monitor.points(metric, in: .minute)) {
-            Format.rate($0, style: .precise)
+        .frame(maxWidth: .infinity, maxHeight: Self.height, alignment: .bottomTrailing)
+        .frame(height: Self.height)
+        .hoverReadout { location, size in
+            guard !points.isEmpty, size.width > 0 else { return nil }
+            let index = min(max(Int(location.x / size.width * Double(points.count)), 0), points.count - 1)
+            let point = points[index]
+            return [
+                HoverRow(title: loc("Used"), value: Format.percent(point.value, style: .precise), color: tint)
+                    .tooltipRow,
+            ]
         }
     }
 }
@@ -432,19 +454,31 @@ struct GPUPanelContent: View {
     var body: some View {
         let first = gpus.first
         PanelFrame(module: .gpu, subtitle: first?.name ?? "") {
-            BigFigure(text: first?.utilization.map { Format.percent($0) } ?? "—")
+            VStack(alignment: .leading, spacing: 0) {
+                BigFigure(text: first?.utilization.map { Format.percent($0) } ?? "—", size: 34, weight: .heavy)
+                if first?.isReported == true {
+                    Text(loc("Device utilisation")).font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
             if first?.isReported == true {
                 RangePicker(range: Binding(get: { range }, set: setRange))
-                InteractiveChart(
-                    series: [ChartSeries(
-                        id: "gpu",
-                        title: loc("GPU"),
-                        color: Palette.purple,
-                        points: points(range),
-                        format: { Format.percent($0, style: .precise) }
-                    )],
-                    domain: 0 ... 1
-                )
+                    .padding(.top, -1)
+                VStack(alignment: .leading, spacing: 4) {
+                    InteractiveChart(
+                        series: [ChartSeries(
+                            id: "gpu",
+                            title: loc("GPU"),
+                            color: Palette.purple,
+                            points: points(range),
+                            format: { Format.percent($0, style: .precise) }
+                        )],
+                        domain: 0 ... 1,
+                        height: 56,
+                        areaOpacity: 0.22,
+                        lineWidth: 1.6
+                    )
+                    RangeSummary(range: range)
+                }
             }
             ForEach(gpus) { gpu in
                 Divider()
@@ -453,63 +487,48 @@ struct GPUPanelContent: View {
         }
     }
 
+    /// Bars for the renderer and tiler, then the memory and where the figures come from, at the design's row pitch.
     private func block(_ gpu: GPUSample) -> some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             if gpus.count > 1 {
                 Text(gpu.name)
                     .font(.system(size: 12, weight: .semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: 24, alignment: .top)
             }
             if gpus.count > 1 || !gpu.isReported {
-                InfoRow(title: loc("Utilization"), value: share(gpu.utilization))
+                shareRow(loc("Utilization"), gpu.utilization).frame(height: 24, alignment: .top)
             }
-            InfoRow(title: loc("Renderer"), value: share(gpu.renderer))
-            InfoRow(title: loc("Tiler"), value: share(gpu.tiler))
-            InfoRow(
-                title: loc("GPU memory"),
-                value: gpu.memoryInUse > 0 ? Format.bytes(Double(gpu.memoryInUse), style: .precise) : "—"
-            )
+            shareRow(loc("Renderer"), gpu.renderer).frame(height: 24, alignment: .top)
+            shareRow(loc("Tiler"), gpu.tiler).frame(height: 28, alignment: .top)
+            factRow(loc("GPU memory in use"), gpu.memoryInUse > 0 ? MemoryText.bytes(gpu.memoryInUse) : "—")
+                .frame(height: 22, alignment: .top)
+            factRow(loc("Source"), "IOAccelerator")
         }
+    }
+
+    private func shareRow(_ title: String, _ value: Double?) -> some View {
+        HStack(spacing: 0) {
+            Text(title).frame(width: 104, alignment: .leading)
+            if let value {
+                ThinBar(value: value, tint: Palette.purple).frame(width: 150)
+            }
+            Spacer(minLength: 8)
+            Text(share(value)).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+        }
+        .font(.system(size: 12))
+    }
+
+    private func factRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).font(.system(size: 12, design: .monospaced))
+        }
+        .font(.system(size: 12))
     }
 
     /// A missing figure is not a quiet GPU, so it reads as such instead of 0%.
     private func share(_ value: Double?) -> String {
         value.map { Format.percent($0) } ?? loc("Not reported")
-    }
-}
-
-struct OverviewPanel: View {
-    let monitor: SystemMonitor
-    @Environment(\.panelActions) private var actions
-
-    var body: some View {
-        PanelFrame(
-            module: .overview,
-            subtitle: monitor.cpuInfo.brand,
-            footerTitle: loc("Open Activity Monitor"),
-            footerAction: { actions.openApp("com.apple.ActivityMonitor") }
-        ) {
-            HStack(spacing: 18) {
-                ring(monitor.cpu?.total, Palette.blue, loc("CPU"))
-                ring(monitor.memory?.usedShare, Palette.green, loc("Memory"))
-                ring(monitor.volumes.first.map { 1 - $0.freeShare }, Palette.cyan, loc("Disk"))
-            }
-            .frame(maxWidth: .infinity)
-            Divider()
-            PanelSection(title: loc("Top processes"), caption: loc("% CPU")) {
-                TopProcesses(processes: monitor.processes, sort: .cpu, tint: Palette.blue)
-            }
-        }
-    }
-
-    /// No value yet is a dash, not a ring at 0%.
-    private func ring(_ value: Double?, _ tint: Color, _ title: String) -> some View {
-        VStack(spacing: 6) {
-            RingGauge(value: value ?? 0, tint: tint, lineWidth: 7) {
-                Text(value.map { Format.percent($0) } ?? "—").font(.system(size: 14, weight: .bold, design: .rounded))
-            }
-            .frame(width: 76, height: 76)
-            Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
-        }
     }
 }
