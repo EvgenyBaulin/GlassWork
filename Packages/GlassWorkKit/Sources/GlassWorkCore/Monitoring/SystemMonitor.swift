@@ -83,7 +83,7 @@ public final class SystemMonitor {
     /// Sleeps and wakes since boot, for the Uptime panel.
     public let sleeps = SleepLog()
     public private(set) var processes: [ProcessUsage] = []
-    public private(set) var deviceBatteries: [DeviceBattery] = []
+    public internal(set) var deviceBatteries: [DeviceBattery] = []
     public private(set) var timeMachine: TimeMachineStatus?
     public private(set) var histories: [Metric: TieredHistory] = [:]
     public private(set) var fanHistories: [Int: TieredHistory] = [:]
@@ -191,7 +191,12 @@ public final class SystemMonitor {
     @ObservationIgnored var lastTimeMachine = Date.distantPast
     @ObservationIgnored var lastNetworkApps = Date.distantPast
     /// False until the first read has answered; an empty list before that would read as "no devices".
-    public private(set) var hasReadDevices = false
+    public internal(set) var hasReadDevices = false
+    /// What reads the batteries of connected devices. Replaced in tests.
+    @ObservationIgnored var deviceReader: @Sendable () async -> [DeviceBattery] = { await DeviceBatteryReader.read() }
+    /// A read that has not answered by then counts as "no devices", so a panel never searches for ever.
+    @ObservationIgnored var deviceReadTimeout: TimeInterval = 30
+    @ObservationIgnored var isReadingDevices = false
 
     /// `system_profiler` takes seconds and batteries drain slowly, and backups run hourly at most.
     static let occasionalInterval: TimeInterval = 300
@@ -460,11 +465,7 @@ public final class SystemMonitor {
     private func readOccasional(at date: Date) {
         if demand.devices, date.timeIntervalSince(lastDevices) >= Self.occasionalInterval {
             lastDevices = date
-            Task {
-                let read = await DeviceBatteryReader.read()
-                deviceBatteries = DeviceBatteryReader.marking(read, previous: deviceBatteries)
-                hasReadDevices = true
-            }
+            Task { await readDevices() }
         }
         if demand.timeMachine, date.timeIntervalSince(lastTimeMachine) >= Self.occasionalInterval {
             lastTimeMachine = date

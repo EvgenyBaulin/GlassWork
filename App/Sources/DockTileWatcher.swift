@@ -24,7 +24,7 @@ final class DockTileWatcher {
         guard task == nil else { return }
         task = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.poll()
+                if self?.state.isPaused == false { await self?.poll() }
                 try? await Task.sleep(for: Self.interval)
             }
         }

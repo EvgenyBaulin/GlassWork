@@ -7,6 +7,7 @@ struct DockShelfCard: View {
     let store: ShelfStore
     @Environment(\.panelActions) private var actions
     @State private var isTargeted = false
+    @State private var isConfirmingClear = false
 
     static let width = 340.0
     /// More files than this scroll, so the card stays a sensible height.
@@ -22,6 +23,11 @@ struct DockShelfCard: View {
         .padding(14)
         .frame(width: Self.width, alignment: .leading)
         .dropDestination(for: URL.self) { urls, _ in ShelfDrop.add(urls, to: store) } isTargeted: { isTargeted = $0 }
+        .confirmationDialog(loc("Clear the shelf?"), isPresented: $isConfirmingClear) {
+            Button(loc("Clear all"), role: .destructive) { store.clearAll() }
+        } message: {
+            Text(loc("Files stay where they are unless the shelf copied them."))
+        }
         .onAppear { store.refresh() }
     }
 
@@ -81,7 +87,7 @@ struct DockShelfCard: View {
             Button(loc("AirDrop")) { ShelfDrop.airDrop(store.items.map(\.url)) }
                 .disabled(store.items.isEmpty)
             Text("·")
-            Button(loc("Clear")) { store.clearAll() }
+            Button(loc("Clear shelf")) { isConfirmingClear = true }
                 .disabled(store.items.isEmpty)
         }
         .buttonStyle(.plain)
