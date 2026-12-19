@@ -265,7 +265,11 @@ struct SensorGroupsList: View {
 
     var body: some View {
         Section(loc("Sensor groups in the panel")) {
-            ForEach(SensorGroup.allCases, id: \.self) { group in
+            KeyboardNavigationRows(
+                SensorGroup.allCases,
+                id: \.self,
+                activate: { change($0, !options.shows($0)) }
+            ) { group in
                 Toggle(group.title, isOn: Binding(get: { options.shows(group) }, set: { change(group, $0) }))
                     .toggleStyle(.checkbox)
             }

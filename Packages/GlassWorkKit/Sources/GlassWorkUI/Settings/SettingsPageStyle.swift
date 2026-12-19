@@ -40,6 +40,7 @@ public struct SettingsPageScroll<Content: View>: View {
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+        .keyboardListNavigation(capturesWindowKeys: false)
     }
 }
 
@@ -102,6 +103,8 @@ public struct SettingsRow<Trailing: View>: View {
     private let height: CGFloat?
     private let systemImage: String?
     private let trailing: Trailing
+    private let activate: (() -> Void)?
+    private let navigationID: String
 
     /// `height` is the row's minimum height; the default is 30, or 40 with a caption.
     public init(
@@ -109,6 +112,8 @@ public struct SettingsRow<Trailing: View>: View {
         caption: String? = nil,
         height: CGFloat? = nil,
         systemImage: String? = nil,
+        activate: (() -> Void)? = nil,
+        file: String = #fileID, line: Int = #line,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.title = title
@@ -116,6 +121,8 @@ public struct SettingsRow<Trailing: View>: View {
         self.height = height
         self.systemImage = systemImage
         self.trailing = trailing()
+        self.activate = activate
+        navigationID = "\(file):\(line):\(title)"
     }
 
     public var body: some View {
@@ -143,12 +150,19 @@ public struct SettingsRow<Trailing: View>: View {
         .padding(.vertical, 6)
         .frame(minHeight: height ?? (caption == nil ? 30 : 40))
         .frame(maxWidth: .infinity, alignment: .leading)
+        .keyboardNavigationItem(navigationID, activate: activate)
     }
 }
 
 public extension SettingsRow where Trailing == EmptyView {
-    init(_ title: String, caption: String? = nil, height: CGFloat? = nil, systemImage: String? = nil) {
-        self.init(title, caption: caption, height: height, systemImage: systemImage) { EmptyView() }
+    init(
+        _ title: String, caption: String? = nil, height: CGFloat? = nil, systemImage: String? = nil,
+        file: String = #fileID, line: Int = #line
+    ) {
+        self
+            .init(title, caption: caption, height: height, systemImage: systemImage, file: file, line: line) {
+                EmptyView()
+            }
     }
 }
 
@@ -175,7 +189,7 @@ public struct SettingsToggleRow: View {
     }
 
     public var body: some View {
-        SettingsRow(title, caption: caption, systemImage: systemImage) {
+        SettingsRow(title, caption: caption, systemImage: systemImage, activate: { isOn.wrappedValue.toggle() }) {
             SetupSwitch(isOn: isOn).help(help ?? "")
         }
     }
@@ -190,20 +204,28 @@ public struct SettingsButton: View {
     private let title: String
     private let kind: Kind
     private let action: () -> Void
+    private let navigationID: String
 
-    public init(_ title: String, kind: Kind = .secondary, action: @escaping () -> Void) {
+    public init(
+        _ title: String, kind: Kind = .secondary,
+        file: String = #fileID, line: Int = #line, action: @escaping () -> Void
+    ) {
         self.title = title
         self.kind = kind
         self.action = action
+        navigationID = "\(file):\(line):\(title)"
     }
 
     public var body: some View {
-        if kind == .primary {
-            Button(title, action: action).buttonStyle(.borderedProminent)
-        } else {
-            Button(title, role: kind == .destructive ? .destructive : nil, action: action)
-                .buttonStyle(.bordered)
+        Group {
+            if kind == .primary {
+                Button(title, action: action).buttonStyle(.borderedProminent)
+            } else {
+                Button(title, role: kind == .destructive ? .destructive : nil, action: action)
+                    .buttonStyle(.bordered)
+            }
         }
+        .keyboardNavigationItem(navigationID, activate: action)
     }
 }
 

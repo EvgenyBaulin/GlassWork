@@ -5,11 +5,16 @@ import SwiftUI
 public struct SettingsSearchResults: View {
     private let query: String
     private let opened: String?
+    private let capturesWindowKeys: Bool
     private let open: (SettingsResult) -> Void
 
-    public init(query: String, opened: String?, open: @escaping (SettingsResult) -> Void) {
+    public init(
+        query: String, opened: String?, capturesWindowKeys: Bool = false,
+        open: @escaping (SettingsResult) -> Void
+    ) {
         self.query = query
         self.opened = opened
+        self.capturesWindowKeys = capturesWindowKeys
         self.open = open
     }
 
@@ -22,7 +27,7 @@ public struct SettingsSearchResults: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 4)
-                ForEach(results, id: \.result.id) { item in
+                KeyboardNavigationRows(results, id: \.result.id, activate: { open($0.result) }) { item in
                     row(item.result, match: item.match)
                 }
                 if results.isEmpty {
@@ -31,7 +36,7 @@ public struct SettingsSearchResults: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 10)
                 } else {
-                    Text(loc("↩ opens the first result"))
+                    Text(loc("↑↓ select · ↩ open"))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, 10)
@@ -42,6 +47,7 @@ public struct SettingsSearchResults: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .keyboardListNavigation(searchField: true, capturesWindowKeys: capturesWindowKeys)
     }
 
     private func row(_ result: SettingsResult, match: SettingMatch) -> some View {

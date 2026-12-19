@@ -52,6 +52,7 @@ public struct ModuleOrderSections: View {
                 Section(group.title) {
                     ForEach(rows) { setting in
                         ModuleOrderRow(setting: setting, store: store)
+                            .keyboardNavigationItem(setting.id)
                     }
                     .onMove { source, destination in
                         let visible = rows.map(\.id)

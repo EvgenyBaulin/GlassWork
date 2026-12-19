@@ -17,7 +17,7 @@ struct DockAppearanceView: View {
         VStack(alignment: .leading, spacing: 10) {
             DockHeading(loc("Start from a preset"))
             HStack(alignment: .top, spacing: 8) {
-                ForEach(presets) { preset in
+                KeyboardNavigationRows(presets, activate: use) { preset in
                     DockPresetTile(preset: preset, isActive: dock.activePreset == preset.id) { use(preset) }
                 }
             }

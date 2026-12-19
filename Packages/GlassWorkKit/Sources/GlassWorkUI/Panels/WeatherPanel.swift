@@ -260,7 +260,11 @@ struct WeatherForecast: View {
 
     private var hours: some View {
         HStack(spacing: 0) {
-            ForEach(Array(report.hours.prefix(7).enumerated()), id: \.element.id) { index, hour in
+            KeyboardNavigationRows(
+                Array(report.hours.prefix(7).enumerated()),
+                id: \.element.id,
+                columns: 7
+            ) { index, hour in
                 VStack(spacing: 0) {
                     Text(index == 0 && !isStale ? loc("Now") : hourLabel(hour.date))
                         .font(.system(size: 10))
@@ -292,7 +296,7 @@ struct WeatherForecast: View {
                 .tracking(0.4)
                 .foregroundStyle(.secondary)
             VStack(spacing: 10) {
-                ForEach(Array(report.days.enumerated()), id: \.element.id) { index, day in
+                KeyboardNavigationRows(Array(report.days.enumerated()), id: \.element.id) { index, day in
                     dayRow(day, isToday: index == 0)
                         .zIndex(hoveredDay == day.date ? 1 : 0)
                 }
@@ -380,6 +384,7 @@ struct WeatherLocations: View {
                 List {
                     ForEach(store.settings.places) { place in
                         row(place)
+                            .keyboardNavigationItem(place.id)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                     }
@@ -407,7 +412,7 @@ struct WeatherLocations: View {
         if searchFailed {
             Text(loc("Search is unavailable right now")).font(.system(size: 11)).foregroundStyle(.secondary)
         }
-        ForEach(results) { place in
+        KeyboardNavigationRows(results, activate: add) { place in
             Button {
                 add(place)
             } label: {

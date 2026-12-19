@@ -110,7 +110,7 @@ struct FansPanelContent: View {
                 if control.mode == .custom {
                     FanCustomControls(control: control, fans: fans)
                 }
-                ForEach(fans) { fan in
+                KeyboardNavigationRows(fans) { fan in
                     FanCard(fan: fan, title: fan.title(among: fans.count), isMax: isMax, points: points(fan.id))
                 }
                 footnote
@@ -408,7 +408,7 @@ struct FanCustomControls: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(loc("Each fan separately"), isOn: perFan).font(.system(size: 12))
             if control.settings.customPerFan {
-                ForEach(fans.filter(\.hasValidRange)) { fan in
+                KeyboardNavigationRows(fans.filter(\.hasValidRange)) { fan in
                     FanTargetSlider(
                         title: fan.title(among: fans.count),
                         value: control.settings.customTarget(forFan: fan.id),

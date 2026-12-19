@@ -132,19 +132,27 @@ struct PanelFrame<Content: View>: View {
     @Environment(\.panelActions) private var actions
     @Environment(\.panelDetached) private var detached
     @Environment(\.panelMaxHeight) private var maxHeight
+    @Environment(\.keyboardInitialIndex) private var keyboardInitialIndex
 
     var body: some View {
-        if let maxHeight {
-            // Plain while it fits the screen; otherwise the content scrolls and the header and footer stay.
-            CappedHeight(limit: maxHeight) {
-                ViewThatFits(in: .vertical) {
-                    column(scrolls: false).fixedSize(horizontal: false, vertical: true)
-                    column(scrolls: true)
+        Group {
+            if let maxHeight {
+                CappedHeight(limit: maxHeight) {
+                    ViewThatFits(in: .vertical) {
+                        column(scrolls: false).fixedSize(horizontal: false, vertical: true)
+                        column(scrolls: true)
+                    }
                 }
+            } else {
+                column(scrolls: false)
             }
-        } else {
-            column(scrolls: false)
         }
+        .keyboardListNavigation(
+            columns: module == .shelf ? 4 : 1,
+            horizontal: module == .shelf,
+            searchField: module == .clipboard,
+            initialIndex: keyboardInitialIndex ?? (module == .clipboard ? 0 : nil)
+        )
     }
 
     private func column(scrolls: Bool) -> some View {
@@ -296,7 +304,7 @@ struct TopProcesses: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(top) { process in
+            KeyboardNavigationRows(top) { process in
                 row(process).contextMenu { menu(process) }
             }
         }

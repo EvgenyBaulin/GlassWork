@@ -35,7 +35,11 @@ struct DeviceChoices: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(selection.seen, id: \.self) { name in
+                KeyboardNavigationRows(
+                    selection.seen,
+                    id: \.self,
+                    activate: { change($0, !selection.includes($0)) }
+                ) { name in
                     Toggle(
                         isOn: Binding(get: { selection.includes(name) }, set: { change(name, $0) })
                     ) {

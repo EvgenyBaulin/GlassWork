@@ -115,7 +115,7 @@ struct SiteListPicker: View {
                 .textFieldStyle(.roundedBorder)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(shown.prefix(Self.displayLimit)) { row in
+                    KeyboardNavigationRows(shown.prefix(Self.displayLimit), activate: { toggle($0.name) }) { row in
                         HStack(spacing: 8) {
                             Toggle(isOn: Binding(get: { row.isOn }, set: { _ in toggle(row.name) })) {
                                 Text(row.name).font(.system(size: 12, design: .monospaced))
@@ -141,6 +141,7 @@ struct SiteListPicker: View {
         }
         .padding(16)
         .frame(width: 440, height: 420)
+        .keyboardListNavigation(searchField: true, onEscape: done)
     }
 
     private func detail(_ row: SiteListRowModel) -> String {

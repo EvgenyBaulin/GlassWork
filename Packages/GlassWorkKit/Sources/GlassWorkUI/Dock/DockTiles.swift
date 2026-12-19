@@ -191,6 +191,7 @@ struct FolderCard: View {
     @State private var query = ""
     @State private var isPickingIcon = false
     @FocusState private var isNaming: Bool
+    @FocusState private var isSearching: Bool
     @Environment(\.dockCardRoom) private var room
 
     init(folder: AppFolder, actions: DockActions, close: @escaping () -> Void) {
@@ -234,11 +235,15 @@ struct FolderCard: View {
                 FolderIconPicker(folder: folder, actions: actions)
             }
             if folder.apps.count > 12 {
-                TextField(loc("Search"), text: $query).textFieldStyle(.roundedBorder)
+                TextField(loc("Search"), text: $query).textFieldStyle(.roundedBorder).focused($isSearching)
             }
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(72), spacing: 8), count: 5), spacing: 12) {
-                    ForEach(apps) { app in
+                    KeyboardNavigationRows(apps, activate: { app in
+                        actions.update { DockLayout.recordLaunch(app, inFolder: folder.id, in: $0) }
+                        actions.open(app)
+                        close()
+                    }) { app in
                         Button {
                             actions.update { DockLayout.recordLaunch(app, inFolder: folder.id, in: $0) }
                             actions.open(app)
@@ -280,6 +285,10 @@ struct FolderCard: View {
         }
         .padding(16)
         .frame(width: 430)
+        .keyboardListNavigation(
+            columns: 5, horizontal: true, searchField: isSearching,
+            capturesWindowKeys: !isNaming, onEscape: close
+        )
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
     }
 

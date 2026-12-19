@@ -3,7 +3,7 @@ import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
 
-/// Borderless panels refuse the keyboard, and a card has fields to type in. It takes it only when one is clicked.
+/// Borderless panels can take the keyboard while a folder or stack card is open.
 private final class DockPanel: NSPanel {
     override var canBecomeKey: Bool {
         true
@@ -183,11 +183,6 @@ final class DockController {
         SystemDock.restore()
     }
 
-    /// The Dock stays while a card it opened is up, and goes once it closes.
-    func cardsChanged() {
-        updateReveal()
-    }
-
     private func click(_ module: ModuleID) {
         let monitor = model.monitor
         let context = DockWidgetContext(
@@ -267,6 +262,7 @@ final class DockController {
             }
             return
         }
+        window.makeKey()
         let dismissal = TransientDismissal(panel: window) { [weak self] in self?.state.openCard = nil }
         dismissal.start()
         cardDismissal = dismissal
@@ -478,6 +474,11 @@ final class DockController {
 }
 
 extension DockController {
+    /// The Dock stays while a card it opened is up, and goes once it closes.
+    func cardsChanged() {
+        updateReveal()
+    }
+
     private var actions: DockActions {
         var actions = DockActions(
             open: { [weak self] app in

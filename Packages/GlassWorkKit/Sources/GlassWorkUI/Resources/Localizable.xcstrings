@@ -11160,12 +11160,22 @@
         }
       }
     },
-    "↑↓ select · ↩ paste · 1–9 · esc": {
+    "↑↓ select · ↩ open": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓ выбор · ↩ вставить · 1–9 · esc"
+            "value": "↑↓ выбор · ↩ открыть"
+          }
+        }
+      }
+    },
+    "↑↓ select · ↩ paste · ⌘1–9 · esc": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ выбор · ↩ вставить · ⌘1–9 · esc"
           }
         }
       }

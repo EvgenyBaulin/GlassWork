@@ -12,10 +12,10 @@ struct RuleIssueList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(userIssues.prefix(Self.userLimit).enumerated()), id: \.offset) { _, issue in
+            KeyboardNavigationRows(Array(userIssues.prefix(Self.userLimit).enumerated()), id: \.offset) { _, issue in
                 row(NetGuardSettingsSection.issueText(issue))
             }
-            ForEach(Array(listIssues.prefix(Self.listLimit).enumerated()), id: \.offset) { _, issue in
+            KeyboardNavigationRows(Array(listIssues.prefix(Self.listLimit).enumerated()), id: \.offset) { _, issue in
                 VStack(alignment: .leading, spacing: 0) {
                     row(
                         issue.list + " · "

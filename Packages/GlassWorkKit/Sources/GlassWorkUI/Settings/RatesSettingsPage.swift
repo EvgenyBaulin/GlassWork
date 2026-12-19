@@ -42,7 +42,7 @@ struct RatesSettingsContent: View {
             if settings.pairs.isEmpty {
                 SettingsRow(loc("No pairs yet."), caption: loc("Add one below to see it in the menu bar."))
             }
-            ForEach(Array(settings.pairs.enumerated()), id: \.element) { index, pair in
+            KeyboardNavigationRows(Array(settings.pairs.enumerated()), id: \.element) { index, pair in
                 if index > 0 {
                     SettingsDivider()
                 }
@@ -165,7 +165,7 @@ struct RatesSettingsContent: View {
 
     private var sources: some View {
         SettingsGroup(loc("Sources")) {
-            ForEach(Array(RateSource.allCases.enumerated()), id: \.element) { index, source in
+            KeyboardNavigationRows(Array(RateSource.allCases.enumerated()), id: \.element) { index, source in
                 if index > 0 {
                     SettingsDivider()
                 }

@@ -21,7 +21,12 @@ struct ColoursPanel: View {
                 if let hex = store.data.colors.first {
                     card(hex)
                     VStack(spacing: 2) {
-                        ForEach(ColourFormat.allCases, id: \.self) { formatRow($0, hex: hex) }
+                        KeyboardNavigationRows(ColourFormat.allCases, id: \.self, activate: { copy($0, hex: hex) }) {
+                            formatRow(
+                                $0,
+                                hex: hex
+                            )
+                        }
                     }
                     .padding(.top, 8)
                     .padding(.horizontal, -6)
@@ -82,10 +87,7 @@ struct ColoursPanel: View {
         )
         let isCopied = copied == value
         return Button {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-            monitor.everyday.noteColourCopied()
-            copied = value
+            copy(value, hex: hex)
         } label: {
             HStack(spacing: 0) {
                 Text(value.title)
@@ -113,7 +115,7 @@ struct ColoursPanel: View {
 
     private func history(_ store: EverydayStore) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 6) {
-            ForEach(store.data.colors, id: \.self) { hex in
+            KeyboardNavigationRows(store.data.colors, id: \.self, activate: copy, columns: 2) { hex in
                 Button {
                     copy(hex)
                 } label: {
@@ -130,6 +132,17 @@ struct ColoursPanel: View {
 
     private func pick(_ store: EverydayStore) {
         ColourPicking.pick(store: store, options: options)
+    }
+
+    private func copy(_ value: ColourFormat, hex: String) {
+        let text = value.text(
+            hex: hex,
+            isUppercase: options.flag(ItemOption.colourUppercase, default: true),
+            hasHash: options.flag(ItemOption.colourHash, default: true)
+        )
+        Clipboard.copy(text)
+        monitor.everyday.noteColourCopied()
+        copied = value
     }
 
     private func copy(_ hex: String) {

@@ -223,10 +223,14 @@ struct StackFan: View {
             .padding(.vertical, 5)
             .background(.regularMaterial, in: .capsule)
             .offset(x: DockFan.offset(at: shown.count))
-            ForEach(Array(shown.enumerated().reversed()), id: \.element.id) { index, file in
+            KeyboardNavigationRows(Array(shown.enumerated().reversed()), id: \.element.id, activate: { _, file in
+                actions.openFile(file.path)
+                close()
+            }) { index, file in
                 row(file).offset(x: DockFan.offset(at: index))
             }
         }
+        .keyboardListNavigation(onEscape: close)
     }
 
     private func row(_ file: DockFile) -> some View {
@@ -276,7 +280,10 @@ struct StackGrid: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(88), spacing: 8), count: 4), spacing: 14) {
-                        ForEach(files) { cell($0) }
+                        KeyboardNavigationRows(files, activate: { file in
+                            actions.openFile(file.path)
+                            close()
+                        }) { cell($0) }
                     }
                 }
                 .frame(maxHeight: ScreenFit.scrollHeight(design: 320, chrome: 90, room: room))
@@ -284,6 +291,7 @@ struct StackGrid: View {
         }
         .padding(16)
         .frame(width: 420)
+        .keyboardListNavigation(columns: 4, horizontal: true, onEscape: close)
     }
 
     private func cell(_ file: DockFile) -> some View {
@@ -334,7 +342,10 @@ struct DownloadsCard: View {
                 TextField(loc("Search downloads"), text: $query).textFieldStyle(.roundedBorder)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(shown) { row($0) }
+                        KeyboardNavigationRows(shown, activate: { file in
+                            actions.openFile(file.path)
+                            close()
+                        }) { row($0) }
                     }
                 }
                 .frame(maxHeight: ScreenFit.scrollHeight(design: 280, chrome: 140, room: room))
@@ -347,6 +358,7 @@ struct DownloadsCard: View {
                 .foregroundStyle(Palette.blue)
             }
         }
+        .keyboardListNavigation(searchField: true, onEscape: close)
         .padding(16)
         .frame(width: 380)
     }

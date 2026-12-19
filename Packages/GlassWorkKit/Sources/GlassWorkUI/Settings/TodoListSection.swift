@@ -36,7 +36,7 @@ struct TodoListChoices: View {
     var body: some View {
         Section(loc("Lists")) {
             if access == .granted {
-                ForEach(lists) { row($0) }
+                KeyboardNavigationRows(lists, activate: { change($0, !options.shows($0)) }) { row($0) }
             } else {
                 Text(loc("Allow reminders access in the To-Dos panel to choose lists."))
                     .font(.caption)

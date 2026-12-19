@@ -23,6 +23,7 @@ final class GlassPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isReleasedWhenClosed = false
         canHide = false
+        becomesKeyOnlyIfNeeded = false
     }
 
     override func close() {

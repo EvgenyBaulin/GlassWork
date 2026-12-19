@@ -44,7 +44,7 @@ public struct NetGuardSettingsSection: View {
             Text(loc("Network Protection"))
         }
         Section(loc("Allowed Countries")) {
-            ForEach(settings.allowedCountries, id: \.self) { code in
+            KeyboardNavigationRows(settings.allowedCountries, id: \.self) { code in
                 HStack {
                     Text("\(NetGuardText.flag(code)) \(NetGuardText.countryName(code))")
                     Spacer()

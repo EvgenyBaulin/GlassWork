@@ -37,7 +37,7 @@ struct UptimePanelContent: View {
                     Text(loc("Awake sessions"))
                         .font(.system(size: 12, weight: .semibold))
                         .frame(height: 22, alignment: .top)
-                    ForEach(sessions) { session in
+                    KeyboardNavigationRows(sessions) { session in
                         row(range(session), CompactDuration.format(session.duration(now: now)))
                     }
                 }

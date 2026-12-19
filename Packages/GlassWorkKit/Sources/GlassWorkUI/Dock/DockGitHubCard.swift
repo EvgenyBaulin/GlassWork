@@ -92,6 +92,7 @@ struct GitHubCard: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .keyboardNavigationItem(review.id, activate: { onOpen(review) })
                 .placed(31, y)
                 DevDot(tint: Palette.orange).placed(15, y + 5)
             }

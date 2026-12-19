@@ -78,6 +78,7 @@ struct EmojiCard: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .keyboardNavigationItem(emoji, activate: { onPick(emoji, NSEvent.modifierFlags.contains(.option)) })
                     .placed(12 + 36 * Double(index % 8), 87 + 40 * Double(index / 8))
                 }
             }

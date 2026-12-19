@@ -89,7 +89,12 @@ struct DockItemsView: View {
     private func grid(_ shown: [DockItem], kind: Int, endsWithTrash: Bool = false) -> some View {
         let columns = [GridItem(.adaptive(minimum: Self.tile, maximum: Self.tile), spacing: Self.gap, alignment: .top)]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: Self.gap) {
-            ForEach(shown) { item in
+            KeyboardNavigationRows(shown, activate: { item in
+                if case let .folder(folder) = item {
+                    selectedFolder = folder.id
+                    isNaming = true
+                }
+            }) { item in
                 tile(item, kind: kind)
             }
             if endsWithTrash {

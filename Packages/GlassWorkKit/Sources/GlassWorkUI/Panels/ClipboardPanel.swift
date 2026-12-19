@@ -129,7 +129,6 @@ struct ClipboardRow: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let ink = EverydayInk(scheme: scheme)
         HStack(spacing: 6) {
             Button {
                 onUse(NSEvent.modifierFlags.contains(.option))
@@ -143,7 +142,6 @@ struct ClipboardRow: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 4)
-        .background(isHovered ? ink.strong.opacity(0x17 / 255) : .clear, in: .rect(cornerRadius: 8))
     }
 
     private var label: some View {
@@ -257,6 +255,7 @@ struct ClipboardPanel: View {
     @State private var searchState: ClipboardSearch
     @State private var query = ""
     @State private var kind: ClipboardKind?
+    @FocusState private var searchFocused: Bool
     @State private var hovered: ClipboardEntry.ID?
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
@@ -342,6 +341,8 @@ struct ClipboardPanel: View {
                 ClipboardGlyph(kind: .search, box: 14, color: ink.strong).opacity(0.55)
                 TextField("", text: $query, prompt: Text(loc("Search")).foregroundStyle(ink.caption))
                     .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .onAppear { searchFocused = true }
                     .font(.system(size: 12))
             }
             .padding(.horizontal, 8)
@@ -410,7 +411,9 @@ struct ClipboardPanel: View {
     private func section(_ title: String, _ entries: [ClipboardEntry], numbered: Bool) -> some View {
         if !entries.isEmpty {
             EverydayCaps(title: title).padding(.top, 4).padding(.leading, 6)
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+            KeyboardNavigationRows(Array(entries.enumerated()), id: \.element.id, activate: { _, entry in
+                actions.useClipboardEntry(entry, NSEvent.modifierFlags.contains(.option))
+            }) { index, entry in
                 ClipboardRow(
                     entry: entry,
                     imageURL: store.thumbnailURL(for: entry),
@@ -460,115 +463,5 @@ struct ClipboardPreview: View {
         .padding(8)
         .background(.regularMaterial, in: .rect(cornerRadius: 10))
         .task(id: url) { image = await ClipboardIcon.load(url, size: 520) }
-    }
-}
-
-/// Compact history opened by ⇧⌘V: type to filter, arrows and Return or a digit to use an entry.
-public struct QuickPasteView: View {
-    private let store: ClipboardStore
-    private let now: Date?
-    private let onUse: (ClipboardEntry) -> Void
-    private let onCancel: () -> Void
-    @State private var query = ""
-    @State private var searchState: ClipboardSearch
-    @State private var selection = 0
-    @FocusState private var isFocused: Bool
-
-    private static let limit = 9
-
-    public init(
-        store: ClipboardStore,
-        now: Date? = nil,
-        onUse: @escaping (ClipboardEntry) -> Void,
-        onCancel: @escaping () -> Void
-    ) {
-        self.store = store
-        _searchState = State(initialValue: ClipboardSearch(result: store.searchResult))
-        self.now = now
-        self.onUse = onUse
-        self.onCancel = onCancel
-    }
-
-    private var entries: [ClipboardEntry] {
-        Array(searchState.result.entries.prefix(Self.limit))
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField(loc("Type to filter…"), text: $query)
-                .textFieldStyle(.roundedBorder)
-                .focused($isFocused)
-                .onChange(of: query) { selection = 0 }
-                .onSubmit { _ = use(selection) }
-                .onExitCommand(perform: onCancel)
-                // On the field itself: it has the focus, and would otherwise keep these keys for its text.
-                .onKeyPress(.upArrow) { move(-1) }
-                .onKeyPress(.downArrow) { move(1) }
-                .onKeyPress(characters: .decimalDigits) { press in
-                    // Digits filter once something was typed, so a search for "404" still works.
-                    guard query.isEmpty, let digit = Int(press.characters), digit > 0 else { return .ignored }
-                    return use(digit - 1)
-                }
-            if entries.isEmpty {
-                Text(store.history.entries.isEmpty ? loc("Nothing copied yet") : loc("No matches"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-            }
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                row(entry, index: index)
-            }
-            Text(loc("↑↓ select · ↩ paste · 1–9 · esc"))
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity)
-        }
-        .padding(10)
-        .frame(width: 300)
-        .onAppear { isFocused = true }
-        .task(id: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)) {
-            await searchState.update(
-                history: store.history,
-                request: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)
-            )
-        }
-    }
-
-    private func row(_ entry: ClipboardEntry, index: Int) -> some View {
-        Button {
-            onUse(entry)
-        } label: {
-            HStack(spacing: 8) {
-                ClipboardIcon(entry: entry, imageURL: store.thumbnailURL(for: entry), isSelected: index == selection)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(entry.kind == .image ? loc("Image · \(entry.title)") : entry.title)
-                        .font(.system(size: 13, weight: .medium))
-                        .lineLimit(1)
-                    Text(clipboardCaption(entry, now: now ?? Date()))
-                        .font(.system(size: 11))
-                        .opacity(0.7)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Text("\(index + 1)").font(.system(size: 11)).opacity(0.6)
-            }
-            .padding(5)
-            .background(index == selection ? Palette.blue : .clear, in: .rect(cornerRadius: 7))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func move(_ step: Int) -> KeyPress.Result {
-        guard !entries.isEmpty else { return .ignored }
-        selection = min(max(selection + step, 0), entries.count - 1)
-        return .handled
-    }
-
-    private func use(_ index: Int) -> KeyPress.Result {
-        guard entries.indices.contains(index) else { return .ignored }
-        onUse(entries[index])
-        return .handled
     }
 }

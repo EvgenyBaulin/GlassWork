@@ -158,6 +158,7 @@ struct DockKeepAwakeCardContent: View {
         }
         .padding(14)
         .frame(width: Self.width, alignment: .leading)
+        .keyboardListNavigation()
     }
 
     private func clock(_ date: Date) -> String {
@@ -212,7 +213,9 @@ struct DockKeepAwakeCardContent: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(state.others.prefix(Self.visibleOthers)) { other in
+                KeyboardNavigationRows(state.others.prefix(Self.visibleOthers), activate: { other in
+                    if other.canStop { onStop(other.pid) }
+                }) { other in
                     row(other)
                 }
                 if state.others.count > Self.visibleOthers {

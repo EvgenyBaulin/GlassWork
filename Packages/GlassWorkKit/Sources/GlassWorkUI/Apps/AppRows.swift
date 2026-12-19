@@ -79,6 +79,8 @@ struct AppQuitRow: View {
     let value: String
     var startsHovered = false
     var startsForced = false
+    var isNavigable = false
+    @Environment(\.keyboardNavigation) private var navigation
     @State private var isHovered: Bool?
 
     private var showsQuit: Bool {
@@ -101,7 +103,8 @@ struct AppQuitRow: View {
         .padding(.horizontal, 8)
         .frame(height: 32)
         .background(
-            (isHovered ?? startsHovered) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear),
+            (!isNavigable || navigation == nil) && (isHovered ?? startsHovered) ? AnyShapeStyle(.quaternary) :
+                AnyShapeStyle(.clear),
             in: .rect(cornerRadius: 8)
         )
         .contentShape(.rect)
@@ -119,6 +122,7 @@ struct TopApps: View {
     var limit = 5
     var hoveredID: AppUsage.ID?
     var startsForced = false
+    var navigates = true
     @State private var held: [AppUsage.ID]?
 
     private var rows: [AppUsage] {
@@ -135,16 +139,20 @@ struct TopApps: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            ForEach(rows) { app in
-                AppQuitRow(
-                    app: app,
-                    value: value(app),
-                    startsHovered: app.id == hoveredID,
-                    startsForced: startsForced
-                )
+            if navigates {
+                KeyboardNavigationRows(rows) { app in appRow(app) }
+            } else {
+                ForEach(rows) { app in appRow(app) }
             }
         }
         .onHover { held = $0 ? rows.map(\.id) : nil }
+    }
+
+    private func appRow(_ app: AppUsage) -> some View {
+        AppQuitRow(
+            app: app, value: value(app), startsHovered: app.id == hoveredID,
+            startsForced: startsForced, isNavigable: navigates
+        )
     }
 }
 
@@ -157,7 +165,7 @@ struct RunningAppsBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Running apps")).font(.system(size: 13, weight: .semibold))
-            TopApps(apps: apps, sort: .memory, hoveredID: hoveredID, startsForced: startsForced)
+            TopApps(apps: apps, sort: .memory, hoveredID: hoveredID, startsForced: startsForced, navigates: false)
             Text(loc("Hover an app to quit it. ⌥ makes it Force Quit."))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
