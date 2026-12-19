@@ -9,7 +9,7 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct MenuBarPreviewSnapshotTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private static let modules: [ModuleID] = [
+    nonisolated static let modules: [ModuleID] = [
         .battery, .cpu, .memory, .network, .disk, .keepAwake, .aiUsage, .clipboard, .weather, .calendar,
     ]
 
@@ -127,9 +127,10 @@ struct MenuBarPreviewSnapshotTests {
                     module: .battery, content: content(.battery), numbers: .compact,
                     monitor: SystemMonitor(), selection: .constant(.figure)
                 )
+                .frame(width: 292)
             }
             .padding(12)
-            .frame(width: 292)
+            .frame(width: 440)
             .environment(\.locale, Locale(identifier: "ru_RU"))
             snapshotPanel(view, name: "battery-russian-figure", dark: dark)
         }
