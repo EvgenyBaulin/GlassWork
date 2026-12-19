@@ -16,20 +16,6 @@ struct LocalizedFormatTests {
         #expect(LocalizedFormat.bytes(182_000_000_000, locale: Locale(identifier: "en_US")).contains("GB"))
     }
 
-    @Test func durationsFollowTheLanguage() {
-        let interval: TimeInterval = 86400 + 14 * 3600 + 5
-        AppLocalization.$override.withValue(.russian) {
-            #expect(LocalizedFormat.duration(interval) == "1 д 14 ч")
-            #expect(LocalizedFormat.duration(3 * 3600 + 120) == "3 ч 2 мин")
-            #expect(LocalizedFormat.duration(300) == "5 мин")
-            #expect(LocalizedFormat.duration(12) == "12 с")
-        }
-        AppLocalization.$override.withValue(.english) {
-            #expect(LocalizedFormat.duration(interval) == "1d 14h")
-            #expect(LocalizedFormat.duration(12) == "12s")
-        }
-    }
-
     @Test func listsJoinWithTheLanguagesOwnWord() {
         #expect(LocalizedFormat
             .list(["нагрев", "место на диске"], locale: Locale(identifier: "ru_RU")) == "нагрев и место на диске")
@@ -61,6 +47,24 @@ struct LocalizedFormatTests {
         let english = LocalizedFormat.date(date, template: "EEEE", locale: Locale(identifier: "en_US"))
         #expect(russian != english)
         #expect(russian.range(of: "[А-Яа-я]", options: .regularExpression) != nil)
+    }
+}
+
+/// Words from the string catalog: only where the toolchain compiles the catalog into languages.
+@Suite(.enabled(if: AppLocalization.available.contains("ru")))
+struct LocalizedDurationTests {
+    @Test func durationsFollowTheLanguage() {
+        let interval: TimeInterval = 86400 + 14 * 3600 + 5
+        AppLocalization.$override.withValue(.russian) {
+            #expect(LocalizedFormat.duration(interval) == "1 д 14 ч")
+            #expect(LocalizedFormat.duration(3 * 3600 + 120) == "3 ч 2 мин")
+            #expect(LocalizedFormat.duration(300) == "5 мин")
+            #expect(LocalizedFormat.duration(12) == "12 с")
+        }
+        AppLocalization.$override.withValue(.english) {
+            #expect(LocalizedFormat.duration(interval) == "1d 14h")
+            #expect(LocalizedFormat.duration(12) == "12s")
+        }
     }
 }
 
