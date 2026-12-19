@@ -77,7 +77,8 @@ struct UpdateHTTPClientTests {
         let session = session()
         defer { session.invalidateAndCancel() }
         let client = UpdateHTTPClient(session: session)
-        let request = Task { try await client.get(url("waiting"), timeout: 1) }
+        // A long timeout, so only the cancellation can end the request even on a busy machine.
+        let request = Task { try await client.get(url("waiting"), timeout: 30) }
         await Task.yield()
         request.cancel()
         await #expect(throws: CancellationError.self) { try await request.value }
