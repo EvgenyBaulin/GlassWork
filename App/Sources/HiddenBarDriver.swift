@@ -18,6 +18,8 @@ final class HiddenBarDriver {
     /// Called after every change, with the lengths to apply.
     var onChange: ((HiddenBarMachine) -> Void)?
     var placement: (() -> Placement?)?
+    /// While set the bar does not collapse by itself: an item opened from the Hidden Bar still has its menu open.
+    var isHeldOpen = false
 
     private var timer: Task<Void, Never>?
     private var monitors: [Any] = []
@@ -52,6 +54,14 @@ final class HiddenBarDriver {
         changed()
     }
 
+    /// Hides everything again at once, after the Hidden Bar opened or moved an item.
+    func collapse() {
+        isHeldOpen = false
+        guard !machine.isCollapsed else { return }
+        machine.collapse()
+        changed()
+    }
+
     private func changed() {
         refreshBand()
         onChange?(machine)
@@ -66,7 +76,7 @@ final class HiddenBarDriver {
     }
 
     private func deadlineReached() {
-        let command = NSEvent.modifierFlags.contains(.command)
+        let command = NSEvent.modifierFlags.contains(.command) || isHeldOpen
         machine.tick(now: Date(), commandHeld: command, pointerInZone: pointerInZone())
         changed()
     }

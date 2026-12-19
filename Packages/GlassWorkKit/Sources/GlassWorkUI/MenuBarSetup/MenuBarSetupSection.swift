@@ -13,6 +13,7 @@ public struct MenuBarSetupSection: View {
     private let didMove: (String) -> Void
     private let isAllowedInMenuBar: () -> Bool
     private let openMenuBarSettings: () -> Void
+    private let hiddenBar: HiddenBarModel
     @State private var isAllowed = true
     @State private var tab = MenuBarTab.items
     @State private var selection: ModuleID?
@@ -26,8 +27,10 @@ public struct MenuBarSetupSection: View {
         openMore: @escaping () -> Void,
         didMove: @escaping (String) -> Void,
         isAllowedInMenuBar: @escaping () -> Bool = { true },
-        openMenuBarSettings: @escaping () -> Void = {}
+        openMenuBarSettings: @escaping () -> Void = {},
+        hiddenBar: HiddenBarModel? = nil
     ) {
+        self.hiddenBar = hiddenBar ?? HiddenBarModel(hasAccessibility: false)
         self.isAllowedInMenuBar = isAllowedInMenuBar
         self.openMenuBarSettings = openMenuBarSettings
         self.store = store
@@ -59,10 +62,26 @@ public struct MenuBarSetupSection: View {
         .mainHeaderAccessory {
             MenuBarTabs(selection: $tab)
         }
-        .task { isAllowed = isAllowedInMenuBar() }
+        .task {
+            isAllowed = isAllowedInMenuBar()
+            showHiddenBarTabIfAsked()
+        }
+        .onChange(of: hiddenBar.wantsSettings) { showHiddenBarTabIfAsked() }
+        .onChange(of: tab) { _, new in
+            if new == .hiddenBar {
+                hiddenBar.actions.refresh()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             isAllowed = isAllowedInMenuBar()
         }
+    }
+
+    /// The Hidden Bar's settings button opens this tab.
+    private func showHiddenBarTabIfAsked() {
+        guard hiddenBar.wantsSettings else { return }
+        hiddenBar.wantsSettings = false
+        tab = .hiddenBar
     }
 
     @ViewBuilder
@@ -77,6 +96,8 @@ public struct MenuBarSetupSection: View {
                 openOptions: openOptions,
                 didMove: didMove
             )
+        case .hiddenBar:
+            HiddenBarListsView(model: hiddenBar)
         case .options:
             MenuBarOptionsView(
                 store: store, monitor: monitor, now: now,
