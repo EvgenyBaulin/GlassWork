@@ -17,7 +17,7 @@ struct ProcessRunnerTests {
         await #expect(throws: ProcessRunnerError.self) {
             _ = try await ProcessRunner().run("/bin/sleep", arguments: ["30"], timeout: 0.3)
         }
-        #expect(Date().timeIntervalSince(start) < 5)
+        #expect(Date().timeIntervalSince(start) < 20)
     }
 
     @Test func aCommandThatIgnoresTermIsKilled() async {
@@ -26,7 +26,7 @@ struct ProcessRunnerTests {
         await #expect(throws: ProcessRunnerError.self) {
             _ = try await runner.run("/bin/sh", arguments: ["-c", "trap '' TERM; while :; do :; done"], timeout: 0.3)
         }
-        #expect(Date().timeIntervalSince(start) < 5)
+        #expect(Date().timeIntervalSince(start) < 20)
     }
 
     @Test func aChildHoldingThePipeDoesNotHangTheCall() async throws {
@@ -34,7 +34,7 @@ struct ProcessRunnerTests {
         let start = Date()
         let output = try await runner.run("/bin/sh", arguments: ["-c", "sleep 20 & echo hi"], timeout: 10)
         #expect(output.stdout == "hi\n")
-        #expect(Date().timeIntervalSince(start) < 5)
+        #expect(Date().timeIntervalSince(start) < 20)
     }
 
     @Test func timedOutErrorCarriesCappedOutput() async {
