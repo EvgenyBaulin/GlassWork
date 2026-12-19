@@ -108,9 +108,39 @@ final class ClipboardController {
         model.monitor.clipboard
     }
 
+    /// The last app other than GlassWork that was in front: where a paste from the main window goes.
+    private var lastExternalApp: NSRunningApplication?
+
     init(model: AppModel) {
         self.model = model
         model.shortcuts.bind(.quickPaste) { [weak self] in self?.toggleQuickPaste() }
+        lastExternalApp = Self.external(NSWorkspace.shared.frontmostApplication)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                if let app = Self.external(app) { self?.lastExternalApp = app }
+            }
+        }
+    }
+
+    private static func external(_ app: NSRunningApplication?) -> NSRunningApplication? {
+        app?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : app
+    }
+
+    /// Brings the app that should get the paste to the front and waits until it is there. False when it never
+    /// was, so the paste is dropped instead of landing in GlassWork or in an app the user moved on to.
+    private func restoreDestination(_ target: NSRunningApplication?) async -> Bool {
+        guard let target, !target.isTerminated else { return false }
+        if NSWorkspace.shared.frontmostApplication != target {
+            target.activate()
+        }
+        for _ in 0 ..< 20 {
+            if NSWorkspace.shared.frontmostApplication == target { return true }
+            do { try await Task.sleep(for: .milliseconds(30)) } catch { return false }
+        }
+        return NSWorkspace.shared.frontmostApplication == target
     }
 
     func apply(_ settings: ClipboardSettings, isEnabled: Bool) {
@@ -180,6 +210,8 @@ final class ClipboardController {
         useTask?.cancel()
         let plain = plainText != store.settings.pastesPlainByDefault
         let imageURL = store.imageURL(for: entry)
+        // Taken now: the main window is in front when the click comes from there.
+        let destination = Self.external(NSWorkspace.shared.frontmostApplication) ?? lastExternalApp
         model.closePanels()
         closeQuickPaste()
         useTask = Task {
@@ -191,6 +223,7 @@ final class ClipboardController {
             guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
             // Wait for the panel to close and the destination to take the keyboard back.
             do { try await Task.sleep(for: Self.pasteDelay) } catch { return }
+            guard await restoreDestination(destination), !Task.isCancelled else { return }
             Accessibility.pressPaste()
         }
     }

@@ -2767,6 +2767,36 @@
         }
       }
     },
+    "Clear shelf": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить полку"
+          }
+        }
+      }
+    },
+    "How the list opens, and when an item shows by itself.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как открывается список и когда элемент появляется сам."
+          }
+        }
+      }
+    },
+    "Read-only": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только чтение"
+          }
+        }
+      }
+    },
     "Clear all": {
       "localizations": {
         "ru": {
@@ -9215,7 +9245,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стоп"
+            "value": "Остановить"
           }
         }
       }
@@ -29120,7 +29150,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пауза"
+            "value" : "Приостановить"
           }
         }
       }
