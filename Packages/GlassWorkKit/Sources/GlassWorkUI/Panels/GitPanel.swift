@@ -69,12 +69,14 @@ struct GitPanel: View {
 
     @ViewBuilder
     private var list: some View {
-        ForEach(repositories.filter { $0.problem != nil }) { repository in
+        KeyboardNavigationRows(repositories.filter { $0.problem != nil }) { repository in
             problem(repository)
         }
         // Rows reach past the content edge by their padding, so their text lines up with the rest of the panel.
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(readable.prefix(10)) { repository in
+            KeyboardNavigationRows(readable.prefix(10), activate: { repository in
+                actions.setOption(.git, DeveloperOptions.Key.repository, repository.path)
+            }) { repository in
                 row(repository)
             }
         }

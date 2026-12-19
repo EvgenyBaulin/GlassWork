@@ -26,7 +26,7 @@ public struct CommandsSection: View {
 
     public var body: some View {
         Section(loc("Commands")) {
-            ForEach(commands) { row($0) }
+            KeyboardNavigationRows(commands, activate: { selected = $0.id }) { row($0) }
             HStack {
                 Button(loc("Add"), action: add)
                 Button(loc("Remove"), action: remove).disabled(selected == nil)

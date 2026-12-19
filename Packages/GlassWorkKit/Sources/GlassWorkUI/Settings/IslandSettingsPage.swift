@@ -83,7 +83,7 @@ public struct IslandSettingsContent: View {
                 loc("Widgets when opened"),
                 caption: loc("Shown when you open the island with nothing happening. Reorder them on the island.")
             )
-            ForEach(widgetOrder) { widget in
+            KeyboardNavigationRows(widgetOrder) { widget in
                 SettingsDivider()
                 SettingsToggleRow(widget.title, isOn: shows(widget), systemImage: widget.settingsSymbol)
             }

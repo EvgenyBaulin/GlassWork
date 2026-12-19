@@ -50,7 +50,7 @@ public struct HiddenBarListsView: View {
                 } else if items.isEmpty {
                     placeholder(emptyText) { EmptyView() }
                 } else {
-                    ForEach(items) { row($0) }
+                    KeyboardNavigationRows(items, activate: { model.actions.press($0) }) { row($0) }
                 }
                 Spacer(minLength: 0)
             }

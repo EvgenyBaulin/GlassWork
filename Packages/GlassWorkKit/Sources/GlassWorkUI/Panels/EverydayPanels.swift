@@ -178,7 +178,7 @@ struct DeviceBatteryList: View {
                 .font(.system(size: 12))
         }
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(devices.sorted { $0.charge < $1.charge }) { device in
+            KeyboardNavigationRows(devices.sorted { $0.charge < $1.charge }) { device in
                 row(device)
             }
         }

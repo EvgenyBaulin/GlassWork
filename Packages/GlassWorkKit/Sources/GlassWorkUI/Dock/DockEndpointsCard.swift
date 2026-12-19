@@ -87,6 +87,7 @@ struct EndpointsCard: View {
                 DevDot(tint: Self.tint(row.isUp)).placed(15, y + 5)
                 DevRowText(title: row.name, detail: detail(row))
                     .frame(width: 190, alignment: .leading)
+                    .keyboardNavigationItem(row.id)
                     .placed(31, y)
                 DevHistogram(
                     bars: row.bars,

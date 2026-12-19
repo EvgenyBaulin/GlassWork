@@ -10,6 +10,7 @@ public struct ClipboardSection: View {
     @State private var query: String
     @State private var kind: ClipboardKind?
     @State private var selection: ClipboardEntry.ID?
+    @FocusState private var searchFocused: Bool
     @State private var hovered: ClipboardEntry.ID?
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
@@ -39,11 +40,6 @@ public struct ClipboardSection: View {
         searchState.result.entries
     }
 
-    /// In the order of the list: pinned first, then the rest.
-    private var ordered: [ClipboardEntry] {
-        searchState.result.ordered
-    }
-
     private var selected: ClipboardEntry? {
         selection.flatMap { searchState.result.byID[$0] } ?? matches.first
     }
@@ -54,7 +50,15 @@ public struct ClipboardSection: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            column.frame(minWidth: 320, maxWidth: .infinity)
+            column
+                .frame(minWidth: 320, maxWidth: .infinity)
+                .keyboardListNavigation(
+                    searchField: true, capturesWindowKeys: searchFocused,
+                    selection: Binding(
+                        get: { (selection ?? matches.first?.id).map(AnyHashable.init) },
+                        set: { selection = $0?.base as? ClipboardEntry.ID }
+                    )
+                )
             if let entry = selected {
                 ClipboardCard(
                     entry: entry,
@@ -155,6 +159,7 @@ public struct ClipboardSection: View {
             ClipboardGlyph(kind: .search, box: 14).opacity(0.5)
             TextField("", text: $query, prompt: Text(loc("Search")).foregroundStyle(.primary.opacity(0.35)))
                 .textFieldStyle(.plain)
+                .focused($searchFocused)
                 .font(.system(size: 13))
         }
         .padding(.horizontal, 10)
@@ -211,15 +216,6 @@ public struct ClipboardSection: View {
             }
             .scrollIndicators(.never)
             .frame(maxHeight: listHeight)
-            .focusable()
-            .focusEffectDisabled()
-            .onKeyPress(.upArrow) { move(-1) }
-            .onKeyPress(.downArrow) { move(1) }
-            .onKeyPress(.return) {
-                guard let entry = selected else { return .ignored }
-                actions.useClipboardEntry(entry, NSEvent.modifierFlags.contains(.option))
-                return .handled
-            }
         }
     }
 
@@ -239,7 +235,9 @@ public struct ClipboardSection: View {
                 .padding(.leading, 6)
                 .padding(.top, 6)
                 .padding(.bottom, 2)
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+            KeyboardNavigationRows(Array(entries.enumerated()), id: \.element.id, activate: { _, entry in
+                actions.useClipboardEntry(entry, NSEvent.modifierFlags.contains(.option))
+            }) { index, entry in
                 ClipboardListRow(
                     entry: entry,
                     imageURL: store.thumbnailURL(for: entry),
@@ -256,14 +254,6 @@ public struct ClipboardSection: View {
                 .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
             }
         }
-    }
-
-    private func move(_ step: Int) -> KeyPress.Result {
-        guard let current = selected, let index = ordered.firstIndex(where: { $0.id == current.id }) else {
-            return .ignored
-        }
-        selection = ordered[min(max(index + step, 0), ordered.count - 1)].id
-        return .handled
     }
 
     private var footer: some View {

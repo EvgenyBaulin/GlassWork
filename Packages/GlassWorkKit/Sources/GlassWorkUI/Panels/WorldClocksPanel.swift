@@ -38,7 +38,7 @@ struct WorldClocksPanel: View {
             subtitle: CountedText.choose(count, singular: loc("1 city"), plural: loc("\(count) cities"))
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(cities.enumerated()), id: \.element.id) { index, city in
+                KeyboardNavigationRows(Array(cities.enumerated()), id: \.element.id) { index, city in
                     if index > 0 {
                         EverydayDivider(isRow: true).padding(.bottom, 4)
                     }
@@ -86,18 +86,22 @@ struct WorldClocksPanel: View {
     @ViewBuilder
     private func search(_ store: EverydayStore) -> some View {
         TextField(loc("Add a city"), text: $query).textFieldStyle(.roundedBorder)
-        ForEach(matches, id: \.self) { zone in
+        KeyboardNavigationRows(matches, id: \.self, activate: { addCity($0, store: store) }) { zone in
             Button(zone.replacing("_", with: " ")) {
-                let name = zone.split(separator: "/").last.map(String.init) ?? zone
-                let city = WorldCity(name: name.replacing("_", with: " "), timeZone: zone)
-                store.update { $0.cities.append(city) }
-                query = ""
-                isAdding = false
+                addCity(zone, store: store)
             }
             .buttonStyle(.plain)
             .font(.system(size: 12))
             .padding(.top, 6)
         }
+    }
+
+    private func addCity(_ zone: String, store: EverydayStore) {
+        let name = zone.split(separator: "/").last.map(String.init) ?? zone
+        let city = WorldCity(name: name.replacing("_", with: " "), timeZone: zone)
+        store.update { $0.cities.append(city) }
+        query = ""
+        isAdding = false
     }
 
     /// "Local · Mon", "−3 h · Mon": how far the city is from here, and its day of the week.

@@ -110,19 +110,23 @@ struct TodosPanelContent: View {
             if options.groupsByList, groups.count > 1 {
                 ForEach(groups) { group in
                     TodoGroupHeader(name: group.name, color: group.color).padding(.bottom, 8)
-                    ForEach(group.items) { row($0) }
+                    KeyboardNavigationRows(group.items, activate: activate) { row($0) }
                 }
             } else {
-                ForEach(shown) { row($0) }
+                KeyboardNavigationRows(shown, activate: activate) { row($0) }
             }
         }
+    }
+
+    private func activate(_ item: TodoItem) {
+        toggle(item, !item.isCompleted)
+        undoItem = item.isCompleted ? nil : item
     }
 
     private func row(_ item: TodoItem) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             TodoRow(item: item, now: now) {
-                toggle(item, !item.isCompleted)
-                undoItem = item.isCompleted ? nil : item
+                activate(item)
             }
             EverydayDivider(isRow: true)
                 .opacity(0x0F / Double(0x14))

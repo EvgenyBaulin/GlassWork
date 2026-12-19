@@ -159,7 +159,14 @@ struct OptionRow: View {
     }
 
     var body: some View {
-        control.listRowBackground(highlight == spec.id ? Palette.yellow.opacity(0.18) : nil)
+        control
+            .listRowBackground(highlight == spec.id ? Palette.yellow.opacity(0.18) : nil)
+            .keyboardNavigationItem(spec.id, activate: activation)
+    }
+
+    private var activation: (() -> Void)? {
+        if case .toggle = spec.kind { return { isOn.wrappedValue.toggle() } }
+        return nil
     }
 
     @ViewBuilder

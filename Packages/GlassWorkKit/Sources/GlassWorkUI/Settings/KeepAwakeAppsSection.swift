@@ -101,7 +101,7 @@ struct KeepAwakeAppList: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            ForEach(apps) { app in
+            KeyboardNavigationRows(apps, activate: { remove($0.id) }) { app in
                 HStack(spacing: 8) {
                     icon(app)
                     Text(verbatim: app.name)

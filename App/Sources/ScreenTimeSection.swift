@@ -53,7 +53,7 @@ struct ScreenTimeSection: View {
             }
             .fixedSize()
         }
-        ForEach(excluded, id: \.self) { name in
+        KeyboardNavigationRows(excluded, id: \.self) { name in
             HStack {
                 Text(name)
                 Spacer()

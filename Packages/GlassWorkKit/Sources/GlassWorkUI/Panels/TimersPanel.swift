@@ -22,16 +22,29 @@ struct TimersPanel: View {
             VStack(alignment: .leading, spacing: 0) {
                 if !isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(store.data.finishedTimers) { timer in
+                        KeyboardNavigationRows(
+                            store.data.finishedTimers,
+                            activate: { store.dismissFinishedTimer($0.id) }
+                        ) { timer in
                             FinishedTimerRow(timer: timer) { store.dismissFinishedTimer(timer.id) }
                         }
-                        ForEach(store.data.timers) { timer in row(timer, store: store) }
+                        KeyboardNavigationRows(
+                            store.data.timers,
+                            activate: { toggleTimer($0, store: store) }
+                        ) { timer in
+                            row(
+                                timer,
+                                store: store
+                            )
+                        }
                     }
                     EverydayDivider().padding(.top, 18).padding(.bottom, 11)
                 }
                 EverydayCaps(title: loc("Start a timer")).padding(.bottom, 6)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 8) {
-                    ForEach(presets, id: \.self) { value in
+                    KeyboardNavigationRows(presets, id: \.self, activate: { value in
+                        store.startTimer(title: Self.presetTitle(value), duration: TimeInterval(value * 60))
+                    }, columns: 4) { value in
                         Button(Self.presetTitle(value)) {
                             store.startTimer(title: Self.presetTitle(value), duration: TimeInterval(value * 60))
                         }
@@ -145,6 +158,14 @@ struct TimersPanel: View {
         .frame(height: 40)
     }
 
+    private func toggleTimer(_ timer: CountdownTimer, store: EverydayStore) {
+        store.update { data in
+            if let index = data.timers.firstIndex(where: { $0.id == timer.id }) {
+                data.timers[index].togglePause(at: Date())
+            }
+        }
+    }
+
     /// Pause or resume, and remove, as round buttons.
     @ViewBuilder
     private func buttons(_ timer: CountdownTimer, store: EverydayStore, ink: EverydayInk) -> some View {
@@ -155,11 +176,7 @@ struct TimersPanel: View {
             )
             : EverydayGlyph(name: "TimersPause", width: 8.16667, height: 10.5, box: 14, color: ink.strong)
         EverydayRoundButton(glyph: toggle) {
-            store.update { data in
-                if let index = data.timers.firstIndex(where: { $0.id == timer.id }) {
-                    data.timers[index].togglePause(at: Date())
-                }
-            }
+            toggleTimer(timer, store: store)
         }
         .help(timer.isPaused ? loc("Resume") : loc("Pause"))
         EverydayRoundButton(

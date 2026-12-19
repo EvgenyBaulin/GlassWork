@@ -39,6 +39,17 @@ struct DockPresetsSection: View {
         store.update { DockPresets.apply(preset, current: current, to: &$0.dock) }
     }
 
+    private func activate(_ preset: DockPreset) {
+        if store.settings.dock.activePreset == preset.id {
+            store.update { settings in
+                let saved = DockPresets.capture(settings.dock, id: preset.id, name: preset.name)
+                DockPresets.store(saved, in: &settings.dock)
+            }
+        } else {
+            use(preset)
+        }
+    }
+
     private func presetRow(_ preset: DockPreset) -> some View {
         let dock = store.settings.dock
         let isActive = dock.activePreset == preset.id
@@ -51,10 +62,7 @@ struct DockPresetsSection: View {
             if isActive {
                 Text(loc("In use")).font(.caption).foregroundStyle(Palette.blue)
                 Button(loc("Save Changes")) {
-                    store.update { settings in
-                        let saved = DockPresets.capture(settings.dock, id: preset.id, name: preset.name)
-                        DockPresets.store(saved, in: &settings.dock)
-                    }
+                    activate(preset)
                 }
             } else {
                 Button(loc("Use")) { use(preset) }
@@ -69,7 +77,7 @@ struct DockPresetsSection: View {
 
     var body: some View {
         Section {
-            ForEach(presets) { presetRow($0) }
+            KeyboardNavigationRows(presets, activate: activate) { presetRow($0) }
             if let active = presets.first(where: { $0.id == store.settings.dock.activePreset }) {
                 Button(loc("Turn Off Presets")) {
                     store.update { DockPresets.turnOff(current: active, in: &$0.dock) }
