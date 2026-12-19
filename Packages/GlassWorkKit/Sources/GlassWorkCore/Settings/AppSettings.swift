@@ -6,7 +6,7 @@ public enum ModuleGroup: String, Codable, CaseIterable, Sendable {
 
 /// Every menu bar module. The raw value is stored in settings.json, so it must not change.
 public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
-    case overview, cpu, memory, disk, network, battery, gpu, sensors, fans
+    case overview, cpu, memory, disk, network, battery, gpu, sensors, fans, updates
     case aiUsage, git, devServers, docker, ping, vpn, wifi, uptime
     case calendar, worldClocks, timers, keepAwake, nowPlaying, endsIn
     case notes, todos, countdown, stopwatch, shelf, colours, appearance
@@ -31,7 +31,7 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var group: ModuleGroup {
         switch self {
-        case .overview, .cpu, .memory, .disk, .network, .battery, .gpu, .sensors, .fans: .system
+        case .overview, .cpu, .memory, .disk, .network, .battery, .gpu, .sensors, .fans, .updates: .system
         case .aiUsage, .git, .devServers, .docker, .ping, .vpn, .wifi, .uptime: .developer
         case .calendar, .worldClocks, .timers, .keepAwake, .nowPlaying, .endsIn: .yourDay
         case .weather, .rates: .extra
@@ -188,6 +188,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var dock = DockSettings()
     public var weather = WeatherSettings()
     public var rates = RatesSettings()
+    public var updates = UpdatesSettings()
     public var clipboard = ClipboardSettings()
     public var welcomeCompleted = false
     public var fans = FanSettings()
@@ -212,6 +213,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
         let developerCollected = ModuleID.developerCollected
         return ModuleID.allCases.map { id in
             switch id {
+            case .updates: ModuleSettings(id: id, mode: .off, style: .graphAndFigure)
             case .overview: ModuleSettings(id: id, mode: .menuBar, style: .graphAndFigure)
             case .cpu: ModuleSettings(id: id, mode: .menuBar, style: .graphAndFigure)
             case .memory: ModuleSettings(id: id, mode: .menuBar, style: .labelled)
@@ -242,7 +244,7 @@ extension AppSettings {
     private enum CodingKeys: String, CodingKey {
         case version, modules, numberStyle, hiding, alerts, widgets, dock, weather, rates, clipboard, welcomeCompleted
         case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, showsInDock, shortcuts, island, regional
-        case detachedPanels, charging, sessionRestore
+        case detachedPanels, charging, sessionRestore, updates
     }
 
     /// Missing keys fall back to defaults so hand-edited files keep working.
@@ -260,6 +262,7 @@ extension AppSettings {
         dock = try container.decodeIfPresent(DockSettings.self, forKey: .dock) ?? DockSettings()
         weather = try container.decodeIfPresent(WeatherSettings.self, forKey: .weather) ?? WeatherSettings()
         rates = try container.decodeIfPresent(RatesSettings.self, forKey: .rates) ?? RatesSettings()
+        updates = try container.decodeIfPresent(UpdatesSettings.self, forKey: .updates) ?? UpdatesSettings()
         clipboard = try container.decodeIfPresent(ClipboardSettings.self, forKey: .clipboard) ?? ClipboardSettings()
         welcomeCompleted = try container.decodeIfPresent(Bool.self, forKey: .welcomeCompleted) ?? false
         // A broken hand edit of the fan section must not cost the rest of the file.

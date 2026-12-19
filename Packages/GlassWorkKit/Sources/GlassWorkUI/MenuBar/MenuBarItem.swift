@@ -141,6 +141,10 @@ public struct ItemContent {
         options: [String: String] = [:]
     ) -> ItemContent {
         switch module {
+        case .updates: updates(
+                count: monitor.softwareUpdates.count, checked: monitor.softwareUpdates.store.lastCheckDate,
+                options: options
+            )
         case .overview: overview(monitor, options: options)
         case .cpu: cpu(monitor, style: style, options: options)
         case .memory: memory(monitor.memory, style: style, options: options)

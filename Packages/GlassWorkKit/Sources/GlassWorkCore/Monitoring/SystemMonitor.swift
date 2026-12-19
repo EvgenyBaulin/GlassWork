@@ -66,6 +66,7 @@ public enum SampleKind: Hashable, Sendable, CaseIterable {
 @MainActor
 @Observable
 public final class SystemMonitor {
+    public let softwareUpdates = UpdatesModel()
     public private(set) var cpuInfo = CPUReader.info()
     public private(set) var cpu: CPUSample?
     public private(set) var loadAverage: [Double] = []

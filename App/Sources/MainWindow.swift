@@ -113,6 +113,7 @@ private struct MainWindowContent: View {
 
     var body: some View {
         switch route.section {
+        case .updates: UpdatesPage(model: model.monitor.softwareUpdates, store: model.store)
         case .apps: apps
         case .clipboard: ClipboardSection(store: model.monitor.clipboard)
         case .widgets:
