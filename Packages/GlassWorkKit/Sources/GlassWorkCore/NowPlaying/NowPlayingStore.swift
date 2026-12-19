@@ -7,6 +7,8 @@ import Observation
 public final class NowPlayingStore {
     public private(set) var session: NowPlayingSession?
     public private(set) var artwork: Data?
+    /// Small covers of the songs coming up, by `NowPlayingTrack.artworkKey`.
+    public private(set) var queueArtwork: [String: Data] = [:]
     /// False until the adapter has answered, so nothing claims "nothing playing" before it knows.
     public private(set) var hasLoaded = false
     /// macOS refused the adapter, so restarting it would not help.
@@ -15,6 +17,11 @@ public final class NowPlayingStore {
     /// True while a Lyrics widget exists and online lyrics are allowed. Nothing is sent otherwise.
     public var wantsLyrics = false {
         didSet { findLyrics() }
+    }
+
+    /// True while a widget lists the songs coming up and looking up their covers online is allowed.
+    public var wantsQueueArtwork = false {
+        didSet { findQueueArtwork() }
     }
 
     /// Called when a widget would look different. Position reports alone do not count.
@@ -33,6 +40,9 @@ public final class NowPlayingStore {
     @ObservationIgnored private var keepRunningUntil = Date.distantPast
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private let lyricsFetcher: (any HTTPFetching)?
+    @ObservationIgnored private let artworkCache: QueueArtworkCache?
+    /// Covers asked for already, found or not: a song without one is not asked about again.
+    @ObservationIgnored private var askedArtwork: Set<String> = []
     /// One request per track, whatever the answer: a song with no lyrics stays that way.
     @ObservationIgnored private var askedLyricsURL: URL?
     @ObservationIgnored private var foundLyrics: FoundLyrics?
@@ -47,13 +57,18 @@ public final class NowPlayingStore {
         makeSource: @escaping @Sendable () -> NowPlayingSource? = { nil },
         appName: @escaping @MainActor (String) -> String? = { _ in nil },
         lyricsFetcher: (any HTTPFetching)? = nil,
+        artworkCache: QueueArtworkCache? = nil,
         now: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.now = now
         self.makeSource = makeSource
         self.appName = appName
         self.lyricsFetcher = lyricsFetcher
+        self.artworkCache = artworkCache
     }
+
+    /// How many songs of the queue get a cover. The widgets show up to six.
+    public static let queueArtworkCount = 6
 
     public var isRunning: Bool {
         source != nil
@@ -79,6 +94,8 @@ public final class NowPlayingStore {
         running.stop()
         session = nil
         artwork = nil
+        queueArtwork = [:]
+        askedArtwork = []
         hasLoaded = false
     }
 
@@ -125,6 +142,7 @@ public final class NowPlayingStore {
             session = new
             hasLoaded = true
             findLyrics()
+            findQueueArtwork()
             if new?.artworkID != old?.artworkID {
                 artwork = nil
             }
@@ -132,14 +150,68 @@ public final class NowPlayingStore {
                 changed()
             }
         case let .artwork(id, data):
-            guard id == session?.artworkID else { return }
-            artwork = ArtworkImage.fitted(data)
-            changed()
+            if id == session?.artworkID {
+                artwork = ArtworkImage.fitted(data)
+                changed()
+            } else if let track = queue.first(where: { $0.artworkID == id }), let key = track.artworkKey,
+                      let image = ArtworkImage.fitted(data, pixels: QueueArtworkSearch.pixels)
+            {
+                // The player's own cover wins over one found online.
+                receivedQueueArtwork(image, forKey: key)
+            }
         case .unavailable:
             isUnavailable = true
             hasLoaded = true
             changed()
         }
+    }
+
+    private var queue: ArraySlice<NowPlayingTrack> {
+        session?.queue.prefix(Self.queueArtworkCount) ?? []
+    }
+
+    /// The covers of the songs coming up: from the disk, else from the iTunes Search API. Off the main actor.
+    private func findQueueArtwork() {
+        let keys = Set(queue.compactMap(\.artworkKey))
+        if queueArtwork.keys.contains(where: { !keys.contains($0) }) {
+            queueArtwork = queueArtwork.filter { keys.contains($0.key) }
+        }
+        guard wantsQueueArtwork, let lyricsFetcher else { return }
+        for track in queue {
+            guard let key = track.artworkKey, queueArtwork[key] == nil, askedArtwork.insert(key).inserted else {
+                continue
+            }
+            let cache = artworkCache
+            Task { [weak self] in
+                let image = await Self.cover(of: track, key: key, cache: cache, fetcher: lyricsFetcher)
+                self?.receivedQueueArtwork(image, forKey: key)
+            }
+        }
+    }
+
+    private nonisolated static func cover(
+        of track: NowPlayingTrack,
+        key: String,
+        cache: QueueArtworkCache?,
+        fetcher: any HTTPFetching
+    ) async -> Data? {
+        if let saved = cache?.image(forKey: key) {
+            return saved
+        }
+        guard let search = QueueArtworkSearch.url(for: track),
+              let answer = try? await fetcher.data(from: search),
+              let address = QueueArtworkSearch.imageURL(from: answer),
+              let raw = try? await fetcher.data(from: address),
+              let image = ArtworkImage.fitted(raw, pixels: QueueArtworkSearch.pixels)
+        else { return nil }
+        cache?.store(image, forKey: key)
+        return image
+    }
+
+    private func receivedQueueArtwork(_ image: Data?, forKey key: String) {
+        guard let image, queue.contains(where: { $0.artworkKey == key }), queueArtwork[key] != image else { return }
+        queueArtwork[key] = image
+        changed()
     }
 
     private func findLyrics() {
@@ -213,6 +285,10 @@ public final class NowPlayingStore {
 public extension NowPlayingStore {
     /// What desktop widgets show.
     var widgetData: NowPlayingWidgetData? {
-        session.map { NowPlayingWidgetData(session: $0, artwork: artwork, outputDevice: outputDevice) }
+        session.map {
+            NowPlayingWidgetData(
+                session: $0, artwork: artwork, outputDevice: outputDevice, queueArtwork: queueArtwork
+            )
+        }
     }
 }

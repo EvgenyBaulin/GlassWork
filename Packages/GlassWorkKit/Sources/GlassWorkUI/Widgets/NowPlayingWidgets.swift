@@ -13,10 +13,10 @@ struct NowPlayingWidget: View {
     @Environment(\.nowPlayingButton) private var maker
     @Environment(\.widgetSlack) private var slack
 
-    /// Three queue rows in the design. Each is about 32 pt with its gap, so a widget with less room gives up rows,
-    /// the last first, and one with more room shows another. The player alone is left when none fit.
+    /// Two queue rows in the design, never fewer: a widget with less room shrinks the player above them instead.
+    /// Each row is about 40 pt with its gap, and a widget with more room shows another.
     static func queueRows(slack: WidgetSlack) -> Int {
-        min(slack.rows(base: 3, pitch: 32), 6)
+        min(max(slack.rows(base: 2, pitch: 40), 2), 6)
     }
 
     var body: some View {
@@ -72,10 +72,12 @@ struct NowPlayingWidget: View {
     private func large(_ data: NowPlayingWidgetData, queueRows: Int) -> some View {
         let hasQueue = !data.session.queue.isEmpty
         let rows = hasQueue ? data.session.queue.prefix(queueRows) : []
-        return VStack(alignment: .leading, spacing: 10) {
+        // A smaller desktop widget keeps two songs coming up by shrinking the cover and the gaps above them.
+        let tight = slack.height < -20
+        return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
             MediaHeader(title: loc("Now Playing"), source: data.session.sourceName)
             HStack(spacing: 14) {
-                ArtworkTile(data: data.artwork, size: hasQueue ? 96 : 150)
+                ArtworkTile(data: data.artwork, size: hasQueue ? (tight ? (slack.height < -60 ? 48 : 64) : 96) : 150)
                 TrackLabels(track: data.session.track, titleSize: 17, titleLines: 2)
                 Spacer(minLength: 0)
             }
@@ -87,7 +89,7 @@ struct NowPlayingWidget: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, track in
-                    QueueRow(track: track)
+                    QueueRow(track: track, artwork: data.queueArtwork[track.artworkKey ?? ""])
                 }
             }
             Spacer(minLength: 0)
@@ -102,11 +104,16 @@ struct NowPlayingWidget: View {
         }
     }
 
+    /// The cover of the extra large widget gives up room when the desktop widget is lower than the design.
+    private var cover: CGFloat {
+        max(120, min(180, 180 + slack.height))
+    }
+
     private func player(_ data: NowPlayingWidgetData) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             MediaHeader(title: loc("Now Playing"))
             HStack(alignment: .top, spacing: 14) {
-                ArtworkTile(data: data.artwork, size: 180)
+                ArtworkTile(data: data.artwork, size: cover)
                 VStack(alignment: .leading, spacing: 0) {
                     TrackLabels(track: data.session.track, titleSize: 20, titleLines: 3)
                     Spacer(minLength: 4)
@@ -117,7 +124,7 @@ struct NowPlayingWidget: View {
                         }
                     }
                 }
-                .frame(height: 180, alignment: .topLeading)
+                .frame(height: cover, alignment: .topLeading)
             }
             PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
             TransportRow(session: data.session)
@@ -132,7 +139,7 @@ struct NowPlayingWidget: View {
     }
 
     private func queue(_ data: NowPlayingWidgetData) -> some View {
-        let tracks = data.session.queue.prefix(6)
+        let tracks = data.session.queue.prefix(min(max(6 + Int(((slack.height + 4) / 42).rounded(.down)), 2), 6))
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(loc("Up Next").uppercased())
@@ -153,7 +160,7 @@ struct NowPlayingWidget: View {
                 Spacer()
             } else {
                 ForEach(Array(tracks.enumerated()), id: \.offset) { _, track in
-                    QueueRow(track: track)
+                    QueueRow(track: track, artwork: data.queueArtwork[track.artworkKey ?? ""])
                 }
                 Spacer(minLength: 0)
             }
