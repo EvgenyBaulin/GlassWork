@@ -395,6 +395,31 @@ extension SettingsIndex {
                 ["Menu Bar", "Now Playing"]
             ),
             page("ping.host", "Host", "Сервер", .module(.ping), ["Menu Bar", "Ping"], keywords: ["сервер"]),
+        ] + chargingPages
+    }
+
+    /// The charging options under Battery.
+    private static var chargingPages: [SettingsResult] {
+        let path = ["Menu Bar", "Battery"]
+        func page(_ id: String, _ english: String, _ russian: String, keywords: [String] = []) -> SettingsResult {
+            SettingsResult(
+                setting: SearchableSetting(id: id, english: english, russian: russian, keywords: keywords),
+                destination: .module(.battery),
+                path: path
+            )
+        }
+        return [
+            page(
+                "battery.limit",
+                "Limit charging",
+                "Ограничить зарядку",
+                keywords: ["charge limit", "80%", "AlDente", "предел заряда", "ограничение"]
+            ),
+            page("battery.sailing", "Sailing", "Дрейф заряда", keywords: ["sailing mode", "гистерезис"]),
+            page("battery.heat", "Heat protection", "Защита от нагрева", keywords: ["temperature", "температура"]),
+            page("battery.topUp", "Top Up", "Дозарядка", keywords: ["100%", "full", "полный"]),
+            page("battery.discharge", "Discharge", "Разрядка", keywords: ["adapter", "адаптер"]),
+            page("battery.sleep", "Keep the limit during sleep", "Держать предел во время сна"),
         ]
     }
 }

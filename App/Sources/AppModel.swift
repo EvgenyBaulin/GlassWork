@@ -38,6 +38,7 @@ final class AppModel {
     private(set) lazy var updatePause = UpdatePauseController(monitor: monitor)
     private let fanSensors = FanSensorSource()
     private(set) lazy var fans = makeFans()
+    private(set) lazy var charging = makeCharging()
     lazy var panels = PanelController(model: self)
     lazy var statusBar = StatusBarController(model: self)
     private lazy var settingsWindow = SettingsWindowController(model: self)
@@ -106,6 +107,7 @@ final class AppModel {
             )
         }
         fans.applyLaunchMode()
+        charging.start()
         buildWatcher.onChange = { [weak self] in self?.updateIsland() }
         monitor.onUpdate = { [weak self] in
             self?.statusBar.refreshItems()
@@ -123,17 +125,6 @@ final class AppModel {
         if !store.settings.welcomeCompleted {
             settingsWindow.showWelcome()
         }
-    }
-
-    private func makeFans() -> FanControlModel {
-        let sensors = fanSensors
-        return FanControlModel(
-            store: store,
-            installer: FanHelperInstaller(),
-            readSensors: { await sensors.sample() },
-            // A desktop Mac has no battery, so no reading means mains power.
-            isOnAC: { [weak self] in self?.monitor.battery?.isOnAC ?? true }
-        )
     }
 
     var actions: PanelActions {
@@ -164,6 +155,7 @@ final class AppModel {
         islandController.stop()
         islandFeeds.stop()
         focusWatcher.stop()
+        charging.prepareToQuit()
         dock.restoreSystemDock()
         monitor.apps.saveNow()
         monitor.nowPlaying.stop()
@@ -293,6 +285,8 @@ final class AppModel {
             scheduleHeartbeat()
         }
         applyInfoModules()
+        // Hand edits of the file too. The model ignores changes to other settings.
+        charging.settingsChanged()
         statusBar.apply(store.settings)
         monitor.developer.options = DeveloperOptions(settings: store.settings)
         applyWidgetData()
@@ -520,5 +514,30 @@ private extension AppModel {
 
     func checkSystemWidgets() {
         nowPlaying.checkSystemWidgets { [weak self] in self?.updateDemand() }
+    }
+}
+
+/// Builds the models that talk to the privileged helper.
+extension AppModel {
+    private func makeFans() -> FanControlModel {
+        let sensors = fanSensors
+        return FanControlModel(
+            store: store,
+            installer: FanHelperInstaller(),
+            readSensors: { await sensors.sample() },
+            // A desktop Mac has no battery, so no reading means mains power.
+            isOnAC: { [weak self] in self?.monitor.battery?.isOnAC ?? true }
+        )
+    }
+
+    private func makeCharging() -> ChargeControlModel {
+        ChargeControlModel(
+            store: store,
+            installer: FanHelperInstaller(),
+            // Reads only: which charging keys the SMC has. Nothing is written from the app.
+            probe: { SMCClient().map { client in ChargeCapabilities.probe { client.read($0) } } ?? .none },
+            readBattery: { await Task.detached { BatteryReader.sample() }.value },
+            connect: { FanHelperConnection.privileged(onLost: $0) }
+        )
     }
 }

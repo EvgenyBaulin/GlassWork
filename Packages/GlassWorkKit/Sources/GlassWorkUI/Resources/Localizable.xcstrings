@@ -1349,6 +1349,26 @@
         }
       }
     },
+    "Adds a button that runs the Mac from the battery while plugged in, down to the limit." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляет кнопку, с которой подключённый к сети Mac работает от батареи, пока заряд не опустится до предела."
+          }
+        }
+      }
+    },
+    "Adds a button to the Battery panel that charges to full once, then returns to the limit." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляет в панель «Батарея» кнопку, которая один раз заряжает до полного, а затем возвращается к пределу."
+          }
+        }
+      }
+    },
     "After that": {
       "localizations": {
         "ru": {
@@ -2211,6 +2231,16 @@
         }
       }
     },
+    "Charges again at %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядка начнётся снова при %@."
+          }
+        }
+      }
+    },
     "Chart reaches back before the app started": {
       "localizations": {
         "en": {
@@ -2633,6 +2663,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Зарядка"
+          }
+        }
+      }
+    },
+    "Charging on hold — macOS will finish charging later" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядка отложена — macOS дозарядит позже"
+          }
+        }
+      }
+    },
+    "Charging paused at %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядка остановлена на %@"
+          }
+        }
+      }
+    },
+    "Charging paused — the battery is warm" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядка остановлена — батарея нагрелась"
           }
         }
       }
@@ -4213,6 +4273,16 @@
         }
       }
     },
+    "Helper" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Служба"
+          }
+        }
+      }
+    },
     "Hidden": {
       "localizations": {
         "en": {
@@ -4811,6 +4881,16 @@
         }
       }
     },
+    "Keep the limit during sleep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Держать предел во время сна"
+          }
+        }
+      }
+    },
     "Keep them for later, then drag them out": {
       "localizations": {
         "en": {
@@ -5019,6 +5099,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Небольшой дождь"
+          }
+        }
+      }
+    },
+    "Limit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предел"
+          }
+        }
+      }
+    },
+    "Limit charging" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ограничить зарядку"
           }
         }
       }
@@ -8779,6 +8879,16 @@
         }
       }
     },
+    "Sleep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сон"
+          }
+        }
+      }
+    },
     "Snow": {
       "localizations": {
         "ru": {
@@ -8901,6 +9011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стоп"
+          }
+        }
+      }
+    },
+    "Stop Discharging" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить разрядку"
           }
         }
       }
@@ -9325,6 +9445,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "В этой папке нет репозитория Git."
+          }
+        }
+      }
+    },
+    "This Mac cannot pause charging: at the limit it runs from the battery, then charges again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac не умеет приостанавливать зарядку: на пределе он работает от батареи, а потом снова заряжается."
+          }
+        }
+      }
+    },
+    "This Mac cannot switch off the power adapter." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac не умеет отключать адаптер питания."
+          }
+        }
+      }
+    },
+    "This Mac does not let apps control charging." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac не даёт приложениям управлять зарядкой."
           }
         }
       }
@@ -11755,6 +11905,16 @@
         }
       }
     },
+    "Open Login Items…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть «Объекты входа»…"
+          }
+        }
+      }
+    },
     "Performance": {
       "localizations": {
         "en": {
@@ -11975,6 +12135,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Безопасность (всегда включена)"
+          }
+        }
+      }
+    },
+    "Sailing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дрейф заряда"
+          }
+        }
+      }
+    },
+    "Sailing — charges again at %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дрейф — зарядка снова при %@"
           }
         }
       }
@@ -12215,6 +12395,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось установить службу: %@"
+          }
+        }
+      }
+    },
+    "The helper did not answer, so charging is back to normal." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Служба не ответила, поэтому зарядка снова обычная."
           }
         }
       }
@@ -13281,6 +13471,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Установите Docker Desktop, OrbStack или Colima."
+          }
+        }
+      }
+    },
+    "Install Helper…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить службу…"
           }
         }
       }
@@ -15401,6 +15601,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Работает"
+          }
+        }
+      }
+    },
+    "Running from the battery while plugged in stops before sleep and when the app is silent for 10 s." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работа от батареи при подключённой сети прекращается перед сном и когда приложение молчит 10 с."
           }
         }
       }
@@ -18041,6 +18251,36 @@
         }
       }
     },
+    "Top Up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозарядка"
+          }
+        }
+      }
+    },
+    "Top Up and Discharge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозарядка и разрядка"
+          }
+        }
+      }
+    },
+    "Topping up to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозарядка до %@"
+          }
+        }
+      }
+    },
     "Top third": {
       "localizations": {
         "ru": {
@@ -18873,6 +19113,16 @@
         }
       }
     },
+    "Discharge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрядка"
+          }
+        }
+      }
+    },
     "Hide below": {
       "localizations": {
         "ru": {
@@ -19019,6 +19269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разрешить экрану засыпать"
+          }
+        }
+      }
+    },
+    "Lets the charge drift down before charging again, instead of topping up every percent." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Даёт заряду опуститься, прежде чем заряжать снова, а не подзаряжать каждый процент."
           }
         }
       }
@@ -19497,6 +19757,26 @@
         }
       }
     },
+    "Charge Limit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предел заряда"
+          }
+        }
+      }
+    },
+    "Charge limit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предел заряда"
+          }
+        }
+      }
+    },
     "Time left": {
       "localizations": {
         "ru": {
@@ -19767,6 +20047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выключено. Значки отсюда не показываются и в скрытой панели."
+          }
+        }
+      }
+    },
+    "Off: charging goes back to normal before the Mac sleeps. On: the pause lasts up to a day." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключено, перед сном Mac зарядка возвращается к обычной. Если включено, пауза держится до суток."
           }
         }
       }
@@ -20953,6 +21243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Включите это в GlassWork. Фото остаются на этом Mac."
+          }
+        }
+      }
+    },
+    "Turning the limit off restores normal charging right away." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключить предел, обычная зарядка вернётся сразу."
           }
         }
       }
@@ -22533,6 +22833,16 @@
         }
       }
     },
+    "Stop Top Up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить дозарядку"
+          }
+        }
+      }
+    },
     "10%": {
       "localizations": {
         "ru": {
@@ -23115,6 +23425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Опаздываю…"
+          }
+        }
+      }
+    },
+    "Running on battery down to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работа от батареи до %@"
           }
         }
       }
@@ -25379,6 +25699,16 @@
         }
       }
     },
+    "The same helper that controls the fans changes charging. Asks for your password once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зарядкой управляет та же служба, что и вентиляторами. Пароль спрашивается один раз."
+          }
+        }
+      }
+    },
     "Sky and temperature now, today's high and low, the next hours. L and XL add the week.": {
       "localizations": {
         "ru": {
@@ -25705,6 +26035,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новое слово каждый день"
+          }
+        }
+      }
+    },
+    "A paused charge ends when the app is silent for a day, so a long sleep ends it too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза зарядки кончается, если приложение молчит сутки, поэтому долгий сон тоже её снимает."
           }
         }
       }
@@ -26435,6 +26775,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В норме"
+          }
+        }
+      }
+    },
+    "Normal charging comes back when GlassWork quits or crashes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обычная зарядка возвращается, когда GlassWork завершается или падает."
           }
         }
       }
@@ -27723,6 +28073,16 @@
         }
       }
     },
+    "Needs the GlassWork helper" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужна служба GlassWork"
+          }
+        }
+      }
+    },
     "Genie" : {
       "localizations" : {
         "ru" : {
@@ -27883,6 +28243,26 @@
         }
       }
     },
+    "macOS holds the charge at %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS держит заряд на %@"
+          }
+        }
+      }
+    },
+    "macOS holds the charge at %@. Set its limit to %@ so this one can work above it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS держит заряд на %@. Поставьте в macOS предел %@, чтобы этот работал выше."
+          }
+        }
+      }
+    },
     "MAX" : {
       "localizations" : {
         "ru" : {
@@ -28009,6 +28389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетащите, чтобы поменять порядок. Бросьте значок на другой, чтобы сделать папку."
+          }
+        }
+      }
+    },
+    "Drift down by" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опускаться на"
           }
         }
       }
@@ -28179,6 +28569,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пауза"
+          }
+        }
+      }
+    },
+    "Pause at" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза при"
           }
         }
       }
@@ -28749,6 +29149,26 @@
         }
       }
     },
+    "Heat Protection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Защита от нагрева"
+          }
+        }
+      }
+    },
+    "Heat protection" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Защита от нагрева"
+          }
+        }
+      }
+    },
     "Hidden by default. Turning it on asks a public echo service once — the only Network request that leaves this Mac." : {
       "localizations" : {
         "ru" : {
@@ -29105,6 +29525,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остановлена · %@"
+          }
+        }
+      }
+    },
+    "Stops charging at the limit, which slows battery wear on a Mac that is often plugged in." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останавливает зарядку на пределе: так батарея Mac, который часто подключён к сети, изнашивается медленнее."
           }
         }
       }
@@ -29909,6 +30339,16 @@
         }
       }
     },
+    "Allow GlassWork in Login Items to finish." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы закончить, разрешите GlassWork в «Объектах входа»."
+          }
+        }
+      }
+    },
     "Weekend in" : {
       "localizations" : {
         "ru" : {
@@ -30597,6 +31037,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В этом Mac нет встроенной батареи. Аксессуары сообщают заряд по Bluetooth."
+          }
+        }
+      }
+    },
+    "This Mac holds the limit by running from the battery, which it cannot do asleep." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac держит предел, работая от батареи, а во сне так нельзя."
           }
         }
       }
@@ -31487,6 +31937,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Приостановлено — нет подключения"
+          }
+        }
+      }
+    },
+    "Pauses charging while the battery is warm. Heat wears a battery faster than anything else." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останавливает зарядку, пока батарея горячая. Нагрев изнашивает батарею быстрее всего."
           }
         }
       }

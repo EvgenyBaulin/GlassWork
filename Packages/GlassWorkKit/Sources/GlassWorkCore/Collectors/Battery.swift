@@ -11,6 +11,17 @@ public struct BatterySample: Codable, Sendable, Equatable {
     public var cycleCount: Int?
     public var temperature: Double?
     public var adapterWatts: Int?
+    /// An adapter is connected, even while it does not power the Mac. Nil when the battery controller does not say.
+    public var isAdapterConnected: Bool?
+    /// macOS counts the battery as charged. It may be below 100 %.
+    public var isCharged: Bool?
+    /// The charger's own bit field of reasons for not charging, from `ChargerData`. Undocumented; see `ChargeStatus`.
+    public var notChargingReason: Int?
+
+    /// Charge in whole percent, as macOS shows it.
+    public var percent: Int {
+        Int((charge * 100).rounded())
+    }
 }
 
 public enum BatteryReader {
@@ -43,7 +54,10 @@ public enum BatteryReader {
             health: health(smart),
             cycleCount: smart["CycleCount"] as? Int,
             temperature: (smart["Temperature"] as? Int).map { Double($0) / 100 },
-            adapterWatts: (smart["AdapterDetails"] as? [String: Any])?["Watts"] as? Int
+            adapterWatts: (smart["AdapterDetails"] as? [String: Any])?["Watts"] as? Int,
+            isAdapterConnected: smart["ExternalConnected"] as? Bool,
+            isCharged: source[kIOPSIsChargedKey] as? Bool,
+            notChargingReason: (smart["ChargerData"] as? [String: Any])?["NotChargingReason"] as? Int
         )
     }
 

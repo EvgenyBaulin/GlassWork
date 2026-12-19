@@ -29,11 +29,14 @@ public enum FanHelperIdentity {
     }
 }
 
-/// The whole XPC surface of the helper: fan commands, and proof that the app is alive.
+/// The whole XPC surface of the helper: fan commands, charging switches, and proof that the app is alive.
 @objc public protocol FanHelperXPC {
     /// `action` is a `FanCommand.WireAction`; `rpm` matters only for a target.
     func setFan(_ fan: Int, action: Int, rpm: Double, reply: @escaping @Sendable (Bool) -> Void)
-    /// Replies true while the helper still holds the fans, false once it has given them back.
+    /// Two yes-or-no answers, never bytes: the helper picks the SMC values itself. Sent again on every
+    /// tick while charging is held, so it also tells the helper that the app is alive.
+    func setCharging(_ allowsCharging: Bool, adapterOn: Bool, reply: @escaping @Sendable (Bool) -> Void)
+    /// Replies true while the helper still holds a fan, false once it has given them back.
     func heartbeat(reply: @escaping @Sendable (Bool) -> Void)
 }
 
@@ -65,8 +68,9 @@ public extension FanCommand {
 
 /// The daemon's XPC server: accepts signed clients, runs commands and watches over them.
 public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
-    // @unchecked: `service` and `watchdog` are touched only on `queue`, the rest is immutable.
+    // @unchecked: everything mutable is touched only on `queue`, except `connectionCount` under its lock.
     private let service: FanHelperService
+    private let charging: ChargeHelperService?
     private let queue: DispatchQueue
     private let requirement: String?
     private let acceptsUnsigned: Bool
@@ -74,28 +78,52 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
     private var watchdog: FanWatchdog
     private var timer: DispatchSourceTimer?
     /// True from the first command that takes a fan until the fans are back with the system.
-    private var isArmed = false
+    private var fansArmed = false
+    /// True from the first command that holds charging until charging is back to normal.
+    private var chargingArmed = false
+    /// What charging was last set to. Assumed the worst after a failed request.
+    private var chargeOutput = ChargeOutput.normal
+    /// The connection that holds charging. Its departure alone restores charging, whatever the fans do.
+    private var chargeOwner: Int?
+    /// Charging has its own silence timer: fan heartbeats must not keep a held battery held.
+    private var lastChargeContact: TimeInterval
+    /// Guarded by `countLock`, not `queue`: the listener asks for a number on its own thread.
+    private var connectionCount = 0
+    private let countLock = NSLock()
+
+    private var isArmed: Bool {
+        fansArmed || chargingArmed
+    }
 
     /// With `requirement` nil every connection is refused, unless `acceptsUnsigned` is set for a test.
     public init(
         service: FanHelperService,
+        charging: ChargeHelperService? = nil,
         queue: DispatchQueue,
         requirement: String?,
         acceptsUnsigned: Bool = false,
         now: @escaping @Sendable () -> TimeInterval
     ) {
         self.service = service
+        self.charging = charging
         self.queue = queue
         self.requirement = requirement
         self.acceptsUnsigned = acceptsUnsigned
         self.now = now
         watchdog = FanWatchdog(now: now())
+        lastChargeContact = now()
     }
 
-    /// A crash may have left a fan in manual mode, so every launch starts by taking it back.
+    /// A crash may have left a fan in manual mode or charging paused, so every launch starts by undoing it.
+    /// Charging is touched only when this helper left it held, so another battery tool's choice survives.
     public func start() {
         queue.async { [self] in
+            chargingArmed = charging?.wasLeftHeld ?? false
             restore()
+            if chargingArmed {
+                // Still held after a failed restore: watched from now on like any other hold.
+                chargeOutput = ChargeOutput(allowsCharging: false, adapterOn: false)
+            }
             let source = DispatchSource.makeTimerSource(queue: queue)
             source.schedule(deadline: .now() + 1, repeating: 1)
             source.setEventHandler { [weak self] in self?.checkWatchdog() }
@@ -120,9 +148,13 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
             return false
         }
         connection.exportedInterface = NSXPCInterface(with: FanHelperXPC.self)
-        connection.exportedObject = Exported(server: self)
+        let number = countLock.withLock {
+            connectionCount += 1
+            return connectionCount
+        }
+        connection.exportedObject = Exported(server: self, connection: number)
         // Both handlers can fire for one connection, and only one of them may count as a departure.
-        let departure = Departure { [weak self] in self?.clientLeft() }
+        let departure = Departure { [weak self] in self?.clientLeft(number) }
         connection.invalidationHandler = { departure.fire() }
         connection.interruptionHandler = { departure.fire() }
         queue.async { [self] in watchdog.clientConnected() }
@@ -137,35 +169,83 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
             watchdog.contact(at: now())
             // Trusts the command as well as the readback: a watchdog disarmed by mistake is the worse error.
             let tookFan = succeeded && command?.action != .auto
-            isArmed = tookFan || !succeeded || service.hasManualFans
+            fansArmed = tookFan || !succeeded || service.hasManualFans
             reply(succeeded)
         }
     }
 
-    fileprivate func heartbeat(reply: @escaping @Sendable (Bool) -> Void) {
+    fileprivate func handle(
+        _ output: ChargeOutput,
+        from connection: Int,
+        reply: @escaping @Sendable (Bool) -> Void
+    ) {
         queue.async { [self] in
-            watchdog.contact(at: now())
-            reply(isArmed)
+            let succeeded = charging?.apply(output) ?? false
+            lastChargeContact = now()
+            // A failed request may have moved either switch, so it is watched like the worst hold.
+            chargingArmed = !output.isNormal || !succeeded
+            chargeOutput = succeeded ? output : ChargeOutput(allowsCharging: false, adapterOn: false)
+            chargeOwner = chargingArmed ? connection : nil
+            reply(succeeded)
         }
     }
 
-    private func clientLeft() {
+    /// The fan client's proof of life. Replies true while the helper still holds a fan.
+    fileprivate func heartbeat(reply: @escaping @Sendable (Bool) -> Void) {
         queue.async { [self] in
-            if watchdog.clientLeft() {
-                restore()
+            watchdog.contact(at: now())
+            reply(fansArmed)
+        }
+    }
+
+    /// For the helper's own sleep notice: a Mac must never sleep running from its battery while plugged in.
+    /// A paused charge may stay; its long silence limit ends it during a long sleep.
+    public func systemWillSleep() {
+        queue.sync {
+            guard chargingArmed, !chargeOutput.adapterOn, let charging else { return }
+            if charging.reconnectAdapter() {
+                chargeOutput.adapterOn = true
             }
         }
     }
 
-    /// Runs on `queue`. A restore that fails leaves the watchdog armed, so it is tried again.
+    private func clientLeft(_ connection: Int) {
+        queue.async { [self] in
+            if watchdog.clientLeft() {
+                restore()
+            } else if chargingArmed, chargeOwner == connection {
+                restoreCharging()
+            }
+        }
+    }
+
+    /// Runs on `queue`. A restore that fails stays armed, so it is tried again on the next tick.
     func checkWatchdog() {
-        if isArmed, watchdog.hasExpired(at: now()) {
-            restore()
+        if fansArmed, watchdog.hasExpired(at: now()) {
+            fansArmed = !service.restoreAuto()
+        }
+        if chargingArmed, now() - lastChargeContact > ChargeHelperService.silenceLimit(for: chargeOutput) {
+            restoreCharging()
         }
     }
 
     private func restore() {
-        isArmed = !service.restoreAuto()
+        fansArmed = !service.restoreAuto()
+        if chargingArmed {
+            restoreCharging()
+        }
+    }
+
+    private func restoreCharging() {
+        guard let charging else {
+            chargingArmed = false
+            return
+        }
+        chargingArmed = !charging.restoreNormal()
+        if !chargingArmed {
+            chargeOutput = .normal
+            chargeOwner = nil
+        }
     }
 }
 
@@ -191,15 +271,25 @@ private final class Departure: @unchecked Sendable {
 }
 
 private final class Exported: NSObject, FanHelperXPC, @unchecked Sendable {
-    // @unchecked: holds one immutable reference to a server that does its own serialising.
+    // @unchecked: holds immutable values and a server that does its own serialising.
     private let server: FanHelperServer
+    private let connection: Int
 
-    init(server: FanHelperServer) {
+    init(server: FanHelperServer, connection: Int) {
         self.server = server
+        self.connection = connection
     }
 
     func setFan(_ fan: Int, action: Int, rpm: Double, reply: @escaping @Sendable (Bool) -> Void) {
         server.handle(FanCommand(fan: fan, wireAction: action, rpm: rpm), reply: reply)
+    }
+
+    func setCharging(_ allowsCharging: Bool, adapterOn: Bool, reply: @escaping @Sendable (Bool) -> Void) {
+        server.handle(
+            ChargeOutput(allowsCharging: allowsCharging, adapterOn: adapterOn),
+            from: connection,
+            reply: reply
+        )
     }
 
     func heartbeat(reply: @escaping @Sendable (Bool) -> Void) {
