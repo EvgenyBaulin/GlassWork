@@ -7,6 +7,8 @@ import SwiftUI
 import Testing
 
 /// The language is switched in place: no test here changes the app's setting, as other suites read it meanwhile.
+/// Needs the string catalog compiled into language folders, which the CI toolchain does not do.
+@Suite(.enabled(if: AppLocalization.available.contains("ru")))
 struct LiveLanguageTests {
     @Test func textComesFromTheChosenCatalog() {
         AppLocalization.$override.withValue(.russian) {
