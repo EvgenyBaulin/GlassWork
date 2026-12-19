@@ -229,7 +229,6 @@ final class AppModel {
     }
 
     func toggleHub() {
-        statusBar.revealHidden()
         panels.toggleHub(from: statusBar.hubButton)
     }
 
