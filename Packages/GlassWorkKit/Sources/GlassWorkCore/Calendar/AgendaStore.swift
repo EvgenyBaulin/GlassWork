@@ -21,9 +21,11 @@ public final class AgendaStore {
     public private(set) var eventsAccess: DataAccess
     public private(set) var remindersAccess: DataAccess
     /// Today and tomorrow.
-    public private(set) var events: [AgendaEvent] = []
+    private var loadedEvents: [AgendaEvent] = []
+    public var events: [AgendaEvent] { calendarOptions.apply(to: loadedEvents, at: Date()) }
     /// The next two weeks, for the Up Next widget. `events` is the part of it that starts today or tomorrow.
-    public private(set) var outlook: [AgendaEvent] = []
+    private var loadedOutlook: [AgendaEvent] = []
+    public var outlook: [AgendaEvent] { calendarOptions.apply(to: loadedOutlook, at: Date()) }
     /// False until the first read of events has finished, so a panel can tell "loading" from "no events".
     public private(set) var eventsLoaded = false
     public private(set) var todos: [TodoItem] = []
@@ -42,7 +44,7 @@ public final class AgendaStore {
         }
     }
 
-    @ObservationIgnored public var calendarOptions = CalendarOptions() {
+    public var calendarOptions = CalendarOptions() {
         didSet {
             if calendarOptions != oldValue, eventsAccess == .granted {
                 loadEvents()
@@ -123,6 +125,7 @@ public final class AgendaStore {
         let calendar = Calendar.current
         var colours: [Int: [String]] = [:]
         let events = store.events(matching: predicate)
+            .filter { !calendarOptions.apply(to: [Self.agendaEvent($0)], at: Date()).isEmpty }
             .sorted { ($0.startDate ?? .distantPast) < ($1.startDate ?? .distantPast) }
         for event in events {
             guard let start = event.startDate, let end = event.endDate else { continue }
@@ -153,7 +156,8 @@ public final class AgendaStore {
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: shown)
         let calendar = Calendar.current
         var days = Set<Int>()
-        for event in store.events(matching: predicate) {
+        for event in store.events(matching: predicate) where
+            !calendarOptions.apply(to: [Self.agendaEvent(event)], at: Date()).isEmpty {
             guard let start = event.startDate, let end = event.endDate else { continue }
             // Events end at the start of the next day when they fill the day, so the last moment counts.
             // Only the days inside the month are walked, however long the event runs.
@@ -177,14 +181,14 @@ public final class AgendaStore {
         let shown = all.filter { calendarOptions.shows(Self.calendarChoice($0)) }
         // An empty list would mean every calendar to EventKit, as nil does not.
         guard !shown.isEmpty else {
-            events = []
-            outlook = []
+            loadedEvents = []
+            loadedOutlook = []
             eventsLoaded = true
             return
         }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: shown)
-        outlook = store.events(matching: predicate).map(Self.agendaEvent).sorted { $0.start < $1.start }
-        events = outlook.filter { $0.start < shortEnd }
+        loadedOutlook = store.events(matching: predicate).map(Self.agendaEvent).sorted { $0.start < $1.start }
+        loadedEvents = loadedOutlook.filter { $0.start < shortEnd }
         eventsLoaded = true
     }
 
@@ -194,8 +198,15 @@ public final class AgendaStore {
             title: calendar.title,
             account: calendar.source?.title ?? "",
             color: hex(calendar.cgColor),
-            isBirthdays: calendar.type == .birthday
+            isBirthdays: calendar.type == .birthday,
+            isHolidays: calendar.isSubscribed && Self.isHoliday(calendar.title)
         )
+    }
+
+    /// EventKit exposes birthdays directly; holiday feeds are subscribed calendars with a localized title.
+    private static func isHoliday(_ title: String) -> Bool {
+        let title = title.lowercased()
+        return ["holiday", "праздник", "празднич"].contains { title.contains($0) }
     }
 
     private static func agendaEvent(_ event: EKEvent) -> AgendaEvent {
@@ -210,7 +221,13 @@ public final class AgendaStore {
             calendarColor: hex(event.calendar?.cgColor),
             location: event.location,
             callURL: event.url.flatMap { CallLink.find(in: [$0.absoluteString]) }
-                ?? CallLink.find(in: [event.location, event.notes])
+                ?? CallLink.find(in: [event.location, event.notes]),
+            calendarID: event.calendar?.calendarIdentifier,
+            isTentative: event.status == .tentative || (event.attendees?.contains {
+                $0.isCurrentUser && $0.participantStatus == .tentative
+            } ?? false),
+            isSpecialCalendar: event.calendar.map { $0.type == .birthday || ($0.isSubscribed && isHoliday($0.title)) }
+
         )
     }
 

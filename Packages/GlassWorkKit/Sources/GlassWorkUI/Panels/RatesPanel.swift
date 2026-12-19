@@ -82,7 +82,8 @@ struct RatesPanel: View {
                         isStale: store.isStale,
                         isUnavailable: store.isUnavailable(pair),
                         isShown: isShown,
-                        digits: store.settings.decimalPlaces
+                        digits: store.settings.digits(for: pair),
+                        settings: store.settings
                     )
                     .background(.white.opacity(isShown ? 0.08 : 0), in: .rect(cornerRadius: 10))
                     .overlay(alignment: .top) {
@@ -116,6 +117,7 @@ struct RateRow: View {
     var initialHover: Date?
     /// Fixed decimals from Settings; nil is automatic.
     var digits: Int?
+    var settings = RatesSettings()
 
     private var isOld: Bool {
         isStale || isUnavailable
@@ -130,7 +132,7 @@ struct RateRow: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 2.5) {
                 HStack(spacing: 6) {
-                    Text(pair.id).font(.system(size: 13, weight: .semibold))
+                    Text(settings.title(for: pair)).font(.system(size: 13, weight: .semibold))
                     if isShown {
                         PanelGlyph(kind: .pin, box: 12).help(loc("Shown in the menu bar"))
                     }
@@ -157,10 +159,10 @@ struct RateRow: View {
     private var middle: some View {
         if isUnavailable {
             Text(loc("Source unavailable")).font(.system(size: 11)).foregroundStyle(Palette.orange).lineLimit(1)
-        } else if let quote, quote.history.count > 1 {
+        } else if let quote, settings.history(of: quote).count > 1 {
             InteractiveChart(
                 series: [series(quote), changeSeries(quote)],
-                domain: ItemContent.padded(quote.history.map(\.value)),
+                domain: ItemContent.padded(settings.history(of: quote).map(\.value)),
                 height: 30,
                 tooltipDate: .dateTime.day().month(),
                 initialHover: initialHover
@@ -173,7 +175,9 @@ struct RateRow: View {
 
     @ViewBuilder
     private var change: some View {
-        if let quote, !isOld {
+        if settings.changeMode == .hidden {
+            EmptyView()
+        } else if let quote, !isOld {
             HStack(spacing: 3) {
                 Image(systemName: quote.isUp ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
                     .font(.system(size: 8))
@@ -191,8 +195,7 @@ struct RateRow: View {
     }
 
     private func changeText(_ quote: RateQuote) -> String {
-        let amount = Format.exchangeRateChange(quote.change, of: quote.value, digits: digits)
-        return "\(amount)  \(Format.signedPercent(quote.changeShare))"
+        settings.changeText(quote, compact: false) ?? ""
     }
 
     /// Change against the previous day, in the readout only. The first day has none.
@@ -208,8 +211,8 @@ struct RateRow: View {
     }
 
     private func series(_ quote: RateQuote) -> ChartSeries {
-        var history = History<Double>(capacity: max(quote.history.count, 1))
-        for point in quote.history {
+        var history = History<Double>(capacity: max(settings.history(of: quote).count, 1))
+        for point in settings.history(of: quote) {
             history.append(point.value, at: point.date)
         }
         return ChartSeries(
@@ -290,7 +293,7 @@ struct RatePairsEditor: View {
     private func row(_ pair: RatePair) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(.tertiary)
-            Text(pair.id).font(.system(size: 13, weight: .semibold))
+            Text(store.settings.title(for: pair)).font(.system(size: 13, weight: .semibold))
             Text(pair.source?.title ?? "—").font(.system(size: 11)).foregroundStyle(.secondary)
             Spacer()
             Button {

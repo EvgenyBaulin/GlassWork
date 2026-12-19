@@ -68,8 +68,8 @@ public struct AgendaSections: Equatable, Sendable {
     public var nextWeekCount: Int
 
     /// `horizon` is how many days after today are looked at for `following`.
-    public init(events: [AgendaEvent], now: Date, calendar: Calendar, horizon: Int = 7) {
-        let usable = events.filter { !$0.isDeclined }
+    public init(events: [AgendaEvent], now: Date, calendar: Calendar, horizon: Int = 7, includeDeclined: Bool = false) {
+        let usable = includeDeclined ? events : events.filter { !$0.isDeclined }
         let todayStart = calendar.startOfDay(for: now)
         let days = (0 ... max(horizon, 1)).compactMap { offset in
             Self.day(offset: offset, from: todayStart, events: usable, now: now, calendar: calendar)

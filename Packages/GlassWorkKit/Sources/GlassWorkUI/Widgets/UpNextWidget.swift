@@ -27,7 +27,10 @@ struct UpNextWidget: View {
     }
 
     var body: some View {
-        let sections = AgendaSections(events: snapshot.outlook ?? snapshot.events, now: now, calendar: calendar)
+        let events = snapshot.outlook ?? snapshot.events
+        let projected = snapshot.calendarOptions.map { $0.apply(to: events, at: now) } ?? events
+        let sections = AgendaSections(events: projected, now: now, calendar: calendar,
+                                      includeDeclined: snapshot.calendarOptions != nil)
         let ink = UpNextInk(scheme: scheme)
         let format = UpNextFormat(now: now, calendar: calendar, locale: locale)
         // The widget may be given less room than the design's size; what is laid out follows the room it has,

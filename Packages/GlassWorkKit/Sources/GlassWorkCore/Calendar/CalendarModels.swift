@@ -11,10 +11,14 @@ public struct AgendaEvent: Codable, Sendable, Equatable, Identifiable {
     public var calendarColor: String
     public var location: String?
     public var callURL: URL?
+    public var calendarID: String?
+    public var isTentative: Bool?
+    public var isSpecialCalendar: Bool?
 
     public init(
         id: String, title: String, start: Date, end: Date, isAllDay: Bool = false, isDeclined: Bool = false,
-        calendarColor: String = "#3B82F6", location: String? = nil, callURL: URL? = nil
+        calendarColor: String = "#3B82F6", location: String? = nil, callURL: URL? = nil,
+        calendarID: String? = nil, isTentative: Bool? = nil, isSpecialCalendar: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -25,6 +29,9 @@ public struct AgendaEvent: Codable, Sendable, Equatable, Identifiable {
         self.calendarColor = calendarColor
         self.location = location
         self.callURL = callURL
+        self.calendarID = calendarID
+        self.isTentative = isTentative
+        self.isSpecialCalendar = isSpecialCalendar
     }
 
     public func progress(at date: Date) -> Double {
@@ -53,8 +60,8 @@ public struct EndsInState: Sendable, Equatable {
     public var current: [AgendaEvent]
     public var next: AgendaEvent?
 
-    public init(events: [AgendaEvent], at date: Date, includeAllDay: Bool = false) {
-        let usable = events.filter { !$0.isDeclined && (includeAllDay || !$0.isAllDay) }
+    public init(events: [AgendaEvent], at date: Date, includeAllDay: Bool = false, includeDeclined: Bool = false) {
+        let usable = events.filter { (includeDeclined || !$0.isDeclined) && (includeAllDay || !$0.isAllDay) }
         current = usable.filter { $0.start <= date && date < $0.end }.sorted { $0.end < $1.end }
         next = usable.filter { $0.start > date }.min { $0.start < $1.start }
     }
@@ -319,46 +326,20 @@ public struct CalendarChoice: Identifiable, Sendable, Equatable {
     public var account: String
     public var color: String
     public var isBirthdays: Bool
+    public var isHolidays: Bool
     /// False for a list that nothing can be added to.
     public var isEditable: Bool
 
     public init(
-        id: String, title: String, account: String, color: String, isBirthdays: Bool = false, isEditable: Bool = true
+        id: String, title: String, account: String, color: String, isBirthdays: Bool = false, isEditable: Bool = true, isHolidays: Bool = false
     ) {
         self.id = id
         self.title = title
         self.account = account
         self.color = color
         self.isBirthdays = isBirthdays
+        self.isHolidays = isHolidays
         self.isEditable = isEditable
     }
 }
 
-/// Which calendars feed the panels, the menu bar, the Dock and the widgets.
-public struct CalendarOptions: Sendable, Equatable {
-    /// Nil until the first choice: everything shows except birthdays, which are not meetings.
-    private var hidden: Set<String>?
-
-    public init() {}
-
-    public init(options: [String: String]) {
-        hidden = options[ItemOption.hiddenCalendars].map { text in
-            Set(text.split(separator: ",").map(String.init))
-        }
-    }
-
-    public func shows(_ calendar: CalendarChoice) -> Bool {
-        hidden.map { !$0.contains(calendar.id) } ?? !calendar.isBirthdays
-    }
-
-    /// The stored value after one row changes. The first choice also records the others as they look now.
-    public func stored(after calendar: CalendarChoice, isShown: Bool, among all: [CalendarChoice]) -> String {
-        var names = hidden ?? Set(all.filter { !shows($0) }.map(\.id))
-        if isShown {
-            names.remove(calendar.id)
-        } else {
-            names.insert(calendar.id)
-        }
-        return names.sorted().joined(separator: ",")
-    }
-}

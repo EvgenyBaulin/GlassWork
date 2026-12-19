@@ -11,8 +11,14 @@ struct RatesWidget: View {
         context.snapshot.rates ?? WidgetRates()
     }
 
+    private var settings: RatesSettings { rates.settings ?? RatesSettings() }
+
+    private var quotes: [RateQuote] {
+        rates.settings.map { $0.ordered(rates.quotes) } ?? rates.quotes
+    }
+
     var body: some View {
-        if let quote = rates.quotes.first {
+        if let quote = quotes.first {
             VStack(alignment: .leading, spacing: 6) {
                 content(quote).opacity(rates.isStale ? 0.45 : 1)
                 if rates.isStale, let date = rates.updatedAt {
@@ -34,7 +40,7 @@ struct RatesWidget: View {
         switch context.size {
         case .small:
             VStack(alignment: .leading, spacing: 2) {
-                Text(quote.pair.id).font(.system(size: 12, weight: .semibold))
+                Text(settings.title(for: quote.pair)).font(.system(size: 12, weight: .semibold))
                 figure(quote, size: 30)
                 change(quote)
                 Spacer(minLength: 2)
@@ -43,7 +49,7 @@ struct RatesWidget: View {
         case .medium:
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(quote.pair.id).font(.system(size: 12, weight: .semibold))
+                    Text(settings.title(for: quote.pair)).font(.system(size: 12, weight: .semibold))
                     figure(quote, size: 34)
                     change(quote)
                     Spacer(minLength: 0)
@@ -73,7 +79,7 @@ struct RatesWidget: View {
     private func extraLarge(_ quote: RateQuote) -> some View {
         HStack(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                WidgetTitle(title: quote.pair.id, symbol: "chart.line.uptrend.xyaxis", tint: Palette.green)
+                WidgetTitle(title: settings.title(for: quote.pair), symbol: "chart.line.uptrend.xyaxis", tint: Palette.green)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     figure(quote, size: 38)
                     change(quote)
@@ -101,7 +107,7 @@ struct RatesWidget: View {
     }
 
     private func figure(_ quote: RateQuote, size: CGFloat) -> some View {
-        Text(Format.exchangeRate(quote.value))
+        Text(Format.exchangeRate(quote.value, digits: settings.digits(for: quote.pair)))
             .font(.widgetFigure(size))
             .monospacedDigit()
             .lineLimit(1)
@@ -112,13 +118,16 @@ struct RatesWidget: View {
         rates.isStale ? Palette.gray : quote.isUp ? Palette.green : Palette.red
     }
 
+    @ViewBuilder
     private func change(_ quote: RateQuote) -> some View {
-        Text.arrows("\(quote.isUp ? "▲" : "▼") \(Format.signedPercent(quote.changeShare))")
+        if let text = settings.changeText(quote) {
+        Text.arrows("\(quote.isUp ? "▲" : "▼") \(text)")
             .font(.system(size: 12, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(tint(quote))
             .lineLimit(1)
             .widgetAccentable()
+        }
     }
 
     private func sourceNote(_ quote: RateQuote) -> some View {
@@ -128,7 +137,7 @@ struct RatesWidget: View {
     private func chart(_ quote: RateQuote, height: CGFloat) -> some View {
         InteractiveChart(
             series: [series(quote)],
-            domain: ItemContent.padded(quote.history.map(\.value)),
+            domain: ItemContent.padded(settings.history(of: quote).map(\.value)),
             height: height,
             tooltipDate: .dateTime.day().month(),
             initialHover: chartHover
@@ -138,39 +147,39 @@ struct RatesWidget: View {
     private func series(_ quote: RateQuote) -> ChartSeries {
         ChartSeries(
             id: quote.id,
-            title: quote.pair.id,
+            title: settings.title(for: quote.pair),
             color: tint(quote),
-            points: quote.history.map { History<Double>.Point(date: $0.date, value: $0.value) },
-            format: { Format.exchangeRate($0) }
+            points: settings.history(of: quote).map { History<Double>.Point(date: $0.date, value: $0.value) },
+            format: { Format.exchangeRate($0, digits: settings.digits(for: quote.pair)) }
         )
     }
 
     private func range(_ quote: RateQuote) -> some View {
-        let values = quote.history.map(\.value)
+        let values = settings.history(of: quote).map(\.value)
         return HStack {
-            WidgetSection(title: loc("30 days"))
+            WidgetSection(title: settings.sparklinePeriod.settingsTitle)
             Spacer()
             if let high = values.max(), let low = values.min() {
-                let top = Format.exchangeRate(high)
-                let bottom = Format.exchangeRate(low)
+                let top = Format.exchangeRate(high, digits: settings.digits(for: quote.pair))
+                let bottom = Format.exchangeRate(low, digits: settings.digits(for: quote.pair))
                 Text(loc("H \(top) · L \(bottom)")).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
             }
         }
     }
 
     private func stats(_ quote: RateQuote) -> some View {
-        let values = quote.history.map(\.value)
+        let values = settings.history(of: quote).map(\.value)
         return HStack(spacing: 6) {
-            plate(loc("Rate open"), values.first)
-            plate(loc("High"), values.max())
-            plate(loc("Low"), values.min())
+            plate(loc("Rate open"), values.first, pair: quote.pair)
+            plate(loc("High"), values.max(), pair: quote.pair)
+            plate(loc("Low"), values.min(), pair: quote.pair)
         }
     }
 
-    private func plate(_ title: String, _ value: Double?) -> some View {
+    private func plate(_ title: String, _ value: Double?, pair: RatePair) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             WidgetSection(title: title)
-            Text(value.map { Format.exchangeRate($0) } ?? "—")
+            Text(value.map { Format.exchangeRate($0, digits: settings.digits(for: pair)) } ?? "—")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -182,20 +191,20 @@ struct RatesWidget: View {
 
     private func pairs(limit: Int, chartHeight: CGFloat) -> some View {
         VStack(spacing: 5) {
-            ForEach(rates.quotes.prefix(limit)) { quote in
+            ForEach(quotes.prefix(limit)) { quote in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(quote.pair.id).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(settings.title(for: quote.pair)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         sourceNote(quote)
                     }
                     .frame(width: 76, alignment: .leading)
-                    if quote.history.count > 1 {
+                    if settings.history(of: quote).count > 1 {
                         chart(quote, height: chartHeight).frame(maxWidth: .infinity)
                     } else {
                         Spacer()
                     }
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(Format.exchangeRate(quote.value))
+                        Text(Format.exchangeRate(quote.value, digits: settings.digits(for: quote.pair)))
                             .font(.system(size: 13, weight: .semibold))
                             .monospacedDigit()
                             .lineLimit(1)

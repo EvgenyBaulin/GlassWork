@@ -387,9 +387,10 @@ public enum CalendarItem {
         in events: [AgendaEvent],
         at date: Date,
         windowHours: Int,
-        skipsAllDay: Bool
+        skipsAllDay: Bool,
+        includeDeclined: Bool = false
     ) -> AgendaEvent? {
-        guard let next = EndsInState(events: events, at: date, includeAllDay: !skipsAllDay).next else { return nil }
+        guard let next = EndsInState(events: events, at: date, includeAllDay: !skipsAllDay, includeDeclined: includeDeclined).next else { return nil }
         let limit = date.addingTimeInterval(TimeInterval(windowHours) * 3600)
         return windowHours > 0 && next.start > limit ? nil : next
     }
@@ -400,16 +401,17 @@ public enum CalendarItem {
         in events: [AgendaEvent],
         at date: Date,
         windowHours: Int,
-        skipsAllDay: Bool
+        skipsAllDay: Bool,
+        includeDeclined: Bool = false
     ) -> CalendarItemState? {
-        let situation = EndsInState(events: events, at: date, includeAllDay: !skipsAllDay)
+        let situation = EndsInState(events: events, at: date, includeAllDay: !skipsAllDay, includeDeclined: includeDeclined)
         if let next = situation.next, next.callURL != nil, next.start.timeIntervalSince(date) <= callLead {
             return .callSoon(next)
         }
         if let current = situation.current.first {
             return .current(current, endsIn: current.end.timeIntervalSince(date))
         }
-        if let next = next(in: events, at: date, windowHours: windowHours, skipsAllDay: skipsAllDay) {
+        if let next = next(in: events, at: date, windowHours: windowHours, skipsAllDay: skipsAllDay, includeDeclined: includeDeclined) {
             return .upcoming(next, startsIn: next.start.timeIntervalSince(date))
         }
         return nil

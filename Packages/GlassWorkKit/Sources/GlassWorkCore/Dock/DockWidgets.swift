@@ -88,7 +88,7 @@ public enum DockWidgetClick: Sendable, Equatable {
     /// The earliest call under way or about to start.
     private static func joinableCall(_ events: [AgendaEvent], at date: Date) -> URL? {
         events
-            .filter { !$0.isDeclined && $0.end > date && $0.start.timeIntervalSince(date) <= joinWindow }
+            .filter { $0.end > date && $0.start.timeIntervalSince(date) <= joinWindow }
             .sorted { $0.start < $1.start }
             .lazy.compactMap(\.callURL).first
     }

@@ -68,6 +68,7 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var memoryApps: [ProcessUsage]?
     public var everyday = EverydayData()
     public var events: [AgendaEvent] = []
+    public var calendarOptions: CalendarOptions?
     /// Events over the next two weeks, for the days after today in Up Next. Nil in snapshots from earlier versions,
     /// where `events` stands in.
     public var outlook: [AgendaEvent]?

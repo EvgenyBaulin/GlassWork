@@ -90,9 +90,9 @@ struct CalendarPanelContent: View {
     var body: some View {
         let calendar = Calendar.current
         // Events that are over leave the list, so it starts with what is on now.
-        let today = events.filter { calendar.isDate($0.start, inSameDayAs: now) && !$0.isDeclined && $0.end > now }
+        let today = events.filter { calendar.isDate($0.start, inSameDayAs: now) && $0.end > now }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: now).flatMap { day in
-            events.first { calendar.isDate($0.start, inSameDayAs: day) && !$0.isDeclined }
+            events.first { calendar.isDate($0.start, inSameDayAs: day) }
         }
         PanelFrame(
             module: .calendar,
@@ -349,7 +349,8 @@ struct EndsInPanel: View {
             access: agenda.eventsAccess,
             events: agenda.events,
             now: Date(),
-            includeAllDay: options.flag(ItemOption.includesAllDay, default: false),
+            includeAllDay: true,
+            includeDeclined: true,
             warnMinutes: options.number(ItemOption.warnMinutes, default: 5),
             request: { Task { await agenda.requestEventsAccess() } },
             openSettings: { AgendaPrivacy.calendars.map(actions.openURL) }
@@ -363,6 +364,7 @@ struct EndsInPanelContent: View {
     let events: [AgendaEvent]
     let now: Date
     var includeAllDay = false
+    var includeDeclined = false
     var warnMinutes = 5
     let request: () -> Void
     var openSettings: (() -> Void)?
@@ -370,7 +372,7 @@ struct EndsInPanelContent: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let state = EndsInState(events: events, at: now, includeAllDay: includeAllDay)
+        let state = EndsInState(events: events, at: now, includeAllDay: includeAllDay, includeDeclined: includeDeclined)
         PanelFrame(module: .endsIn, subtitle: loc("\(state.current.count) now")) {
             if access != .granted {
                 AccessRequest(

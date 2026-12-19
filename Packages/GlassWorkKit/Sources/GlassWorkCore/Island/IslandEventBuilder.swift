@@ -90,7 +90,7 @@ public enum IslandEventBuilder {
     }
 
     private static func calendar(_ events: [AgendaEvent], now: Date) -> [IslandEvent] {
-        let usable = events.filter { !$0.isDeclined && !$0.isAllDay }
+        let usable = events
         var result: [IslandEvent] = []
         if let next = usable.filter({ $0.start > now && $0.start <= now.addingTimeInterval(300) })
             .min(by: { $0.start < $1.start })

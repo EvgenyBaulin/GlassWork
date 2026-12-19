@@ -53,7 +53,8 @@ extension WidgetKind {
     /// Whether the old widget settings hold choices for this widget.
     var hasWidgetOptions: Bool {
         switch self {
-        case .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
+        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
+             .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
              .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays:
             true
         default:
@@ -139,6 +140,16 @@ extension WidgetKind {
         case .commands: loc("Your commands, one click to run")
         case .endpoints: loc("Whether your addresses answer")
         case .weather, .activity, .git, .upNext, .nowPlaying, .rates: gallerySummary
+        }
+    }
+}
+
+extension WidgetKind {
+    var sharedSettingsModule: ModuleID? {
+        switch self {
+        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
+        case .rates: .rates
+        default: nil
         }
     }
 }
