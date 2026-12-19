@@ -17,7 +17,16 @@ private struct UpdatesPreviewSource: UpdateSource {
 }
 
 private struct UpdatesPreviewRunner: ProcessRunning {
-    func run(_: String, arguments _: [String], timeout _: TimeInterval) async throws -> ProcessOutput {
+    func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout, onOutput: { _ in })
+    }
+
+    func run(
+        _: String, arguments: [String], timeout _: TimeInterval,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) async throws -> ProcessOutput {
+        if arguments == ["fail"] { return ProcessOutput(status: 1, stdout: "", stderr: "Download failed. Try again.") }
+        onOutput("Installing dependencies…")
         try await Task.sleep(for: .seconds(3600))
         return ProcessOutput(status: 0, stdout: "", stderr: "")
     }
@@ -35,17 +44,24 @@ struct UpdatesSnapshotTests {
         )
     }
 
-    private func sample(empty: Bool = false) async -> UpdatesModel {
+    func sample(empty: Bool = false) async -> UpdatesModel {
         let rows = empty ? [] : [
             row("macOS", source: .macOS, action: .openURL(URL(string: "x-apple.systempreferences:")!)),
             row("Pages", source: .appStore, action: .openURL(URL(string: "https://apps.apple.com")!)),
             row("wget", source: .homebrew),
+            row("Terminal app", source: .homebrew, action: .command(argv: ["/brew", "upgrade"], needsTerminal: true)),
             row("Editor", source: .sparkle, action: .openApp(URL(filePath: "/System/Applications/TextEdit.app"))),
             row("TypeScript", source: .npm),
-            row("Coding CLI", source: .codingTools),
+            row("Ruff", source: .pipx),
+            row("Rust", source: .rustup),
+            row(
+                "Coding CLI",
+                source: .codingTools,
+                action: .command(argv: ["/test/update", "fail"], needsTerminal: false)
+            ),
         ]
         let sources = UpdateSourceID.allCases.map {
-            UpdatesPreviewSource(id: $0, rows: rows, fails: !empty && $0 == .pipx)
+            UpdatesPreviewSource(id: $0, rows: rows, fails: false)
         }
         let checked = Date().addingTimeInterval(-301)
         let store = UpdatesStore(sources: sources, now: { checked })
@@ -53,33 +69,67 @@ struct UpdatesSnapshotTests {
         return UpdatesModel(store: store, runner: UpdatesPreviewRunner())
     }
 
-    @Test(arguments: [false, true], [false, true])
-    func panel(dark: Bool, russian: Bool) async throws {
+    func queueSample() async throws -> UpdatesModel {
         let model = await sample()
-        let update = try #require(model.updates.first { $0.source == .npm })
-        let task = Task { await model.run(update) }
-        while !model.hasRunningUpdate { await Task.yield() }
-        defer { task.cancel() }
+        let failed = try #require(model.updates.first { $0.source == .codingTools })
+        await model.run(failed)
+        let running = try #require(model.updates.first { $0.source == .npm })
+        let queued = model.updates.filter { $0.source == .pipx || $0.source == .rustup }
+        model.queue.enqueue([running] + queued)
+        for _ in 0 ..< 10000 where model.queue.lastOutputLine == nil { await Task.yield() }
+        #expect(model.queue.lastOutputLine == "Installing dependencies…")
+        return model
+    }
+
+    func panelSnapshot(dark: Bool, russian: Bool) async throws {
+        let model = try await queueSample()
+        defer {
+            for update in model.queue.pending { model.queue.remove(id: update.id) }
+            model.queue.cancelRunning()
+        }
         AppLocalization.$override.withValue(russian ? .russian : .english) {
-            snapshotPanel(UpdatesPanel(model: model), name: "panel-\(russian ? "ru" : "en")", dark: dark)
+            snapshotUpdatesPanel(
+                UpdatesPanel(model: model), name: "panel-\(russian ? "ru" : "en")", dark: dark,
+                testName: "panel-dark-russian"
+            )
         }
     }
 
-    @Test(arguments: [false, true], [false, true])
+    func headerSnapshot(dark: Bool, russian: Bool) async {
+        let model = await sample()
+        AppLocalization.$override.withValue(russian ? .russian : .english) {
+            snapshotUpdatesPanel(
+                UpdatesHeader(model: model).frame(width: 310).padding(16),
+                name: "header-\(russian ? "ru" : "en")", dark: dark, testName: "header"
+            )
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func panel(dark: Bool) async throws { try await panelSnapshot(dark: dark, russian: false) }
+
+    @Test(arguments: [false, true])
+    func header(dark: Bool) async { await headerSnapshot(dark: dark, russian: false) }
+
+    @Test(arguments: [false, true])
+    func empty(dark: Bool) async { await empty(dark: dark, russian: false) }
+
     func empty(dark: Bool, russian: Bool) async {
         let model = await sample(empty: true)
         AppLocalization.$override.withValue(russian ? .russian : .english) {
-            snapshotPanel(UpdatesPanel(model: model), name: "empty-\(russian ? "ru" : "en")", dark: dark)
+            snapshotUpdatesPanel(UpdatesPanel(model: model), name: "empty-\(russian ? "ru" : "en")", dark: dark)
         }
     }
 
-    @Test(arguments: [false, true], [false, true])
+    @Test(arguments: [false, true])
+    func hub(dark: Bool) async { await hub(dark: dark, russian: false) }
+
     func hub(dark: Bool, russian: Bool) async {
         let monitor = SystemMonitor()
         let fixture = await sample()
         // A tile uses the same content builder and layout as every other module.
         AppLocalization.$override.withValue(russian ? .russian : .english) {
-            snapshotPanel(
+            snapshotUpdatesPanel(
                 HubTileBody(
                     setting: ModuleSettings(id: .updates, mode: .hubOnly, style: .figure),
                     content: .updates(count: fixture.count, checked: fixture.store.lastCheckDate),
@@ -90,7 +140,9 @@ struct UpdatesSnapshotTests {
         }
     }
 
-    @Test(arguments: [false, true], [false, true])
+    @Test(arguments: [false, true])
+    func menuBarStyles(dark: Bool) { menuBarStyles(dark: dark, russian: false) }
+
     func menuBarStyles(dark: Bool, russian: Bool) {
         let monitor = SystemMonitor()
         AppLocalization.$override.withValue(russian ? .russian : .english) {
@@ -112,7 +164,53 @@ struct UpdatesSnapshotTests {
 }
 
 @MainActor
+@Suite(
+    .serialized,
+    .enabled(if: AppLocalization.available.contains("ru")),
+    .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil)
+)
+struct UpdatesRussianSnapshotTests {
+    @Test(arguments: [false, true])
+    func panel(dark: Bool) async throws {
+        try await UpdatesSnapshotTests().panelSnapshot(dark: dark, russian: true)
+    }
+
+    @Test(arguments: [false, true])
+    func header(dark: Bool) async {
+        await UpdatesSnapshotTests().headerSnapshot(dark: dark, russian: true)
+    }
+
+    @Test(arguments: [false, true])
+    func empty(dark: Bool) async { await UpdatesSnapshotTests().empty(dark: dark, russian: true) }
+
+    @Test(arguments: [false, true])
+    func hub(dark: Bool) async { await UpdatesSnapshotTests().hub(dark: dark, russian: true) }
+
+    @Test(arguments: [false, true])
+    func menuBarStyles(dark: Bool) { UpdatesSnapshotTests().menuBarStyles(dark: dark, russian: true) }
+}
+
+@MainActor
 struct UpdatesTextTests {
+    @Test func queueStringsInEnglish() {
+        AppLocalization.$override.withValue(.english) {
+            #expect(UpdatesText.queued(2) == "In queue · 2")
+            #expect(UpdatesText.progress(3, total: 7) == "Updating 3 of 7…")
+            #expect(UpdatesText.terminal(4) == "Update in Terminal (4)")
+            #expect(UpdatesText.manual(2) == "2 need to be opened manually")
+        }
+    }
+
+    @Test(.enabled(if: AppLocalization.available.contains("ru")))
+    func queueStringsInRussian() {
+        AppLocalization.$override.withValue(.russian) {
+            #expect(UpdatesText.queued(2) == "В очереди · 2")
+            #expect(UpdatesText.progress(3, total: 7) == "Обновляется 3 из 7…")
+            #expect(UpdatesText.terminal(4) == "Обновить в Терминале (4)")
+            #expect(UpdatesText.manual(2) == "Открыть вручную: 2")
+        }
+    }
+
     @Test func relativeTimeInBothLanguages() {
         let date = Date(timeIntervalSince1970: 10000)
         AppLocalization.$override.withValue(.english) {

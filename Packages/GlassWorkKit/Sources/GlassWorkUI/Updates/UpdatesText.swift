@@ -2,6 +2,11 @@ import GlassWorkCore
 import SwiftUI
 
 enum UpdatesText {
+    static func queued(_ position: Int) -> String { loc("In queue · \(position)") }
+    static func progress(_ current: Int, total: Int) -> String { loc("Updating \(current) of \(total)…") }
+    static func terminal(_ count: Int) -> String { loc("Update in Terminal (\(count))") }
+    static func manual(_ count: Int) -> String { loc("\(count) need to be opened manually") }
+
     static func checked(_ date: Date?, now: Date) -> String {
         guard let date else { return loc("Not checked yet") }
         let seconds = max(0, now.timeIntervalSince(date))

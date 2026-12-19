@@ -1,6 +1,159 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "Update summary": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Update summary"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Итоги обновления"
+        }
+      }
+    }
+  },
+  "In queue · %lld": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "In queue · %lld"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "В очереди · %lld"
+        }
+      }
+    }
+  },
+  "Updating %lld of %lld…": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Updating %lld of %lld…"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Обновляется %lld из %lld…"
+        }
+      }
+    }
+  },
+  "Update in Terminal (%lld)": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Update in Terminal (%lld)"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Обновить в Терминале (%lld)"
+        }
+      }
+    }
+  },
+  "%lld need to be opened manually": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "%lld need to be opened manually"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Открыть вручную: %lld"
+        }
+      }
+    }
+  },
+  "Open all": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Open all"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Открыть всё"
+        }
+      }
+    }
+  },
+  "Remove from queue": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Remove from queue"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Убрать из очереди"
+        }
+      }
+    }
+  },
+  "Cancel update": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Cancel update"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Отменить обновление"
+        }
+      }
+    }
+  },
+  "Update cancelled": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Update cancelled"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Обновление отменено"
+        }
+      }
+    }
+  },
   "Playing": {
     "comment": "Current media playback state.",
     "extractionState": "manual",
@@ -33882,7 +34035,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновить все"
+            "value": "Обновить всё"
           }
         }
       }

@@ -3,6 +3,13 @@ import Foundation
 /// Runs external tools. Tests substitute their own implementation.
 public protocol ProcessRunning: Sendable {
     func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput
+    /// Reports bounded output snapshots while the command is running.
+    func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) async throws -> ProcessOutput
     /// Same, and tells the caller the process ID as soon as the process exists, so it can be stopped early.
     func run(
         _ executable: String,
@@ -13,6 +20,15 @@ public protocol ProcessRunning: Sendable {
 }
 
 public extension ProcessRunning {
+    func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onOutput _: @escaping @Sendable (String) -> Void
+    ) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout)
+    }
+
     /// Runners that cannot report the process ID simply never call `onStart`.
     func run(
         _ executable: String,
@@ -82,23 +98,66 @@ public struct ProcessRunner: ProcessRunning {
         timeout: TimeInterval,
         onStart: @escaping @Sendable (Int32) -> Void
     ) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout, onStart: onStart, onOutput: { _ in })
+    }
+
+    public func run(
+        _ executable: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) async throws -> ProcessOutput {
+        try await run(executable, arguments: arguments, timeout: timeout, onStart: { _ in }, onOutput: onOutput)
+    }
+
+    private func run(
+        _ executable: String, arguments: [String], timeout: TimeInterval,
+        onStart: @escaping @Sendable (Int32) -> Void,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) async throws -> ProcessOutput {
+        try Task.checkCancellation()
         guard FileManager.default.isExecutableFile(atPath: executable) else {
             throw ProcessRunnerError.notFound(executable)
         }
         let limits = Limits(
             output: outputLimit, killGrace: killGrace, pipeGrace: pipeGrace, environment: environment
         )
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                continuation.resume(with: Result {
-                    try autoreleasepool {
-                        try Self.execute(
-                            executable, arguments: arguments, timeout: timeout,
-                            limits: limits, onStart: onStart
-                        )
-                    }
-                })
+        let cancellation = Cancellation()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    continuation.resume(with: Result {
+                        try autoreleasepool {
+                            try Self.execute(
+                                executable, arguments: arguments, timeout: timeout,
+                                limits: limits, callbacks: Callbacks(
+                                    cancellation: cancellation, onStart: onStart, onOutput: onOutput
+                                )
+                            )
+                        }
+                    })
+                }
             }
+        } onCancel: {
+            cancellation.cancel()
+        }
+    }
+
+    /// Cancellation is written by the task and read by the process worker; every access is locked.
+    private final class Cancellation: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+
+        func cancel() {
+            lock.lock()
+            defer { lock.unlock() }
+            value = true
+        }
+
+        var isCancelled: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
         }
     }
 
@@ -107,6 +166,12 @@ public struct ProcessRunner: ProcessRunning {
         let killGrace: TimeInterval
         let pipeGrace: TimeInterval
         let environment: [String: String]?
+    }
+
+    private struct Callbacks {
+        let cancellation: Cancellation
+        let onStart: @Sendable (Int32) -> Void
+        let onOutput: @Sendable (String) -> Void
     }
 
     /// Bytes of one stream, capped. Written by the pipe's dispatch queue, read once the stream has ended.
@@ -132,9 +197,18 @@ public struct ProcessRunner: ProcessRunning {
             let end = data.isEmpty ? data.startIndex : ProcessRunner.completeUTF8End(in: data)
             return String(decoding: data[..<end], as: UTF8.self)
         }
+
+        var tail: String {
+            lock.lock()
+            defer { lock.unlock() }
+            return String(decoding: data.suffix(1000), as: UTF8.self)
+        }
     }
 
-    private static func drain(_ pipe: Pipe, into capture: Capture, group: DispatchGroup) {
+    private static func drain(
+        _ pipe: Pipe, into capture: Capture, group: DispatchGroup,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) {
         group.enter()
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let chunk = handle.availableData
@@ -143,6 +217,7 @@ public struct ProcessRunner: ProcessRunning {
                 group.leave()
             } else {
                 capture.append(chunk)
+                onOutput(capture.tail)
             }
         }
     }
@@ -152,8 +227,10 @@ public struct ProcessRunner: ProcessRunning {
         arguments: [String],
         timeout: TimeInterval,
         limits: Limits,
-        onStart: @Sendable (Int32) -> Void
+        callbacks: Callbacks
     ) throws -> ProcessOutput {
+        let cancellation = callbacks.cancellation
+        if cancellation.isCancelled { throw CancellationError() }
         let process = Process()
         let out = Pipe()
         let err = Pipe()
@@ -168,8 +245,8 @@ public struct ProcessRunner: ProcessRunning {
         let outCapture = Capture(limit: limits.output)
         let errCapture = Capture(limit: limits.output)
         let streams = DispatchGroup()
-        drain(out, into: outCapture, group: streams)
-        drain(err, into: errCapture, group: streams)
+        drain(out, into: outCapture, group: streams, onOutput: callbacks.onOutput)
+        drain(err, into: errCapture, group: streams, onOutput: callbacks.onOutput)
         do {
             try process.run()
         } catch {
@@ -178,16 +255,19 @@ public struct ProcessRunner: ProcessRunning {
             throw error
         }
         let pid = process.processIdentifier
-        onStart(pid)
+        callbacks.onStart(pid)
 
+        let deadline = DispatchTime.now() + timeout
         var timedOut = false
-        if exited.wait(timeout: .now() + timeout) == .timedOut {
-            timedOut = true
+        while exited.wait(timeout: min(deadline, .now() + 0.1)) == .timedOut {
+            timedOut = DispatchTime.now() >= deadline
+            guard timedOut || cancellation.isCancelled else { continue }
             process.terminate()
             if exited.wait(timeout: .now() + limits.killGrace) == .timedOut {
                 kill(pid, SIGKILL)
                 exited.wait()
             }
+            break
         }
         // A child that inherited the pipes can keep them open after the process is gone.
         if streams.wait(timeout: .now() + limits.pipeGrace) == .timedOut {
@@ -197,9 +277,8 @@ public struct ProcessRunner: ProcessRunning {
         try? out.fileHandleForReading.close()
         try? err.fileHandleForReading.close()
         let output = ProcessOutput(status: process.terminationStatus, stdout: outCapture.text, stderr: errCapture.text)
-        if timedOut {
-            throw ProcessRunnerError.timedOut(path, output: output)
-        }
+        if cancellation.isCancelled { throw CancellationError() }
+        if timedOut { throw ProcessRunnerError.timedOut(path, output: output) }
         return output
     }
 

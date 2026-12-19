@@ -15,7 +15,8 @@ final class SoftwareUpdatesController {
 
     init(model: UpdatesModel) {
         self.model = model
-        model.open = Self.open
+        model.open = { action in try await Self.open(action) }
+        model.openTerminal = { updates in try await Self.openTerminal(updates) }
         observePauses()
     }
 
@@ -103,24 +104,43 @@ final class SoftwareUpdatesController {
             guard url.isFileURL, url.pathExtension == "app" else { throw UpdateError.invalidOutput("Not an app") }
             _ = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
         case let .command(argv, _):
-            guard !argv.isEmpty,
-                  let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal")
-            else { throw UpdateError.invalidOutput("Terminal unavailable") }
-            // A private 0700 directory per run; the script removes itself and the directory when it ends.
-            let directory = FileManager.default.temporaryDirectory
-                .appending(path: "GlassWork-update-\(UUID().uuidString)", directoryHint: .isDirectory)
-            let script = directory.appending(path: "update.command")
-            do {
-                try FileManager.default.createDirectory(
-                    at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
-                )
-                try UpdateAction.terminalScript(argv: argv).write(to: script, atomically: false, encoding: .utf8)
-                try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-                _ = try await NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: .init())
-            } catch {
-                try? FileManager.default.removeItem(at: directory)
-                throw error
-            }
+            guard !argv.isEmpty else { throw UpdateError.invalidOutput("Empty command") }
+            try await openScript(UpdateAction.terminalScript(commands: [argv], labels: terminalLabels))
+        }
+    }
+
+    private static func openTerminal(_ updates: [AvailableUpdate]) async throws {
+        let commands = updates.compactMap { update -> [String]? in
+            if case let .command(argv, _) = update.action { return argv }
+            return nil
+        }
+        guard !commands.isEmpty else { return }
+        try await openScript(UpdateAction.terminalScript(
+            commands: commands, names: updates.map(\.name), labels: terminalLabels, keepCredentials: true
+        ))
+    }
+
+    private static var terminalLabels: UpdateTerminalLabels {
+        UpdateTerminalLabels(summary: loc("Update summary"), success: loc("Updated"), failure: loc("Update failed"))
+    }
+
+    private static func openScript(_ contents: String) async throws {
+        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal")
+        else { throw UpdateError.invalidOutput("Terminal unavailable") }
+        // A private 0700 directory per run; the script removes itself and the directory when it ends.
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "GlassWork-update-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let script = directory.appending(path: "update.command")
+        do {
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+            )
+            try contents.write(to: script, atomically: false, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+            _ = try await NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: .init())
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
         }
     }
 }

@@ -36,7 +36,7 @@ struct UpdatesModelTests {
         #expect(model.rows(in: .developer).map(\.id) == ["npm", "rust"])
         #expect(model.rows(in: .apps).isEmpty)
         #expect(model.canUpdateAll(source: .npm))
-        #expect(!model.canUpdateAll(source: .homebrew))
+        #expect(model.canUpdateAll(source: .homebrew))
         #expect(!model.canUpdateAll(source: .macOS))
         #expect(!model.canUpdateAll(source: .gems))
     }
@@ -47,10 +47,10 @@ struct UpdatesModelTests {
         let model = await model([update], runner: runner)
         #expect(await runner.calls.isEmpty)
         await model.run(update)
-        #expect(model.state(for: update) == .succeeded("Done"))
-        #expect(model.count == .zero)
-        #expect(!model.canUpdateAll(source: .npm))
-        await model.run(update)
+        // The automatic check is authoritative even when the package remains pinned.
+        #expect(model.state(for: update) == nil)
+        #expect(model.count == 1)
+        #expect(model.canUpdateAll(source: .npm))
         #expect(await runner.calls.count == 1)
         #expect(await runner.calls.first?.arguments == ["package"])
         await model.check()
@@ -59,13 +59,15 @@ struct UpdatesModelTests {
         #expect(await runner.calls.count == 1)
     }
 
-    @Test func failedBatchStopsAndCanBeRetried() async {
+    @Test func failedBatchContinuesAndCanBeRetried() async {
         let runner = UpdateTestRunner(outputs: ["/test/update": ProcessOutput(status: 1, stdout: "", stderr: "Failed")])
         let first = row("a")
         let model = await model([first, row("b")], runner: runner)
         await model.runAll(source: .npm)
         #expect(model.state(for: first) == .failed("Failed"))
-        #expect(await runner.calls.count == 1)
+        #expect(await runner.calls.count == 2)
+        await model.run(first)
+        #expect(await runner.calls.count == 3)
         #expect(model.count == 2)
         #expect(model.canUpdateAll(source: .npm))
     }
