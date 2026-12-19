@@ -250,7 +250,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             : loc("Click to hide the items left of this mark. Hold ⌘ and drag an item across it to choose.")
     }
 
-    /// Collapsed, the arrow opens the Hidden Bar; open, it hides the items again.
+    /// Open, the arrow hides the items again. Collapsed, it shows them, except on macOS 27, where the menu
+    /// bar's own double chevron does that.
     private func refreshSeparatorMark() {
         let systemDrawsMark = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)

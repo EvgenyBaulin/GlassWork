@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@ is running" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает %@"
+          }
+        }
+      }
+    },
     "%@ is unreachable": {
       "localizations": {
         "en": {
@@ -1375,6 +1385,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующие"
+          }
+        }
+      }
+    },
+    "AI agent running" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает ИИ-агент"
           }
         }
       }
@@ -4823,6 +4843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не спать"
+          }
+        }
+      }
+    },
+    "Keep Awake stays on while any of these apps is running." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Не спать» включено, пока открыто любое из этих приложений."
           }
         }
       }
@@ -9872,6 +9902,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включите модуль «Полка», чтобы этим пользоваться"
+          }
+        }
+      }
+    },
+    "Turn on while a download is in progress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать, пока что-то скачивается"
+          }
+        }
+      }
+    },
+    "Turn on while AI agents are running" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать, пока работают ИИ-агенты"
+          }
+        }
+      }
+    },
+    "Turn on while chosen apps are running" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать, пока открыты выбранные приложения"
+          }
+        }
+      }
+    },
+    "Turn on while on power" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать, пока Mac работает от сети"
+          }
+        }
+      }
+    },
+    "Turn on while something is building" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать, пока идёт сборка"
           }
         }
       }
@@ -18622,6 +18702,16 @@
         }
       }
     },
+    "Apps that keep this Mac awake" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения, при которых Mac не засыпает"
+          }
+        }
+      }
+    },
     "Reading what apps use…": {
       "localizations": {
         "ru": {
@@ -22548,6 +22638,16 @@
         }
       }
     },
+    "If you turn Keep Awake off while a condition holds, it stays off until they all end." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключить «Не спать», пока условие выполняется, режим не включится сам, пока все условия не закончатся."
+          }
+        }
+      }
+    },
     "Your current Dock apps are imported.": {
       "localizations": {
         "ru": {
@@ -26430,6 +26530,16 @@
         }
       }
     },
+    "On power" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "От сети"
+          }
+        }
+      }
+    },
     "%@ and %@" : {
       "localizations" : {
         "ru" : {
@@ -27208,6 +27318,16 @@
         }
       }
     },
+    "No apps chosen yet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения пока не выбраны."
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "ru" : {
@@ -27540,6 +27660,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для инструментов, которых нет в домашней папке. Выберите папку с их файлами."
+          }
+        }
+      }
+    },
+    "Used once “Turn on while chosen apps are running” is on." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает, когда включено «Включать, пока открыты выбранные приложения»."
           }
         }
       }
@@ -31778,6 +31908,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выбрать папку…"
+          }
+        }
+      }
+    },
+    "Choose an App…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать приложение…"
           }
         }
       }

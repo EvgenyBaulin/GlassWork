@@ -29,6 +29,7 @@ enum DockSystemText {
         case .off: loc("Pick a time to start")
         case .onUntilOff: loc("Until you turn it off")
         case let .until(end): loc("Until \(clock(end))")
+        case let .automatic(reason): KeepAwakeText.reason(reason)
         }
     }
 
@@ -108,6 +109,7 @@ struct DockKeepAwakeCard: View {
             state: KeepAwakeCardState(
                 isOn: everyday.isKeepingAwake,
                 ends: everyday.keepAwakeEnds,
+                reason: everyday.keepAwakeReason,
                 keepsDisplayOn: !everyday.letsDisplaySleep,
                 blockers: blockers,
                 stoppable: stoppable

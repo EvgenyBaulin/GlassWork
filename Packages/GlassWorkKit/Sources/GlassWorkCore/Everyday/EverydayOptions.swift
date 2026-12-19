@@ -6,12 +6,15 @@ public struct KeepAwakeRule: Sendable, Equatable {
     public var minutes = 0
     /// Zero never stops for the battery.
     public var batteryFloor = 20
+    /// The conditions that turn it on by itself.
+    public var triggers = KeepAwakeTriggers()
 
     public init() {}
 
     public init(options: [String: String]) {
         minutes = max(options.number(ItemOption.keepAwakeMinutes, default: 0), 0)
         batteryFloor = max(options.number(ItemOption.keepAwakeBatteryFloor, default: 20), 0)
+        triggers = KeepAwakeTriggers(options: options)
     }
 
     public func end(from date: Date) -> Date? {
@@ -23,6 +26,11 @@ public struct KeepAwakeRule: Sendable, Equatable {
         if let end, date >= end {
             return true
         }
+        return isBatteryLow(battery)
+    }
+
+    /// On battery and below the floor. Keep Awake neither stays on nor turns on by itself then.
+    public func isBatteryLow(_ battery: BatterySample?) -> Bool {
         guard let battery, !battery.isOnAC, batteryFloor > 0 else { return false }
         return battery.charge * 100 < Double(batteryFloor)
     }

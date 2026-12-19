@@ -42,6 +42,26 @@ extension ModuleOptionSpec {
                 ]),
                 fallback: "20"
             ),
+            toggle(
+                .keepAwake, Key.keepAwakeWhileApps, "Turn on while chosen apps are running",
+                "Включать, пока открыты выбранные приложения", fallback: false
+            ),
+            toggle(
+                .keepAwake, Key.keepAwakeOnPower, "Turn on while on power", "Включать, пока Mac работает от сети",
+                fallback: false
+            ),
+            toggle(
+                .keepAwake, Key.keepAwakeWhileAgents, "Turn on while AI agents are running",
+                "Включать, пока работают ИИ-агенты", fallback: false
+            ),
+            toggle(
+                .keepAwake, Key.keepAwakeWhileBuilding, "Turn on while something is building",
+                "Включать, пока идёт сборка", fallback: false
+            ),
+            toggle(
+                .keepAwake, Key.keepAwakeWhileDownloading, "Turn on while a download is in progress",
+                "Включать, пока что-то скачивается", fallback: false
+            ),
             option(
                 .todos, Key.todoSort, "Sort", "Сортировка",
                 .choice([
