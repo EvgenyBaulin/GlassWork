@@ -29485,6 +29485,16 @@
         }
       }
     },
+    "Click to show the hidden items. Hold ⌘ and drag an item across this mark to choose." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы показать скрытые значки. Удерживайте ⌘ и перетащите значок через эту метку, чтобы выбрать, что скрывать."
+          }
+        }
+      }
+    },
     "At least two country sources are needed. With fewer, the country stays unknown." : {
       "localizations" : {
         "ru" : {
