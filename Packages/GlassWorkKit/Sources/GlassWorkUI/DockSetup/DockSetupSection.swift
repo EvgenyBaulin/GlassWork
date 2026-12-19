@@ -31,7 +31,7 @@ public struct DockSetupSection<Options: View>: View {
         .mainHeaderAccessory {
             HStack(spacing: 8) {
                 Button(loc("Dock Options…")) { showsOptions = true }
-                SetupSegments(options: DockTab.allCases, selection: $tab, title: \.title)
+                SetupSegments(options: DockTab.allCases, selection: $tab, label: loc("Dock"), title: \.title)
             }
         }
         .sheet(isPresented: $showsOptions) {
@@ -99,6 +99,8 @@ struct DockSetupView: View {
                     }
                 }
             ))
+            .accessibilityLabel(dock.isEnabled ? loc("GlassWork Dock is on") : loc("GlassWork Dock is off"))
+            .accessibilityHint(dock.isEnabled ? Self.onText : Self.offText)
             VStack(alignment: .leading, spacing: 2) {
                 Text(dock.isEnabled ? loc("GlassWork Dock is on") : loc("GlassWork Dock is off"))
                     .font(.system(size: 13, weight: .semibold))
@@ -107,6 +109,7 @@ struct DockSetupView: View {
                     .foregroundStyle(Color.primary.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .accessibilityHidden(true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)

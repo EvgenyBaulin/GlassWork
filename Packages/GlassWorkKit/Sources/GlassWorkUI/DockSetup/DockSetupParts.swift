@@ -39,7 +39,9 @@ struct DockSettingRow<Control: View>: View {
     @ViewBuilder let control: Control
 
     var body: some View {
-        HStack(spacing: 12) {
+        LabeledContent {
+            control
+        } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 12.5, weight: .medium))
                 if let note {
@@ -47,9 +49,8 @@ struct DockSettingRow<Control: View>: View {
                 }
             }
             .fixedSize()
-            Spacer(minLength: 0)
-            control
         }
+        .labeledContentStyle(SetupLabeledContentStyle())
         .frame(height: 38)
     }
 }

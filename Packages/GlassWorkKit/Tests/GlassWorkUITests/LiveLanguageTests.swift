@@ -68,11 +68,14 @@ struct LiveLanguageTests {
 }
 
 @MainActor
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
+@Suite(
+    .enabled(if: AppLocalization.available.contains("ru")),
+    .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil)
+)
 struct LiveLanguageSnapshotTests {
     /// The same page drawn in both languages one after the other, in one run of the process.
-    @Test(arguments: [AppLanguage.russian, .english])
-    func regionalSection(language: AppLanguage) {
+    @Test(arguments: [AppLanguage.russian, .english], [true, false])
+    func regionalSection(language: AppLanguage, dark: Bool) {
         AppLocalization.$override.withValue(language) {
             var settings = RegionalSettings()
             settings.language = language
@@ -84,7 +87,7 @@ struct LiveLanguageSnapshotTests {
             .environment(\.locale, Locale(identifier: language == .russian ? "ru_RU" : "en_US"))
             .padding(16)
             .frame(width: 560)
-            snapshotPanel(view, name: language.rawValue, dark: false)
+            snapshotPanel(view, name: language.rawValue, dark: dark)
         }
     }
 }

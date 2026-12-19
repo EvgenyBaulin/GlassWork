@@ -37,19 +37,44 @@ public final class FanHelperService {
 
     private let smc: FanSMCAccess
     private let timing: Timing
-    private let pause: (TimeInterval) -> Void
+    private let injectedPause: ((TimeInterval) -> Void)?
+    /// Wakes the real sleep as soon as `interrupt()` is called.
+    private let wakeUp = DispatchSemaphore(value: 0)
+    private let interruption = NSLock()
+    private var isInterrupted = false
     /// Once the key has been seen, an unreadable `Ftst` is a failed read, not a Mac without one.
     private var hasTestKey: Bool
 
     public init(
         smc: FanSMCAccess,
         timing: Timing = Timing(),
-        pause: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
+        pause: ((TimeInterval) -> Void)? = nil
     ) {
         self.smc = smc
         self.timing = timing
-        self.pause = pause
+        injectedPause = pause
         hasTestKey = smc.read("Ftst") != nil
+    }
+
+    /// Asks a fan takeover that is waiting for macOS to give up at its next step. May be called from any thread:
+    /// the watchdog uses it so a stale command cannot keep the queue busy while fans have to go back to Auto.
+    /// The next `restoreAuto()` clears it.
+    public func interrupt() {
+        interruption.withLock { isInterrupted = true }
+        wakeUp.signal()
+    }
+
+    private var wasInterrupted: Bool {
+        interruption.withLock { isInterrupted }
+    }
+
+    /// Sleeps, but wakes at once when interrupted. A test's own pause replaces the sleep.
+    private func wait(_ seconds: TimeInterval) {
+        if let injectedPause {
+            injectedPause(seconds)
+        } else {
+            _ = wakeUp.wait(timeout: .now() + seconds)
+        }
     }
 
     /// Nil when the SMC did not answer, which must not pass for a Mac with nothing to restore.
@@ -87,6 +112,8 @@ public final class FanHelperService {
     /// Hands every fan back to the system. Writes nothing when no fan is ours.
     @discardableResult
     public func restoreAuto() -> Bool {
+        interruption.withLock { isInterrupted = false }
+        while wakeUp.wait(timeout: .now()) == .success {}
         guard let fanCount else { return false }
         var succeeded = true
         for fan in 0 ..< fanCount where !restoreFan(fan) {
@@ -104,7 +131,9 @@ public final class FanHelperService {
     }
 
     private func drive(_ fan: Int, rpm: Double) -> Bool {
-        guard takeControl(of: fan), let target = smc.read("F\(fan)Tg"), let bytes = target.encoded(rpm) else {
+        guard !wasInterrupted, takeControl(of: fan), let target = smc.read("F\(fan)Tg"),
+              let bytes = target.encoded(rpm)
+        else {
             return false
         }
         return smc.write("F\(fan)Tg", bytes: bytes)
@@ -123,12 +152,12 @@ public final class FanHelperService {
         guard let test = smc.read("Ftst"), let unlock = test.encoded(1), smc.write("Ftst", bytes: unlock) else {
             return false
         }
-        pause(timing.unlockDelay)
-        for _ in 0 ..< timing.unlockAttempts {
+        wait(timing.unlockDelay)
+        for _ in 0 ..< timing.unlockAttempts where !wasInterrupted {
             if smc.write(key, bytes: manual) {
                 return true
             }
-            pause(timing.retryDelay)
+            wait(timing.retryDelay)
         }
         _ = releaseTestModeIfIdle()
         return false
@@ -162,7 +191,7 @@ public final class FanHelperService {
                 return true
             }
             if attempt < timing.restoreAttempts - 1 {
-                pause(timing.retryDelay)
+                (injectedPause ?? { Thread.sleep(forTimeInterval: $0) })(timing.retryDelay)
             }
         }
         return false

@@ -22,6 +22,9 @@ final class IslandController {
     }
 
     private var panel: IslandPanel?
+    private weak var previousKeyWindow: NSWindow?
+    private var previousApplication: NSRunningApplication?
+    private var usesKeyboard = false
     private var hosting: IslandHostingView?
     private var surface: IslandView?
     private var currentGeometry: IslandGeometry?
@@ -77,7 +80,38 @@ final class IslandController {
         refresh()
     }
 
+    func openFromKeyboard() {
+        guard isEnabled else { return }
+        if panel?.allowsKeyboardFocus != true {
+            previousKeyWindow = NSApp.keyWindow
+            previousApplication = NSWorkspace.shared.frontmostApplication
+        }
+        usesKeyboard = true
+        store.lifecycle.openFromKeyboard()
+        refresh()
+        panel?.allowsKeyboardFocus = true
+        panel?.makeKeyAndOrderFront(nil)
+        panel?.selectNextKeyView(nil)
+    }
+
+    private func restoreKeyboardFocus() {
+        guard usesKeyboard else { return }
+        usesKeyboard = false
+        panel?.resignKey()
+        panel?.allowsKeyboardFocus = false
+        if let previousKeyWindow, previousKeyWindow.isVisible {
+            previousKeyWindow.makeKey()
+        } else if let previousApplication, !previousApplication.isTerminated,
+                  previousApplication.processIdentifier != ProcessInfo.processInfo.processIdentifier
+        {
+            previousApplication.activate(options: [])
+        }
+        previousKeyWindow = nil
+        previousApplication = nil
+    }
+
     func stop() {
+        restoreKeyboardFocus()
         isEnabled = false
         observationGeneration += 1
         shrinkTask?.cancel()
@@ -219,6 +253,7 @@ final class IslandController {
     }
 
     private func releaseHiddenSurface() {
+        restoreKeyboardFocus()
         shrinkTask?.cancel()
         shrinkTask = nil
         panel?.orderOut(nil)
@@ -305,7 +340,7 @@ final class IslandController {
             panel.ignoresMouseEvents = ignores
         }
         // While files are dragged over, the drop zone alone decides what shows.
-        guard store.dropPreview == nil else { return }
+        guard store.dropPreview == nil, !usesKeyboard else { return }
         if !inside, store.lifecycle.phase == .expanded, store.lifecycle.nextDeadline == nil {
             store.lifecycle.pointerExited(at: Date())
         }
@@ -320,6 +355,7 @@ final class IslandController {
 
     private func updateDismissalMonitors() {
         guard store.lifecycle.phase == .expanded else {
+            restoreKeyboardFocus()
             for monitor in [outsideMonitor, localDismissMonitor, escapeMonitor] {
                 if let monitor {
                     NSEvent.removeMonitor(monitor)
@@ -339,14 +375,17 @@ final class IslandController {
             localDismissMonitor = NSEvent.addLocalMonitorForEvents(
                 matching: [.leftMouseDown, .rightMouseDown, .keyDown]
             ) { [weak self] event in
-                MainActor.assumeIsolated {
+                let handled = MainActor.assumeIsolated {
                     if event.type == .keyDown, event.keyCode == 53 {
+                        let handled = self?.panel?.isKeyWindow == true
                         self?.store.lifecycle.escape()
-                    } else if event.type != .keyDown {
-                        self?.clickedOutsideIfNeeded()
+                        self?.refresh()
+                        return handled
                     }
+                    if event.type != .keyDown { self?.clickedOutsideIfNeeded() }
+                    return false
                 }
-                return event
+                return handled ? nil : event
             }
         }
         if escapeMonitor == nil, Accessibility.isTrusted {
@@ -382,7 +421,7 @@ private final class IslandHostingView: NSHostingView<AnyView> {
     private var pointerTracking: NSTrackingArea?
 
     override var needsPanelToBecomeKey: Bool {
-        false
+        (window as? IslandPanel)?.allowsKeyboardFocus == true
     }
 
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
@@ -443,8 +482,10 @@ private final class IslandHostingView: NSHostingView<AnyView> {
 
 @MainActor
 private final class IslandPanel: NSPanel {
+    var allowsKeyboardFocus = false
+
     override var canBecomeKey: Bool {
-        false
+        allowsKeyboardFocus
     }
 
     override var canBecomeMain: Bool {

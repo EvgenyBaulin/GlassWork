@@ -2,19 +2,22 @@ import GlassWorkCore
 import SwiftUI
 import WidgetKit
 
-/// Colored heading used across widgets.
+/// Semantic heading text with an accent-colored symbol.
 struct WidgetHeader: View {
     let title: String
     let symbol: String
     let tint: Color
 
     var body: some View {
-        Label(title, systemImage: symbol)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(tint)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .widgetAccentable()
+        Label {
+            Text(title).foregroundStyle(Color.secondary)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(tint)
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .widgetAccentable()
     }
 }
 

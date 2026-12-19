@@ -119,7 +119,7 @@ struct TimersPanel: View {
                     .font(.system(size: 12))
                     .foregroundStyle(EverydayInk(scheme: scheme).normal)
                 Spacer()
-                Button(session.isRunning ? loc("Stop") : loc("Start")) { store.togglePomodoro() }
+                Button(session.isRunning ? loc("action.stop") : loc("Start")) { store.togglePomodoro() }
                     .buttonStyle(EverydayButtonStyle(kind: .secondary))
             }
         }
@@ -178,7 +178,7 @@ struct TimersPanel: View {
         EverydayRoundButton(glyph: toggle) {
             toggleTimer(timer, store: store)
         }
-        .help(timer.isPaused ? loc("Resume") : loc("Pause"))
+        .help(timer.isPaused ? loc("Resume") : loc("action.pause"))
         EverydayRoundButton(
             glyph: EverydayGlyph(name: "TimersXmark", width: 8.16667, height: 8.16667, box: 14, color: ink.strong)
         ) {

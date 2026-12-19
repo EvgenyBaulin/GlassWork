@@ -4,10 +4,11 @@ import SwiftUI
 struct SetupSegments<Value: Hashable>: View {
     let options: [Value]
     @Binding var selection: Value
+    var label = ""
     let title: (Value) -> String
 
     var body: some View {
-        Picker("", selection: $selection) {
+        Picker(label, selection: $selection) {
             ForEach(options, id: \.self) { option in
                 Text(title(option)).tag(option)
             }

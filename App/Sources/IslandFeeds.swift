@@ -20,6 +20,8 @@ final class IslandFeeds {
 
     private let onChange: () -> Void
     private var needs = IslandFeedNeeds.none
+    /// True while the Mac sleeps or is locked: brightness and downloads are not read then.
+    private var isPaused = false
 
     private var listenedDevice: AudioObjectID?
     private var defaultListener: AudioObjectPropertyListenerBlock?
@@ -39,6 +41,14 @@ final class IslandFeeds {
 
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
+    }
+
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+        if !paused {
+            pollBrightness()
+            readDownloads()
+        }
     }
 
     /// Starts what `needs` asks for and stops the rest.
@@ -185,7 +195,7 @@ final class IslandFeeds {
     }
 
     private func pollBrightness() {
-        guard needs.brightness, batteryRead == nil, var current = levels else { return }
+        guard !isPaused, needs.brightness, batteryRead == nil, var current = levels else { return }
         let brightness = SystemLevelsReader.readBrightness()
         let previous = lastBrightness ?? current.brightness
         lastBrightness = brightness
@@ -224,7 +234,7 @@ final class IslandFeeds {
     }
 
     private func readDownloads() {
-        guard let path = downloadsPath else { return }
+        guard !isPaused, let path = downloadsPath else { return }
         folderRead?.cancel()
         folderRead = Task { [weak self] in
             let found = await Task.detached { DockFolderReader().read(path) }.value

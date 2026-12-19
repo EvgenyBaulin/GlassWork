@@ -271,7 +271,7 @@ struct RangePicker: View {
     @Binding var range: TieredHistory.Range
 
     var body: some View {
-        SetupSegments(options: [.minute, .hour, .day], selection: $range) { range in
+        SetupSegments(options: [.minute, .hour, .day], selection: $range, label: loc("Range")) { range in
             switch range {
             case .minute: loc("1 min")
             case .hour: loc("1 h")

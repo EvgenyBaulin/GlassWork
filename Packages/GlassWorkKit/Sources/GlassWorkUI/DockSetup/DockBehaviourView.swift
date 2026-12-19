@@ -19,12 +19,11 @@ struct DockBehaviourView: View {
                 ) {
                     SetupSwitch(isOn: flag(\.autoHides))
                 }
-                // The Dock has no setting for these two yet.
                 DockSettingRow(title: loc("Open animation")) {
-                    SetupChip(title: loc("Bounce"), isUnavailable: true) {}
+                    Text(loc("Bounce")).foregroundStyle(.secondary)
                 }
                 DockSettingRow(title: loc("Minimize effect")) {
-                    SetupChip(title: loc("Genie"), isUnavailable: true) {}
+                    Text(loc("Genie")).foregroundStyle(.secondary)
                 }
             }
             .dockSettingsCard()
@@ -35,9 +34,6 @@ struct DockBehaviourView: View {
                 }
                 DockSettingRow(title: loc("Recent apps")) {
                     SetupSwitch(isOn: flag(\.showsRecents))
-                }
-                DockSettingRow(title: loc("When widgets do not fit")) {
-                    SetupChip(title: loc("Next page"), isUnavailable: true) {}
                 }
             }
             .dockSettingsCard()

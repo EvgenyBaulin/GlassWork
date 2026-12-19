@@ -91,16 +91,17 @@ public struct MenuBarOptionsView: View {
     }
 
     private func row(_ title: String, note: String? = nil, @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 12) {
+        LabeledContent {
+            control()
+        } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 12.5, weight: .medium))
                 if let note {
                     Text(note).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
                 }
             }
-            Spacer(minLength: 0)
-            control()
         }
+        .labeledContentStyle(SetupLabeledContentStyle())
         .frame(height: 39)
     }
 

@@ -60,7 +60,7 @@ struct WidgetsSetupSnapshotTests {
     }
 
     /// The window's content area at the sizes of the design (632 wide, 568 high).
-    private func harness(kinds: [WidgetKind], selection: WidgetKind?, dark: Bool) -> some View {
+    private func harness(kinds: [WidgetKind], selection: WidgetKind?, dark: Bool, width: CGFloat = 680) -> some View {
         WidgetsSetupSection(
             store: store(),
             kinds: kinds,
@@ -72,7 +72,7 @@ struct WidgetsSetupSnapshotTests {
         ) {
             EmptyView()
         }
-        .frame(width: 632 + 48, height: 568 + 28, alignment: .top)
+        .frame(width: width, height: 568 + 28, alignment: .top)
         .background(
             dark
                 ? Color(red: 0x24 / 255, green: 0x20 / 255, blue: 0x32 / 255)
@@ -91,5 +91,22 @@ struct WidgetsSetupSnapshotTests {
     @Test(arguments: [true, false])
     func weatherSelected(dark: Bool) {
         snapshotPanel(harness(kinds: firstFour, selection: .weather, dark: dark), name: "weather-selected", dark: dark)
+    }
+
+    @Test(arguments: [true, false], [false, true])
+    func minimumWidth(dark: Bool, selected: Bool) {
+        snapshotPanel(
+            harness(kinds: firstFour, selection: selected ? .weather : nil, dark: dark, width: 532),
+            name: selected ? "minimum-selected" : "minimum-gallery", dark: dark
+        )
+    }
+
+    @Test(arguments: [true, false])
+    func wideSelection(dark: Bool) {
+        snapshotPanel(
+            harness(kinds: firstFour, selection: .weather, dark: dark, width: 900),
+            name: "wide-selected",
+            dark: dark
+        )
     }
 }

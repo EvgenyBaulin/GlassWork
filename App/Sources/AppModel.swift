@@ -54,7 +54,7 @@ final class AppModel {
     private lazy var runningApps = RunningAppsObserver(store: monitor.apps)
     private lazy var quickQuit = QuickQuitController(model: self)
     private let quitter = QuitService(system: WorkspaceQuitSystem())
-    private lazy var dock = DockController(model: self)
+    lazy var dock = DockController(model: self)
     private(set) lazy var clipboard = ClipboardController(model: self)
     private lazy var textCapture = TextCaptureController(model: self)
     private(set) lazy var windowTiles = WindowTilesController(model: self)
@@ -70,6 +70,8 @@ final class AppModel {
     private var visibleSection: MainSection?
     private var isQuickQuitOpen = false
     var timer: Timer?
+    /// What keeps background reading stopped right now; see `PauseReasons`.
+    var pauseReasons = PauseReasons()
     /// The repository picked in the XL Git widget, written to the snapshot.
     var widgetGitSelection: String?
     var heartbeatSeconds = 0
@@ -318,7 +320,6 @@ final class AppModel {
         monitor.rates.apply(settings.rates)
         monitor.clipboard.apply(settings.clipboard)
         monitor.shelf.apply(ShelfSettings(options: settings.module(.shelf)?.options ?? [:]))
-        location.apply(isOn: settings.weather.useCurrentLocation && settings.module(.weather)?.mode != .off)
         clipboard.apply(settings.clipboard, isEnabled: settings.module(.clipboard)?.mode != .off)
     }
 
@@ -369,8 +370,15 @@ final class AppModel {
         monitor.nowPlaying.wantsLyrics = wantsLyrics
         monitor.nowPlaying.wantsQueueArtwork = wantsQueueArtwork
         monitor.demand = demand
-        monitor.weather.isActive = isWanted(.weather) || placed.contains(.weather)
+        let wantsWeather = isWanted(.weather) || placed.contains(.weather) || placed.contains(.todayAtAGlance)
+        monitor.weather.isActive = wantsWeather
+        let locationModuleIsOn = store.settings.module(.weather).map { $0.mode != .off } ?? false
+        location.apply(isOn: store.settings.weather.useCurrentLocation && (wantsWeather || locationModuleIsOn))
         monitor.rates.isActive = isWanted(.rates) || placed.contains(.rates)
+    }
+
+    func showIslandFromKeyboard() {
+        islandController.openFromKeyboard()
     }
 
     func closePanels() {
@@ -390,6 +398,7 @@ final class AppModel {
     }
 
     func writeHeartbeat() {
+        guard !pauseReasons.isPaused else { return }
         checkSystemWidgets()
         Task {
             let hasNewWidgets = await refreshSystemWidgetKinds()
