@@ -15,6 +15,7 @@ private final class FakePasteboard: PasteboardReading {
     var paths: [String] = []
     var color: String?
     var image: Data?
+    var tiff: Data?
     private(set) var contentReads = 0
 
     init(text: String? = nil) {
@@ -46,6 +47,8 @@ private final class FakePasteboard: PasteboardReading {
         contentReads += 1
         return image
     }
+
+    func imageTIFF() -> Data? { tiff }
 }
 
 @MainActor
@@ -165,6 +168,29 @@ struct ClipboardCaptureTests {
 
     @Test func veryLongTextIsLeftOut() {
         #expect(capture(FakePasteboard(text: String(repeating: "a", count: ClipboardReader.textLimit + 1))) == nil)
+    }
+
+    @Test func backgroundCaptureSnapshotsThePasteboardBeforeReturning() async throws {
+        let pasteboard = FakePasteboard(text: "before")
+        let pending = try #require(ClipboardReader.captureInBackground(
+            from: pasteboard, app: safari, settings: ClipboardSettings(), at: now
+        ))
+        pasteboard.text = "after"
+        let result = await pending.value
+        #expect(result?.entry.text == "before")
+        #expect(result?.entry.metadata.wordCount == 1)
+    }
+
+    @Test func tiffConversionKeepsImageDimensions() async throws {
+        let pasteboard = FakePasteboard()
+        pasteboard.tiff = NSBitmapImageRep(data: pngData())?.tiffRepresentation
+        let pending = try #require(ClipboardReader.captureInBackground(
+            from: pasteboard, app: safari, settings: ClipboardSettings(), at: now
+        ))
+        let result = try #require(await pending.value)
+        #expect(result.entry.pixelWidth == 3)
+        #expect(result.entry.pixelHeight == 2)
+        #expect(result.image?.prefix(8) == Data([137, 80, 78, 71, 13, 10, 26, 10]))
     }
 
     private func pngData() -> Data {
@@ -362,7 +388,7 @@ struct ClipboardStoreTests {
         store.add(capture("hello"))
         await store.flush()
 
-        let file = folder.appending(path: "history.json").path(percentEncoded: false)
+        let file = folder.appending(path: "index.json").path(percentEncoded: false)
         let attributes = try FileManager.default.attributesOfItem(atPath: file)
 
         #expect(attributes[.posixPermissions] as? Int == 0o600)
