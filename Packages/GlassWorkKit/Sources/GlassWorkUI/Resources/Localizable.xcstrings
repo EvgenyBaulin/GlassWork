@@ -1375,6 +1375,16 @@
         }
       }
     },
+    "AirPods and headphones" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPods и наушники"
+          }
+        }
+      }
+    },
     "Alerts": {
       "localizations": {
         "en": {
@@ -3603,6 +3613,26 @@
         }
       }
     },
+    "Files downloading to the Downloads folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы, которые загружаются в папку «Загрузки»"
+          }
+        }
+      }
+    },
+    "Files dropped on the notch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы, брошенные на вырез"
+          }
+        }
+      }
+    },
     "Files stay where they are unless the shelf copied them.": {
       "localizations": {
         "en": {
@@ -3663,6 +3693,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вписать"
+          }
+        }
+      }
+    },
+    "Five minutes before an event in your calendars" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За пять минут до события в ваших календарях"
           }
         }
       }
@@ -4767,6 +4807,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Kept only while on the island. Dismissed and snoozed events are forgotten on quit." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранятся, только пока видны на островке. Закрытые и отложенные события забываются при выходе."
           }
         }
       }
@@ -6615,6 +6665,16 @@
         }
       }
     },
+    "Otherwise it opens on a click" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Иначе он открывается по щелчку"
+          }
+        }
+      }
+    },
     "Output": {
       "localizations": {
         "en": {
@@ -7165,6 +7225,16 @@
         }
       }
     },
+    "Put files dropped on the notch on the Shelf" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Класть файлы, брошенные на вырез, на Полку"
+          }
+        }
+      }
+    },
     "Quit": {
       "localizations": {
         "ru": {
@@ -7233,6 +7303,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дождь около %@"
+          }
+        }
+      }
+    },
+    "Rain coming at the first Weather place" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорый дождь в первом месте из «Погоды»"
           }
         }
       }
@@ -8087,6 +8167,16 @@
         }
       }
     },
+    "Short" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Короткое"
+          }
+        }
+      }
+    },
     "Show all": {
       "localizations": {
         "en": {
@@ -8765,6 +8855,16 @@
         }
       }
     },
+    "Stores" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранит"
+          }
+        }
+      }
+    },
     "Streak: %lld days": {
       "localizations": {
         "ru": {
@@ -9251,6 +9351,16 @@
         }
       }
     },
+    "Time on screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время показа"
+          }
+        }
+      }
+    },
     "Timer": {
       "localizations": {
         "ru": {
@@ -9501,6 +9611,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Включите учёт экранного времени в настройках, чтобы видеть фокус."
+          }
+        }
+      }
+    },
+    "Turn on the Shelf module to use this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите модуль «Полка», чтобы этим пользоваться"
           }
         }
       }
@@ -9983,6 +10103,16 @@
         }
       }
     },
+    "Volume and brightness" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Громкость и яркость"
+          }
+        }
+      }
+    },
     "vs prev. day": {
       "localizations": {
         "en": {
@@ -10299,6 +10429,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запись"
+          }
+        }
+      }
+    },
+    "Xcode builds running and finished" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идущие и завершённые сборки Xcode"
           }
         }
       }
@@ -11025,6 +11165,16 @@
         }
       }
     },
+    "Each time you copy something" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый раз, когда вы что-то копируете"
+          }
+        }
+      }
+    },
     "Edit curves…": {
       "localizations": {
         "en": {
@@ -11389,6 +11539,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не установлена"
+          }
+        }
+      }
+    },
+    "Not kept" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не хранится"
           }
         }
       }
@@ -12269,6 +12429,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dev-серверы"
+          }
+        }
+      }
+    },
+    "Dev servers and containers" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серверы разработки и контейнеры"
           }
         }
       }
@@ -20989,6 +21159,26 @@
         }
       }
     },
+    "Meeting in progress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идёт встреча"
+          }
+        }
+      }
+    },
+    "Meeting starts soon" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро встреча"
+          }
+        }
+      }
+    },
     "Running (containers)": {
       "localizations": {
         "ru": {
@@ -21817,6 +22007,26 @@
         }
       }
     },
+    "While GlassWork keeps the Mac awake" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока GlassWork не даёт Mac уснуть"
+          }
+        }
+      }
+    },
+    "While music plays; needs the Now Playing module or its widget" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока играет музыка; нужен модуль или виджет «Сейчас играет»"
+          }
+        }
+      }
+    },
     "When you quit GlassWork or turn its Dock off, the macOS Dock comes back as it was.": {
       "localizations": {
         "ru": {
@@ -22469,6 +22679,16 @@
         }
       }
     },
+    "Wi-Fi lost, VPN off, ping back to normal, traffic paused" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропал Wi-Fi, отключился VPN, пинг пришёл в норму, трафик приостановлен"
+          }
+        }
+      }
+    },
     "VPN disconnected": {
       "localizations": {
         "ru": {
@@ -22859,6 +23079,16 @@
         }
       }
     },
+    "Long" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Долгое"
+          }
+        }
+      }
+    },
     "+15 m": {
       "localizations": {
         "ru": {
@@ -23235,6 +23465,16 @@
         }
       }
     },
+    "Drag files to the notch to keep them at hand" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите файлы на вырез, чтобы они были под рукой"
+          }
+        }
+      }
+    },
     "Show Trash": {
       "localizations": {
         "en": {
@@ -23263,6 +23503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виджеты в Dock размером со значки приложений: этот ползунок меняет и то и другое."
+          }
+        }
+      }
+    },
+    "Widgets when opened" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виджеты в открытом островке"
           }
         }
       }
@@ -23905,6 +24155,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Когда страна не та"
+          }
+        }
+      }
+    },
+    "When the power cable goes in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда подключают кабель питания"
           }
         }
       }
@@ -24699,6 +24959,16 @@
         }
       }
     },
+    "For events that pass, such as a copy or a volume change: %lld, %lld or %lld seconds" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для коротких событий, например копирования или смены громкости: %lld, %lld или %lld с"
+          }
+        }
+      }
+    },
     "Not available yet": {
       "localizations": {
         "ru": {
@@ -24905,6 +25175,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сколько работает Mac, память и подкачка"
+          }
+        }
+      }
+    },
+    "How many files went onto the Shelf" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько файлов попало на Полку"
           }
         }
       }
@@ -25259,6 +25539,16 @@
         }
       }
     },
+    "The time left until it ends" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько осталось до конца"
+          }
+        }
+      }
+    },
     "The time with the date and the day": {
       "localizations": {
         "ru": {
@@ -25305,6 +25595,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Часы с переворачивающимися цифрами"
+          }
+        }
+      }
+    },
+    "A Focus turning on or off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включение и выключение режима «Фокус»"
+          }
+        }
+      }
+    },
+    "A hot CPU or a startup disk running out of space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перегрев процессора или нехватка места на загрузочном диске"
+          }
+        }
+      }
+    },
+    "A new local server, a container that stopped" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый локальный сервер, остановившийся контейнер"
           }
         }
       }
@@ -25435,6 +25755,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отвечают ли ваши адреса"
+          }
+        }
+      }
+    },
+    "While a timer runs" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока идёт таймер"
           }
         }
       }
@@ -26933,6 +27263,16 @@
         }
       }
     },
+    "Shown when you open the island with nothing happening. Reorder them on the island." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видны, когда вы открываете островок, а событий нет. Порядок меняется на самом островке."
+          }
+        }
+      }
+    },
     "Shut down" : {
       "localizations" : {
         "ru" : {
@@ -27223,6 +27563,16 @@
         }
       }
     },
+    "When you change them" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы их меняете"
+          }
+        }
+      }
+    },
     "Wi-Fi and Ethernet are not connected." : {
       "localizations" : {
         "ru" : {
@@ -27319,6 +27669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сборка…"
+          }
+        }
+      }
+    },
+    "Builds" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сборки"
           }
         }
       }
@@ -27969,6 +28329,16 @@
         }
       }
     },
+    "Event history" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История событий"
+          }
+        }
+      }
+    },
     "Every %lld s · bars = last 12 response times" : {
       "localizations" : {
         "ru" : {
@@ -28305,6 +28675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Системный (%@)"
+          }
+        }
+      }
+    },
+    "System alerts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные предупреждения"
           }
         }
       }
@@ -30141,6 +30521,36 @@
         }
       }
     },
+    "Reacts to: network and development" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реагирует на: сеть и разработку"
+          }
+        }
+      }
+    },
+    "Reacts to: your day" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реагирует на: ваш день"
+          }
+        }
+      }
+    },
+    "Reacts to: your Mac" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реагирует на: ваш Mac"
+          }
+        }
+      }
+    },
     "read ↑   write ↓   last minute" : {
       "localizations" : {
         "ru" : {
@@ -30417,6 +30827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Утилита shortcuts не ответила"
+          }
+        }
+      }
+    },
+    "The sound moving to them, with their batteries" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключение звука на них и заряд их батарей"
           }
         }
       }

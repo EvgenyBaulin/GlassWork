@@ -80,6 +80,68 @@ extension SettingsIndex {
             ),
             page("page.general", "General", "Основные", .general, ["General"], keywords: ["общие", "настройки"]),
             page(
+                "page.island",
+                "Island",
+                "Островок",
+                .island,
+                ["Island"],
+                keywords: ["notch", "вырез", "Dynamic Island", "events", "события"]
+            ),
+            page(
+                "island.hover",
+                "Open the island on hover",
+                "Открывать островок при наведении",
+                .island,
+                ["Island", "Shows"]
+            ),
+            page(
+                "island.duration",
+                "Time on screen",
+                "Время показа",
+                .island,
+                ["Island", "Shows"],
+                keywords: ["duration", "длительность"]
+            ),
+            page(
+                "island.widgets",
+                "Widgets when opened",
+                "Виджеты в открытом островке",
+                .island,
+                ["Island", "Shows"]
+            ),
+            page(
+                "island.shelf",
+                "Put files dropped on the notch on the Shelf",
+                "Класть файлы, брошенные на вырез, на Полку",
+                .island,
+                ["Island", "Stores"],
+                keywords: ["drop", "Shelf", "полка"]
+            ),
+            page(
+                "island.events",
+                "Reacts to: your day",
+                "Реагирует на: ваш день",
+                .island,
+                ["Island"],
+                keywords: ["meeting", "встреча", "timers", "таймеры", "mute", "отключить"]
+            ),
+            page(
+                "island.mac",
+                "Reacts to: your Mac",
+                "Реагирует на: ваш Mac",
+                .island,
+                ["Island"],
+                keywords: ["volume", "громкость", "brightness", "яркость", "AirPods", "downloads", "загрузки"]
+            ),
+            page(
+                "island.developer",
+                "Reacts to: network and development",
+                "Реагирует на: сеть и разработку",
+                .island,
+                ["Island"],
+                keywords: ["Wi-Fi", "VPN", "Xcode", "builds", "сборки", "servers", "серверы"]
+            ),
+            page(
                 "page.menuBar",
                 "Menu Bar",
                 "Строка меню",

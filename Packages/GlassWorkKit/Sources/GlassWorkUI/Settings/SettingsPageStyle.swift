@@ -106,11 +106,12 @@ public struct SettingsDivider: View {
     }
 }
 
-/// A row of a card: a title, an optional line under it, and what the row holds on the right.
+/// A row of a card: an optional symbol, a title, an optional line under it, and what the row holds on the right.
 public struct SettingsRow<Trailing: View>: View {
     private let title: String
     private let caption: String?
     private let height: CGFloat?
+    private let systemImage: String?
     private let trailing: Trailing
 
     /// `height` is the row's own height; the default is 33, or 44 with a caption.
@@ -118,16 +119,26 @@ public struct SettingsRow<Trailing: View>: View {
         _ title: String,
         caption: String? = nil,
         height: CGFloat? = nil,
+        systemImage: String? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.title = title
         self.caption = caption
         self.height = height
+        self.systemImage = systemImage
         self.trailing = trailing()
     }
 
     public var body: some View {
         HStack(spacing: 12) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13))
                 if let caption {
@@ -146,8 +157,8 @@ public struct SettingsRow<Trailing: View>: View {
 }
 
 public extension SettingsRow where Trailing == EmptyView {
-    init(_ title: String, caption: String? = nil, height: CGFloat? = nil) {
-        self.init(title, caption: caption, height: height) { EmptyView() }
+    init(_ title: String, caption: String? = nil, height: CGFloat? = nil, systemImage: String? = nil) {
+        self.init(title, caption: caption, height: height, systemImage: systemImage) { EmptyView() }
     }
 }
 
@@ -157,16 +168,24 @@ public struct SettingsToggleRow: View {
     private let caption: String?
     private let isOn: Binding<Bool>
     private let help: String?
+    private let systemImage: String?
 
-    public init(_ title: String, caption: String? = nil, isOn: Binding<Bool>, help: String? = nil) {
+    public init(
+        _ title: String,
+        caption: String? = nil,
+        isOn: Binding<Bool>,
+        help: String? = nil,
+        systemImage: String? = nil
+    ) {
         self.title = title
         self.caption = caption
         self.isOn = isOn
         self.help = help
+        self.systemImage = systemImage
     }
 
     public var body: some View {
-        SettingsRow(title, caption: caption) {
+        SettingsRow(title, caption: caption, systemImage: systemImage) {
             SetupSwitch(isOn: isOn).help(help ?? "")
         }
     }

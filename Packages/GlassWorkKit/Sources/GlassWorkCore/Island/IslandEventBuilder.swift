@@ -3,39 +3,54 @@ import Foundation
 public enum IslandEventBuilder {
     public static let transientDuration: TimeInterval = 4
 
-    public static func events(current: IslandInput, previous: IslandInput?, now: Date) -> [IslandEvent] {
+    /// - Parameter duration: How long an event that passes stays; the user's choice of `transientDuration` scaled.
+    public static func events(
+        current: IslandInput, previous: IslandInput?, now: Date, duration: TimeInterval = transientDuration
+    ) -> [IslandEvent] {
         var result = ongoing(current, now: now)
         guard let previous else { return enriched(result, input: current, now: now) }
-        result += downloads(current.downloads, previous: previous.downloads, now: now)
-        result += network(current, previous: previous, now: now)
-        result += developer(current, previous: previous, now: now)
+        result += downloads(current.downloads, previous: previous.downloads, now: now, duration: duration)
+        result += network(current, previous: previous, now: now, duration: duration)
+        result += developer(current, previous: previous, now: now, duration: duration)
         // Only a result that arrived since the last reading shows, so enabling the island never replays one.
         if case .finished = current.build, current.build != previous.build, let build = current.build {
-            result.append(transient(id: "build", kind: .build, detail: .build(build), now: now))
+            result.append(transient(id: "build", kind: .build, detail: .build(build), now: now, duration: duration))
         }
         if previous.battery?.isOnAC == false, let battery = current.battery, battery.isOnAC {
-            result.append(transient(id: "charging", kind: .charging, detail: .charging(battery), now: now))
+            result.append(transient(
+                id: "charging",
+                kind: .charging,
+                detail: .charging(battery),
+                now: now,
+                duration: duration
+            ))
         }
         if let entry = current.clipboardEntry, entry.id != previous.clipboardEntry?.id {
-            result.append(transient(id: "copied", kind: .copied, detail: .copied(entry), now: now))
+            result.append(transient(id: "copied", kind: .copied, detail: .copied(entry), now: now, duration: duration))
         }
         if let change = focusChange(current.focus, previous.focus) {
-            result.append(transient(id: "focus", kind: .focus, detail: .focus(change), now: now))
+            result.append(transient(id: "focus", kind: .focus, detail: .focus(change), now: now, duration: duration))
         }
         if let rain = current.rain, rain.key != previous.rain?.key {
-            result.append(transient(id: "rain", kind: .weather, detail: .weather(rain), now: now))
+            result.append(transient(id: "rain", kind: .weather, detail: .weather(rain), now: now, duration: duration))
         }
         if let headphones = headphones(current, previous: previous) {
-            result.append(transient(id: "headphones", kind: .airPods, detail: headphones, now: now))
+            result.append(transient(id: "headphones", kind: .airPods, detail: headphones, now: now, duration: duration))
         } else if let changed = levelChange(current.levels, previous.levels), let levels = current.levels {
-            result.append(transient(id: "levels", kind: .volume, detail: .levels(levels, changed: changed), now: now))
+            result.append(transient(
+                id: "levels",
+                kind: .volume,
+                detail: .levels(levels, changed: changed),
+                now: now,
+                duration: duration
+            ))
         }
         return enriched(result, input: current, now: now)
     }
 
     /// The moment after files were dropped on the shelf at the notch.
-    public static func shelfDrop(count: Int, now: Date) -> IslandEvent {
-        transient(id: "shelfDrop", kind: .shelfDrop, detail: .shelfDrop(count: count), now: now)
+    public static func shelfDrop(count: Int, now: Date, duration: TimeInterval = transientDuration) -> IslandEvent {
+        transient(id: "shelfDrop", kind: .shelfDrop, detail: .shelfDrop(count: count), now: now, duration: duration)
     }
 
     private static func enriched(_ events: [IslandEvent], input: IslandInput, now: Date) -> [IslandEvent] {
@@ -93,7 +108,9 @@ public enum IslandEventBuilder {
         return result
     }
 
-    private static func network(_ current: IslandInput, previous: IslandInput, now: Date) -> [IslandEvent] {
+    private static func network(
+        _ current: IslandInput, previous: IslandInput, now: Date, duration: TimeInterval
+    ) -> [IslandEvent] {
         var result: [IslandEvent] = []
         if previous.wifi?.link != nil, let wifi = current.wifi, wifi.link == nil {
             result.append(IslandEvent(id: "wifi", kind: .network, since: now, detail: .network(.wifiLost(wifi))))
@@ -105,10 +122,22 @@ public enum IslandEventBuilder {
             let detail = IslandNetworkDetail.trafficPaused(country: current.publicCountry)
             result.append(IslandEvent(id: "netguard", kind: .network, since: now, detail: .network(detail)))
         } else if previous.isTrafficPaused, !current.isTrafficPaused {
-            result.append(transient(id: "netguard", kind: .network, detail: .network(.trafficResumed), now: now))
+            result.append(transient(
+                id: "netguard",
+                kind: .network,
+                detail: .network(.trafficResumed),
+                now: now,
+                duration: duration
+            ))
         }
         if let old = previous.ping, let ping = current.ping, isBadPing(old), !isBadPing(ping) {
-            result.append(transient(id: "ping", kind: .network, detail: .network(.pingRecovered(ping)), now: now))
+            result.append(transient(
+                id: "ping",
+                kind: .network,
+                detail: .network(.pingRecovered(ping)),
+                now: now,
+                duration: duration
+            ))
         }
         return result
     }
@@ -151,7 +180,9 @@ public enum IslandEventBuilder {
 
     /// While anything downloads, the island shows it with the files that finished meanwhile; when the last one
     /// finishes, they show as done for a moment.
-    private static func downloads(_ files: [DockFile], previous: [DockFile], now: Date) -> [IslandEvent] {
+    private static func downloads(
+        _ files: [DockFile], previous: [DockFile], now: Date, duration: TimeInterval
+    ) -> [IslandEvent] {
         let wasDownloading = Set(previous.filter(\.isDownloading).map(\.path))
         let active = files.filter(\.isDownloading)
         let finished = files.filter { !$0.isDownloading && wasDownloading.contains($0.path) }
@@ -159,7 +190,13 @@ public enum IslandEventBuilder {
             return [IslandEvent(id: "downloads", kind: .downloads, since: now, detail: .downloads(active + finished))]
         }
         guard !finished.isEmpty else { return [] }
-        return [transient(id: "downloads", kind: .downloads, detail: .downloads(finished), now: now)]
+        return [transient(
+            id: "downloads",
+            kind: .downloads,
+            detail: .downloads(finished),
+            now: now,
+            duration: duration
+        )]
     }
 
     private static func isBadPing(_ outcome: PingOutcome) -> Bool {
@@ -169,7 +206,9 @@ public enum IslandEventBuilder {
         return true
     }
 
-    private static func developer(_ current: IslandInput, previous: IslandInput, now: Date) -> [IslandEvent] {
+    private static func developer(
+        _ current: IslandInput, previous: IslandInput, now: Date, duration: TimeInterval
+    ) -> [IslandEvent] {
         var result: [IslandEvent] = []
         if case let .containers(containers, _) = current.docker,
            case let .containers(old, _) = previous.docker
@@ -188,14 +227,17 @@ public enum IslandEventBuilder {
             let known = Set(old.map(\.id))
             for server in servers where !known.contains(server.id) {
                 result.append(transient(
-                    id: "server:\(server.id)", kind: .devServers, detail: .devServers(.serverAppeared(server)), now: now
+                    id: "server:\(server.id)", kind: .devServers, detail: .devServers(.serverAppeared(server)),
+                    now: now, duration: duration
                 ))
             }
         }
         return result
     }
 
-    private static func transient(id: String, kind: IslandEventKind, detail: IslandDetail, now: Date) -> IslandEvent {
-        IslandEvent(id: id, kind: kind, since: now, expires: now.addingTimeInterval(transientDuration), detail: detail)
+    private static func transient(
+        id: String, kind: IslandEventKind, detail: IslandDetail, now: Date, duration: TimeInterval
+    ) -> IslandEvent {
+        IslandEvent(id: id, kind: kind, since: now, expires: now.addingTimeInterval(duration), detail: detail)
     }
 }

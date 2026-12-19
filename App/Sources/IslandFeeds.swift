@@ -9,7 +9,8 @@ import GlassWorkCore
 /// Everything is event-driven. Volume, mute and the default output come from Core Audio listeners. Downloads come
 /// from a file-system source on the Downloads folder, which does not report a file growing, so while one is under
 /// way the folder is read again every 2 seconds. Brightness has no change notification: one cheap read a second,
-/// only while the island is on. Nothing runs while the island is off.
+/// only while the island is on. Nothing runs while the island is off, and a listener whose every event kind is
+/// muted does not run either (see `IslandFeedNeeds`).
 @MainActor
 final class IslandFeeds {
     private(set) var levels: SystemLevels?
@@ -18,7 +19,7 @@ final class IslandFeeds {
     private(set) var deviceBatteries: [DeviceBattery]?
 
     private let onChange: () -> Void
-    private var isRunning = false
+    private var needs = IslandFeedNeeds.none
 
     private var listenedDevice: AudioObjectID?
     private var defaultListener: AudioObjectPropertyListenerBlock?
@@ -40,40 +41,44 @@ final class IslandFeeds {
         self.onChange = onChange
     }
 
+    /// Starts what `needs` asks for and stops the rest.
+    ///
     /// - Parameter downloadsPath: The folder to watch: the Dock's Downloads stack, else the user's Downloads
     ///   folder. The first read can raise a macOS access prompt; if access is refused the folder reads as empty.
     ///   nil leaves downloads out.
-    func apply(isEnabled: Bool, downloadsPath: String?) {
-        guard isEnabled else {
-            stop()
-            return
+    func apply(_ new: IslandFeedNeeds, downloadsPath: String?) {
+        let old = needs
+        needs = new
+        if new.outputDevice != old.outputDevice || new.soundLevels != old.soundLevels {
+            stopAudio()
+            if new.outputDevice {
+                levels = SystemLevelsReader.read()
+                startAudioListeners()
+            }
         }
-        if !isRunning {
-            isRunning = true
-            levels = SystemLevelsReader.read()
-            startAudioListeners()
-            startBrightnessTimer()
+        if !new.headphoneBatteries {
+            batteryRead?.cancel()
+            batteryRead = nil
+            deviceBatteries = nil
         }
-        watchDownloads(downloadsPath)
+        if new.brightness != old.brightness {
+            brightnessTimer?.invalidate()
+            brightnessTimer = nil
+            lastBrightness = nil
+            if new.brightness {
+                startBrightnessTimer()
+            }
+        }
+        watchDownloads(new.downloads ? downloadsPath : nil)
     }
 
     func stop() {
-        guard isRunning else { return }
-        isRunning = false
-        stopAudioListeners()
-        batteryRead?.cancel()
-        batteryRead = nil
-        brightnessTimer?.invalidate()
-        brightnessTimer = nil
-        watchDownloads(nil)
-        levels = nil
-        lastBrightness = nil
-        deviceBatteries = nil
+        apply(.none, downloadsPath: nil)
     }
 
     /// For after the island itself sets a level, so its card does not wait for the next poll.
     func refreshLevels() {
-        guard isRunning, batteryRead == nil else { return }
+        guard needs.outputDevice, batteryRead == nil else { return }
         let current = SystemLevelsReader.read()
         guard current != levels else { return }
         levels = current
@@ -116,6 +121,14 @@ final class IslandFeeds {
         listenDevice(SystemLevelsReader.defaultOutput())
     }
 
+    private func stopAudio() {
+        stopAudioListeners()
+        batteryRead?.cancel()
+        batteryRead = nil
+        levels = nil
+        deviceBatteries = nil
+    }
+
     private func stopAudioListeners() {
         if let defaultListener {
             var address = Self.defaultOutputAddress
@@ -134,7 +147,7 @@ final class IslandFeeds {
             }
         }
         listenedDevice = device
-        guard let device, let deviceListener else { return }
+        guard needs.soundLevels, let device, let deviceListener else { return }
         for var address in Self.deviceAddresses where AudioObjectHasProperty(device, &address) {
             AudioObjectAddPropertyListenerBlock(device, &address, .main, deviceListener)
         }
@@ -142,12 +155,16 @@ final class IslandFeeds {
 
     /// The batteries are read before the new name is published: the island matches them when the name changes.
     private func outputChanged() {
-        guard isRunning else { return }
+        guard needs.outputDevice else { return }
         listenDevice(SystemLevelsReader.defaultOutput())
+        guard needs.headphoneBatteries else {
+            refreshLevels()
+            return
+        }
         batteryRead?.cancel()
         batteryRead = Task { [weak self] in
             let batteries = await DeviceBatteryReader.read()
-            guard let self, !Task.isCancelled, isRunning else { return }
+            guard let self, !Task.isCancelled, needs.headphoneBatteries else { return }
             batteryRead = nil
             deviceBatteries = batteries
             levels = SystemLevelsReader.read()
@@ -168,7 +185,7 @@ final class IslandFeeds {
     }
 
     private func pollBrightness() {
-        guard isRunning, batteryRead == nil, var current = levels else { return }
+        guard needs.brightness, batteryRead == nil, var current = levels else { return }
         let brightness = SystemLevelsReader.readBrightness()
         let previous = lastBrightness ?? current.brightness
         lastBrightness = brightness

@@ -12,7 +12,7 @@ final class IslandController {
     private let statusItemsMinX: (NSScreen) -> CGFloat?
     private let shelfItemCount: () -> Int
     private let dropOnShelf: ([URL]) -> Void
-    /// Whether files dragged to the notch open the drop zone: the Shelf module is on.
+    /// Whether files dragged to the notch open the drop zone: the Shelf module is on and the island hands drops to it.
     var acceptsShelfDrops = false {
         didSet {
             if !acceptsShelfDrops {
@@ -64,6 +64,8 @@ final class IslandController {
         if store.miniWidgets != settings.miniWidgets {
             store.miniWidgets = settings.miniWidgets
         }
+        store.setMutedKinds(settings.mutedEvents.kinds)
+        store.transientDuration = settings.eventDuration.seconds
         guard settings.isEnabled else {
             stop()
             return
