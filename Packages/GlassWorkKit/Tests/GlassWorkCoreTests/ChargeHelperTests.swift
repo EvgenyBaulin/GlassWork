@@ -367,6 +367,31 @@ struct ChargeControlModelTests {
         )
     }
 
+    @Test func restoredTopUpPublishesImmediatelyAndEndsAtFull() async {
+        let reading = Reading()
+        let model = makeModel(reading: reading)
+        model.updateSettings { $0.isTopUpEnabled = true }
+        var changes = 0
+        model.onSessionChange = { changes += 1 }
+        model.restore(.init(isToppingUp: true))
+        #expect(model.sessionState.isToppingUp)
+        #expect(changes == 1)
+        await model.step()
+        #expect(model.isToppingUp)
+        reading.battery?.charge = 0.99
+        reading.battery?.isCharged = true
+        await model.step()
+        #expect(model.isToppingUp)
+        reading.battery?.charge = 1
+        await model.step()
+        #expect(!model.sessionState.isToppingUp)
+        #expect(changes == 2)
+        model.restore(.init(isToppingUp: true))
+        model.restore(.init())
+        #expect(!model.isToppingUp)
+        model.prepareToQuit()
+    }
+
     @Test func pausesAtTheLimit() async {
         let client = FakeChargeClient()
         let model = makeModel(client: client)

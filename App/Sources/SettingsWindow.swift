@@ -445,6 +445,7 @@ struct GeneralPane: View {
                 )
             }
             GeneralRegionalSection(store: store)
+            GeneralSessionSection(store: store)
             SettingsGroup(loc("Numbers")) {
                 SettingsRow(loc("Menu bar figures"), height: 32) {
                     SettingsSegmented([
