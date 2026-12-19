@@ -1,5 +1,37 @@
 import Foundation
 
+/// The listeners the island runs beyond the monitor's readings. One that serves only muted kinds stays off.
+public struct IslandFeedNeeds: Sendable, Equatable {
+    /// The default output device: the sound moving to headphones, and the volume following it to a new device.
+    public var outputDevice: Bool
+    /// Volume and mute listeners on the output device.
+    public var soundLevels: Bool
+    /// The once-a-second brightness read.
+    public var brightness: Bool
+    /// Accessory batteries, read when the output moves.
+    public var headphoneBatteries: Bool
+    /// The Downloads folder watch.
+    public var downloads: Bool
+    /// The Xcode build poll.
+    public var builds: Bool
+    /// The Focus files watch.
+    public var focus: Bool
+
+    public static let none = IslandFeedNeeds(allowing: IslandMutedKinds(Set(IslandEventKind.allCases)))
+
+    public init(allowing muted: IslandMutedKinds) {
+        let levels = muted.allows(.volume)
+        let headphones = muted.allows(.airPods)
+        outputDevice = levels || headphones
+        soundLevels = levels
+        brightness = levels
+        headphoneBatteries = headphones
+        downloads = muted.allows(.downloads)
+        builds = muted.allows(.build)
+        focus = muted.allows(.focus)
+    }
+}
+
 /// Rules for what the app hands to the island, kept apart from the listeners so they can be tested.
 public enum IslandFeedRules {
     /// How many finished files travel along, so the island can show them as done.

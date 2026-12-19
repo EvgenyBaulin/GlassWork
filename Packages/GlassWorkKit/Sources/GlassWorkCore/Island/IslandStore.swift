@@ -21,13 +21,20 @@ public final class IslandStore {
 
     @ObservationIgnored private var snoozedUntil: [String: Date] = [:]
 
+    /// The kinds the user turned off: they never reach the queue.
+    public private(set) var mutedKinds: Set<IslandEventKind> = []
+    /// How long an event that passes stays on screen.
+    @ObservationIgnored public var transientDuration = IslandEventBuilder.transientDuration
+
     public init(hoverToExpand: Bool = false) {
         lifecycle = IslandLifecycle(hoverToExpand: hoverToExpand)
     }
 
     public func update(input: IslandInput, now: Date) {
         snoozedUntil = snoozedUntil.filter { $0.value > now }
-        let built = IslandEventBuilder.events(current: input, previous: previous, now: now)
+        let built = IslandEventBuilder.events(
+            current: input, previous: previous, now: now, duration: transientDuration
+        ).filter(admits)
         let active = Set(built.filter { !$0.isTransition }.map(\.id))
         dismissedOngoing.formIntersection(active)
         var merged = queue.events.filter { $0.isTransition && survives($0, input: input) }
@@ -123,9 +130,22 @@ public final class IslandStore {
         {
             total += earlier
         }
+        let event = IslandEventBuilder.shelfDrop(count: total, now: now, duration: transientDuration)
+        guard admits(event) else { return }
         queue.events.removeAll { $0.id == "shelfDrop" }
-        queue.events.append(IslandEventBuilder.shelfDrop(count: total, now: now))
+        queue.events.append(event)
         synchronize()
+    }
+
+    /// Turns kinds off or back on. Events of a kind just turned off leave the island at once.
+    public func setMutedKinds(_ kinds: Set<IslandEventKind>) {
+        guard kinds != mutedKinds else { return }
+        mutedKinds = kinds
+        let kept = queue.events.filter(admits)
+        if kept != queue.events {
+            queue.events = kept
+            synchronize()
+        }
     }
 
     /// Starts fresh after disabling the surface; old transitions must not replay on re-enable.
@@ -157,6 +177,11 @@ public final class IslandStore {
             lifecycle = state
         }
         showPage(page)
+    }
+
+    /// The one gate between what happened and the queue.
+    private func admits(_ event: IslandEvent) -> Bool {
+        !mutedKinds.contains(event.kind)
     }
 
     private func survives(_ event: IslandEvent, input: IslandInput) -> Bool {

@@ -298,14 +298,14 @@ final class AppModel {
         applyWidgetData()
         dock.apply(store.settings.dock)
         windowTiles.apply(store.settings.windowTiles)
-        islandController.acceptsShelfDrops = store.settings.module(.shelf).map { $0.mode != .off } ?? false
+        let shelfIsOn = store.settings.module(.shelf).map { $0.mode != .off } ?? false
+        islandController.acceptsShelfDrops = shelfIsOn && store.settings.island.dropsOnShelf
         islandController.apply(store.settings.island)
-        islandFeeds.apply(
-            isEnabled: store.settings.island.isEnabled,
-            downloadsPath: islandDownloadsPath
-        )
-        buildWatcher.setEnabled(store.settings.island.isEnabled)
-        focusWatcher.setEnabled(store.settings.island.isEnabled) { [weak self] in self?.updateIsland() }
+        // Listeners that serve only kinds the island no longer reacts to stay off.
+        let needs = store.settings.island.feedNeeds
+        islandFeeds.apply(needs, downloadsPath: islandDownloadsPath)
+        buildWatcher.setEnabled(needs.builds)
+        focusWatcher.setEnabled(needs.focus) { [weak self] in self?.updateIsland() }
         updateIsland()
         let sensorOptions = store.settings.module(.sensors)?.options ?? [:]
         monitor.temperatureSource = .shown(by: sensorOptions)

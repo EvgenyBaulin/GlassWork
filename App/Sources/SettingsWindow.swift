@@ -149,6 +149,7 @@ struct SettingsRoot: View {
         .mainHeaderAccessory {
             SettingsSegmented([
                 (SettingsPage.general, loc("General")),
+                (SettingsPage.island, loc("Island")),
                 (SettingsPage.fans, loc("Fans")),
                 (SettingsPage.shortcuts, loc("Shortcuts")),
                 (SettingsPage.permissions, loc("Permissions")),
@@ -171,7 +172,7 @@ struct SettingsRoot: View {
         case .widgets: .widgets
         case .dock: .dock
         case .windowTiles: .windowTiles
-        case .general, .fans, .shortcuts, .permissions, .about: .settings
+        case .general, .island, .fans, .shortcuts, .permissions, .about: .settings
         }
     }
 
@@ -236,6 +237,7 @@ struct SettingsRoot: View {
     private var detail: some View {
         switch navigation.selection {
         case .general: GeneralPane(store: store, updates: updates)
+        case .island: IslandPane(store: store)
         case .menuBar: ModulesPane(store: store)
         case let .module(id): ModulePane(module: id, store: store, monitor: monitor)
         case .shortcuts:
@@ -381,6 +383,23 @@ struct ModulePane: View {
     }
 }
 
+/// What the island reacts to, shows and keeps.
+struct IslandPane: View {
+    let store: SettingsStore
+
+    var body: some View {
+        SettingsPageScroll {
+            IslandSettingsContent(
+                settings: Binding(
+                    get: { store.settings.island },
+                    set: { value in store.update { $0.island = value } }
+                ),
+                shelfIsOn: store.settings.module(.shelf).map { $0.mode != .off } ?? false
+            )
+        }
+    }
+}
+
 struct GeneralPane: View {
     let store: SettingsStore
     let updates: UpdateController
@@ -422,24 +441,6 @@ struct GeneralPane: View {
                         set: { value in store.update { $0.numberStyle = value } }
                     ))
                 }
-            }
-            SettingsGroup(loc("Island")) {
-                SettingsToggleRow(
-                    loc("Island"),
-                    caption: loc("Shows what is happening around the camera notch"),
-                    isOn: Binding(
-                        get: { store.settings.island.isEnabled },
-                        set: { value in store.update { $0.island.isEnabled = value } }
-                    )
-                )
-                SettingsDivider()
-                SettingsToggleRow(
-                    loc("Open the island on hover"),
-                    isOn: Binding(
-                        get: { store.settings.island.expandsOnHover },
-                        set: { value in store.update { $0.island.expandsOnHover = value } }
-                    )
-                )
             }
             SettingsGroup(loc("Notifications")) {
                 SettingsToggleRow(loc("Notify about low battery and high temperature"), isOn: alertsEnabled)
