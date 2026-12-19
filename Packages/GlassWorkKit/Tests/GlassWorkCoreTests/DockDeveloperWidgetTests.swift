@@ -181,7 +181,10 @@ struct SimulatorStoreTests {
         try? await Task.sleep(for: .milliseconds(50))
         #expect(runner.calls.isEmpty)
         store.tick(wanted: true, at: start)
-        try? await Task.sleep(for: .milliseconds(100))
+        // The read runs on its own task; a busy test machine can take a while to schedule it.
+        for _ in 0 ..< 100 where runner.calls.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         #expect(runner.calls.count == 1)
         store.tick(wanted: true, at: start.addingTimeInterval(SimulatorStore.interval - 1))
         try? await Task.sleep(for: .milliseconds(50))
