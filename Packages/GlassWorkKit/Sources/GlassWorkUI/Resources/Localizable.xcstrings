@@ -629,16 +629,6 @@
         }
       }
     },
-    "%lld sensors": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Датчиков: %lld"
-          }
-        }
-      }
-    },
     "%lld today": {
       "localizations": {
         "en": {
@@ -651,16 +641,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сегодня: %lld"
-          }
-        }
-      }
-    },
-    "%lld volumes": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Томов: %lld"
           }
         }
       }
