@@ -629,12 +629,30 @@
         }
       }
     },
-    "%lld sensors": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Датчиков: %lld"
+    "%lld sensors" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sensor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sensors"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Датчиков: %lld"
           }
         }
       }
@@ -657,10 +675,52 @@
     },
     "%lld volumes": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld volume"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld volumes"
+                }
+              }
+            }
+          }
+        },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Томов: %lld"
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld тома"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld томов"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld том"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld тома"
+                }
+              }
+            }
           }
         }
       }
@@ -25639,6 +25699,16 @@
         }
       }
     },
+    "NOW" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "СЕЙЧАС"
+          }
+        }
+      }
+    },
     "No more events" : {
       "localizations" : {
         "ru" : {
@@ -25859,6 +25929,16 @@
         }
       }
     },
+    "1 H" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Ч"
+          }
+        }
+      }
+    },
     "1 h ago" : {
       "localizations" : {
         "ru" : {
@@ -25875,6 +25955,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 строка"
+          }
+        }
+      }
+    },
+    "1 MIN" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 МИН"
           }
         }
       }
@@ -25905,6 +25995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Требуют внимания: %@."
+          }
+        }
+      }
+    },
+    "24 H" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 Ч"
           }
         }
       }
@@ -26167,6 +26267,172 @@
         }
       }
     },
+    "upload ↑   download ↓" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "отдача ↑   загрузка ↓"
+          }
+        }
+      }
+    },
+    "Uptime %lld days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Uptime %lld hours" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld часа"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld часов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld час"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld часа"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Uptime %lld minutes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld минуты"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld минут"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld минута"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld минуты"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Uptime 24 h" : {
       "localizations" : {
         "ru" : {
@@ -26193,6 +26459,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для инструментов, которых нет в домашней папке. Выберите папку с их файлами."
+          }
+        }
+      }
+    },
+    "User %@ · Sys %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Польз. %1$@ · сист. %2$@"
           }
         }
       }
@@ -26467,6 +26743,26 @@
         }
       }
     },
+    "since boot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "с загрузки"
+          }
+        }
+      }
+    },
+    "Sleeps since boot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снов с загрузки"
+          }
+        }
+      }
+    },
     "Hide automatically" : {
       "localizations" : {
         "ru" : {
@@ -26737,6 +27033,16 @@
         }
       }
     },
+    "MAX" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "МАКС."
+          }
+        }
+      }
+    },
     "Bring it back if GlassWork stops" : {
       "localizations" : {
         "ru" : {
@@ -26837,6 +27143,16 @@
         }
       }
     },
+    "E-cores" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-ядра"
+          }
+        }
+      }
+    },
     "A click runs the quick action, holding opens the card." : {
       "localizations" : {
         "ru" : {
@@ -26913,6 +27229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Значки растут под указателем"
+          }
+        }
+      }
+    },
+    "idle" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "простой"
           }
         }
       }
@@ -26997,6 +27323,16 @@
         }
       }
     },
+    "Copy Local IP" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать локальный IP"
+          }
+        }
+      }
+    },
     "Copy output" : {
       "localizations" : {
         "ru" : {
@@ -27053,6 +27389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU %@, вентиляторы работают"
+          }
+        }
+      }
+    },
+    "CPU · Memory" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ЦП · память"
           }
         }
       }
@@ -27323,6 +27669,16 @@
         }
       }
     },
+    "External" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внешний"
+          }
+        }
+      }
+    },
     "External drives and images · %lld" : {
       "localizations" : {
         "ru" : {
@@ -27413,12 +27769,32 @@
         }
       }
     },
+    "Hidden by default. Turning it on asks a public echo service once — the only Network request that leaves this Mac." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию скрыт. Если включить, GlassWork один раз спросит публичный эхо-сервис — это единственный запрос Network за пределы этого Mac."
+          }
+        }
+      }
+    },
     "Startup" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запуск"
+          }
+        }
+      }
+    },
+    "startup disk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "загрузочный диск"
           }
         }
       }
@@ -27463,12 +27839,42 @@
         }
       }
     },
+    "last 24 hours" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "последние 24 часа"
+          }
+        }
+      }
+    },
     "Last backup %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последняя копия %@"
+          }
+        }
+      }
+    },
+    "last hour" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "последний час"
+          }
+        }
+      }
+    },
+    "last minute" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "последняя минута"
           }
         }
       }
@@ -27903,6 +28309,16 @@
         }
       }
     },
+    "Search sensors or SMC keys" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск датчиков или ключей SMC"
+          }
+        }
+      }
+    },
     "Not needed yet" : {
       "localizations" : {
         "ru" : {
@@ -28003,6 +28419,26 @@
         }
       }
     },
+    "MIN" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "МИН."
+          }
+        }
+      }
+    },
+    "min %@ · avg %@ · max %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "мин. %1$@ · сред. %2$@ · макс. %3$@"
+          }
+        }
+      }
+    },
     "© 2026 Evgeny Baulin · MIT License" : {
       "localizations" : {
         "ru" : {
@@ -28023,12 +28459,32 @@
         }
       }
     },
+    "↓ down · ↑ up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ приём · ↑ отдача"
+          }
+        }
+      }
+    },
     "Open-Meteo — weather data (CC BY 4.0)" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open-Meteo — данные о погоде (CC BY 4.0)"
+          }
+        }
+      }
+    },
+    "P-cores" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "P-ядра"
           }
         }
       }
@@ -28203,6 +28659,16 @@
         }
       }
     },
+    "SENSOR" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ДАТЧИК"
+          }
+        }
+      }
+    },
     "Shortcuts can’t be read" : {
       "localizations" : {
         "ru" : {
@@ -28249,6 +28715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Значки GlassWork в строке меню"
+          }
+        }
+      }
+    },
+    "GPU memory in use" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Занято памяти GPU"
           }
         }
       }
@@ -28511,6 +28987,16 @@
         }
       }
     },
+    "Updated now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновлено сейчас"
+          }
+        }
+      }
+    },
     "Updated %lld hr ago" : {
       "localizations" : {
         "ru" : {
@@ -28641,6 +29127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ год"
+          }
+        }
+      }
+    },
+    "Yesterday %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вчера %@"
           }
         }
       }
@@ -28835,6 +29331,16 @@
         }
       }
     },
+    "Device utilisation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка устройства"
+          }
+        }
+      }
+    },
     "Disk image" : {
       "localizations" : {
         "ru" : {
@@ -28891,6 +29397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Метка времени"
+          }
+        }
+      }
+    },
+    "Today %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня %@"
           }
         }
       }
@@ -28965,12 +29481,32 @@
         }
       }
     },
+    "purgeable %@ counted as free" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "очищаемые %@ учтены как свободные"
+          }
+        }
+      }
+    },
     "QR Code" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "QR-код"
+          }
+        }
+      }
+    },
+    "R %@ · W %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ч %1$@ · З %2$@"
           }
         }
       }
@@ -29011,6 +29547,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Доступен"
+          }
+        }
+      }
+    },
+    "read ↑   write ↓   last minute" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "чтение ↑   запись ↓   последняя минута"
+          }
+        }
+      }
+    },
+    "read-only" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "только чтение"
           }
         }
       }
@@ -29305,6 +29861,16 @@
         }
       }
     },
+    "Source" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Источник"
+          }
+        }
+      }
+    },
     "Source checkout" : {
       "localizations" : {
         "ru" : {
@@ -29361,6 +29927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сетевой фильтр выключен"
+          }
+        }
+      }
+    },
+    "Network volume" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сетевой том"
           }
         }
       }
@@ -29455,6 +30031,16 @@
         }
       }
     },
+    "avg %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "средн. %@"
+          }
+        }
+      }
+    },
     "Line %lld: regular expression is too long or repeats a repeated group" : {
       "localizations" : {
         "ru" : {
@@ -29495,12 +30081,42 @@
         }
       }
     },
+    "Min/max since launch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мин./макс. с запуска"
+          }
+        }
+      }
+    },
     "avg CPU %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU в среднем %@"
+          }
+        }
+      }
+    },
+    "avg SSD" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "средняя SSD"
+          }
+        }
+      }
+    },
+    "Awake time" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время без сна"
           }
         }
       }
