@@ -372,7 +372,7 @@ struct ModulePane: View {
                 FansMenuBarSection(showsEachFan: showsEachFan)
             }
             if module == .vpn, let netGuard = monitor.netGuard {
-                NetGuardSettingsSection(controller: netGuard)
+                Section { LiveNetworkProtectionRow(controller: netGuard) }
             }
         }
         .formStyle(.grouped)
