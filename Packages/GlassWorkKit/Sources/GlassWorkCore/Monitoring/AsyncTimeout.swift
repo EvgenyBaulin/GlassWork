@@ -11,8 +11,9 @@ public enum AsyncTimeout {
         await withCheckedContinuation { continuation in
             let once = Once(continuation)
             let job = Task { await once.finish(work()) }
-            Task {
-                try? await Task.sleep(for: .seconds(seconds))
+            // The deadline runs on a dispatch queue, not the cooperative pool: blocking reads can occupy
+            // every pool thread, and then a sleeping task would wake long after its deadline.
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds) {
                 once.finish(nil)
                 job.cancel()
             }
