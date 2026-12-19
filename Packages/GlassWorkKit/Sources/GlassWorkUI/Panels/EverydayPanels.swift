@@ -144,6 +144,8 @@ struct DeviceBatteriesPanel: View {
             hasRead: monitor.hasReadDevices,
             alertBelow: Double(options.number(ItemOption.warnBelow, default: 20)) / 100
         )
+        // Only in the Hub nothing else reads the devices, so showing the panel asks for one read.
+        .task { await monitor.readDevices() }
     }
 }
 
