@@ -239,7 +239,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     }
 
     private func setSeparatorMark(_ symbol: String?) {
-        let image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        // The size and weight of the menu bar's own chevrons: medium, 13 pt, a template image.
+        let image = symbol
+            .flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
         image?.isTemplate = true
         separatorMark.image = image
         // Read by VoiceOver and by the menu bar search, as the button's own image was.
@@ -271,7 +274,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         guard let button = alwaysHiddenSeparator.button else { return }
         configureAlwaysHiddenTip()
         alwaysHiddenSeparator.length = Self.separatorLength
-        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)
+        button.image = NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
         alwaysHiddenSeparator.isVisible = false
     }
 

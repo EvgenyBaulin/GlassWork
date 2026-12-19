@@ -113,7 +113,7 @@ struct RatesWidget: View {
     }
 
     private func change(_ quote: RateQuote) -> some View {
-        Text("\(quote.isUp ? "▲" : "▼") \(Format.signedPercent(quote.changeShare))")
+        Text.arrows("\(quote.isUp ? "▲" : "▼") \(Format.signedPercent(quote.changeShare))")
             .font(.system(size: 12, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(tint(quote))

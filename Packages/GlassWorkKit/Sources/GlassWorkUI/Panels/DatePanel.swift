@@ -57,18 +57,27 @@ struct DatePanel: View {
 
     /// "‹ Today ›": a month back, back to this month, a month on.
     private var navigation: some View {
-        let ink = EverydayInk(scheme: scheme)
-        let chevron = EverydayGlyph(name: "DateChevron", width: 5.33333, height: 9.33333, box: 16, color: ink.strong)
-        return HStack(spacing: 6) {
-            Button { offset -= 1 } label: { chevron.rotationEffect(.degrees(180)).contentShape(.rect) }
+        HStack(spacing: 6) {
+            Button { offset -= 1 } label: { navigationChevron("chevron.left") }
                 .help(loc("Previous month"))
+                .accessibilityLabel(loc("Previous month"))
             Button { offset = 0 } label: {
                 Text(loc("Today")).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.red)
             }
-            Button { offset += 1 } label: { chevron.contentShape(.rect) }
+            Button { offset += 1 } label: { navigationChevron("chevron.right") }
                 .help(loc("Next month"))
+                .accessibilityLabel(loc("Next month"))
         }
         .buttonStyle(.plain)
+    }
+
+    /// A system chevron as in System Settings: semibold, small, secondary.
+    private func navigationChevron(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: 16, height: 16)
+            .contentShape(.rect)
     }
 }
 

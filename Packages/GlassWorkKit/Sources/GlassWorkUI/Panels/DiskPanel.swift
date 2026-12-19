@@ -51,7 +51,7 @@ struct DiskPanelContent: View {
                     lineWidth: nil
                 )
                 .padding(.top, 9)
-                Text(loc("read ↑   write ↓   last minute"))
+                Text.arrows(loc("read ↑   write ↓   last minute"))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .padding(.top, 6)

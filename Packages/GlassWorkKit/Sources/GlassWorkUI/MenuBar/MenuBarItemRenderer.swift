@@ -232,9 +232,9 @@ public final class MenuBarItemRenderer {
             .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium),
             .foregroundColor: color,
         ]
-        let first = NSAttributedString(string: content.text(for: style), attributes: attributes)
+        let first = MenuBarArrowText.attributed(content.text(for: style), attributes: attributes)
         if let second = content.secondLine {
-            let lower = NSAttributedString(string: second, attributes: attributes)
+            let lower = MenuBarArrowText.attributed(second, attributes: attributes)
             let height = first.size().height
             lower.draw(at: CGPoint(x: x, y: bounds.midY - height + 1))
             first.draw(at: CGPoint(x: x, y: bounds.midY - 1))

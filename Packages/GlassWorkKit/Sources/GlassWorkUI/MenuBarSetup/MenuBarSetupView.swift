@@ -169,8 +169,11 @@ struct MenuBarOffHeader: View {
             Text("\(count)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.45))
             Spacer(minLength: 0)
             Text(loc("Modules not in use")).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
-            SetupAsset("MenuBarChevronRight", width: 11)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.tertiary)
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
+                .accessibilityHidden(true)
         }
         .frame(height: 34)
         .padding(.horizontal, 12)

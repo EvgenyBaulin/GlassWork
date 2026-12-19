@@ -176,7 +176,10 @@ struct TodosPanelContent: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(ink.strong)
                     .lineLimit(1)
-                EverydayGlyph(name: "TodosChevron", width: 14, height: 14, box: 14, color: ink.strong)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(.leading, 10)
             .padding(.trailing, 6)
