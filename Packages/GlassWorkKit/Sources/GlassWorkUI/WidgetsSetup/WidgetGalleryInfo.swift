@@ -64,7 +64,7 @@ extension WidgetKind {
     /// One line under the name in the gallery.
     var gallerySummary: String {
         switch self {
-        case .weather: loc("Temperature and sky now, today's high and low")
+        case .weather: loc("widget.weather.summary")
         case .activity: loc("CPU, memory and GPU as three rings")
         case .git: loc("Changes and branch of your repositories")
         case .upNext: loc("Your next event and the time until it starts")
@@ -77,7 +77,7 @@ extension WidgetKind {
     /// The longer text of the selected widget, where there is one.
     var galleryDetail: String? {
         self == .weather
-            ? loc("Sky and temperature now, today's high and low, the next hours. L and XL add the week.")
+            ? loc("widget.weather.detail")
             : nil
     }
 

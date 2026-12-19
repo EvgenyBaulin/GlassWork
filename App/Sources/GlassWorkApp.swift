@@ -22,6 +22,9 @@ struct GlassWorkApp: App {
                 }
                 CommandGroup(after: .windowArrangement) {
                     Button("GlassWork") { delegate.showMainWindow() }.keyboardShortcut("0")
+                    Button(loc("Open Island")) { delegate.showIsland() }
+                        .keyboardShortcut("i", modifiers: [.command, .option])
+                        .disabled(!delegate.isIslandEnabled)
                 }
                 CommandGroup(replacing: .help) {}
             }
@@ -88,6 +91,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showMainWindow() {
         model?.showMainWindow()
+    }
+
+    var isIslandEnabled: Bool { model?.store.settings.island.isEnabled == true }
+
+    func showIsland() {
+        model?.showIslandFromKeyboard()
     }
 
     func showSettings() {

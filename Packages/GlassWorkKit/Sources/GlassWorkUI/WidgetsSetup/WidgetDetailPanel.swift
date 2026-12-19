@@ -45,27 +45,13 @@ struct WidgetDetailPanel: View {
     }
 
     private var sizePicker: some View {
-        HStack(spacing: 2) {
+        Picker(loc("Size"), selection: Binding(get: { size }, set: chooseSize)) {
             ForEach(WidgetSize.allCases, id: \.self) { option in
-                let isOn = option == size
-                Button {
-                    chooseSize(option)
-                } label: {
-                    Text(option.label)
-                        .font(.system(size: 11.5, weight: isOn ? .semibold : .medium))
-                        .foregroundStyle(isOn ? Color.primary : Color.primary.opacity(0xB3 / 255))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 22)
-                        .background(isOn ? SetupStyle.selectedSegment : .clear, in: .rect(cornerRadius: 6))
-                        .contentShape(.rect(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
+                Text(option.label).tag(option)
             }
         }
-        .padding(2)
-        .frame(height: 26)
-        .background(SetupStyle.field, in: .rect(cornerRadius: 8))
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     @ViewBuilder

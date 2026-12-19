@@ -185,7 +185,7 @@ struct CommandsWidget: View {
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if isRunning {
-                    action(loc("Stop"), .stopCommand(command.id), tint: Palette.orange)
+                    action(loc("action.stop"), .stopCommand(command.id), tint: Palette.orange)
                 } else if !command.asksFirst {
                     action(loc("Run again"), .runCommand(command.id), tint: Palette.blue)
                 }

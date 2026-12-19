@@ -5,6 +5,22 @@ import Testing
 struct IslandLifecycleTests {
     private let now = Date(timeIntervalSince1970: 1000)
 
+    @Test(arguments: [true, false])
+    func keyboardOpeningCancelsHoverDismissal(hasEvents: Bool) {
+        var state = IslandLifecycle()
+        state.opensWidgets = true
+        state.eventsChanged(hasEvents: hasEvents)
+        state.openFromKeyboard()
+        state.pointerExited(at: now)
+        #expect(state.nextDeadline != nil)
+        state.openFromKeyboard()
+        state.tick(at: now.addingTimeInterval(30))
+        #expect(state.phase == .expanded)
+        #expect(state.nextDeadline == nil)
+        state.escape()
+        #expect(state.phase == (hasEvents ? .compact : .idle))
+    }
+
     @Test func peekDeadlineAndExit() {
         var state = IslandLifecycle()
         #expect(state.nextDeadline == nil)
