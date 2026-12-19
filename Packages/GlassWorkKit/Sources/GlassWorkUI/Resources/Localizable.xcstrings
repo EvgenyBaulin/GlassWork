@@ -25519,6 +25519,16 @@
         }
       }
     },
+    "%@ capacity" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ёмкости"
+          }
+        }
+      }
+    },
     "%@ h ago" : {
       "localizations" : {
         "ru" : {
@@ -25775,6 +25785,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не похоже на выражение"
+          }
+        }
+      }
+    },
+    "Not charging" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не заряжается"
           }
         }
       }
@@ -28239,6 +28259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увидьте ближайшие события"
+          }
+        }
+      }
+    },
+    "Service recommended" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рекомендуется обслуживание"
           }
         }
       }
