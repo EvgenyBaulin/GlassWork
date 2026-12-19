@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<channel><title>Editor updates</title>
+<item><title>Editor 1.4 Beta</title><sparkle:channel>beta</sparkle:channel>
+<sparkle:version>600</sparkle:version><sparkle:shortVersionString>1.4.0-beta.1</sparkle:shortVersionString></item>
+<item><title>Editor 1.3</title><sparkle:version>500</sparkle:version>
+<sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+<enclosure url="https://example.com/editor.zip" length="123456" type="application/octet-stream"/>
+<sparkle:deltas><enclosure sparkle:version="999" sparkle:deltaFrom="456" url="https://example.com/delta.zip"/></sparkle:deltas>
+</item>
+<item><title>Editor 1.2.3</title><enclosure url="https://example.com/editor-old.zip"
+ sparkle:version="456" sparkle:shortVersionString="1.2.3" length="12345" type="application/octet-stream"/></item>
+</channel></rss>

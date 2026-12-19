@@ -45,7 +45,11 @@ public enum ProcessRunnerError: Error, Equatable {
 
 /// `Foundation.Process` wrapper with a hard timeout.
 public struct ProcessRunner: ProcessRunning {
-    public init() {}
+    private let environment: [String: String]?
+
+    public init(environment: [String: String]? = nil) {
+        self.environment = environment
+    }
 
     public func run(_ executable: String, arguments: [String], timeout: TimeInterval) async throws -> ProcessOutput {
         try await run(executable, arguments: arguments, timeout: timeout, onStart: { _ in })
@@ -64,7 +68,10 @@ public struct ProcessRunner: ProcessRunning {
             DispatchQueue.global(qos: .utility).async {
                 continuation.resume(with: Result {
                     try autoreleasepool {
-                        try Self.execute(executable, arguments: arguments, timeout: timeout, onStart: onStart)
+                        try Self.execute(
+                            executable, arguments: arguments, timeout: timeout, environment: environment,
+                            onStart: onStart
+                        )
                     }
                 })
             }
@@ -75,6 +82,7 @@ public struct ProcessRunner: ProcessRunning {
         _ path: String,
         arguments: [String],
         timeout: TimeInterval,
+        environment: [String: String]?,
         onStart: @Sendable (Int32) -> Void
     ) throws -> ProcessOutput {
         let process = Process()
@@ -82,6 +90,7 @@ public struct ProcessRunner: ProcessRunning {
         let err = Pipe()
         process.executableURL = URL(filePath: path)
         process.arguments = arguments
+        process.environment = environment
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice

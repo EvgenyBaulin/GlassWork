@@ -1,0 +1,14 @@
+{
+  "resultCount": 1,
+  "results": [
+    {
+      "wrapperType": "software",
+      "kind": "mac-software",
+      "bundleId": "com.example.Editor",
+      "trackId": 123456789,
+      "trackName": "Editor",
+      "version": "1.3.0",
+      "trackViewUrl": "https://apps.apple.com/us/app/editor/id123456789?mt=12"
+    }
+  ]
+}

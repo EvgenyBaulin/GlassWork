@@ -1,0 +1,2 @@
+GitHub Copilot CLI 0.0.370
+Run `copilot --help` for usage.
