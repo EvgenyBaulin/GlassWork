@@ -7,7 +7,7 @@ import SwiftUI
 enum DockGlyph {
     case qrCode, key, textT
     case layers, bolt, calc, smile, book, swap, search
-    case photo
+    case photo, camera, person, lock
 
     var asset: String {
         switch self {
@@ -22,6 +22,9 @@ enum DockGlyph {
         case .swap: "DockGlyphSwap"
         case .search: "DockGlyphSearch"
         case .photo: "DockGlyphPhoto"
+        case .camera: "DockGlyphCamera"
+        case .person: "DockGlyphPerson"
+        case .lock: "DockGlyphLock"
         }
     }
 
@@ -34,6 +37,9 @@ enum DockGlyph {
         case .bolt: CGSize(width: 12.75, height: 16.5)
         case .calc: CGSize(width: 12, height: 16.5)
         case .photo: CGSize(width: 15, height: 13.5)
+        case .camera: CGSize(width: 16.5, height: 10.5)
+        case .person: CGSize(width: 13.5, height: 14.25)
+        case .lock: CGSize(width: 12, height: 15)
         }
     }
 
@@ -46,6 +52,9 @@ enum DockGlyph {
         case .bolt: CGPoint(x: 2.25, y: 0.75)
         case .calc: CGPoint(x: 3, y: 0.75)
         case .photo: CGPoint(x: 1.5, y: 2.25)
+        case .camera: CGPoint(x: 0.75, y: 3.75)
+        case .person: CGPoint(x: 2.25, y: 2.25)
+        case .lock: CGPoint(x: 3, y: 1.5)
         }
     }
 
@@ -65,7 +74,11 @@ enum DockGlyph {
 
     /// The glyph on a card's icon: the tile's own, or one for a card whose tile shows something else.
     static func card(_ module: ModuleID) -> DockGlyph? {
-        module == .photoFrame ? .photo : of(module)
+        switch module {
+        case .photoFrame: .photo
+        case .mirror: .camera
+        default: of(module)
+        }
     }
 }
 

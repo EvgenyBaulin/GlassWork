@@ -60,6 +60,7 @@ public struct ModulePanel: View {
         case .simulators: SimulatorsPanel(store: monitor.simulators)
         case .timestamp: TimestampPanel()
         case .photoFrame: DockPhotoFrameCard(monitor: monitor)
+        case .mirror: DockMirrorCard()
         default: EmptyView()
         }
     }

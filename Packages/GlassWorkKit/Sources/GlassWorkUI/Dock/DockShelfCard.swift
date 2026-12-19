@@ -176,6 +176,7 @@ public struct DockWidgetCard: View {
         case .sound: DockSoundCard(monitor: monitor)
         case .micCamera: DockMicCameraCard(monitor: monitor)
         case .photoFrame: DockPhotoFrameCard(monitor: monitor)
+        case .mirror: DockMirrorCard()
         default: ModulePanel(module: module, monitor: monitor)
         }
     }

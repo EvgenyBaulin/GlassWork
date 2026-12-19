@@ -23,7 +23,7 @@ public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Dock-only developer widgets.
     case github, endpoints, simulators, timestamp
     /// Dock-only personal widgets.
-    case photoFrame
+    case photoFrame, mirror
 
     public var id: String {
         rawValue
