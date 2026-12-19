@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Live settings. Changes are saved right away, and hand edits of the file apply on the fly.
+/// Live settings apply instantly; disk saves follow after editing settles.
 @MainActor
 @Observable
 public final class SettingsStore {
@@ -13,6 +13,13 @@ public final class SettingsStore {
 
     @ObservationIgnored public let backups: SettingsBackups
     @ObservationIgnored private let file: SettingsFile
+    @ObservationIgnored private let persistence: SettingsPersistence
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private var revision: UInt64 = 0
+    @ObservationIgnored private var isEditing = false
+    @ObservationIgnored private var recordedEdit = false
+    @ObservationIgnored var saveDelay = Duration.milliseconds(300)
     @ObservationIgnored private var watcher: DispatchSourceFileSystemObject?
     @ObservationIgnored private var fileWatcher: DispatchSourceFileSystemObject?
 
@@ -20,6 +27,7 @@ public final class SettingsStore {
 
     public init(file: SettingsFile = SettingsFile()) {
         self.file = file
+        persistence = SettingsPersistence(file: file)
         backups = SettingsBackups(directory: file.url.deletingLastPathComponent().appending(path: "Backups"))
         do {
             settings = try file.load() ?? AppSettings()
@@ -39,13 +47,24 @@ public final class SettingsStore {
         copy.dock.normalize()
         guard copy != settings else { return }
         if undoable {
-            pushUndo(settings)
+            if !isEditing || !recordedEdit { pushUndo(settings) }
+            recordedEdit = isEditing
             redoStack.removeAll()
         } else {
             undoStack = undoStack.map { var entry = $0; change(&entry); return entry }
             redoStack = redoStack.map { var entry = $0; change(&entry); return entry }
         }
         apply(copy)
+    }
+
+    /// A slider drag records its starting value once, even if it pauses before the next change.
+    public func setEditing(_ editing: Bool) {
+        isEditing = editing
+        recordedEdit = false
+    }
+
+    public func flush() async {
+        await saveTask?.value
     }
 
     /// Changes apply instantly, so ⌘Z is how a mistake gets reverted. Returns what changed back.
@@ -89,23 +108,43 @@ public final class SettingsStore {
         var new = new
         new.dock.normalize()
         settings = new
-        do {
-            try file.save(new)
-            lastError = nil
-        } catch {
-            lastError = error.localizedDescription
+        revision &+= 1
+        let version = revision
+        saveTask?.cancel()
+        saveTask = Task { [persistence, saveDelay] in
+            do {
+                try await Task.sleep(for: saveDelay)
+                try Task.checkCancellation()
+                try await persistence.save(new)
+                guard version == revision else { return }
+                lastError = nil
+            } catch is CancellationError {
+                return
+            } catch {
+                guard version == revision else { return }
+                lastError = error.localizedDescription
+            }
         }
     }
 
-    /// Reads the file again. The folder watcher does this on its own; the button in Settings asks for it by hand.
+    /// File events are read on the same executor as writes. Exact self-written bytes are ignored.
     public func reload() {
-        do {
-            guard let loaded = try file.load(), loaded != settings else { return }
-            settings = loaded
-            lastError = nil
-        } catch {
-            // A half-written or broken hand edit keeps the current settings until it is fixed.
-            lastError = error.localizedDescription
+        reloadTask?.cancel()
+        let version = revision
+        reloadTask = Task { [persistence] in
+            do {
+                guard let loaded = try await persistence.loadExternal(),
+                      !Task.isCancelled, version == revision else { return }
+                if loaded != settings {
+                    saveTask?.cancel()
+                    revision &+= 1
+                    settings = loaded
+                }
+                lastError = nil
+            } catch {
+                guard !Task.isCancelled, version == revision else { return }
+                lastError = error.localizedDescription
+            }
         }
     }
 

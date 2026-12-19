@@ -45,6 +45,8 @@ public enum ClipboardReader {
     public static let imageLimit = 10 * 1000 * 1000
     /// Caps the work and memory needed for one capture.
     public static let textLimit = 1000 * 1000
+    public static let sourceImageLimit = 128 * 1000 * 1000
+    public static let pixelLimit = 40 * 1000 * 1000
 
     /// Marks from nspasteboard.org. The last one is the same rule's older spelling.
     private static let privateTypes: Set<String> = [
@@ -107,7 +109,7 @@ public enum ClipboardReader {
     private static func process(_ raw: Raw, appName: String?, at date: Date) -> ClipboardCapture? {
         switch raw {
         case let .files(paths):
-            ClipboardCapture(entry: entry(.file, paths.joined(separator: "\n"), appName, date))
+            capture(files: paths, appName: appName, at: date)
         case let .text(text): capture(text: text, appName: appName, at: date)
         case let .color(hex): ClipboardCapture(entry: entry(.color, hex, appName, date))
         case let .png(data): capture(image: data, appName: appName, at: date)
@@ -116,7 +118,8 @@ public enum ClipboardReader {
     }
 
     private static func png(from data: Data) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        guard acceptsImage(data),
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let output = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)
         else { return nil }
@@ -130,7 +133,7 @@ public enum ClipboardReader {
     }
 
     private static func capture(image: Data, appName: String?, at date: Date) -> ClipboardCapture? {
-        guard image.count <= imageLimit else { return nil }
+        guard image.count <= imageLimit, acceptsImage(image) else { return nil }
         let digest = SHA256.hash(data: image).map { String(format: "%02x", $0) }.joined()
         var entry = ClipboardEntry(
             kind: .image,
@@ -159,8 +162,41 @@ public enum ClipboardReader {
             byteCount: text.utf8.count,
             appName: appName,
             date: date,
-            fingerprint: "\(kind.rawValue):\(text)"
+            fingerprint: fingerprint(kind: kind, text: text)
         )
+    }
+
+    static func fingerprint(kind: ClipboardKind, text: String) -> String {
+        let digest = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        return "\(kind.rawValue):\(digest)"
+    }
+
+    private static func capture(files: [String], appName: String?, at date: Date) -> ClipboardCapture? {
+        let text = files.joined(separator: "\n")
+        guard text.utf8.count <= textLimit else { return nil }
+        var result = entry(.file, text, appName, date)
+        result.byteCount = fileBytes(paths: files)
+        return ClipboardCapture(entry: result)
+    }
+
+    static func fileBytes(paths: [String]) -> Int {
+        var total = 0
+        for path in paths {
+            guard let size = try? URL(filePath: path).resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  size >= 0, size <= Int.max - total else { return 0 }
+            total += size
+        }
+        return total
+    }
+
+    static func acceptsImage(_ data: Data) -> Bool {
+        guard data.count <= sourceImageLimit, let size = pixelSize(of: data),
+              acceptsDimensions(width: size.width, height: size.height) else { return false }
+        return true
+    }
+
+    static func acceptsDimensions(width: Int, height: Int) -> Bool {
+        width > 0 && height > 0 && width <= pixelLimit / height
     }
 
     /// A whole string that is a web address or a hex color is that thing, not text that mentions one.

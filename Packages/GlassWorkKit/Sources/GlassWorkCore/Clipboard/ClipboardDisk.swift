@@ -33,7 +33,7 @@ actor ClipboardDisk {
         }
         let index: ClipboardIndex
         do {
-            index = try decoder.decode(ClipboardIndex.self, from: Data(contentsOf: indexURL))
+            index = try decoder.decode(ClipboardIndex.self, from: boundedData(indexURL, limit: 1024 * 1024))
             guard index.version == 1 else { throw CocoaError(.fileReadCorruptFile) }
         } catch {
             log.warning("Skipped 1 unreadable clipboard index; trying the legacy backup")
@@ -48,7 +48,10 @@ actor ClipboardDisk {
         var skipped = index.skippedCount
         for item in index.entries {
             do {
-                var entry = try decoder.decode(ClipboardEntry.self, from: Data(contentsOf: payloadURL(item.id)))
+                var entry = try decoder.decode(
+                    ClipboardEntry.self,
+                    from: boundedData(payloadURL(item.id), limit: 12 * 1024 * 1024)
+                )
                 guard entry.id == item.id, seen.insert(entry.id).inserted else {
                     throw CocoaError(.fileReadCorruptFile)
                 }
@@ -68,6 +71,7 @@ actor ClipboardDisk {
         }
         persisted = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         isLoaded = true
+        fillByteCounts(&entries)
         loadedEntries = entries
         let history = ClipboardHistory(entries: entries)
         if needsRecovery { recoveryHistory = history } else { cleanOrphans() }
@@ -75,6 +79,30 @@ actor ClipboardDisk {
     }
 
     private var loadedEntries: [ClipboardEntry] = []
+
+    private func fillByteCounts(_ entries: inout [ClipboardEntry]) {
+        for position in entries.indices {
+            if entries[position].kind == .file {
+                entries[position].byteCount = ClipboardReader.fileBytes(paths: entries[position].paths)
+            } else if let name = entries[position].imageName,
+                      let size = try? images.appending(path: name).resourceValues(forKeys: [.fileSizeKey]).fileSize
+            {
+                entries[position].byteCount = size
+            }
+        }
+    }
+
+    func imageData(name: String) -> Data? {
+        try? boundedData(images.appending(path: name), limit: ClipboardReader.imageLimit)
+    }
+
+    private func boundedData(_ url: URL, limit: Int) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        guard data.count <= limit else { throw CocoaError(.fileReadTooLarge) }
+        return data
+    }
 
     private func loadLegacy(using decoder: JSONDecoder) throws -> ClipboardHistory {
         // A previous launch may have preserved a broken index without writing a replacement yet.
@@ -85,7 +113,10 @@ actor ClipboardDisk {
         var legacy: ClipboardLegacyHistory?
         if manager.fileExists(atPath: legacyURL.path) {
             do {
-                legacy = try decoder.decode(ClipboardLegacyHistory.self, from: Data(contentsOf: legacyURL))
+                legacy = try decoder.decode(
+                    ClipboardLegacyHistory.self,
+                    from: boundedData(legacyURL, limit: ClipboardHistory.byteLimit)
+                )
             } catch {
                 log.warning("Skipped 1 unreadable clipboard legacy backup; loaded 0 entries")
                 needsRecovery = true

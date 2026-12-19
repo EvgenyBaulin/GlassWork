@@ -25,6 +25,7 @@ extension SystemMonitor {
         if demand.timeMachine {
             plan.dates.append(ReadSchedule.dueDate(last: lastTimeMachine, pace: Self.occasionalInterval, now: now))
         }
+        if let deadline = everydayDeadline(at: now) { plan.dates.append(deadline) }
         plan.everyTick = plan.everyTick || storesNeedEveryTick
         return ReadSchedule.nextWake(now: now, tickInterval: effectiveInterval, plan: plan).timeIntervalSince(now)
     }
@@ -32,7 +33,7 @@ extension SystemMonitor {
     /// Timers and Keep Awake have to end on time, the adapter has to stop, and developer modules and app lists keep
     /// their own paces. All of them look at the clock on each tick, so the loop keeps ticking for them.
     var storesNeedEveryTick: Bool {
-        !everyday.data.timers.isEmpty || everyday.isKeepingAwake || demand.nowPlaying || nowPlaying.isRunning
+        demand.nowPlaying || nowPlaying.isRunning
             || demand.liveApps || !demand.developer.isEmpty
     }
 
@@ -44,13 +45,18 @@ extension SystemMonitor {
         isWatchingStores = true
         // Only the stores: demand has its own wake, and it is set often with the same value.
         let needed = withObservationTracking {
-            !everyday.data.timers.isEmpty || everyday.isKeepingAwake || nowPlaying.isRunning
+            (everydayDeadline(at: Date()), nowPlaying.isRunning)
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
                 self.isWatchingStores = false
-                guard self.loop != nil else { return }
-                self.sleeper.wake()
+                if self.loop != nil {
+                    self.sleeper.wake()
+                } else if self.hasStopped {
+                    self.pausedLoop?.cancel()
+                    self.pausedLoop = nil
+                    self.keepTimeWhilePaused()
+                }
                 self.wakeWhenStoresNeedTicks()
             }
         }
@@ -84,6 +90,33 @@ extension SystemMonitor {
             }
         } else if !demand.disk {
             volumeWatcher = nil
+        }
+    }
+}
+
+extension SystemMonitor {
+    /// Idle and paused timers have no deadline. Keep Awake polls only while its battery rule needs data.
+    func everydayDeadline(at now: Date) -> Date? {
+        var dates = everyday.data.timers.filter { !$0.isPaused }.compactMap(\.endDate)
+        if everyday.isKeepingAwake {
+            if let end = everyday.keepAwakeEnds { dates.append(end) }
+            if everyday.keepAwakeRule.batteryFloor > 0 { dates.append(now.addingTimeInterval(pausedInterval)) }
+        }
+        return dates.min()
+    }
+
+    /// Sleep directly until useful work is due, and keep no task when nothing needs the clock.
+    func keepTimeWhilePaused() {
+        guard pausedLoop == nil, let deadline = everydayDeadline(at: Date()) else { return }
+        pausedLoop = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(max(deadline.timeIntervalSinceNow, 0))) } catch { return }
+            guard let self, !Task.isCancelled, hasStopped else { return }
+            let needsBattery = everyday.isKeepingAwake && everyday.keepAwakeRule.batteryFloor > 0
+            let battery = needsBattery ? await Task.detached { BatteryReader.sample() }.value : nil
+            guard !Task.isCancelled, hasStopped else { return }
+            everyday.tick(at: Date(), battery: battery)
+            pausedLoop = nil
+            keepTimeWhilePaused()
         }
     }
 }

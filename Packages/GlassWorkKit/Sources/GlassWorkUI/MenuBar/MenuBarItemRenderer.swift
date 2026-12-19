@@ -187,7 +187,7 @@ public final class MenuBarItemRenderer {
     private func drawArtwork(_ content: ItemContent, at x: inout CGFloat) {
         let side: CGFloat = 16
         let frame = CGRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
-        if let data = content.artwork, let image = NSImage(data: data) {
+        if let data = content.artwork, let image = ArtworkCache.shared.prepared(data, id: content.artworkID)?.image {
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(roundedRect: frame, xRadius: 3, yRadius: 3).addClip()
             image.draw(in: frame)

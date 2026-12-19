@@ -156,7 +156,9 @@ struct ClipboardCaptureTests {
 
     @Test func anImageOfExactlyTenMegabytesIsKept() {
         let pasteboard = FakePasteboard()
-        pasteboard.image = Data(count: ClipboardReader.imageLimit)
+        var data = pngData()
+        data.append(Data(count: ClipboardReader.imageLimit - data.count))
+        pasteboard.image = data
 
         #expect(capture(pasteboard)?.entry.byteCount == ClipboardReader.imageLimit)
     }
@@ -191,6 +193,25 @@ struct ClipboardCaptureTests {
         #expect(result.entry.pixelWidth == 3)
         #expect(result.entry.pixelHeight == 2)
         #expect(result.image?.prefix(8) == Data([137, 80, 78, 71, 13, 10, 26, 10]))
+    }
+
+    @Test func capturedFileSizeComesFromFileMetadata() async throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let first = folder.appending(path: "one.pdf")
+        let second = folder.appending(path: "two.pdf")
+        try Data(count: 12000).write(to: first)
+        try Data(count: 34000).write(to: second)
+        let pasteboard = FakePasteboard()
+        pasteboard.paths = [first.path, second.path]
+        let task = try #require(ClipboardReader.captureInBackground(
+            from: pasteboard, app: safari, settings: ClipboardSettings(), at: now
+        ))
+        let result = try #require(await task.value)
+        #expect(result.entry.byteCount == 46000)
+        pasteboard.paths.append(folder.appending(path: "missing").path)
+        #expect(capture(pasteboard)?.entry.byteCount == 0)
     }
 
     private func pngData() -> Data {
@@ -418,6 +439,37 @@ struct ClipboardStoreTests {
         await ClipboardStore(folder: folder).load(at: now)
 
         #expect(!FileManager.default.fileExists(atPath: orphan.path(percentEncoded: false)))
+    }
+
+    @Test func imageAppearsImmediatelyButItsURLsWaitForDiskReadiness() async throws {
+        let store = ClipboardStore(folder: temporaryFolder())
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let image = capture("", image: Data([1, 2, 3]))
+        store.add(image)
+        #expect(store.history.entries.map(\.id) == [image.entry.id])
+        #expect(store.imageURL(for: image.entry) == nil)
+        #expect(store.thumbnailURL(for: image.entry) == nil)
+        #expect(await store.imageData(for: image.entry) == image.image)
+        await store.flush()
+        let url = try #require(store.imageURL(for: image.entry))
+        #expect(try Data(contentsOf: url) == image.image)
+        #expect(await store.imageData(for: image.entry) == image.image)
+    }
+
+    @Test func failedImageWriteKeepsThePlaceholderAndBytesForRetry() async throws {
+        let blocked = temporaryFolder()
+        try Data([0]).write(to: blocked)
+        defer { try? FileManager.default.removeItem(at: blocked) }
+        let store = ClipboardStore(folder: blocked)
+        let image = capture("", image: Data([1, 2, 3]))
+        store.add(image)
+        await store.flush()
+        #expect(store.imageURL(for: image.entry) == nil)
+        #expect(await store.imageData(for: image.entry) == image.image)
+        try FileManager.default.removeItem(at: blocked)
+        store.togglePin(image.entry)
+        await store.flush()
+        #expect(store.imageURL(for: image.entry) != nil)
     }
 
     /// Image files are written in the background, so tests wait for the outcome instead of a fixed time.

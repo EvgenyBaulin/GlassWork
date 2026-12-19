@@ -514,7 +514,9 @@ extension DockController {
         actions.windows = { [weak self] in self?.windows(of: $0) ?? [] }
         actions.raiseWindow = { [weak self] app, window in
             if let running = self?.runningApp(app) {
-                DockAppWindows.raise(window, of: running)
+                running.activate()
+                let pid = running.processIdentifier
+                Task { await WindowAccessibility.shared.raise(window, pid: pid) }
             }
         }
         actions.canOpenNewWindow = { [weak self] in
@@ -522,7 +524,9 @@ extension DockController {
         }
         actions.newWindow = { [weak self] app in
             if let running = self?.runningApp(app) {
-                DockAppWindows.newWindow(of: running)
+                running.activate()
+                let pid = running.processIdentifier
+                Task { await WindowAccessibility.shared.newWindow(pid: pid) }
             }
         }
         actions.turnOffPreset = { [weak self] in self?.turnOffPreset() }

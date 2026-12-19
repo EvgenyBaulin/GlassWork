@@ -45,6 +45,7 @@ extension ItemContent {
         content.glyph = .bars(equalizer(phase: session.isPlaying ? Int(date.timeIntervalSince1970 / 2) : nil))
         if session.isPlaying {
             content.artwork = store.artwork
+            content.artworkID = session.artworkID
         } else {
             content.symbol = "pause.fill"
             content.isDimmed = true

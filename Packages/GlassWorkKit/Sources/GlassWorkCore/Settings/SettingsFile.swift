@@ -18,7 +18,8 @@ public struct SettingsFile: Sendable {
         return try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: url))
     }
 
-    public func save(_ settings: AppSettings) throws {
+    @discardableResult
+    public func save(_ settings: AppSettings) throws -> Data {
         var settings = settings
         settings.dock.normalize()
         let encoder = JSONEncoder()
@@ -27,7 +28,7 @@ public struct SettingsFile: Sendable {
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
         let existing = existingObject()
         let merged = Self.overlay(object, on: existing)
-        guard !NSDictionary(dictionary: merged).isEqual(to: existing) else { return }
+        guard !NSDictionary(dictionary: merged).isEqual(to: existing) else { return try Data(contentsOf: url) }
         let data = try JSONSerialization.data(
             withJSONObject: merged,
             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -37,6 +38,7 @@ public struct SettingsFile: Sendable {
             withIntermediateDirectories: true
         )
         try data.write(to: url, options: .atomic)
+        return data
     }
 
     private func existingObject() -> [String: Any] {

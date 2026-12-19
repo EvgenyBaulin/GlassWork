@@ -3,6 +3,7 @@ import GlassWorkCore
 import SwiftUI
 
 /// Text and accents shared by both sizes of the same event.
+@MainActor
 struct IslandPresentation {
     let event: IslandEvent
     let now: Date
@@ -31,10 +32,14 @@ struct IslandPresentation {
     }
 
     private var artworkTint: Color {
-        guard let data = event.context.artwork, let bitmap = NSBitmapImageRep(data: data),
-              let color = bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)
-        else { return Palette.pink }
+        guard let data = event.context.artwork,
+              let color = ArtworkCache.shared.prepared(data, id: artworkID)?.tint else { return Palette.pink }
         return Color(nsColor: color)
+    }
+
+    var artworkID: String? {
+        guard case let .nowPlaying(session) = event.detail else { return nil }
+        return session.artworkID ?? "\(session.bundleID ?? ""):\(session.track.title):\(session.track.artist ?? "")"
     }
 
     var symbol: String {

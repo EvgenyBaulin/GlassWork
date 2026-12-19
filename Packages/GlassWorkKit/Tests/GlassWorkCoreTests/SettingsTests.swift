@@ -87,12 +87,13 @@ struct SettingsTests {
         #expect(settings.modules.count == ModuleID.allCases.count)
     }
 
-    @Test func storeSavesChanges() throws {
+    @Test func storeSavesChanges() async throws {
         let file = temporaryFile()
         let store = SettingsStore(file: file)
 
         store.update { $0.update(.disk) { $0.mode = .menuBar } }
 
+        await store.flush()
         #expect(try file.load()?.module(.disk)?.mode == .menuBar)
     }
 }

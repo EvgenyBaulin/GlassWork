@@ -50,7 +50,7 @@ struct SettingsWatchTests {
         try file.save(AppSettings())
         let store = SettingsStore(file: file)
         store.update { $0.keepsDiagnosticLog = true }
-        try await Task.sleep(for: .milliseconds(100))
+        await store.flush()
 
         try writeInPlace(encoded { $0.numberStyle = .precise }, to: file.url)
         try await waitUntil { store.settings.numberStyle == .precise }
@@ -69,7 +69,7 @@ struct SettingsWatchTests {
             try await waitUntil { store.settings.hiding.autoHideSeconds == seconds }
             #expect(store.settings.hiding.autoHideSeconds == seconds)
             store.update { $0.update(.gpu) { $0.options["round"] = String(round) } }
-            try await Task.sleep(for: .milliseconds(50))
+            await store.flush()
         }
     }
 
@@ -105,7 +105,7 @@ struct SettingsWatchTests {
         try file.save(AppSettings())
         let store = SettingsStore(file: file)
         store.update { $0.numberStyle = .precise }
-        try await Task.sleep(for: .milliseconds(100))
+        await store.flush()
 
         try writeInPlace(Data("{ not json".utf8), to: file.url)
         try await waitUntil { store.lastError != nil }

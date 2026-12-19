@@ -47,6 +47,7 @@ final class MainWindowController {
             MainWindowContent(route: $0, model: self.model, navigation: self.navigation)
         }
         .environment(\.panelActions, model.actions)
+        .environment(\.settingsEditing, model.store.setEditing)
         .environment(\.fanControl, model.fans)
         .environment(\.chargeControl, model.charging)
         .appLocale()

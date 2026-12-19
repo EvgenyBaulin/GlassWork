@@ -4,11 +4,17 @@ import GlassWorkCore
 @MainActor
 enum DockFinder {
     static func open() {
+        Task { await openInBackground() }
+    }
+
+    private static func openInBackground() async {
         let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
         let preferences = "com.apple.finder" as CFString
         _ = CFPreferencesAppSynchronize(preferences)
+        let pid = finder?.processIdentifier
+        let hasWindows = if let pid { await WindowAccessibility.shared.hasWindows(pid: pid) } else { false }
         let action = DockFinderClick.resolve(
-            hasWindows: finder.map { DockAppWindows.hasWindows(pid: $0.processIdentifier) } ?? false,
+            hasWindows: hasWindows,
             newWindowTarget: CFPreferencesCopyAppValue("NewWindowTarget" as CFString, preferences) as? String,
             newWindowTargetPath: CFPreferencesCopyAppValue("NewWindowTargetPath" as CFString, preferences) as? String
         )

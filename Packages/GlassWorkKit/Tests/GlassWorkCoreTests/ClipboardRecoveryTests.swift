@@ -259,7 +259,10 @@ struct ClipboardRecoveryTests {
         let thumbnail = folder.appending(path: "Thumbnails/sample.png")
         try Data("bad thumbnail".utf8).write(to: thumbnail)
         let loaded = try await ClipboardDisk(folder: folder).load()
-        #expect(loaded.entries == [entry])
+        // The byte count is measured from the stored original.
+        var expected = entry
+        expected.byteCount = data.count
+        #expect(loaded.entries == [expected])
         let recovered = await ClipboardThumbnails().load(thumbnail, size: 56)
         #expect(recovered != nil)
         try Data("bad original".utf8).write(to: folder.appending(path: "Images/sample.png"))

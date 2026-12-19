@@ -72,7 +72,7 @@ struct DockNormalizationEdgeTests {
         #expect(try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(dock)) == dock)
     }
 
-    @Test func settingsMutationsImportsUndoAndRedoKeepTheRequiredItems() throws {
+    @Test func settingsMutationsImportsUndoAndRedoKeepTheRequiredItems() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "DockRequired-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = SettingsFile(url: directory.appending(path: "settings.json"))
@@ -93,6 +93,7 @@ struct DockNormalizationEdgeTests {
         store.replace(with: imported, backup: false)
         #expect(store.settings.dock.items == [.app(.finder)])
         #expect(store.settings.dock.showsTrash)
+        await store.flush()
         #expect(try file.load() == store.settings)
     }
 }

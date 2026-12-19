@@ -52,11 +52,12 @@ struct ArtworkTile: View {
     let data: Data?
     let size: CGFloat
     var radius: CGFloat?
+    var artworkID: String?
 
     var body: some View {
         let corner = radius ?? size * 0.14
         Group {
-            if let data, let image = NSImage(data: data) {
+            if let data, let image = ArtworkCache.shared.prepared(data, id: artworkID)?.image {
                 // A tinted or clear desktop draws images as a flat white shape unless told otherwise.
                 Image(nsImage: image)
                     .resizable()

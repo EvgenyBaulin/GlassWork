@@ -20,6 +20,7 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
     public var retentionDays = 30
     /// How many entries are kept, pinned ones aside.
     public var historyLimit = ClipboardHistory.entryLimit
+    public var byteLimit = ClipboardHistory.byteLimit
     public static let historyLimits = [50, 100, 250, 500]
     /// Pastes without formatting unless ⌥ is held, instead of the other way round.
     public var pastesPlainByDefault = false
@@ -30,7 +31,8 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case isRecording, pasteOnClick, retentionDays, historyLimit, pastesPlainByDefault, excludedApps, showsLastItem
+        case isRecording, pasteOnClick, retentionDays, historyLimit, byteLimit, pastesPlainByDefault, excludedApps,
+             showsLastItem
     }
 
     public init(from decoder: Decoder) throws {
@@ -39,6 +41,7 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
         pasteOnClick = try container.decodeIfPresent(Bool.self, forKey: .pasteOnClick) ?? false
         retentionDays = try container.decodeIfPresent(Int.self, forKey: .retentionDays) ?? 30
         historyLimit = try container.decodeIfPresent(Int.self, forKey: .historyLimit) ?? ClipboardHistory.entryLimit
+        byteLimit = try container.decodeIfPresent(Int.self, forKey: .byteLimit) ?? ClipboardHistory.byteLimit
         pastesPlainByDefault = try container.decodeIfPresent(Bool.self, forKey: .pastesPlainByDefault) ?? false
         excludedApps = try container.decodeIfPresent([String].self, forKey: .excludedApps)
             ?? Self.defaultExcludedApps
@@ -76,7 +79,8 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
         self.byteCount = byteCount
         self.appName = appName
         self.date = date
-        self.fingerprint = fingerprint
+        self.fingerprint = fingerprint == "\(kind.rawValue):\(text)"
+            ? ClipboardReader.fingerprint(kind: kind, text: text) : fingerprint
         metadata = ClipboardMetadata(text: text, kind: kind, appName: appName)
     }
 
@@ -98,6 +102,9 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
         date = try values.decode(Date.self, forKey: .date)
         isPinned = try values.decode(Bool.self, forKey: .isPinned)
         fingerprint = try values.decode(String.self, forKey: .fingerprint)
+        if fingerprint == "\(kind.rawValue):\(text)" {
+            fingerprint = ClipboardReader.fingerprint(kind: kind, text: text)
+        }
         metadata = try values.decodeIfPresent(ClipboardMetadata.self, forKey: .metadata)
             ?? ClipboardMetadata(text: text, kind: kind, appName: appName)
     }
@@ -107,6 +114,9 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
     }
 
     public var paths: [String] { metadata.paths }
+
+    /// Referenced files stay outside history storage; only their paths occupy its budget.
+    public var storageByteCount: Int { kind == .image ? max(byteCount, 0) : text.utf8.count }
 
     /// A bounded first line for lists; image dimensions can be filled in after capture.
     public var title: String {
@@ -122,6 +132,7 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
 /// The history itself: newest first, no repeats, and the storage limits.
 public struct ClipboardHistory: Codable, Sendable, Equatable {
     public static let entryLimit = 500
+    public static let byteLimit = 500 * 1000 * 1000
 
     public private(set) var entries: [ClipboardEntry] = []
 
@@ -149,9 +160,12 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
         return old
     }
 
-    /// Drops what is past its limits and returns it. Pinned entries are never dropped.
+    /// Pins survive age, count and byte limits. The byte budget evicts only the oldest unpinned entries,
+    /// so pins alone may exceed it.
     @discardableResult
-    public mutating func prune(at date: Date, retentionDays: Int, limit: Int = entryLimit) -> [ClipboardEntry] {
+    public mutating func prune(
+        at date: Date, retentionDays: Int, limit: Int = entryLimit, byteLimit: Int = byteLimit
+    ) -> [ClipboardEntry] {
         let oldest = date.addingTimeInterval(-Double(retentionDays) * 86400)
         let room = max(limit - pinned.count, 0)
         var kept = 0
@@ -163,6 +177,15 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
             removed.append(entry)
             return true
         }
+        var remaining = entries.reduce(0.0) { $0 + Double($1.storageByteCount) }
+        let budget = Double(max(byteLimit, 0))
+        var evicted: Set<UUID> = []
+        for entry in entries.reversed() where !entry.isPinned && remaining > budget {
+            evicted.insert(entry.id)
+            remaining -= Double(entry.storageByteCount)
+            removed.append(entry)
+        }
+        entries.removeAll { evicted.contains($0.id) }
         return removed
     }
 

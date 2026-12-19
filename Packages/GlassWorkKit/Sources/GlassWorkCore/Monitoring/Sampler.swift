@@ -11,6 +11,7 @@ struct EventReads: OptionSet, Sendable {
 /// Holds counters between reads and keeps all system calls off the main thread.
 actor Sampler {
     struct Reading: Sendable {
+        var date = Date()
         var cpu: CPUSample?
         var loadAverage: [Double] = []
         var memory: MemorySample?
@@ -25,6 +26,8 @@ actor Sampler {
         var devices: [DeviceBattery]?
     }
 
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
     private var ticks: [CPUTicks] = []
     private var interfaces: [InterfaceCounters] = []
     private var interfacesDate = Date()
@@ -50,8 +53,10 @@ actor Sampler {
         events: EventReads,
         temperature: SensorChoice
     ) async -> Reading {
+        await acquire()
+        defer { release() }
         var reading = Reading()
-        let now = Date()
+        let now = reading.date
         if takes(.cpu, wanted: demand.cpu, demand: demand, at: now) {
             readCPU(into: &reading)
         }
@@ -85,6 +90,19 @@ actor Sampler {
             reading.battery = BatteryReader.sample()
         }
         return reading
+    }
+
+    /// Actor isolation alone does not exclude another pass while ProcessList suspends.
+    private func acquire() async {
+        if busy {
+            await withCheckedContinuation { waiters.append($0) }
+        } else {
+            busy = true
+        }
+    }
+
+    private func release() {
+        if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
     }
 
     /// What the loop has to wait for, from what each demanded metric last read.
