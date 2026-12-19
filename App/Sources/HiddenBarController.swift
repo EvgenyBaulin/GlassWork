@@ -15,7 +15,10 @@ final class HiddenBarController {
     private unowned let bar: StatusBarController
     private var panel: GlassPanel?
     private var dismissal: TransientDismissal?
-    private var resize: NSObjectProtocol?
+    /// Where the open bar hangs from: it grows and shrinks to the left and down.
+    private var topRight = CGPoint.zero
+    /// Counts openings and closings, so a closed bar stops following what it shows.
+    private var generation = 0
     private var reading: Task<Void, Never>?
     private var work: Task<Void, Never>?
     /// The last reading taken with every item on screen.
@@ -71,19 +74,27 @@ final class HiddenBarController {
         model.showsAlwaysHidden = option && model.hasAlwaysHidden
         model.message = nil
         model.maxRowWidth = nil
+        // Measured at the size it wants: without this the hosting view reports the smallest it can squeeze into.
         let view = HiddenBarView(model: model)
+            .fixedSize()
             .glassEffect(.regular, in: .rect(cornerRadius: HiddenBarView.cornerRadius))
         let hosting = NSHostingView(rootView: view)
-        hosting.sizingOptions = [.intrinsicContentSize]
-        // Hung just under the menu bar, the window would get the notch's safe area, which changes its size, which
-        // moves it, which changes the safe area again. The bar has nothing to keep clear of, so it takes none.
+        // The bar sizes its window itself, after each change has landed. Left to the hosting view, the window is
+        // resized in the middle of its own layout, which moves the view, which asks for another layout, until
+        // AppKit gives up with an exception and the app quits.
+        hosting.sizingOptions = []
+        // Hung just under the menu bar, the window would get the notch's safe area. The bar has nothing to keep
+        // clear of, so it takes none.
         hosting.safeAreaRegions = []
         let window = GlassPanel()
         window.contentView = hosting
-        window.setFrame(frame(for: hosting.fittingSize), display: false)
+        let place = frame(for: hosting.fittingSize)
+        window.setFrame(place, display: false)
         window.makeKeyAndOrderFront(nil)
         panel = window
-        resize = keepTopRight(of: window)
+        topRight = CGPoint(x: place.maxX, y: place.maxY)
+        generation += 1
+        followContent(generation)
         let dismissal = TransientDismissal(panel: window, isStatusItem: { [weak app] in
             app?.isStatusItem($0) ?? false
         }) { [weak self] in self?.close() }
@@ -96,10 +107,7 @@ final class HiddenBarController {
         guard let panel else { return }
         dismissal?.stop()
         dismissal = nil
-        if let resize {
-            NotificationCenter.default.removeObserver(resize)
-        }
-        resize = nil
+        generation += 1
         panel.close()
         self.panel = nil
     }
@@ -354,34 +362,39 @@ final class HiddenBarController {
         return CGRect(x: x, y: top - size.height, width: size.width, height: size.height)
     }
 
-    /// The bar grows and shrinks as items are read; it stays hung from its top right corner.
-    private func keepTopRight(of window: NSWindow) -> NSObjectProtocol {
-        let corner = CGPoint(x: window.frame.maxX, y: window.frame.maxY)
-        return NotificationCenter.default.addObserver(
-            forName: NSWindow.didResizeNotification,
-            object: window,
-            queue: .main
-        ) { [weak window, weak self] _ in
-            // The notice comes in the middle of the window's layout, when the hosting view resizes it. Moving the
-            // window or changing what the view shows right then starts another layout inside this one, which
-            // AppKit stops with an exception, so both wait until the layout is over.
-            DispatchQueue.main.async {
+    /// The bar grows and shrinks as items are read: each change resizes it once it has landed.
+    private func followContent(_ opened: Int) {
+        withObservationTracking {
+            _ = (model.items, model.pictures, model.message, model.hasAccessibility, model.hasAlwaysHidden)
+            _ = (model.showsAlwaysHidden, model.maxRowWidth, model.busyItem)
+        } onChange: { [weak self] in
+            // Told before the change is made: size the bar on the next turn, when the view shows it.
+            DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let window, window.isVisible else { return }
-                    self?.fitOnScreen(window)
-                    guard window.frame.maxX != corner.x || window.frame.maxY != corner.y else { return }
-                    window.setFrameTopLeftPoint(CGPoint(x: max(corner.x - window.frame.width, 8), y: corner.y))
+                    guard let self, self.generation == opened else { return }
+                    self.fitToContent()
+                    self.followContent(opened)
                 }
             }
         }
     }
 
-    /// Too many items for the screen: the rows scroll sideways instead of running off it.
-    private func fitOnScreen(_ window: NSWindow) {
-        guard let screen = window.screen ?? NSScreen.main, model.maxRowWidth == nil else { return }
-        let room = screen.visibleFrame.width - 16
-        guard window.frame.width > room else { return }
-        model.maxRowWidth = room - Self.controlsWidth
+    /// Sized to what the bar shows, still hung from its top right corner. Too many items for the screen: the rows
+    /// scroll sideways instead of running off it.
+    private func fitToContent() {
+        guard let panel, let hosting = panel.contentView else { return }
+        let size = hosting.fittingSize
+        if model.maxRowWidth == nil, let screen = panel.screen ?? NSScreen.main {
+            let room = screen.visibleFrame.width - 16
+            if size.width > room {
+                // The change sizes the bar again.
+                model.maxRowWidth = room - Self.controlsWidth
+                return
+            }
+        }
+        guard size != panel.frame.size else { return }
+        let x = max(topRight.x - size.width, 8)
+        panel.setFrame(CGRect(x: x, y: topRight.y - size.height, width: size.width, height: size.height), display: true)
     }
 
     private func makeActions() -> HiddenBarActions {
