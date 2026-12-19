@@ -47,11 +47,20 @@ struct WelcomeView: View {
             OnboardingSetPicker(selected: $sets)
         case 2:
             Text(loc("Permissions")).font(.title.weight(.semibold))
-            OnboardingPermissionsView(rows: permissionRows, open: PermissionReader.openSettings)
-                .task { await refreshGranted() }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    Task { await refreshGranted() }
+            OnboardingPermissionsView(rows: permissionRows) { permission in
+                Task {
+                    let isNotAsked = await PermissionReader.notAsked().contains(permission)
+                    await PermissionAsker.fix(permission, isNotAsked: isNotAsked)
+                    await refreshGranted()
                 }
+            }
+            // The answer comes from System Settings or a macOS prompt, so the step looks again on its own.
+            .task {
+                while !Task.isCancelled {
+                    await refreshGranted()
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
         default:
             OnboardingSummaryView(
                 sets: OnboardingSet.allCases.filter(sets.contains),
@@ -74,7 +83,10 @@ struct WelcomeView: View {
     }
 
     private func refreshGranted() async {
-        granted = await PermissionReader.granted()
+        let now = await PermissionReader.granted()
+        if now != granted {
+            granted = now
+        }
     }
 
     private func advance() {

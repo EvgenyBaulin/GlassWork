@@ -5935,18 +5935,12 @@
         }
       }
     },
-    "Not needed means no enabled module uses it. The list updates when you return from Settings.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not needed means no enabled module uses it. The list updates when you return from Settings."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Не нужно» значит, что ни один включённый модуль его не использует. Список обновляется, когда вы возвращаетесь из Настроек."
+    "Not needed means no enabled module uses it. The list updates by itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Не нужно» — значит, ни один включённый модуль его не использует. Список обновляется сам."
           }
         }
       }
@@ -14017,6 +14011,16 @@
         }
       }
     },
+    "macOS turns on Screen Recording for GlassWork after it starts again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS включит запись экрана для GlassWork после перезапуска."
+          }
+        }
+      }
+    },
     "now": {
       "localizations": {
         "en": {
@@ -14967,6 +14971,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выключен"
+          }
+        }
+      }
+    },
+    "Switched on in System Settings but shown as not granted? macOS kept it for an earlier build of GlassWork. Click Allow… to clear that and allow it again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Системных настройках включено, а здесь «Не выдано»? macOS сохранил разрешение для прежней сборки GlassWork. Нажмите «Разрешить…», чтобы сбросить его и выдать заново."
           }
         }
       }
@@ -22849,6 +22863,16 @@
         }
       }
     },
+    "Restart GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустить GlassWork"
+          }
+        }
+      }
+    },
     "Logs": {
       "localizations": {
         "ru": {
@@ -28625,6 +28649,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезагрузите, чтобы освободить своп и память"
+          }
+        }
+      }
+    },
+    "Restart to finish" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустите, чтобы завершить"
           }
         }
       }

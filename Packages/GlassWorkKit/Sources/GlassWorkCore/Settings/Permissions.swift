@@ -29,6 +29,49 @@ public enum Permission: String, CaseIterable, Sendable, Identifiable {
         // The addresses are literals above, so this cannot fail.
         return URL(string: address) ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
     }
+
+    /// Whether the app can bring up the macOS prompt itself, which also puts it in the System Settings list.
+    /// The menu bar and Full Disk Access have no prompt: only System Settings changes them.
+    public var canAsk: Bool {
+        switch self {
+        case .menuBar, .fullDiskAccess: false
+        default: true
+        }
+    }
+
+    /// The name `tccutil` knows the permission by, when macOS keeps it in its privacy records.
+    ///
+    /// A record made for an earlier build of the app, signed by another team, stays switched on in the list
+    /// while macOS no longer applies it. Resetting the app's own record lets it ask again.
+    public var privacyService: String? {
+        switch self {
+        case .calendars: "Calendar"
+        case .reminders: "Reminders"
+        case .screenRecording: "ScreenCapture"
+        case .accessibility: "Accessibility"
+        case .photos: "Photos"
+        case .contacts: "AddressBook"
+        case .menuBar, .location, .notifications, .fullDiskAccess: nil
+        }
+    }
+}
+
+/// What a click on a permission that is not granted does.
+public enum PermissionFix: Sendable, Equatable {
+    /// macOS has never asked: bring up its prompt.
+    case ask
+    /// macOS has a record that does not let the app in: clear the app's own record, then ask again.
+    case resetAndAsk
+    /// Only System Settings can change it.
+    case openSettings
+
+    public static func fix(for permission: Permission, isNotAsked: Bool) -> PermissionFix {
+        guard permission.canAsk else { return .openSettings }
+        if isNotAsked {
+            return .ask
+        }
+        return permission.privacyService == nil ? .openSettings : .resetAndAsk
+    }
 }
 
 public enum PermissionState: Sendable, Equatable {

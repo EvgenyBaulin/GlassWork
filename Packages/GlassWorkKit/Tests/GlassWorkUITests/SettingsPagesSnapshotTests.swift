@@ -74,6 +74,17 @@ struct SettingsPagesSnapshotTests {
         snapshotPanel(page(PermissionsPaneView(rows: rows) { _ in }, dark: dark), name: "permissions", dark: dark)
     }
 
+    /// Screen Recording was allowed in this run: the page offers to start GlassWork again.
+    @Test(arguments: [true, false])
+    func permissionsRestart(dark: Bool) {
+        let rows = [
+            PermissionRowModel(permission: .calendars, state: .granted),
+            PermissionRowModel(permission: .screenRecording, state: .notGranted),
+        ]
+        let view = PermissionsPaneView(rows: rows, needsRestart: true, open: { _ in }, restart: {})
+        snapshotPanel(page(view, dark: dark), name: "permissions-restart", dark: dark)
+    }
+
     @Test(arguments: [true, false])
     func about(dark: Bool) {
         // Stands in for the app icon, which the app reads from its bundle.

@@ -16,6 +16,33 @@ struct PermissionsTests {
         #expect(PermissionNeeds.state(isNeeded: false, isGranted: false) == .notNeeded)
     }
 
+    @Test func fixAsksWhenMacOSHasNotAskedYet() {
+        #expect(PermissionFix.fix(for: .reminders, isNotAsked: true) == .ask)
+        #expect(PermissionFix.fix(for: .location, isNotAsked: true) == .ask)
+        #expect(PermissionFix.fix(for: .notifications, isNotAsked: true) == .ask)
+    }
+
+    @Test func fixResetsAStaleRecordBeforeAskingAgain() {
+        #expect(PermissionFix.fix(for: .accessibility, isNotAsked: false) == .resetAndAsk)
+        #expect(PermissionFix.fix(for: .screenRecording, isNotAsked: false) == .resetAndAsk)
+        #expect(PermissionFix.fix(for: .reminders, isNotAsked: false) == .resetAndAsk)
+    }
+
+    @Test func fixOpensSettingsWhenOnlySettingsCanChangeIt() {
+        #expect(PermissionFix.fix(for: .menuBar, isNotAsked: true) == .openSettings)
+        #expect(PermissionFix.fix(for: .fullDiskAccess, isNotAsked: true) == .openSettings)
+        #expect(PermissionFix.fix(for: .location, isNotAsked: false) == .openSettings)
+        #expect(PermissionFix.fix(for: .notifications, isNotAsked: false) == .openSettings)
+    }
+
+    @Test func everyAskablePermissionWithARecordHasAPrivacyService() {
+        let withRecord: [Permission] = [.calendars, .reminders, .screenRecording, .accessibility, .photos, .contacts]
+        for permission in withRecord {
+            #expect(permission.privacyService != nil)
+        }
+        #expect(Permission.fullDiskAccess.privacyService == nil)
+    }
+
     @Test func aModuleNeedsItsPermissionUnlessOff() {
         var calendarOn = settings { $0.update(.calendar) { $0.mode = .hubOnly } }
         #expect(PermissionNeeds.needed(in: calendarOn).contains(.calendars))
