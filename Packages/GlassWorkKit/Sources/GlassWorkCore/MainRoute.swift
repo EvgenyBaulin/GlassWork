@@ -1,6 +1,6 @@
 /// The sections retained by the main window, including features hidden for release.
 public enum MainSection: String, CaseIterable, Identifiable, Sendable {
-    case overview, apps, updates, clipboard, windowTiles, unlock, menuBar, widgets, dock, settings
+    case overview, apps, updates, clipboard, windowTiles, networkProtection, unlock, menuBar, widgets, dock, settings
 
     public var id: String {
         rawValue

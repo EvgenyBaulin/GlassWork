@@ -42,6 +42,8 @@ public struct PanelActions {
     public var openFanCurves: () -> Void
     /// The options a module has in Settings, for the panels that follow them.
     public var moduleOptions: (ModuleID) -> [String: String]
+    /// Brings the main window to one of its sections.
+    public var openMainSection: (MainSection) -> Void
 
     public init(
         openSettings: @escaping (ModuleID) -> Void = { _ in },
@@ -56,7 +58,8 @@ public struct PanelActions {
         useClipboardEntry: @escaping (ClipboardEntry, Bool) -> Void = { _, _ in },
         isPasteAllowed: @escaping () -> Bool = { false },
         openFanCurves: @escaping () -> Void = {},
-        moduleOptions: @escaping (ModuleID) -> [String: String] = { _ in [:] }
+        moduleOptions: @escaping (ModuleID) -> [String: String] = { _ in [:] },
+        openMainSection: @escaping (MainSection) -> Void = { _ in }
     ) {
         self.openSettings = openSettings
         self.detach = detach
@@ -71,6 +74,7 @@ public struct PanelActions {
         self.isPasteAllowed = isPasteAllowed
         self.openFanCurves = openFanCurves
         self.moduleOptions = moduleOptions
+        self.openMainSection = openMainSection
     }
 }
 
