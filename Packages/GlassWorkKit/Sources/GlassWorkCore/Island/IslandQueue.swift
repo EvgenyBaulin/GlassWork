@@ -2,6 +2,8 @@ import Foundation
 
 public struct IslandQueue: Sendable, Equatable {
     public var events: [IslandEvent]
+    public var compactMutedKinds: Set<IslandEventKind> = []
+    public var priorities: [String: Int] = [:]
 
     public init(events: [IslandEvent] = []) {
         self.events = events
@@ -9,8 +11,10 @@ public struct IslandQueue: Sendable, Equatable {
 
     public var ordered: [IslandEvent] {
         events.sorted {
-            if $0.kind.importance != $1.kind.importance {
-                return $0.kind.importance < $1.kind.importance
+            let leftPriority = priorities[$0.kind.rawValue] ?? $0.kind.importance
+            let rightPriority = priorities[$1.kind.rawValue] ?? $1.kind.importance
+            if leftPriority != rightPriority {
+                return leftPriority < rightPriority
             }
             if $0.since != $1.since {
                 return $0.since > $1.since
@@ -22,12 +26,16 @@ public struct IslandQueue: Sendable, Equatable {
     // The two occupants and overflow flag describe one queue projection.
     // swiftlint:disable:next large_tuple
     public var wings: (left: IslandEvent?, right: IslandEvent?, hasMore: Bool) {
-        let sorted = ordered
+        let sorted = compactEvents
         return (sorted.first, sorted.dropFirst().first, sorted.count > 2)
     }
 
     public var pages: [IslandEvent] {
         ordered
+    }
+
+    public var compactEvents: [IslandEvent] {
+        ordered.filter { !compactMutedKinds.contains($0.kind) }
     }
 
     public mutating func removeExpired(at date: Date) {

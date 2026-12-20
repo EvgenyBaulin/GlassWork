@@ -145,36 +145,6 @@ public struct AlertSettings: Codable, Sendable, Equatable {
     public init() {}
 }
 
-public struct IslandSettings: Codable, Sendable, Equatable {
-    public var isEnabled = true
-    public var expandsOnHover = false
-    public var miniWidgets = IslandMiniSet()
-    /// What the island does not react to.
-    public var mutedEvents = IslandMutedKinds()
-    public var eventDuration = IslandEventDuration.normal
-    /// Files dropped on the notch go to the Shelf; it also needs the Shelf module on.
-    public var dropsOnShelf = true
-
-    public init() {}
-
-    /// Missing keys keep their defaults, so a file from an older version reacts to everything.
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
-        expandsOnHover = try container.decodeIfPresent(Bool.self, forKey: .expandsOnHover) ?? false
-        miniWidgets = try container.decodeIfPresent(IslandMiniSet.self, forKey: .miniWidgets) ?? IslandMiniSet()
-        mutedEvents = try container.decodeIfPresent(IslandMutedKinds.self, forKey: .mutedEvents)
-            ?? IslandMutedKinds()
-        eventDuration = (try? container.decodeIfPresent(IslandEventDuration.self, forKey: .eventDuration)) ?? .normal
-        dropsOnShelf = (try? container.decodeIfPresent(Bool.self, forKey: .dropsOnShelf)) ?? true
-    }
-
-    /// What the island has to listen to for the events it reacts to.
-    public var feedNeeds: IslandFeedNeeds {
-        isEnabled ? IslandFeedNeeds(allowing: mutedEvents) : .none
-    }
-}
-
 public struct AppSettings: Codable, Sendable, Equatable {
     public var version = 1
     public var sessionRestore = SessionRestoreBehavior.withUndo

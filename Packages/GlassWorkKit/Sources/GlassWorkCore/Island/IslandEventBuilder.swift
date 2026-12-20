@@ -5,9 +5,10 @@ public enum IslandEventBuilder {
 
     /// - Parameter duration: How long an event that passes stays; the user's choice of `transientDuration` scaled.
     public static func events(
-        current: IslandInput, previous: IslandInput?, now: Date, duration: TimeInterval = transientDuration
+        current: IslandInput, previous: IslandInput?, now: Date, duration: TimeInterval = transientDuration,
+        meetingLeadMinutes: Int = 5
     ) -> [IslandEvent] {
-        var result = ongoing(current, now: now)
+        var result = ongoing(current, now: now, meetingLeadMinutes: meetingLeadMinutes)
         guard let previous else { return enriched(result, input: current, now: now) }
         result += downloads(current.downloads, previous: previous.downloads, now: now, duration: duration)
         result += network(current, previous: previous, now: now, duration: duration)
@@ -62,8 +63,8 @@ public enum IslandEventBuilder {
         }
     }
 
-    private static func ongoing(_ input: IslandInput, now: Date) -> [IslandEvent] {
-        var result = calendar(input.calendarEvents, now: now)
+    private static func ongoing(_ input: IslandInput, now: Date, meetingLeadMinutes: Int) -> [IslandEvent] {
+        var result = calendar(input.calendarEvents, now: now, leadMinutes: meetingLeadMinutes)
         if input.timers.contains(where: { !$0.isPaused && $0.endDate != nil }) {
             result.append(IslandEvent(id: "timers", kind: .timers, since: now, detail: .timers(input.timers)))
         }
@@ -89,10 +90,11 @@ public enum IslandEventBuilder {
         return result
     }
 
-    private static func calendar(_ events: [AgendaEvent], now: Date) -> [IslandEvent] {
+    private static func calendar(_ events: [AgendaEvent], now: Date, leadMinutes: Int) -> [IslandEvent] {
         let usable = events.filter { !$0.isDeclined && !$0.isAllDay }
         var result: [IslandEvent] = []
-        if let next = usable.filter({ $0.start > now && $0.start <= now.addingTimeInterval(300) })
+        let lead = TimeInterval(min(max(leadMinutes, 1), 60) * 60)
+        if let next = usable.filter({ $0.start > now && $0.start <= now.addingTimeInterval(lead) })
             .min(by: { $0.start < $1.start })
         {
             result.append(IslandEvent(id: "meeting:\(next.id)", kind: .meeting, since: now, detail: .meeting(next)))
