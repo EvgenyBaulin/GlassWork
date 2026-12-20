@@ -32,17 +32,13 @@ public struct IslandView: View {
         Group {
             if let fixedNow {
                 surface(now: fixedNow)
-            } else if store.lifecycle.phase == .compact || store.lifecycle.phase == .expanded {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+            } else {
+                TimelineView(IslandTimelineSchedule(isActive: needsClock)) { context in
                     surface(now: context.date)
                         .onChange(of: context.date) { _, date in store.tick(now: date) }
                 }
-            } else {
-                surface(now: Date())
             }
         }
-        .id(reduceMotion ? String(describing: store.lifecycle.phase) : "island")
-        .transition(.opacity)
         .environment(\.colorScheme, .dark)
         .foregroundStyle(.white)
         .onHover { inside in
@@ -61,7 +57,20 @@ public struct IslandView: View {
                 store.tick(now: Date())
             } catch {}
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.12) : .spring(duration: 0.35), value: store.lifecycle.phase)
+    }
+
+    private var needsClock: Bool {
+        store.lifecycle.phase == .compact || store.lifecycle.phase == .expanded
+    }
+
+    private var surfaceKind: IslandSurfaceKind {
+        if store.dropPreview != nil { return .drop }
+        return switch store.lifecycle.phase {
+        case .idle: .idle
+        case .peek: .peek
+        case .compact: .compact
+        case .expanded: .expanded
+        }
     }
 
     private func presentation(_ event: IslandEvent, now: Date) -> IslandPresentation {
@@ -70,11 +79,48 @@ public struct IslandView: View {
 
     @ViewBuilder
     private func surface(now: Date) -> some View {
-        if let preview = store.dropPreview {
-            dropZone(preview)
+        if reduceMotion {
+            // Replace whole fixed-size surfaces so accessibility uses opacity only, without morphing.
+            morphingSurface(now: now)
+                .id(surfaceKind)
+                .transition(.opacity)
+                .animation(IslandMotion.animation(reduceMotion: true), value: surfaceKind)
         } else {
-            phaseSurface(now: now)
+            morphingSurface(now: now)
+                .animation(IslandMotion.animation(reduceMotion: false), value: surfaceKind)
         }
+    }
+
+    private func morphingSurface(now: Date) -> some View {
+        let frame = surfaceFrame(now: now)
+        let radius: CGFloat = switch surfaceKind {
+        case .idle, .peek: 14
+        case .compact: 16
+        case .expanded: store.queue.events.isEmpty && !showsMiniWidgets ? 14 : 28
+        case .drop: 28
+        }
+        return IslandShape(radius: radius).fill(.black)
+            .frame(width: frame.width, height: frame.height)
+            .overlay(alignment: .top) {
+                Group {
+                    if let preview = store.dropPreview {
+                        dropZone(preview)
+                            .fixedSize()
+                            .transition(contentTransition)
+                    } else {
+                        phaseSurface(now: now, height: frame.height)
+                    }
+                }
+                // Outgoing cards retain their original layout while the outline shrinks around them.
+                .frame(width: frame.width, height: frame.height, alignment: .top)
+                .clipShape(IslandShape(radius: radius))
+            }
+            .offset(x: frame.midX - geometry.notch.midX)
+            .opacity(geometry.hasNotch || needsClock || store.dropPreview != nil ? 1 : 0)
+    }
+
+    private var contentTransition: AnyTransition {
+        reduceMotion ? .opacity : IslandMotion.contentTransition
     }
 
     private func dropZone(_ preview: IslandDropPreview) -> some View {
@@ -83,16 +129,15 @@ public struct IslandView: View {
             .padding(.top, geometry.notch.height + 12)
             .padding(.bottom, 16)
             .frame(width: expandedWidth)
-            .background(IslandShape(radius: 28).fill(.black))
             .accessibilityLabel(loc("GlassWork Island, \(loc("Drop to park on the Shelf"))"))
     }
 
     @ViewBuilder
-    private func phaseSurface(now: Date) -> some View {
+    private func phaseSurface(now: Date, height: CGFloat) -> some View {
         switch store.lifecycle.phase {
         case .idle, .peek:
             let peek = store.lifecycle.phase == .peek
-            IslandShape(radius: 14).fill(.black)
+            Color.clear
                 .frame(
                     width: peek ? geometry.peekFrame.width : geometry.notch.width,
                     height: peek ? geometry.peekFrame.height : geometry.notch.height
@@ -100,10 +145,15 @@ public struct IslandView: View {
                 .contentShape(.rect)
                 .onTapGesture { store.lifecycle.clicked() }
                 .accessibilityLabel(loc("GlassWork Island"))
+                .transition(contentTransition)
         case .compact:
             compact(now: now)
+                .fixedSize()
+                .transition(contentTransition)
         case .expanded:
-            expanded(now: now)
+            expanded(now: now, height: max(0, height - geometry.notch.height - 12 - footerHeight))
+                .fixedSize()
+                .transition(contentTransition)
         }
     }
 
@@ -144,9 +194,6 @@ public struct IslandView: View {
         }
         .font(.system(size: 13))
         .frame(height: geometry.notch.height)
-        .background(IslandShape(radius: 16).fill(.black))
-        // Unequal wings still leave the transparent camera gap centered on the hardware.
-        .offset(x: (rightWidth - leftWidth) / 2)
         .contentShape(.rect)
         .onTapGesture { store.lifecycle.clicked() }
         .accessibilityElement(children: .ignore)
@@ -175,10 +222,10 @@ public struct IslandView: View {
     }
 
     @ViewBuilder
-    private func expanded(now: Date) -> some View {
+    private func expanded(now: Date, height: CGFloat) -> some View {
         let pages = store.queue.pages
         if showsMiniWidgets {
-            miniWidgetsSurface(now: now)
+            miniWidgetsSurface(height: height)
         } else if pages.indices.contains(store.page) {
             let event = pages[store.page]
             VStack(spacing: 4) {
@@ -188,7 +235,7 @@ public struct IslandView: View {
                         .transition(.opacity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: cardHeight(now: now))
+                .frame(height: height)
                 if pages.count > 1 {
                     pageDots(pages)
                 }
@@ -197,7 +244,6 @@ public struct IslandView: View {
             .padding(.top, geometry.notch.height + 12)
             .padding(.bottom, pages.count > 1 ? 6 : 16)
             .frame(width: expandedWidth)
-            .background(IslandShape(radius: 28).fill(.black))
             .onTapGesture { store.lifecycle.clicked() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(loc("GlassWork Island, \(presentation(event, now: now).title)"))
@@ -206,24 +252,23 @@ public struct IslandView: View {
                 actions.dismiss(event.id)
             }
         } else {
-            IslandShape(radius: 14).fill(.black)
+            Color.clear
                 .frame(width: geometry.notch.width, height: geometry.notch.height)
         }
     }
 
-    private func miniWidgetsSurface(now: Date) -> some View {
+    private func miniWidgetsSurface(height: CGFloat) -> some View {
         VStack(spacing: 4) {
             ScrollView {
                 IslandMiniWidgetsCard(store: store, actions: actions)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: cardHeight(now: now))
+            .frame(height: height)
         }
         .padding(.horizontal, 16)
         .padding(.top, geometry.notch.height + 12)
         .padding(.bottom, 16)
         .frame(width: expandedWidth)
-        .background(IslandShape(radius: 28).fill(.black))
         .onTapGesture {
             if !store.isEditingWidgets {
                 store.lifecycle.clicked()
