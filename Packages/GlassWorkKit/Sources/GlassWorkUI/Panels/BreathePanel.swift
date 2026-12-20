@@ -47,6 +47,7 @@ struct BreathingStage: View {
 struct BreathePanel: View {
     @Environment(\.panelActions) private var actions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.windowIsVisible) private var isVisible
     @State private var startedAt: Date?
     @State private var isFinished = false
     @State private var timeout: Task<Void, Never>?
@@ -87,7 +88,7 @@ struct BreathePanel: View {
     private func stage(_ session: BreathingSession) -> some View {
         if let startedAt {
             // Under Reduce Motion the circle changes once a second instead of every frame.
-            TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 30)) {
+            TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 30, paused: !isVisible)) {
                 let elapsed = $0.date.timeIntervalSince(startedAt)
                 BreathingStage(
                     moment: session.moment(at: elapsed),

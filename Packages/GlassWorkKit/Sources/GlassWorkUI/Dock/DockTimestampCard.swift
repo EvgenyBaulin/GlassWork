@@ -5,12 +5,13 @@ import SwiftUI
 /// whatever is typed or pasted in the same four forms. A click on a value copies it.
 struct TimestampPanel: View {
     @Environment(\.panelActions) private var actions
+    @Environment(\.windowIsVisible) private var isVisible
     @State private var text = ""
     @State private var flash = CopiedFlash()
 
     var body: some View {
         // The clock runs only while the card is on screen, and stands still once something is typed.
-        TimelineView(.periodic(from: .now, by: text.isEmpty ? 1 : 3600)) { context in
+        TimelineView(VisibleTimelineSchedule(isVisible: isVisible, interval: text.isEmpty ? 1 : 3600)) { context in
             let typed = TimestampTool.parse(text)
             TimestampCard(
                 text: $text,

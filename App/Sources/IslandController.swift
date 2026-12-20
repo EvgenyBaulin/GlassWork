@@ -28,6 +28,7 @@ final class IslandController {
     private var hosting: IslandHostingView?
     private var surface: IslandView?
     private var currentGeometry: IslandGeometry?
+    private var placement: IslandPlacement?
     private var surfaceFrame = CGRect.zero
     private var screenObserver: NSObjectProtocol?
     private var pointerMonitor: Any?
@@ -116,6 +117,7 @@ final class IslandController {
         panel?.close()
         panel = nil
         hosting = nil
+        placement = nil
         surface = nil
         surfaceFrame = .zero
         pointerInside = false
@@ -192,9 +194,10 @@ final class IslandController {
         currentGeometry = geometry
         // Public APIs do not expose the front app's menu bounds. Assume room on the left; never use
         // NSApp.mainMenu, which describes only our own menus. The collision input remains pluggable.
+        let statusMinX = statusItemsMinX(screen)
         let view = IslandView(
             store: store, geometry: geometry, actions: actions,
-            statusItemsMinX: statusItemsMinX(screen), tracksHover: false
+            statusItemsMinX: statusMinX, tracksHover: false
         )
         surface = view
         surfaceFrame = view.surfaceFrame(now: Date())
@@ -206,8 +209,8 @@ final class IslandController {
             x: screen.frame.minX, y: geometry.notch.maxY - geometry.maxExpandedHeight - 8,
             width: screen.frame.width, height: geometry.maxExpandedHeight + 8
         )
-        place(view, geometry: geometry, frame: frame)
-        panel.orderFrontRegardless()
+        place(view, geometry: geometry, frame: frame, statusMinX: statusMinX)
+        if !panel.isVisible { panel.orderFrontRegardless() }
         updatePointer()
     }
 
@@ -235,16 +238,22 @@ final class IslandController {
         panel?.contentView = nil
         panel = nil
         hosting = nil
+        placement = nil
         surface = nil
         surfaceFrame = .zero
     }
 
-    private func place(_ view: IslandView, geometry: IslandGeometry, frame: CGRect) {
+    private func place(_ view: IslandView, geometry: IslandGeometry, frame: CGRect, statusMinX: CGFloat?) {
+        let next = IslandPlacement(geometry: geometry, frame: frame, statusMinX: statusMinX)
+        // The root observes the store itself. Only a different screen layout needs a new root.
+        guard placement != next else { return }
+        placement = next
         // The SwiftUI compact surface offsets unequal wings around the camera's center.
         hosting?.rootView = AnyView(
             view.fixedSize()
                 .offset(x: geometry.notch.midX - frame.midX)
                 .frame(width: frame.width, height: frame.height, alignment: .top)
+                .tracksWindowVisibility()
         )
         if panel?.frame != frame {
             panel?.setFrame(frame, display: true)
@@ -486,4 +495,10 @@ private final class IslandPanel: NSPanel {
         ignoresMouseEvents = true
         // Accessibility comes from IslandView's localized label and its card's children.
     }
+}
+
+private struct IslandPlacement: Equatable {
+    let geometry: IslandGeometry
+    let frame: CGRect
+    let statusMinX: CGFloat?
 }

@@ -8,6 +8,7 @@ struct NowPlayingPanel: View {
     var fixedNow: Date?
     @Environment(\.panelActions) private var actions
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.windowIsVisible) private var isVisible
 
     /// Buttons that send the command to the player.
     private var maker: NowPlayingButtonMaker {
@@ -110,7 +111,7 @@ struct NowPlayingPanel: View {
         if let fixedNow {
             PlaybackScrubber(session: session, now: fixedNow, style: .panel, seek: seek)
         } else if session.isPlaying {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(VisibleTimelineSchedule(isVisible: isVisible)) { context in
                 PlaybackScrubber(session: session, now: context.date, style: .panel, seek: seek)
             }
         } else {

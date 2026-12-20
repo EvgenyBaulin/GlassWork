@@ -104,8 +104,7 @@ public struct AppsSection: View {
     private let now: Date?
     private let hoveredID: AppUsage.ID?
     private let sparklineHover: Date?
-    @State private var sort: AppUsageSort
-    @State private var held: [AppUsage.ID]?
+    private let sort: AppUsageSort
 
     /// - Parameter now: A fixed moment for tests, and `sort`, `hoveredID` and `sparklineHover` start them in a state.
     public init(
@@ -121,12 +120,7 @@ public struct AppsSection: View {
         self.hoveredID = hoveredID
         self.sparklineHover = sparklineHover
         self.open = open
-        _sort = State(initialValue: sort)
-    }
-
-    private var apps: [AppUsage] {
-        let sorted = monitor.apps.apps.sorted(by: sort)
-        return held.map { sorted.arranged(following: $0) } ?? sorted
+        self.sort = sort
     }
 
     public var body: some View {
@@ -137,8 +131,11 @@ public struct AppsSection: View {
                     .font(.system(size: 12))
                     .foregroundStyle(SetupStyle.note)
                     .frame(minHeight: 16, alignment: .topLeading)
-                cards
-                table
+                AppsFigures(monitor: monitor)
+                AppsTable(
+                    store: monitor.apps, now: now, hoveredID: hoveredID, sparklineHover: sparklineHover,
+                    sort: sort, open: open
+                )
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
@@ -146,13 +143,32 @@ public struct AppsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
 
-    private var cards: some View {
-        HStack(spacing: 10) {
-            AppsFigureCard(title: loc("CPU"), value: monitor.cpu.map { Format.percent($0.total) } ?? "–")
-            AppsFigureCard(title: loc("Memory"), value: memory)
-            AppsFigureCard(title: loc("Apps running"), value: "\(monitor.apps.apps.count)")
+/// The two-second system readings invalidate only these figures, leaving the app table alone.
+private struct AppsFigures: View {
+    let monitor: SystemMonitor
+    @Environment(\.windowIsVisible) private var isVisible
+    @State private var readings = WindowReadings<Figures>()
+
+    var body: some View {
+        let values = readings.value(isVisible: isVisible) {
+            Figures(
+                cpu: monitor.cpu.map { Format.percent($0.total) } ?? "–",
+                memory: memory, count: monitor.apps.apps.count
+            )
         }
+        return HStack(spacing: 10) {
+            AppsFigureCard(title: loc("CPU"), value: values.cpu)
+            AppsFigureCard(title: loc("Memory"), value: values.memory)
+            AppsFigureCard(title: loc("Apps running"), value: "\(values.count)")
+        }
+    }
+
+    private struct Figures {
+        let cpu: String
+        let memory: String
+        let count: Int
     }
 
     private var memory: String {
@@ -160,13 +176,47 @@ public struct AppsSection: View {
         let used = Format.bytes(Double(memory.used), style: .precise)
         return loc("\(used) of \(Format.bytes(Double(memory.total), style: .precise))")
     }
+}
 
-    private var table: some View {
+/// Reads the list and its history at the app sampler's pace, and keeps its last values while covered.
+private struct AppsTable: View {
+    let store: AppUsageStore
+    let now: Date?
+    let hoveredID: AppUsage.ID?
+    let sparklineHover: Date?
+    @State var sort: AppUsageSort
+    let open: (AppUsage) -> Void
+    @State private var held: [AppUsage.ID]?
+    @Environment(\.windowIsVisible) private var isVisible
+    @State private var readings = WindowReadings<(apps: [AppUsage], history: AppUsageHistory)>()
+
+    init(
+        store: AppUsageStore, now: Date?, hoveredID: AppUsage.ID?, sparklineHover: Date?,
+        sort: AppUsageSort, open: @escaping (AppUsage) -> Void
+    ) {
+        self.store = store
+        self.now = now
+        self.hoveredID = hoveredID
+        self.sparklineHover = sparklineHover
+        _sort = State(initialValue: sort)
+        self.open = open
+    }
+
+    private var data: (apps: [AppUsage], history: AppUsageHistory) {
+        readings.value(isVisible: isVisible) { (store.apps, store.history) }
+    }
+
+    private var apps: [AppUsage] {
+        let sorted = data.apps.sorted(by: sort)
+        return held.map { sorted.arranged(following: $0) } ?? sorted
+    }
+
+    var body: some View {
         // Not lazy: rows register with keyboard navigation through preferences, which a lazy stack reports only
         // for the rows it has built, and it lays the card out a point off.
         VStack(spacing: 0) {
             header
-            if monitor.apps.apps.isEmpty {
+            if data.apps.isEmpty {
                 Text(loc("Reading what apps use…"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -218,7 +268,8 @@ public struct AppsSection: View {
 
     private func row(_ app: AppUsage) -> some View {
         let since = (now ?? Date()).addingTimeInterval(-3600)
-        let points = monitor.apps.points(for: app.id, since: since, limit: 30).map { $0.chartPoint(sort) }
+        let points = AppUsageHistory.thinned(data.history.points(for: app.id, since: since), limit: 30)
+            .map { $0.chartPoint(sort) }
         return AppsTableRow(
             app: app,
             points: points,

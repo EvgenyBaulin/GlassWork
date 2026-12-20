@@ -56,11 +56,12 @@ struct BreathingOrb: View {
 struct BreathingTileOrb: View {
     let size: CGFloat
     let animates: Bool
+    @Environment(\.windowIsVisible) private var isVisible
 
     var body: some View {
         if animates {
             // A frame rate far below the display's: the tile is small and always on screen.
-            TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !isVisible)) { context in
                 BreathingOrb(fullness: BreathingSession.idleFullness(at: context.date), size: size)
             }
         } else {
