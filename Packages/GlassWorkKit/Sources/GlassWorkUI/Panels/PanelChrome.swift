@@ -37,6 +37,8 @@ public struct PanelActions {
     public var updateState: ((inout AppSettings) -> Void) -> Void
     /// Puts an entry back on the pasteboard. The flag asks for plain text.
     public var useClipboardEntry: (ClipboardEntry, Bool) -> Void
+    /// Shows a larger picture of the chosen clipboard image beside the panel; nil hides it.
+    public var previewClipboardImage: (ClipboardImagePreviewTarget?) -> Void
     /// Only checks. Asking macOS for access is left to the switch in Settings.
     public var isPasteAllowed: () -> Bool
     public var openFanCurves: () -> Void
@@ -56,6 +58,7 @@ public struct PanelActions {
         updateSettings: @escaping ((inout AppSettings) -> Void) -> Void = { _ in },
         updateState: @escaping ((inout AppSettings) -> Void) -> Void = { _ in },
         useClipboardEntry: @escaping (ClipboardEntry, Bool) -> Void = { _, _ in },
+        previewClipboardImage: @escaping (ClipboardImagePreviewTarget?) -> Void = { _ in },
         isPasteAllowed: @escaping () -> Bool = { false },
         openFanCurves: @escaping () -> Void = {},
         moduleOptions: @escaping (ModuleID) -> [String: String] = { _ in [:] },
@@ -71,6 +74,7 @@ public struct PanelActions {
         self.updateSettings = updateSettings
         self.updateState = updateState
         self.useClipboardEntry = useClipboardEntry
+        self.previewClipboardImage = previewClipboardImage
         self.isPasteAllowed = isPasteAllowed
         self.openFanCurves = openFanCurves
         self.moduleOptions = moduleOptions

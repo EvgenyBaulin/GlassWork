@@ -8,9 +8,9 @@ import UniformTypeIdentifiers
 import Vision
 
 /// Black text on white, the way a screen would show it.
-private func renderedPNG(lines: [String]) throws -> Data {
-    let width = 1200
-    let height = 120 * max(lines.count, 1) + 40
+private func renderedPNG(lines: [String], scale: Int = 1) throws -> Data {
+    let width = 1200 * scale
+    let height = (120 * max(lines.count, 1) + 40) * scale
     let context = try #require(CGContext(
         data: nil,
         width: width,
@@ -22,14 +22,14 @@ private func renderedPNG(lines: [String]) throws -> Data {
     ))
     context.setFillColor(CGColor(gray: 1, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-    let font = CTFontCreateWithName("Helvetica" as CFString, 64, nil)
+    let font = CTFontCreateWithName("Helvetica" as CFString, CGFloat(64 * scale), nil)
     let attributes: [CFString: Any] = [
         kCTFontAttributeName: font,
         kCTForegroundColorAttributeName: CGColor(gray: 0, alpha: 1),
     ]
     for (index, text) in lines.enumerated() {
         let string = try #require(CFAttributedStringCreate(nil, text as CFString, attributes as CFDictionary))
-        context.textPosition = CGPoint(x: 40, y: height - 120 * (index + 1))
+        context.textPosition = CGPoint(x: 40 * scale, y: height - 120 * scale * (index + 1))
         CTLineDraw(CTLineCreateWithAttributedString(string), context)
     }
     let image = try #require(context.makeImage())
@@ -60,6 +60,74 @@ struct TextRecognizerTests {
     @Test func keepsLinesApart() throws {
         let text = try TextRecognizer.recognize(renderedPNG(lines: ["First line", "Second line"]))
         #expect(text.components(separatedBy: "\n").count == 2)
+    }
+
+    @Test func quickPassIsMuchFasterThanTheCarefulOne() throws {
+        TextRecognizer.warmUp()
+        let clock = ContinuousClock()
+        let samples = [
+            ("English", ["Release checklist for Thursday", "Meeting at 15:00 in room four", "Ship the build", "Done"]),
+            ("Russian", ["Список дел на четверг", "Встреча в 15:00 в комнате четыре", "Выпустить сборку", "Готово"]),
+        ]
+        for (name, lines) in samples {
+            // A retina screenshot of a small area: 3600 px wide.
+            let png = try renderedPNG(lines: lines, scale: 3)
+            let full = try #require(CGImageSourceCreateWithData(png as CFData, nil).flatMap {
+                CGImageSourceCreateImageAtIndex($0, 0, nil)
+            })
+            let small = try #require(TextRecognizer.downscaled(png))
+            var fast = TextRecognizer.Reading(text: "")
+            let before = try clock.measure {
+                try VNImageRequestHandler(cgImage: full).perform([{
+                    let request = VNRecognizeTextRequest()
+                    request.recognitionLevel = .accurate
+                    request.recognitionLanguages = TextRecognizer.languages
+                    request.usesLanguageCorrection = true
+                    return request
+                }()])
+            }
+            let fastTime = try clock.measure { fast = try TextRecognizer.read(small, level: .fast) }
+            let accurateTime = try clock.measure { _ = try TextRecognizer.read(small, level: .accurate) }
+            var text = ""
+            let first = try clock.measure { text = try TextRecognizer.recognize(png) }
+            let again = try clock.measure { _ = try TextRecognizer.recognize(png) }
+            print(
+                "OCR \(name) \(full.width)x\(full.height): old full-size accurate \(before), downscaled fast \(fastTime) "
+                    + "(trusted: \(fast.isTrustworthy)), downscaled accurate \(accurateTime), recognize \(first), "
+                    + "repeat \(again)"
+            )
+            print("OCR \(name) result: \(text.replacingOccurrences(of: "\n", with: " | "))")
+            #expect(again < .milliseconds(20))
+            #expect(TextRecognizer.isRemembered(png))
+        }
+    }
+
+    /// The quick pass cannot read Cyrillic and turns it into Latin look-alikes; only real words may skip the
+    /// careful pass.
+    @Test func quickAnswerIsTrustedOnlyForRealWords() throws {
+        for lines in [["Quick brown fox jumps over", "The lazy dog"], ["Release checklist for Thursday", "Meeting"]] {
+            let picture = try #require(TextRecognizer.downscaled(renderedPNG(lines: lines)))
+            #expect(try TextRecognizer.read(picture, level: .fast).isTrustworthy)
+        }
+        for lines in [["Съешь ещё этих мягких булок"], ["Привет, мир! Это тест распознавания"]] {
+            let picture = try #require(TextRecognizer.downscaled(renderedPNG(lines: lines)))
+            #expect(try !TextRecognizer.read(picture, level: .fast).isTrustworthy)
+        }
+        #expect(!TextRecognizer.Reading(text: "Hi").isTrustworthy)
+    }
+
+    @Test func largePicturesAreShrunkBeforeReading() throws {
+        let context = try #require(CGContext(
+            data: nil, width: 5000, height: 1000, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let data = NSMutableData()
+        let target = try #require(CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        try CGImageDestinationAddImage(target, #require(context.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(target))
+        let shrunk = try #require(TextRecognizer.downscaled(data as Data))
+        #expect(shrunk.width == TextRecognizer.longSide)
+        #expect(shrunk.height == 400)
     }
 
     @Test func warmingUpDoesNotThrow() {

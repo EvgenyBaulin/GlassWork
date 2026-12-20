@@ -59,6 +59,7 @@ final class PanelController {
 
     private unowned let model: AppModel
     private var panel: GlassPanel?
+    let clipboardPreview = ClipboardPreviewController()
     private var content: Content?
     private var dismissal: TransientDismissal?
     private lazy var floating = DetachedPanels(model: model)
@@ -143,7 +144,18 @@ final class PanelController {
         panel.setFrame(ScreenFit.besideFrame(size: panel.frame.size, anchor: frame, visible: visible), display: false)
     }
 
+    /// What panels can ask for, with the picture preview placed beside the panel that asks.
+    var panelActions: PanelActions {
+        var actions = model.actions
+        actions.previewClipboardImage = { [weak self] target in
+            guard let self else { return }
+            clipboardPreview.show(target, beside: panel ?? NSApp.keyWindow)
+        }
+        return actions
+    }
+
     func closeTransient() {
+        clipboardPreview.hide()
         dismissal?.stop()
         dismissal = nil
         if let resize {
@@ -214,7 +226,7 @@ final class PanelController {
         let root = view
             .modifier(PanelFit(limit: limit))
             .modifier(PanelGlass())
-            .environment(\.panelActions, model.actions)
+            .environment(\.panelActions, panelActions)
             .environment(\.fanControl, model.fans)
             .environment(\.chargeControl, model.charging)
             .appLocale()
