@@ -12,6 +12,7 @@ public extension ShortcutAction {
         case .hiddenBar: loc("Show hidden menu bar items")
         case .searchMenuBar: loc("Search menu bar items")
         case .pauseUpdates: loc("Pause or resume updates")
+        case .dockAutoHide: loc("Toggle Dock auto-hide")
         case let .tile(command): command.title
         case .fansMax: loc("Fans: Max")
         case let .openModule(module): loc("Open \(module.title)")
@@ -103,7 +104,7 @@ public struct ShortcutsPane: View {
                 KeyboardNavigationRows(
                     [
                         ShortcutAction.hub, .quickPaste, .textCapture, .quickQuit, .hiddenBar, .searchMenuBar,
-                        .pauseUpdates,
+                        .pauseUpdates, .dockAutoHide,
                     ],
                     id: \.self
                 ) { row($0) }

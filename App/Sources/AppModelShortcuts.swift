@@ -15,6 +15,10 @@ extension AppModel {
             let option = NSEvent.modifierFlags.contains(.option) && !own.contains(.option)
             statusBar.toggleHidden(option: option)
         }
+        shortcuts.bind(.dockAutoHide) { [weak self] in
+            guard let self, store.settings.dock.isEnabled, !pauseReasons.isPaused else { return }
+            store.update { $0.dock.autoHides.toggle() }
+        }
         shortcuts.bind(.searchMenuBar) { [weak self] in self?.statusBar.showSearch() }
         shortcuts.setActive(.searchMenuBar, true)
         shortcuts.bind(.pauseUpdates) { [weak self] in

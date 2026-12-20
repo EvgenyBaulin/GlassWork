@@ -1,71 +1,157 @@
 import AppKit
 import GlassWorkCore
+import QuartzCore
 
 /// Showing and hiding: auto-hide and an app in full screen.
 extension DockController {
-    func fullScreenChanged(_ covered: Bool) {
-        guard covered != isFullScreenFront else { return }
-        isFullScreenFront = covered
-        watchPointer(state.settings.autoHides || covered)
-        if covered {
-            hiding?.cancel()
-            hiding = nil
-            state.openCard = nil
-            if let window, model.hasCard(from: window) { model.closePanels() }
-            isRevealed = false
-            place()
-        } else {
-            updateReveal()
-            place()
-        }
+    func fullScreensChanged(_ covered: Set<UInt32>) {
+        guard covered != coveredDisplays else { return }
+        coveredDisplays = covered
+        updateReveal()
     }
 
     func watchPointer(_ wanted: Bool) {
-        guard wanted != pointerWatcher.isWatching else { return }
-        guard wanted else {
+        if wanted {
+            pointerWatcher.start()
+        } else {
             pointerWatcher.stop()
-            hiding?.cancel()
-            hiding = nil
-            isRevealed = true
-            return
+            cancelRevealWakeup()
         }
-        pointerWatcher.start()
     }
 
-    /// Slides in at once. Slides out late, so a pointer crossing the gap does not chase the bar.
+    func cancelRevealWakeup() {
+        revealWakeup?.cancel()
+        revealWakeup = nil
+        scheduledReveal = nil
+    }
+
+    /// Called by pointer, popup, display and Space events, or the one pending deadline. No idle polling.
     func updateReveal() {
-        guard let window, let screen else { return }
-        let settings = state.settings
-        let point = NSEvent.mouseLocation
-        let wanted = DockAutoHide.isRevealed(
-            autoHides: settings.autoHides || isFullScreenFront,
-            wasRevealed: isRevealed,
-            // Transparent room reserved for a bouncing icon must not keep auto-hide held after launch.
-            isOverDock: DockAutoHide.isOver(point, frame: frame(for: requested, on: screen)),
-            touchesEdge: DockAutoHide.touchesEdge(
-                point,
-                barFrame: frame(for: .rest, on: screen),
-                position: settings.position,
-                screen: screen.frame
-            ),
-            isHeld: pointerWatcher.isMenuOpen || requested == .folder || !state.launching.isEmpty
-                || model.hasCard(from: window),
-            isFullScreen: isFullScreenFront
-        )
-        if wanted {
-            hiding?.cancel()
-            hiding = nil
-            if !isRevealed {
-                isRevealed = true
-                place(sliding: true)
+        guard let window else { return }
+        let screens = NSScreen.screens
+        var input = DockRevealState.Input(pointer: NSEvent.mouseLocation, displays: screens.map {
+            DockRevealDisplay(
+                id: $0.dockDisplayID,
+                frame: $0.frame,
+                isFullScreen: coveredDisplays.contains($0.dockDisplayID)
+            )
+        })
+        input.position = state.settings.position
+        input.autoHides = state.settings.autoHides
+        input.separateSpaces = NSScreen.screensHaveSeparateSpaces
+        input.pauseReasons = model.pauseReasons
+        if let screen {
+            // Launch bounce reserves extra transparent room; it must not become a pointer hold zone.
+            input.dockFrame = frame(for: requested, on: screen)
+        }
+        input.holds = revealHolds(in: window)
+        let previousDisplay = reveal.displayID
+        let previousFullScreen = isFullScreenFront
+        let elapsed = revealClock.duration(to: .now).components
+        let now = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+        reveal.update(input, now: now, timing: revealTiming)
+        isFullScreenFront = coveredDisplays.contains(reveal.displayID ?? 0)
+        if isFullScreenFront, !previousFullScreen, !reveal.isRevealed {
+            state.openCard = nil
+            if model.hasCard(from: window) { model.closePanels() }
+        }
+        let changed = isRevealed != reveal.isRevealed
+        isRevealed = reveal.isRevealed
+        if changed || previousDisplay != reveal.displayID || previousFullScreen != isFullScreenFront {
+            // A display transfer starts behind the destination edge, never across the desktop.
+            if previousDisplay != reveal.displayID, let screen {
+                window.orderOut(nil)
+                window.setFrame(frame(for: space, on: screen, isRevealed: false), display: false)
             }
-        } else if isRevealed, hiding == nil {
-            hiding = Task { [weak self] in
-                try? await Task.sleep(for: DockAutoHide.hideDelay)
-                guard let self, !Task.isCancelled else { return }
-                hiding = nil
-                isRevealed = false
-                place(sliding: true)
+            place(sliding: changed || previousDisplay != reveal.displayID)
+        }
+        scheduleRevealWakeup(now: now)
+    }
+
+    private func revealHolds(in window: NSPanel) -> DockRevealHolds {
+        var holds = DockRevealHolds()
+        if pointerWatcher.isMenuOpen { holds.insert(.menu) }
+        if pointerWatcher.isDragging { holds.insert(.drag) }
+        if requested == .folder || state.openCard != nil { holds.insert(.popup) }
+        if !state.launching.isEmpty { holds.insert(.launch) }
+        if model.hasCard(from: window) { holds.insert(.widget) }
+        return holds
+    }
+
+    private func scheduleRevealWakeup(now: TimeInterval) {
+        if scheduledReveal != reveal.pending {
+            cancelRevealWakeup()
+            if let pending = reveal.pending {
+                scheduledReveal = pending
+                revealWakeup = Task { [weak self] in
+                    do {
+                        try await Task.sleep(for: .seconds(max(pending.deadline - now, 0)))
+                    } catch { return }
+                    guard let self, !Task.isCancelled else { return }
+                    scheduledReveal = nil
+                    revealWakeup = nil
+                    updateReveal()
+                }
+            }
+        }
+    }
+
+    /// Sleep and lock share the model's PauseReasons, so waking a still-locked screen cannot restart work.
+    func pauseChanged() {
+        guard window != nil else { return }
+        let paused = model.pauseReasons.isPaused
+        watchPointer(!paused)
+        model.shortcuts.setActive(.dockAutoHide, !paused)
+        if paused {
+            shrink?.cancel()
+            expiry?.cancel()
+            fullScreen.stop()
+            tiles.stop()
+        } else {
+            refreshRunning()
+            fullScreen.start()
+            tiles.start()
+        }
+        updateReveal()
+    }
+
+    func animateReveal(in window: NSPanel, to target: CGRect, sliding: Bool) {
+        let now = ContinuousClock.now
+        let continuing = !sliding && revealAnimationDeadline.map { $0 > now } == true
+        let animation = continuing ? revealAnimation
+            : revealTiming.animation(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        revealGeneration += 1
+        let generation = revealGeneration
+        guard sliding || continuing, animation != .immediate, !model.pauseReasons.isPaused else {
+            revealAnimationDeadline = nil
+            window.alphaValue = 1
+            window.setFrame(target, display: true)
+            leaveScreenIfHidden()
+            return
+        }
+        if !continuing {
+            revealAnimation = animation
+            revealAnimationDeadline = now + .seconds(revealTiming.animationDuration)
+            if animation == .fade, isRevealed { window.alphaValue = 0 }
+        }
+        let remaining = now.duration(to: revealAnimationDeadline ?? now).components
+        let duration = Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18
+        // Reflow during magnification or a bounce must not snap an in-flight transition to its destination.
+        if animation == .fade, isRevealed { window.setFrame(target, display: true) }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = max(duration, 0)
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            if animation == .fade {
+                window.animator().alphaValue = isRevealed ? 1 : 0
+            } else {
+                window.alphaValue = 1
+                window.animator().setFrame(target, display: true)
+            }
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let controller = self, controller.revealGeneration == generation else { return }
+                controller.revealAnimationDeadline = nil
+                controller.leaveScreenIfHidden()
             }
         }
     }
@@ -87,5 +173,11 @@ extension DockController {
             ),
             height: ScreenFit.maxCardHeight(visible: visible, barEdge: barEdge, isVertical: isVertical)
         )
+    }
+}
+
+extension NSScreen {
+    var dockDisplayID: UInt32 {
+        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
     }
 }

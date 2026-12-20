@@ -195,24 +195,15 @@ public struct DockBarLayout: Equatable, Sendable {
 public enum DockAutoHide {
     /// How close to the edge counts as touching it: the pointer stops a point short of the screen's far edges.
     static let edgeReach = 1.5
-    public static let slideDuration = 0.25
-    /// Long enough to cross a small gap back to the bar without it sliding away.
-    public static let hideDelay = Duration.milliseconds(400)
 
-    /// True when the pointer has reached the edge the Dock hides behind, somewhere along the bar.
-    public static func touchesEdge(
-        _ point: CGPoint,
-        barFrame: CGRect,
-        position: DockPosition,
-        screen: CGRect
-    ) -> Bool {
+    /// The whole edge belongs to the reveal zone, including the corners. A point on another display does not.
+    public static func touchesEdge(_ point: CGPoint, position: DockPosition, screen: CGRect) -> Bool {
+        guard point.x >= screen.minX, point.x < screen.maxX,
+              point.y >= screen.minY, point.y < screen.maxY else { return false }
         switch position {
-        case .bottom:
-            point.y <= screen.minY + edgeReach && point.x >= barFrame.minX && point.x <= barFrame.maxX
-        case .left:
-            point.x <= screen.minX + edgeReach && point.y >= barFrame.minY && point.y <= barFrame.maxY
-        case .right:
-            point.x >= screen.maxX - edgeReach && point.y >= barFrame.minY && point.y <= barFrame.maxY
+        case .bottom: return point.y <= screen.minY + edgeReach
+        case .left: return point.x <= screen.minX + edgeReach
+        case .right: return point.x >= screen.maxX - edgeReach
         }
     }
 
