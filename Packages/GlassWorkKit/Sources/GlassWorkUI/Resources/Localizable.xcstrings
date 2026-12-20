@@ -1,6 +1,13 @@
 {
   "sourceLanguage": "en",
   "strings": {
+"Toggle Dock auto-hide": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": { "stringUnit": { "state": "translated", "value": "Toggle Dock auto-hide" } },
+      "ru": { "stringUnit": { "state": "translated", "value": "Переключить автоскрытие Dock" } }
+    }
+  },
 "What to show": {
     "extractionState": "manual",
     "localizations": {

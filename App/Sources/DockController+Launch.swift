@@ -59,7 +59,7 @@ extension DockController {
             updateSpace()
         }
         expiry?.cancel()
-        guard let deadline = tracker.nextDeadline else { return }
+        guard !model.pauseReasons.isPaused, let deadline = tracker.nextDeadline else { return }
         expiry = Task { [weak self] in
             // Read readiness only while launching; didLaunch can arrive before isFinishedLaunching changes.
             try? await Task.sleep(for: .seconds(max(0, min(0.1, deadline.timeIntervalSinceNow))))

@@ -1,4 +1,5 @@
 import Foundation
+import GlassWorkCore
 
 /// Saves the system Dock's auto-hide settings, hides it, and puts everything back.
 enum SystemDock {
@@ -18,6 +19,18 @@ enum SystemDock {
     static var saved: Saved? {
         guard let values = UserDefaults.standard.dictionary(forKey: savedKey) else { return nil }
         return Saved(autoHides: values["autohide"] as? Bool, autoHideDelay: values["autohide-delay"] as? Double)
+    }
+
+    /// The saved delay may be absent: that means the macOS default, never the takeover value of 1000.
+    static var revealTiming: DockRevealTiming {
+        let delay: Double? = if let saved {
+            saved.autoHideDelay
+        } else {
+            CFPreferencesCopyAppValue("autohide-delay" as CFString, dock) as? Double
+        }
+        // Takeover never changes the animation preference.
+        let modifier = CFPreferencesCopyAppValue("autohide-time-modifier" as CFString, dock) as? Double
+        return DockRevealTiming(originalDelay: delay, timeModifier: modifier)
     }
 
     /// Exists from the moment GlassWork takes the system Dock over until it has given it back.

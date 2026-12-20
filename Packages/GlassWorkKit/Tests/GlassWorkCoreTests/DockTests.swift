@@ -307,20 +307,21 @@ struct DockPositionTests {
 struct DockAutoHideTests {
     private let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
     private let bar = CGRect(x: 600, y: 4, width: 300, height: 71)
-    private let side = CGRect(x: 4, y: 300, width: 71, height: 300)
 
-    @Test func thePointerRevealsTheDockOnlyAlongTheBar() {
+    @Test func thePointerRevealsTheDockAlongTheWholeEdge() {
         func touches(_ x: Double, _ y: Double) -> Bool {
-            DockAutoHide.touchesEdge(CGPoint(x: x, y: y), barFrame: bar, position: .bottom, screen: screen)
+            DockAutoHide.touchesEdge(CGPoint(x: x, y: y), position: .bottom, screen: screen)
         }
         #expect(touches(700, 0))
         #expect(!touches(700, 3))
-        #expect(!touches(100, 0))
+        #expect(touches(100, 0))
+        #expect(!touches(-100, 0))
+        #expect(!touches(700, -20))
     }
 
     @Test func aSideDockRevealsAtItsOwnEdge() {
         func touches(_ x: Double, _ position: DockPosition) -> Bool {
-            DockAutoHide.touchesEdge(CGPoint(x: x, y: 400), barFrame: side, position: position, screen: screen)
+            DockAutoHide.touchesEdge(CGPoint(x: x, y: 400), position: position, screen: screen)
         }
         #expect(touches(0, .left))
         #expect(!touches(1511, .left))
