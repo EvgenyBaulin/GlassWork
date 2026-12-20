@@ -1,6 +1,90 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Date Added": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Date Added" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дата добавления" } }
+      }
+    },
+    "Date Modified": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Date Modified" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дата изменения" } }
+      }
+    },
+    "Date Created": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Date Created" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дата создания" } }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Kind" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Тип" } }
+      }
+    },
+    "List": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "List" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Список" } }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Folder" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Папка" } }
+      }
+    },
+    "Stack": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stack" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Стопка" } }
+      }
+    },
+    "Drag the newest file from the Downloads tile": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Drag the newest file from the Downloads tile" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Перетаскивать свежий файл с плитки «Загрузки»" } }
+      }
+    },
+    "Drag the tile into any app to hand over the latest download": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Drag the tile into any app to hand over the latest download" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Потяните плитку в любое приложение, чтобы передать последнюю загрузку" } }
+      }
+    },
+    "Couldn’t move “%@” to the Trash.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t move “%@” to the Trash." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось переместить «%@» в Корзину." } }
+      }
+    },
+    "Couldn’t eject “%@”.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t eject “%@”." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось извлечь «%@»." } }
+      }
+    },
+    "Can’t put “%@” into itself.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Can’t put “%@” into itself." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нельзя поместить «%@» в саму себя." } }
+      }
+    },
+    "Couldn’t put “%@” into “%@”.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t put “%@” into “%@”." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось поместить «%@» в «%@»." } }
+      }
+    },
+    "Couldn’t open the files with “%@”.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t open the files with “%@”." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось открыть файлы в «%@»." } }
+      }
+    },
 "Toggle Dock auto-hide": {
     "extractionState": "manual",
     "localizations": {

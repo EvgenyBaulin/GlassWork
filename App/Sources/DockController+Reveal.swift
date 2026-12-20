@@ -71,7 +71,7 @@ extension DockController {
     private func revealHolds(in window: NSPanel) -> DockRevealHolds {
         var holds = DockRevealHolds()
         if pointerWatcher.isMenuOpen { holds.insert(.menu) }
-        if pointerWatcher.isDragging { holds.insert(.drag) }
+        if pointerWatcher.isDragging || isDraggingOut { holds.insert(.drag) }
         if requested == .folder || state.openCard != nil { holds.insert(.popup) }
         if !state.launching.isEmpty { holds.insert(.launch) }
         if model.hasCard(from: window) { holds.insert(.widget) }

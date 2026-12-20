@@ -18,6 +18,7 @@ struct DockStackSnapshotTests {
     private var downloads: DockStack {
         var stack = DockStack(path: "/made/up/Downloads", name: "Downloads")
         stack.isDownloads = true
+        stack.style = .list
         return stack
     }
 
@@ -95,6 +96,41 @@ struct DockStackSnapshotTests {
         var fan = documents
         fan.style = .fan
         snapshotPanel(card(fan, files: files, position: .left), name: "fan-side", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func gridWithSelection(dark: Bool) {
+        let view = StackCard(
+            stack: documents, files: files, actions: actions, now: now,
+            selection: DockFileSelection(selected: ["/made/up/b.png", "/made/up/c.pdf"])
+        ) {}
+            .padding(12)
+        snapshotPanel(view, name: "grid-selected", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func listWithSelection(dark: Bool) {
+        var list = documents
+        list.style = .list
+        list.sort = .name
+        let view = StackCard(
+            stack: list, files: files, actions: actions, now: now,
+            selection: DockFileSelection(selected: ["/made/up/d.zip", "/made/up/c.pdf"])
+        ) {}
+            .padding(12)
+        snapshotPanel(view, name: "list-selected", dark: dark)
+    }
+
+    @Test(arguments: [true, false])
+    func insertionGap(dark: Bool) {
+        var settings = DockSettings()
+        settings.iconSize = 48
+        settings.items = apps.map(DockItem.app)
+        let state = DockLiveState(settings: settings)
+        let size = DockBarLayout.windowSize(for: .rest, count: state.arrangement.slots.count, settings: settings)
+        let view = DockView(state: state, monitor: SystemMonitor(), actions: actions, dragTarget: .gap(2))
+            .frame(width: size.width, height: size.height)
+        snapshotPanel(view, name: "insertion-gap", dark: dark)
     }
 
     @Test(arguments: [true, false])
