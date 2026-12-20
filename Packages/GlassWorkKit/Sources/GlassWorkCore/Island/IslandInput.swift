@@ -50,6 +50,16 @@ public struct IslandInput: Sendable, Equatable {
     public var weather: WeatherReport?
     /// The configured pairs in order, those with a quote.
     public var rates: [RateQuote] = []
+    /// The host decides whether automatic opening would interrupt the current app.
+    public var suppressesAutomaticExpansion = false
+
+    public mutating func applySources(_ settings: IslandSettings) {
+        if let ids = settings.calendarIDs {
+            let selected = Set(ids)
+            calendarEvents = calendarEvents.filter { $0.calendarID.map(selected.contains) ?? false }
+        }
+        deviceBatteries = DeviceSelection(options: settings.deviceOptions).filter(deviceBatteries)
+    }
 
     public init() {}
 

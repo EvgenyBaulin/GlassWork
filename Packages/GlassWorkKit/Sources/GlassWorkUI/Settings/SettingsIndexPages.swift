@@ -146,17 +146,49 @@ extension SettingsIndex {
             ),
             page(
                 "island.hover",
-                "Open the island on hover",
-                "Открывать островок при наведении",
+                "Open the island",
+                "Открывать остров",
                 .island,
-                ["Island", "Shows"]
+                ["Island", "Behaviour"]
+            ),
+            page(
+                "island.autoExpand", "Expand automatically for events", "Автоматически раскрывать при событиях",
+                .island, ["Island", "Behaviour"], keywords: ["click", "hover", "нажатие", "наведение"]
+            ),
+            page(
+                "island.meetingLead", "Warn before a meeting", "Предупреждать о встрече за",
+                .island, ["Island", "Behaviour"], keywords: ["minutes", "минуты", "calendar", "календарь"]
+            ),
+            page(
+                "island.compact", "Events in the compact island", "События в компактном острове",
+                .island, ["Island", "Appearance"], keywords: ["labels", "подписи", "compact", "компактный"]
+            ),
+            page(
+                "island.hoverDelay", "Hover delay", "Задержка наведения",
+                .island, ["Island", "Behaviour"], keywords: ["delay", "задержка"]
+            ),
+            page(
+                "island.expandedDuration", "Keep expanded for", "Оставлять раскрытым",
+                .island, ["Island", "Behaviour"], keywords: ["expansion time", "время автораскрытия"]
+            ),
+            page(
+                "island.sources", "Sources and quiet apps", "Источники и исключения для приложений",
+                .island, ["Island", "Advanced"], keywords: ["city", "город", "headphones", "наушники"]
+            ),
+            page(
+                "island.priorities", "Event priority and duration", "Приоритет и длительность событий",
+                .island, ["Island", "Advanced"], keywords: ["priority", "приоритет"]
+            ),
+            page(
+                "island.preview", "Preview", "Просмотр",
+                .island, ["Island"], keywords: ["sample event", "пример события", "предпросмотр"]
             ),
             page(
                 "island.duration",
                 "Time on screen",
                 "Время показа",
                 .island,
-                ["Island", "Shows"],
+                ["Island", "Behaviour"],
                 keywords: ["duration", "длительность"]
             ),
             page(
@@ -164,7 +196,8 @@ extension SettingsIndex {
                 "Widgets when opened",
                 "Виджеты в открытом островке",
                 .island,
-                ["Island", "Shows"]
+                ["Island", "What to show"],
+                keywords: ["mini widgets", "мини-виджеты", "order", "порядок"]
             ),
             page(
                 "island.shelf",

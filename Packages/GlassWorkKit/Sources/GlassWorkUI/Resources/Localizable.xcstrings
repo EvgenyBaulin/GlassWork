@@ -1,6 +1,856 @@
 {
   "sourceLanguage": "en",
   "strings": {
+"For brief events; ongoing warnings stay until resolved": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "For brief events; ongoing warnings stay until resolved"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Для кратких событий; постоянные предупреждения видны до устранения причины"
+      }
+    }
+  }
+},
+"Ongoing events stay while active. Automatic expansion uses the time in Behaviour.": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ongoing events stay while active. Automatic expansion uses the time in Behaviour."
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Текущие события видны, пока не завершатся. Время автораскрытия задано в разделе «Поведение»."
+      }
+    }
+  }
+},
+"Event": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Event"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Событие"
+      }
+    }
+  }
+},
+"Priority": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Priority"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Приоритет"
+      }
+    }
+  }
+},
+"Use defaults": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Use defaults"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "По умолчанию"
+      }
+    }
+  }
+},
+"Headphones": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Headphones"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Наушники"
+      }
+    }
+  }
+},
+"Motion": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Motion"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Анимация"
+      }
+    }
+  }
+},
+"Collapse": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Collapse"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Сворачивать"
+      }
+    }
+  }
+},
+"Meeting": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Meeting"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Встреча"
+      }
+    }
+  }
+},
+"%lld seconds": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%lld seconds"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%lld с"
+      }
+    }
+  }
+},
+"Sample event": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sample event"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Пример события"
+      }
+    }
+  }
+},
+"Expanded preview": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Expanded preview"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Раскрытый вид"
+      }
+    }
+  }
+},
+"Preview uses your event and appearance choices": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Preview uses your event and appearance choices"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Предпросмотр учитывает выбранные события и оформление"
+      }
+    }
+  }
+},
+"Sample data only; no event is sent to the island": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sample data only; no event is sent to the island"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Только пример: событие не отправляется в остров"
+      }
+    }
+  }
+},
+"Use shared calendars": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Use shared calendars"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Использовать общие календари"
+      }
+    }
+  }
+},
+"Weather city": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Weather city"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Город для погоды"
+      }
+    }
+  }
+},
+"Choose from cities already configured in Weather": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Choose from cities already configured in Weather"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Выберите один из городов, добавленных в «Погоду»"
+      }
+    }
+  }
+},
+"Selected city is unavailable": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Selected city is unavailable"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Выбранный город недоступен"
+      }
+    }
+  }
+},
+"Choose which connected devices can show headphone events": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Choose which connected devices can show headphone events"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Выберите устройства, при подключении которых появляются события наушников"
+      }
+    }
+  }
+},
+"Devices appear here once they have been connected.": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Devices appear here once they have been connected."
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Устройства появятся здесь после подключения."
+      }
+    }
+  }
+},
+"Calendar selection uses the sources enabled in Calendar": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Calendar selection uses the sources enabled in Calendar"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Можно выбрать источники, включённые в «Календаре»"
+      }
+    }
+  }
+},
+"Mini widgets use these same sources; rates follow the shared Rates settings": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mini widgets use these same sources; rates follow the shared Rates settings"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Мини-виджеты используют те же источники, а курсы — общие настройки «Курсов валют»"
+      }
+    }
+  }
+},
+"No automatic expansion in full screen": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "No automatic expansion in full screen"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Не раскрывать автоматически в полноэкранном режиме"
+      }
+    }
+  }
+},
+"Quiet apps": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Quiet apps"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Не раскрывать поверх приложений"
+      }
+    }
+  }
+},
+"Keep events compact while one of these apps is in front": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Keep events compact while one of these apps is in front"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Когда одно из этих приложений на переднем плане, события остаются компактными"
+      }
+    }
+  }
+},
+"Sources and quiet apps": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sources and quiet apps"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Источники и исключения для приложений"
+      }
+    }
+  }
+},
+"Open the island": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Open the island"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Открывать остров"
+      }
+    }
+  }
+},
+"On hover": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "On hover"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "При наведении"
+      }
+    }
+  }
+},
+"On click": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "On click"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "По нажатию"
+      }
+    }
+  }
+},
+"On hover or click": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "On hover or click"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "При наведении или нажатии"
+      }
+    }
+  }
+},
+"Expand automatically for events": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Expand automatically for events"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Автоматически раскрывать при событиях"
+      }
+    }
+  }
+},
+"Keep expanded for": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Keep expanded for"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Оставлять раскрытым"
+      }
+    }
+  }
+},
+"New events, track changes and timers finishing can open the card": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "New events, track changes and timers finishing can open the card"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Новые события, смена трека и завершение таймера могут раскрыть остров"
+      }
+    }
+  }
+},
+"When the pointer leaves for one second, or on an outside click or Esc": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "When the pointer leaves for one second, or on an outside click or Esc"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Когда курсор вне острова одну секунду, по нажатию за его пределами или Esc"
+      }
+    }
+  }
+},
+"On an outside click or Esc": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "On an outside click or Esc"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "По нажатию за пределами острова или Esc"
+      }
+    }
+  }
+},
+"Warn before a meeting": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Warn before a meeting"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Предупреждать о встрече за"
+      }
+    }
+  }
+},
+"How long brief events stay in the compact island": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "How long brief events stay in the compact island"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Как долго краткие события видны в компактном острове"
+      }
+    }
+  }
+},
+"Before an event in your selected calendars": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Before an event in your selected calendars"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Перед событием из выбранных календарей"
+      }
+    }
+  }
+},
+"Mini widgets": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mini widgets"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Мини-виджеты"
+      }
+    }
+  }
+},
+"Shown when no event is available. Use the arrows to change their order.": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Shown when no event is available. Use the arrows to change their order."
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Видны, когда нет событий. Меняйте порядок стрелками."
+      }
+    }
+  }
+},
+"Show labels in the compact island": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Show labels in the compact island"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показывать подписи в компактном острове"
+      }
+    }
+  }
+},
+"Events in the compact island": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Events in the compact island"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "События в компактном острове"
+      }
+    }
+  }
+},
+"Follows Reduce Motion in macOS Accessibility settings": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Follows Reduce Motion in macOS Accessibility settings"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Учитывает «Уменьшение движения» в настройках универсального доступа macOS"
+      }
+    }
+  }
+},
+"Event priority and duration": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Event priority and duration"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Приоритет и длительность событий"
+      }
+    }
+  }
+},
+"Lower numbers appear first": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lower numbers appear first"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "События с меньшим числом видны первыми"
+      }
+    }
+  }
+},
+"Event duration": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Event duration"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Длительность события"
+      }
+    }
+  }
+},
+"Use the global time or override it for this event": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Use the global time or override it for this event"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Общее время показа или отдельное для этого события"
+      }
+    }
+  }
+},
+"Use global setting": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Use global setting"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Использовать общую настройку"
+      }
+    }
+  }
+},
+"Reset event options": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Reset event options"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Сбросить параметры события"
+      }
+    }
+  }
+},
+"Island settings": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Island settings"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Настройки острова"
+      }
+    }
+  }
+},
     "Date Added": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Date Added" } },

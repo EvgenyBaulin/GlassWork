@@ -1,18 +1,39 @@
 import GlassWorkCore
 import SwiftUI
 
-/// The Island settings page: whether it is on, what it reacts to, what it shows and what it keeps.
+/// Settings shared by every entry point to the island.
 public struct IslandSettingsContent: View {
     @Binding private var settings: IslandSettings
-    /// The Shelf module is on: only then can files dropped on the notch go there.
     private let shelfIsOn: Bool
+    private var calendars: [CalendarChoice] = []
+    private var calendarAccess = DataAccess.notAsked
+    private var places: [WeatherPlace] = []
+    private var devices: [String] = []
+    @State private var showsSources = false
+    @State private var showsCompactChoices = false
+    @State private var showsAdvanced = false
 
-    public init(settings: Binding<IslandSettings>, shelfIsOn: Bool) {
+    public init(
+        settings: Binding<IslandSettings>, shelfIsOn: Bool,
+        calendars: [CalendarChoice] = [], calendarAccess: DataAccess = .notAsked,
+        places: [WeatherPlace] = [], devices: [String] = []
+    ) {
         _settings = settings
         self.shelfIsOn = shelfIsOn
+        self.calendars = calendars
+        self.calendarAccess = calendarAccess
+        self.places = places
+        self.devices = devices
     }
 
-    /// The kinds in the order the page lists them. `.agents` has no events yet, so it has no switch.
+    init(settings: Binding<IslandSettings>, shelfIsOn: Bool, showsAdvanced: Bool, showsCompactChoices: Bool) {
+        _settings = settings
+        self.shelfIsOn = shelfIsOn
+        _showsAdvanced = State(initialValue: showsAdvanced)
+        _showsSources = State(initialValue: showsAdvanced)
+        _showsCompactChoices = State(initialValue: showsCompactChoices)
+    }
+
     static var groups: [(title: String, kinds: [IslandEventKind])] {
         [
             (loc("Reacts to: your day"), [.meeting, .inProgress, .timers, .focus, .nowPlaying, .weather]),
@@ -24,69 +45,100 @@ public struct IslandSettingsContent: View {
         ]
     }
 
+    static var eventKinds: [IslandEventKind] { groups.flatMap(\.kinds) }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsGroup(loc("Island")) {
                 SettingsToggleRow(
-                    loc("Island"),
-                    caption: loc("Shows what is happening around the camera notch"),
+                    loc("Island"), caption: loc("Shows what is happening around the camera notch"),
                     isOn: $settings.isEnabled
                 )
             }
             Group {
-                ForEach(Self.groups, id: \.title) { group in
-                    SettingsGroup(group.title) {
-                        ForEach(Array(group.kinds.enumerated()), id: \.element) { index, kind in
-                            if index > 0 {
-                                SettingsDivider()
-                            }
+                IslandBehaviourSettings(settings: $settings)
+                SettingsGroup(loc("What to show")) {
+                    ForEach(Self.groups, id: \.title) { group in
+                        SettingsRow(group.title)
+                        ForEach(group.kinds, id: \.self) { kind in
+                            SettingsDivider()
                             SettingsToggleRow(
-                                kind.settingsTitle,
-                                caption: kind.settingsCaption,
-                                isOn: allows(kind),
-                                systemImage: kind.settingsSymbol
+                                kind.settingsTitle, caption: kind.settingsCaption,
+                                isOn: allows(kind), systemImage: kind.settingsSymbol
                             )
                         }
                     }
                 }
-                shows
+                widgets
+                appearance
+                IslandSettingsPreview(settings: settings)
+                SettingsGroup(loc("Advanced")) {
+                    DisclosureGroup(loc("Event priority and duration"), isExpanded: $showsAdvanced) {
+                        IslandEventSettings(settings: $settings)
+                    }
+                    .padding(.vertical, 10)
+                    SettingsDivider()
+                    DisclosureGroup(loc("Sources and quiet apps"), isExpanded: $showsSources) {
+                        IslandSourceSettings(
+                            settings: $settings, calendars: calendars, calendarAccess: calendarAccess,
+                            places: places, devices: devices
+                        )
+                    }
+                    .padding(.vertical, 10)
+                }
                 stores
             }
             .disabled(!settings.isEnabled)
+            SettingsGroup(loc("Reset")) {
+                SettingsRow(loc("Island settings")) {
+                    Button(loc("Restore defaults")) { settings = IslandSettings() }
+                        .buttonStyle(.bordered)
+                }
+            }
         }
     }
 
-    private var shows: some View {
-        SettingsGroup(loc("Shows")) {
-            SettingsToggleRow(
-                loc("Open the island on hover"),
-                caption: loc("Otherwise it opens on a click"),
-                isOn: $settings.expandsOnHover,
-                systemImage: "cursorarrow.rays"
-            )
-            SettingsDivider()
+    private var widgets: some View {
+        SettingsGroup(loc("Widgets when opened")) {
             SettingsRow(
-                loc("Time on screen"),
-                caption: loc(
-                    "For events that pass, such as a copy or a volume change: \(Int(IslandEventDuration.short.seconds)), \(Int(IslandEventDuration.normal.seconds)) or \(Int(IslandEventDuration.long.seconds)) seconds"
-                ),
-                systemImage: "clock"
-            ) {
-                SettingsSegmented([
-                    (IslandEventDuration.short, loc("Short")),
-                    (IslandEventDuration.normal, loc("Medium")),
-                    (IslandEventDuration.long, loc("Long")),
-                ], selection: $settings.eventDuration)
-            }
-            SettingsDivider()
-            SettingsRow(
-                loc("Widgets when opened"),
-                caption: loc("Shown when you open the island with nothing happening. Reorder them on the island.")
+                loc("Mini widgets"),
+                caption: loc("Shown when no event is available. Use the arrows to change their order.")
             )
-            KeyboardNavigationRows(widgetOrder) { widget in
+            KeyboardNavigationRows(settings.miniWidgets.shown + settings.miniWidgets.hidden) { widget in
                 SettingsDivider()
-                SettingsToggleRow(widget.title, isOn: shows(widget), systemImage: widget.settingsSymbol)
+                SettingsRow(widget.title, systemImage: widget.settingsSymbol) {
+                    HStack(spacing: 8) {
+                        if let index = settings.miniWidgets.shown.firstIndex(of: widget) {
+                            moveButton(widget, by: -1, disabled: index == 0)
+                            moveButton(widget, by: 1, disabled: index == settings.miniWidgets.shown.count - 1)
+                        }
+                        SetupSwitch(isOn: shows(widget))
+                    }
+                }
             }
+        }
+    }
+
+    private var appearance: some View {
+        SettingsGroup(loc("Appearance")) {
+            SettingsToggleRow(loc("Show labels in the compact island"), isOn: $settings.showsCompactLabels)
+            SettingsDivider()
+            DisclosureGroup(loc("Events in the compact island"), isExpanded: $showsCompactChoices) {
+                ForEach(Self.eventKinds, id: \.self) { kind in
+                    SettingsDivider()
+                    SettingsToggleRow(kind.settingsTitle, isOn: Binding(
+                        get: { settings.compactMutedEvents.allows(kind) },
+                        set: { settings.compactMutedEvents.set(kind, allowed: $0) }
+                    ), systemImage: kind.settingsSymbol)
+                        .disabled(!settings.mutedEvents.allows(kind))
+                }
+            }
+            .padding(.vertical, 10)
+            SettingsDivider()
+            SettingsRow(
+                loc("Motion"),
+                caption: loc("Follows Reduce Motion in macOS Accessibility settings")
+            )
         }
     }
 
@@ -94,14 +146,12 @@ public struct IslandSettingsContent: View {
         SettingsGroup(loc("Stores")) {
             SettingsToggleRow(
                 loc("Put files dropped on the notch on the Shelf"),
-                caption: shelfIsOn
-                    ? loc("Drag files to the notch to keep them at hand")
+                caption: shelfIsOn ? loc("Drag files to the notch to keep them at hand")
                     : loc("Turn on the Shelf module to use this"),
                 isOn: Binding(
                     get: { shelfIsOn && settings.dropsOnShelf },
                     set: { settings.dropsOnShelf = $0 }
-                ),
-                systemImage: "tray.and.arrow.down"
+                ), systemImage: "tray.and.arrow.down"
             )
             .disabled(!shelfIsOn)
             SettingsDivider()
@@ -110,16 +160,19 @@ public struct IslandSettingsContent: View {
                 caption: loc("Kept only while on the island. Dismissed and snoozed events are forgotten on quit."),
                 systemImage: "clock.arrow.circlepath"
             ) {
-                Text(loc("Not kept"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(PageStyle.value)
+                Text(loc("Not kept")).font(.system(size: 12)).foregroundStyle(PageStyle.value)
             }
         }
     }
 
-    /// The chosen widgets in their order, then the others.
-    private var widgetOrder: [IslandMiniWidget] {
-        settings.miniWidgets.shown + settings.miniWidgets.hidden
+    private func moveButton(_ widget: IslandMiniWidget, by step: Int, disabled: Bool) -> some View {
+        Button { settings.miniWidgets.move(widget, by: step) } label: {
+            Image(systemName: step < 0 ? "arrow.up" : "arrow.down")
+        }
+        .buttonStyle(.borderless)
+        .disabled(disabled)
+        .accessibilityLabel(step < 0 ? loc("Move up") : loc("Move down"))
+        .help(step < 0 ? loc("Move up") : loc("Move down"))
     }
 
     private func allows(_ kind: IslandEventKind) -> Binding<Bool> {
@@ -133,9 +186,7 @@ public struct IslandSettingsContent: View {
         Binding(
             get: { settings.miniWidgets.contains(widget) },
             set: { isOn in
-                if isOn != settings.miniWidgets.contains(widget) {
-                    settings.miniWidgets.toggle(widget)
-                }
+                if isOn != settings.miniWidgets.contains(widget) { settings.miniWidgets.toggle(widget) }
             }
         )
     }
@@ -168,7 +219,7 @@ extension IslandEventKind {
 
     var settingsCaption: String {
         switch self {
-        case .meeting: loc("Five minutes before an event in your calendars")
+        case .meeting: loc("Before an event in your selected calendars")
         case .inProgress: loc("The time left until it ends")
         case .timers: loc("While a timer runs")
         case .systemAlert: loc("A hot CPU or a startup disk running out of space")
