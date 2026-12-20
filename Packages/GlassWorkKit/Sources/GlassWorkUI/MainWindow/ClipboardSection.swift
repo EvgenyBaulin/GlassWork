@@ -319,7 +319,7 @@ private struct ClipboardListRow: View {
         .frame(height: 40)
         .background(background, in: .rect(cornerRadius: 8))
         .contentShape(.rect)
-        .onHover { isHovered = $0 }
+        .onHover { inside in if isHovered != inside { isHovered = inside } }
         .onTapGesture(count: 2) { onUse(NSEvent.modifierFlags.contains(.option)) }
         .onTapGesture(perform: onSelect)
         .background {
