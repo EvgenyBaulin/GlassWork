@@ -86,6 +86,8 @@ public struct DockActions {
     /// The app has a New Window item in its menus, which GlassWork can choose.
     public var canOpenNewWindow: (DockApp) -> Bool = { _ in false }
     public var newWindow: (DockApp) -> Void = { _ in }
+    /// A click on an app tile, with the modifier keys held. Without it a click just opens the app.
+    public var click: ((DockApp, DockClickModifiers) -> Void)?
 
     public init(
         open: @escaping (DockApp) -> Void,
@@ -139,6 +141,7 @@ public struct DockView: View {
     /// The tile an app has been held over long enough for a drop to make a folder.
     @State private var holdReady: String?
     @State private var holdTimer: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     private static let canvas = "dock"
     /// Quick enough to feel attached to the pointer, long enough not to pop.
@@ -358,6 +361,10 @@ public struct DockView: View {
         case let .recent(app):
             recentTile(app, size: size)
                 .modifier(DockHoverLabel(id: slot.id, text: app.name) { actions.hover?($0) })
+        case let .running(app):
+            runningTile(app, size: size)
+                .modifier(DockHoverLabel(id: slot.id, text: app.name) { actions.hover?($0) })
+                .transition(reducesMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.5)))
         case .trash:
             TrashTile(isFull: state.trashIsFull, size: size, position: position) { actions.trash?.open() }
                 .modifier(DockHoverLabel(id: slot.id, text: loc("Trash")) { actions.hover?($0) })
@@ -388,10 +395,45 @@ public struct DockView: View {
                 attention: state.attention,
                 hidden: state.hidden
             )
-        ) { actions.open(app) }
+        ) { click(app) }
             .contextMenu {
-                DockAppMenu(app: app, actions: actions, folders: settings.folders) { state.openCard = $0 }
+                DockAppMenu(app: app, actions: actions, folders: settings.folders, isPinned: false) {
+                    state.openCard = $0
+                }
             }
+    }
+
+    private func runningTile(_ app: DockApp, size: CGFloat) -> some View {
+        RunningTile(
+            app: app,
+            size: size,
+            isLaunching: state.launching.contains(app.path),
+            showsIndicator: settings.showsRunningIndicators,
+            showsClose: settings.showsCloseButton && actions.commands(app).contains(.quit),
+            position: position,
+            tile: DockTileStates.state(
+                for: app,
+                badges: state.badges,
+                attention: state.attention,
+                hidden: state.hidden
+            ),
+            action: { click(app) },
+            quit: { actions.perform(.quit, app) }
+        )
+        .contextMenu {
+            DockAppMenu(app: app, actions: actions, folders: settings.folders, isPinned: false) {
+                state.openCard = $0
+            }
+        }
+    }
+
+    /// A click on an app tile, with the keys held when it happened.
+    private func click(_ app: DockApp) {
+        if let click = actions.click {
+            click(app, .current)
+        } else {
+            actions.open(app)
+        }
     }
 
     private func toggleCard(_ item: DockItem) {
@@ -480,7 +522,7 @@ private extension DockView {
                 attention: state.attention,
                 hidden: state.hidden
             )
-        ) { actions.open(app) }
+        ) { click(app) }
             .contextMenu {
                 DockAppMenu(app: app, actions: actions, folders: settings.folders) { state.openCard = $0 }
             }

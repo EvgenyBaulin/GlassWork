@@ -115,6 +115,25 @@ struct AppTile: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(app.name)
+        .accessibilityValue(DockAccessibility.value(isRunning: isRunning, state: tile))
+    }
+}
+
+/// What VoiceOver reads after an app tile's name: whether it runs, is hidden, and what its badge says.
+enum DockAccessibility {
+    static func value(isRunning: Bool, state: DockTileState) -> String {
+        var parts: [String] = []
+        if isRunning {
+            parts.append(loc("App is running"))
+        }
+        if state.isHidden {
+            parts.append(loc("App is hidden"))
+        }
+        if let badge = state.badge {
+            parts.append(badge)
+        }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -135,6 +154,8 @@ struct TrashTile: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(loc("Trash"))
+        .accessibilityValue(isFull ? loc("Full") : loc("Empty"))
     }
 }
 
