@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import ImageIO
+import Synchronization
 
 /// The parts of a pasteboard that capture needs. Tests use a stand-in, never the real one.
 @MainActor
@@ -47,6 +48,8 @@ public enum ClipboardReader {
     public static let textLimit = 1000 * 1000
     public static let sourceImageLimit = 128 * 1000 * 1000
     public static let pixelLimit = 40 * 1000 * 1000
+    /// Above this many pixels a TIFF is shrunk while converting, rather than decoded in full.
+    public static let conversionPixelLimit = 12 * 1000 * 1000
 
     /// Marks from nspasteboard.org. The last one is the same rule's older spelling.
     private static let privateTypes: Set<String> = [
@@ -112,10 +115,17 @@ public enum ClipboardReader {
             capture(files: paths, appName: appName, at: date)
         case let .text(text): capture(text: text, appName: appName, at: date)
         case let .color(hex): ClipboardCapture(entry: entry(.color, hex, appName, date))
-        case let .png(data): capture(image: data, appName: appName, at: date)
-        case let .tiff(data): png(from: data).flatMap { capture(image: $0, appName: appName, at: date) }
+        case let .png(data): imageGate
+            .withLock { _ in autoreleasepool { capture(image: data, appName: appName, at: date) } }
+        case let .tiff(data):
+            imageGate.withLock { _ in
+                autoreleasepool { png(from: data).flatMap { capture(image: $0, appName: appName, at: date) } }
+            }
         }
     }
+
+    /// Only one picture is decoded or converted at a time, so two quick copies never hold two big bitmaps.
+    private static let imageGate = Mutex(())
 
     private static func png(from data: Data) -> Data? {
         guard acceptsImage(data),
@@ -123,7 +133,19 @@ public enum ClipboardReader {
         let output = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)
         else { return nil }
-        CGImageDestinationAddImageFromSource(destination, source, 0, nil)
+        // A huge picture is shrunk while decoding instead of being expanded to a full bitmap first.
+        if let size = pixelSize(of: data), size.width * size.height > conversionPixelLimit {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: 4096,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            else { return nil }
+            CGImageDestinationAddImage(destination, image, nil)
+        } else {
+            CGImageDestinationAddImageFromSource(destination, source, 0, nil)
+        }
         return CGImageDestinationFinalize(destination) ? output as Data : nil
     }
 

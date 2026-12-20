@@ -65,6 +65,10 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
     /// Equal content has an equal fingerprint, so copying something twice keeps one entry.
     public var fingerprint: String
     public private(set) var metadata: ClipboardMetadata
+    /// True when `text` is only the first `summaryLimit` characters; the full text lives in the payload file.
+    public private(set) var isSummary = false
+    /// How much of a text stays in memory; the rest is read from disk when pasting or searching.
+    public static let summaryLimit = 300
 
     public init(
         kind: ClipboardKind,
@@ -110,13 +114,29 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
     }
 
     private mutating func refreshMetadata() {
+        guard !isSummary else { return }
         metadata = ClipboardMetadata(text: text, kind: kind, appName: appName)
     }
 
     public var paths: [String] { metadata.paths }
 
     /// Referenced files stay outside history storage; only their paths occupy its budget.
-    public var storageByteCount: Int { kind == .image ? max(byteCount, 0) : text.utf8.count }
+    public var storageByteCount: Int { kind == .image || isSummary ? max(byteCount, 0) : text.utf8.count }
+
+    /// The entry as the history keeps it in memory: long text and links are cut to `summaryLimit` characters,
+    /// while the counts, fingerprint and the rest stay exact. Short entries come back unchanged.
+    public func summarized() -> ClipboardEntry {
+        guard kind == .text || kind == .link, !isSummary,
+              let end = text.index(text.startIndex, offsetBy: Self.summaryLimit, limitedBy: text.endIndex),
+              end < text.endIndex else { return self }
+        var copy = self
+        let head = String(text[..<end])
+        copy.byteCount = text.utf8.count
+        copy.isSummary = true
+        copy.text = head
+        copy.metadata = ClipboardMetadata(summarizing: metadata, text: head, kind: kind, appName: appName)
+        return copy
+    }
 
     /// A bounded first line for lists; image dimensions can be filled in after capture.
     public var title: String {

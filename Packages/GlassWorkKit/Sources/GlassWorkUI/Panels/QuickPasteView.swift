@@ -62,7 +62,8 @@ public struct QuickPasteView: View {
         .task(id: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)) {
             await searchState.update(
                 history: store.history,
-                request: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision)
+                request: ClipboardSearchRequest(query: query, kind: nil, revision: store.revision),
+                payloads: store.payloadMatcher
             )
         }
     }

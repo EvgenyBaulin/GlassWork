@@ -6,7 +6,10 @@ actor ClipboardDisk {
     private let folder: URL
     private let manager = FileManager.default
     private let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork", category: "clipboard")
-    private var persisted: [UUID: ClipboardEntry] = [:]
+    /// What is on disk, by entry: only the image name, "" for none. Never the entries themselves.
+    private var persisted: [UUID: String] = [:]
+    /// Full texts of entries read from a legacy file that is not migrated yet; dropped by the next save.
+    private var unsavedFull: [UUID: ClipboardEntry] = [:]
     private var legacyImages: Set<String> = []
     private var isLoaded = false
     private var pendingImages: [String: Data] = [:]
@@ -25,9 +28,12 @@ actor ClipboardDisk {
     private func payloadURL(_ id: UUID) -> URL { payloads.appending(path: "\(id.uuidString).json") }
 
     func load() throws -> ClipboardHistory {
-        if isLoaded { return ClipboardHistory(entries: loadedEntries) }
+        let signposter = PerformanceSignpost.signposter
+        let interval = signposter.beginInterval("ClipboardLoad")
+        defer { signposter.endInterval("ClipboardLoad", interval) }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
+        if isLoaded { return try reload(using: decoder) }
         guard manager.fileExists(atPath: indexURL.path) else {
             return try loadLegacy(using: decoder)
         }
@@ -43,24 +49,8 @@ actor ClipboardDisk {
             return try loadLegacy(using: decoder)
         }
         legacyImages = index.legacyImages ?? []
-        var entries: [ClipboardEntry] = []
-        var seen = Set<UUID>()
-        var skipped = index.skippedCount
-        for item in index.entries {
-            do {
-                var entry = try decoder.decode(
-                    ClipboardEntry.self,
-                    from: boundedData(payloadURL(item.id), limit: 12 * 1024 * 1024)
-                )
-                guard entry.id == item.id, seen.insert(entry.id).inserted else {
-                    throw CocoaError(.fileReadCorruptFile)
-                }
-                entry.isPinned = item.isPinned
-                entries.append(entry)
-            } catch {
-                skipped += 1
-            }
-        }
+        var (entries, skipped) = readSummaries(index.entries, using: decoder)
+        skipped += index.skippedCount
         if skipped > 0 {
             log
                 .warning(
@@ -69,16 +59,76 @@ actor ClipboardDisk {
             needsRecovery = true
             needsIndexBackup = true
         }
-        persisted = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        persisted = Dictionary(entries.map { ($0.id, $0.imageName ?? "") }, uniquingKeysWith: { first, _ in first })
         isLoaded = true
         fillByteCounts(&entries)
-        loadedEntries = entries
         let history = ClipboardHistory(entries: entries)
         if needsRecovery { recoveryHistory = history } else { cleanOrphans() }
         return history
     }
 
-    private var loadedEntries: [ClipboardEntry] = []
+    /// Reads each payload once and keeps only its summary, so no full text outlives the loop.
+    private func readSummaries(
+        _ items: [ClipboardIndex.Item], using decoder: JSONDecoder
+    ) -> (entries: [ClipboardEntry], skipped: Int) {
+        var entries: [ClipboardEntry] = []
+        entries.reserveCapacity(items.count)
+        var seen = Set<UUID>()
+        var skipped = 0
+        for item in items {
+            autoreleasepool {
+                do {
+                    var entry = try decoder.decode(
+                        ClipboardEntry.self,
+                        from: boundedData(payloadURL(item.id), limit: 12 * 1024 * 1024)
+                    )
+                    guard entry.id == item.id, seen.insert(entry.id).inserted else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    entry.isPinned = item.isPinned
+                    entries.append(entry.summarized())
+                } catch {
+                    skipped += 1
+                }
+            }
+        }
+        return (entries, skipped)
+    }
+
+    /// A second read of an already loaded history. The summaries were not kept, so they are read again.
+    private func reload(using decoder: JSONDecoder) throws -> ClipboardHistory {
+        if let recoveryHistory { return recoveryHistory }
+        guard manager.fileExists(atPath: indexURL.path) else { return ClipboardHistory() }
+        let index = try decoder.decode(ClipboardIndex.self, from: boundedData(indexURL, limit: 1024 * 1024))
+        var entries = readSummaries(index.entries, using: decoder).entries
+        fillByteCounts(&entries)
+        return ClipboardHistory(entries: entries)
+    }
+
+    /// The full text of one entry, for pasting.
+    func payloadText(id: UUID) -> String? {
+        if let held = unsavedFull[id] { return held.text }
+        return autoreleasepool {
+            let data = try? boundedData(payloadURL(id), limit: 12 * 1024 * 1024)
+            return data.flatMap { try? JSONDecoder().decode(ClipboardPayloadText.self, from: $0) }?.text
+        }
+    }
+
+    /// Which of these entries have the query in their full text. One chunk per call, so a caller can stop between.
+    func payloadMatches(ids: [UUID], query: String) -> Set<UUID> {
+        var found = Set<UUID>()
+        for id in ids {
+            autoreleasepool {
+                guard let text = payloadText(id: id),
+                      text
+                          .range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) !=
+                          nil
+                else { return }
+                found.insert(id)
+            }
+        }
+        return found
+    }
 
     private func fillByteCounts(_ entries: inout [ClipboardEntry]) {
         for position in entries.indices {
@@ -122,7 +172,8 @@ actor ClipboardDisk {
                 needsRecovery = true
             }
         }
-        let history = ClipboardHistory(entries: legacy?.entries ?? [])
+        let fullHistory = ClipboardHistory(entries: legacy?.entries ?? [])
+        let history = fullHistory
         legacyImages = Set(history.entries.compactMap(\.imageName))
         if let legacy, legacy.skippedCount > 0 {
             needsRecovery = true
@@ -134,20 +185,30 @@ actor ClipboardDisk {
         // The untouched legacy file remains a migration backup, including its image references.
         if legacy != nil, !needsRecovery {
             isLoaded = true
-            do { try save(history) } catch {
+            do { try save(fullHistory) } catch {
                 isLoaded = false
                 throw error
             }
         } else {
             persisted = [:]
             isLoaded = true
-            if needsRecovery { recoveryHistory = history } else { cleanOrphans() }
+            // Unsaved entries keep their full text until the next save writes their payloads.
+            unsavedFull = Dictionary(
+                fullHistory.entries.filter { $0.summarized().isSummary }.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
         }
-        loadedEntries = history.entries
-        return history
+        let summaries = ClipboardHistory(entries: fullHistory.entries.map { $0.summarized() })
+        if !(legacy != nil && !needsRecovery) {
+            if needsRecovery { recoveryHistory = summaries } else { cleanOrphans() }
+        }
+        return summaries
     }
 
-    func save(_ history: ClipboardHistory, images newImages: [String: Data] = [:]) throws {
+    /// `history` may hold summaries; `payloads` then has the full entries still to be written.
+    func save(
+        _ history: ClipboardHistory, images newImages: [String: Data] = [:], payloads full: [UUID: ClipboardEntry] = [:]
+    ) throws {
         // Recording may start before startup loading finishes. Never overwrite unread history.
         if !isLoaded, manager.fileExists(atPath: indexURL.path) || manager.fileExists(atPath: legacyURL.path) {
             throw CocoaError(.fileReadUnknown)
@@ -166,7 +227,10 @@ actor ClipboardDisk {
             try write(data, to: images.appending(path: name))
         }
         for entry in history.entries where persisted[entry.id] == nil {
-            try write(encoder.encode(entry), to: payloadURL(entry.id))
+            guard let whole = full[entry.id] ?? unsavedFull[entry.id] ?? (entry.isSummary ? nil : entry) else {
+                throw CocoaError(.fileReadUnknown)
+            }
+            try write(encoder.encode(whole), to: payloadURL(entry.id))
             if let name = entry.imageName,
                let thumbnail = ClipboardThumbnails.png(from: images.appending(path: name), size: 56)
             {
@@ -178,19 +242,22 @@ actor ClipboardDisk {
             legacyImages: legacyImages
         )
         try write(encoder.encode(index), to: indexURL)
-        let current = Dictionary(history.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let current = Dictionary(
+            history.entries.map { ($0.id, $0.imageName ?? "") },
+            uniquingKeysWith: { first, _ in first }
+        )
         let keptImages = Set(history.entries.compactMap(\.imageName)).union(legacyImages)
-        for (id, entry) in persisted where current[id] == nil {
+        for (id, name) in persisted where current[id] == nil {
             try? manager.removeItem(at: payloadURL(id))
-            if let name = entry.imageName, !keptImages.contains(name) {
+            if !name.isEmpty, !keptImages.contains(name) {
                 try? manager.removeItem(at: images.appending(path: name))
                 try? manager.removeItem(at: thumbnails.appending(path: name))
             }
         }
         persisted = current
         pendingImages = [:]
+        unsavedFull = [:]
         isLoaded = true
-        loadedEntries = history.entries
         needsRecovery = false
         recoveryHistory = nil
     }
@@ -218,7 +285,7 @@ actor ClipboardDisk {
     }
 
     private func cleanOrphans() {
-        let keptImages = Set(persisted.values.compactMap(\.imageName)).union(legacyImages)
+        let keptImages = Set(persisted.values.filter { !$0.isEmpty }).union(legacyImages)
         let keptPayloads = Set(persisted.keys.map { "\($0.uuidString).json" })
         for (directory, kept) in [(images, keptImages), (thumbnails, keptImages), (payloads, keptPayloads)] {
             let names = (try? manager.contentsOfDirectory(atPath: directory.path)) ?? []

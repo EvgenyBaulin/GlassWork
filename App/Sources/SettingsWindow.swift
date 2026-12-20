@@ -10,6 +10,7 @@ import UserNotifications
 final class SettingsWindowController {
     private unowned let model: AppModel
     private var welcome: NSWindow?
+    private var closeObserver: (any NSObjectProtocol)?
 
     init(model: AppModel) {
         self.model = model
@@ -20,10 +21,7 @@ final class SettingsWindowController {
             store: model.store,
             openSettings: { [weak self] in self?.model.showSettings() },
             addWidgets: { [weak self] in self?.model.showMainWindow(.widgets) },
-            finish: { [weak self] in
-                self?.welcome?.close()
-                self?.welcome = nil
-            }
+            finish: { [weak self] in self?.welcome?.close() }
         )
         let created = NSWindow(contentViewController: NSHostingController(rootView: view.appLocale()))
         created.title = loc("Welcome to GlassWork")
@@ -32,8 +30,26 @@ final class SettingsWindowController {
         created.center()
         created.isReleasedWhenClosed = false
         welcome = created
+        // The red button closes the window without `finish`; its SwiftUI tree must go in both cases.
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: created, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseWelcome() }
+        }
         NSApp.activate()
         created.makeKeyAndOrderFront(nil)
+    }
+
+    /// After the close finishes, so AppKit is done with the window; the next `showWelcome()` builds it again.
+    private func releaseWelcome() {
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = nil
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = welcome, !window.isVisible else { return }
+            window.contentViewController = nil
+            window.contentView = nil
+            welcome = nil
+        }
     }
 }
 

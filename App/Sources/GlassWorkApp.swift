@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let isQuietLaunch = wasOpenedAtLogin
         updates.start()
         model = AppModel(updates: updates)
+        model?.registerMemoryPressureHandling()
         if let pendingDestination {
             model?.open(pendingDestination)
         } else if !isQuietLaunch {

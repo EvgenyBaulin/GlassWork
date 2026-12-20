@@ -23,6 +23,9 @@ public final class ClipboardStore {
     @ObservationIgnored private let disk: ClipboardDisk
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var pendingImages: [String: Data] = [:]
+    /// Full entries of long texts not on disk yet. The history itself only keeps their summaries.
+    @ObservationIgnored private var pendingFull: [UUID: ClipboardEntry] = [:]
+    @ObservationIgnored let textCache = ClipboardTextCache()
     public private(set) var readyImages: Set<String> = []
     @ObservationIgnored private var loadFailed = false
     @ObservationIgnored private var lastPrune = Date.distantPast
@@ -36,6 +39,12 @@ public final class ClipboardStore {
     public init(folder: URL = ClipboardStore.defaultFolder) {
         self.folder = folder
         disk = ClipboardDisk(folder: folder)
+    }
+
+    /// Drops what can be read again: the cached full texts and the decoded thumbnails.
+    public nonisolated func releaseCaches() {
+        textCache.removeAll()
+        Task.detached(priority: .utility) { await ClipboardThumbnails.shared.removeAll() }
     }
 
     /// Reads the history. Separate from `init`, so a monitor made in a test leaves the user's files alone.
@@ -53,6 +62,8 @@ public final class ClipboardStore {
             loadFailed = false
             prune(at: date)
             if hasNewEntries { save() }
+            // Decoding the payloads leaves many freed pages behind; give them back off the main thread.
+            Task.detached(priority: .utility) { MemoryRelief.trim() }
         } catch {
             // A damaged index or failed migration must never be replaced with an empty history.
             loadFailed = true
@@ -75,7 +86,12 @@ public final class ClipboardStore {
         if let image = capture.image, let name = capture.entry.imageName {
             pendingImages[name] = image
         }
-        history.insert(capture.entry)
+        let summary = capture.entry.summarized()
+        if summary.isSummary {
+            pendingFull[summary.id] = capture.entry
+            textCache.set(capture.entry.text, for: summary.id)
+        }
+        if let old = history.insert(summary) { pendingFull[old.id] = nil }
         lastCapture = capture.entry.date
         prune(at: capture.entry.date, saveChanges: false)
         save()
@@ -120,6 +136,42 @@ public final class ClipboardStore {
         return await disk.imageData(name: name)
     }
 
+    /// The whole text of an entry: the summary when it is already complete, otherwise the cache or the disk.
+    public func fullText(for entry: ClipboardEntry) async -> String {
+        guard entry.isSummary else { return entry.text }
+        if let cached = textCache.text(for: entry.id) { return cached }
+        let held = pendingFull[entry.id]?.text
+        let stored = held == nil ? await disk.payloadText(id: entry.id) : nil
+        let text = held ?? stored ?? entry.text
+        textCache.set(text, for: entry.id)
+        return text
+    }
+
+    /// For `ClipboardSearch.update`: reads full texts through this store, never on the main thread's time.
+    public var payloadMatcher: ClipboardPayloadMatcher {
+        { [self] ids, query in await payloadMatches(ids: ids, query: query) }
+    }
+
+    /// Which of the entries have the query inside their full text, for searching past the summaries.
+    /// Works in chunks and stops early when the calling task is cancelled.
+    public func payloadMatches(ids: [UUID], query: String) async -> Set<UUID> {
+        var found = Set<UUID>()
+        var onDisk: [UUID] = []
+        for id in ids {
+            if let held = pendingFull[id] {
+                if held.text
+                    .range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil
+                {
+                    found.insert(id)
+                }
+            } else {
+                onDisk.append(id)
+            }
+        }
+        if !onDisk.isEmpty, !Task.isCancelled { await found.formUnion(disk.payloadMatches(ids: onDisk, query: query)) }
+        return found
+    }
+
     /// Called on every monitor read. Old entries only need checking now and then.
     public func tick(at date: Date) {
         guard date.timeIntervalSince(lastPrune) >= 3600 else { return }
@@ -150,10 +202,14 @@ public final class ClipboardStore {
         let previous = saveTask
         let snapshot = history
         let images = pendingImages
+        let kept = Set(snapshot.entries.map(\.id))
+        pendingFull = pendingFull.filter { kept.contains($0.key) }
+        let payloads = pendingFull
         saveTask = Task { [disk] in
             await previous?.value
             do {
-                try await disk.save(snapshot, images: images)
+                try await disk.save(snapshot, images: images, payloads: payloads)
+                for (id, entry) in payloads where pendingFull[id]?.text == entry.text { pendingFull[id] = nil }
                 readyImages = Set(snapshot.entries.compactMap(\.imageName))
                 for (name, data) in images where pendingImages[name] == data { pendingImages[name] = nil }
             } catch {
