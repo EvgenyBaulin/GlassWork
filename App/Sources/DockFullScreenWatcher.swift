@@ -5,14 +5,13 @@ import GlassWorkCore
 /// list (bounds and owners only, which need no permission) when the Space or the front app changes.
 @MainActor
 final class DockFullScreenWatcher {
-    private let onChange: (Bool) -> Void
-    private let screen: () -> NSScreen?
+    private let onChange: (Set<UInt32>) -> Void
     private var observers: [NSObjectProtocol] = []
     private var recheck: Task<Void, Never>?
     private var focusedCheck: Task<Void, Never>?
+    private var focusedDisplay: (pid: Int32, id: UInt32)?
 
-    init(screen: @escaping () -> NSScreen?, onChange: @escaping (Bool) -> Void) {
-        self.screen = screen
+    init(onChange: @escaping (Set<UInt32>) -> Void) {
         self.onChange = onChange
     }
 
@@ -35,11 +34,13 @@ final class DockFullScreenWatcher {
         recheck = nil
         focusedCheck?.cancel()
         focusedCheck = nil
+        focusedDisplay = nil
     }
 
     /// Full-screen transitions publish their Space before the window reaches its final bounds. Retry through
     /// the transition, then stop polling until another Space, activation or display change.
     func refresh() {
+        guard !observers.isEmpty else { return }
         check()
         recheck?.cancel()
         recheck = Task { [weak self] in
@@ -53,10 +54,11 @@ final class DockFullScreenWatcher {
 
     private func check() {
         focusedCheck?.cancel()
-        guard let screen = screen(), let primary = NSScreen.screens.first,
+        let screens = NSScreen.screens
+        guard let primary = screens.first,
               let front = NSWorkspace.shared.frontmostApplication
         else {
-            onChange(false)
+            onChange([])
             return
         }
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
@@ -71,21 +73,29 @@ final class DockFullScreenWatcher {
             )
         }
         // AppKit screens can be left of or above the primary display; CG bounds count down from its top.
-        let covered = DockFullScreen.coversDisplay(
-            windows,
-            screen: ScreenSpace.flipped(screen.frame, primaryHeight: primary.frame.height)
-        )
-        guard !covered, Accessibility.isTrusted else {
-            onChange(covered)
-            return
-        }
+        let covered = Set(screens.filter {
+            DockFullScreen.coversDisplay(
+                windows, screen: ScreenSpace.flipped($0.frame, primaryHeight: primary.frame.height)
+            )
+        }.map(\.dockDisplayID))
         let pid = front.processIdentifier
-        let frame = screen.frame
+        var immediate = covered
+        if let focusedDisplay, focusedDisplay.pid == pid { immediate.insert(focusedDisplay.id) }
+        onChange(immediate)
+        guard Accessibility.isTrusted else { return }
+        let displays = screens.map { DockRevealDisplay(id: $0.dockDisplayID, frame: $0.frame) }
         let primaryHeight = primary.frame.height
         focusedCheck = Task { [weak self] in
             let focused = await WindowAccessibility.shared.fullScreenFrame(pid: pid, primaryHeight: primaryHeight)
-            guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
-            self?.onChange(DockFullScreen.containsFullScreenWindow(focused, screen: frame))
+            guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+                  let self else { return }
+            var result = covered
+            focusedDisplay = nil
+            for display in displays where DockFullScreen.containsFullScreenWindow(focused, screen: display.frame) {
+                result.insert(display.id)
+                focusedDisplay = (pid, display.id)
+            }
+            onChange(result)
         }
     }
 }

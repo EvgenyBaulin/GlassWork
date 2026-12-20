@@ -23,22 +23,33 @@ final class DockController {
     var tracker = DockLaunchTracker()
     var expiry: Task<Void, Never>?
     var bundleIDs: [String: String] = [:]
+    var runningRefresh: Task<Void, Never>?
+    /// Keeps the system Dock hidden if something else (⌥⌘D) turns its auto-hide off.
+    private var autohideWatch: SystemDockAutohideWatch?
     /// What the view asked for.
     var requested = DockSpace.rest
+    /// Files are being dragged out of the Dock: it stays revealed until they land.
+    var isDraggingOut = false
     /// What the window is sized for.
-    private var space = DockSpace.rest
-    private var shrink: Task<Void, Never>?
+    var space = DockSpace.rest
+    var shrink: Task<Void, Never>?
     /// False while a Dock that hides itself is out of sight.
     var isRevealed = true
     /// The front app is in full screen on the Dock's screen: the Dock then hides as if auto-hide were on, and the
     /// pointer at the edge still brings it back, as the system Dock does.
     var isFullScreenFront = false
-    private lazy var fullScreen = DockFullScreenWatcher(screen: { [weak self] in self?.screen }) { [weak self] in
-        self?.fullScreenChanged($0)
-    }
+    lazy var fullScreen = DockFullScreenWatcher { [weak self] in self?.fullScreensChanged($0) }
+    var coveredDisplays: Set<UInt32> = []
+    var reveal = DockRevealState()
+    var revealTiming = DockRevealTiming()
+    var revealWakeup: Task<Void, Never>?
+    var scheduledReveal: DockRevealState.Pending?
+    let revealClock = ContinuousClock.now
+    var revealGeneration = 0
+    var revealAnimationDeadline: ContinuousClock.Instant?
+    var revealAnimation = DockRevealTiming.Animation.slide
 
     lazy var pointerWatcher = DockPointerWatcher { [weak self] in self?.updateReveal() }
-    var hiding: Task<Void, Never>?
     private let tooltip = DockTooltip()
     private let newWindowProbe = DockNewWindowProbe()
     private lazy var scheduler = DockPresetScheduler { [weak self] in self?.applyScheduled($0) }
@@ -64,6 +75,7 @@ final class DockController {
 
     func apply(_ settings: DockSettings) {
         scheduler.follow(settings)
+        model.shortcuts.setActive(.dockAutoHide, settings.isEnabled && !model.pauseReasons.isPaused)
         guard settings.isEnabled else {
             close()
             return
@@ -73,12 +85,19 @@ final class DockController {
             SystemDock.hide()
             SystemDockGuard.startWatchdog()
             isRevealed = !settings.autoHides
+            reveal = DockRevealState(isRevealed: isRevealed)
             open()
         }
+        if state.settings.position != settings.position {
+            reveal = DockRevealState(isRevealed: isRevealed, displayID: reveal.displayID)
+            cancelRevealWakeup()
+        }
         state.settings = settings
-        watchPointer(settings.autoHides || isFullScreenFront)
+        revealTiming = SystemDock.revealTiming
+        watchPointer(!model.pauseReasons.isPaused)
         folders.watch(settings.foldersToRead)
         refreshRunning()
+        refreshRunningApps()
         place()
         updateReveal()
     }
@@ -116,9 +135,11 @@ final class DockController {
             MainActor.assumeIsolated {
                 self?.fullScreen.refresh()
                 self?.place()
+                self?.updateReveal()
             }
         }
         observeApps()
+        autohideWatch = SystemDockAutohideWatch()
     }
 
     private func installContent(in panel: NSPanel) {
@@ -145,15 +166,19 @@ final class DockController {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
                 MainActor.assumeIsolated {
-                    self?.noteUsed(app)
-                    self?.refreshRunning()
+                    guard let controller = self, !controller.model.pauseReasons.isPaused else { return }
+                    controller.noteUsed(app)
+                    controller.refreshRunning()
+                    controller.scheduleRunningRefresh()
                 }
             }
         }
         NSWorkspace.shared.runningApplications.forEach(noteUsed)
         trash.start()
-        fullScreen.start()
-        tiles.start()
+        if !model.pauseReasons.isPaused {
+            fullScreen.start()
+            tiles.start()
+        }
     }
 
     /// Restores even with no window, so a Dock left hidden by a crash comes back once it is turned off.
@@ -162,12 +187,17 @@ final class DockController {
             model.closePanels()
         }
         shrink?.cancel()
+        runningRefresh?.cancel()
+        autohideWatch = nil
         trash.stop()
         tiles.stop()
         tooltip.hide()
         fullScreen.stop()
         isFullScreenFront = false
+        coveredDisplays = []
         watchPointer(false)
+        cancelRevealWakeup()
+        reveal = DockRevealState()
         folders.watch([])
         state.openCard = nil
         state.page = 0
@@ -326,7 +356,7 @@ final class DockController {
         runningApp(app).map { DockAppWindows.list(pid: $0.processIdentifier) } ?? []
     }
 
-    private func hideOthers(than kept: NSRunningApplication?) {
+    func hideOthers(than kept: NSRunningApplication?) {
         kept?.activate()
         let own = NSRunningApplication.current
         let others = NSWorkspace.shared.runningApplications.filter {
@@ -354,10 +384,9 @@ final class DockController {
         }
     }
 
-    /// Always the screen with the menu bar: the "main" screen follows the keyboard focus and would make
-    /// the Dock hop between displays.
+    /// An edge reveal chooses the display; keyboard focus alone never moves the Dock.
     var screen: NSScreen? {
-        NSScreen.screens.first
+        NSScreen.screens.first { $0.dockDisplayID == reveal.displayID } ?? NSScreen.screens.first
     }
 
     func frame(for space: DockSpace, on screen: NSScreen, isRevealed: Bool = true) -> CGRect {
@@ -392,20 +421,7 @@ final class DockController {
             installContent(in: window)
             window.orderFront(nil)
         }
-        if sliding, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = DockAutoHide.slideDuration
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                window.animator().setFrame(target, display: true)
-            } completionHandler: { [weak self] in
-                MainActor.assumeIsolated { self?.leaveScreenIfHidden() }
-            }
-            return
-        }
-        if window.frame != target {
-            window.setFrame(target, display: true)
-        }
-        leaveScreenIfHidden()
+        animateReveal(in: window, to: target, sliding: sliding)
     }
 
     /// A side Dock has only what is left below the menu bar.
@@ -421,10 +437,14 @@ final class DockController {
         }
     }
 
-    private func leaveScreenIfHidden() {
+    func leaveScreenIfHidden() {
         if !isRevealed {
             tooltip.hide()
             window?.orderOut(nil)
+            // A fade leaves the window in place. Prepare the off-screen origin for a later slide as well.
+            if let screen {
+                window?.setFrame(frame(for: space, on: screen, isRevealed: false), display: false)
+            }
             // Only after the slide finishes. Persistent choices live in `state`, outside the view tree.
             if state.openCard == nil {
                 window?.contentView = nil
@@ -469,7 +489,9 @@ extension DockController {
             savePreset: { [weak self] in self?.savePreset() },
             openSettings: { [weak self] in self?.model.showMainWindow(.dock) }
         )
+        actions.click = { [weak self] app, modifiers in self?.click(app, modifiers: modifiers) }
         actions.trash = trash.actions
+        addFileActions(to: &actions)
         actions.cancelDownload = { [weak self] in self?.folders.cancel($0) }
         actions.windows = { [weak self] in self?.windows(of: $0) ?? [] }
         actions.raiseWindow = { [weak self] app, window in

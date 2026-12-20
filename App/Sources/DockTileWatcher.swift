@@ -40,12 +40,17 @@ final class DockTileWatcher {
         }
     }
 
+    /// Pinned apps and the running ones next to them.
+    private var shownPaths: Set<String> {
+        Set(state.settings.apps.map(\.path) + state.shownRunningApps.map(\.path))
+    }
+
     /// Paths of the Dock's apps that are running and hidden.
     func refreshHidden() {
         let hiddenPaths = Set(NSWorkspace.shared.runningApplications.filter(\.isHidden).compactMap {
             $0.bundleURL?.path(percentEncoded: false)
         })
-        let hidden = Set(state.settings.apps.map(\.path)).intersection(hiddenPaths)
+        let hidden = shownPaths.intersection(hiddenPaths)
         if hidden != state.hidden {
             state.hidden = hidden
         }
@@ -63,7 +68,7 @@ final class DockTileWatcher {
         let items = await Task.detached { DockBadgeReader.read() }.value
         // A reading that ends after stop() or after the Dock went away must not bring the badges back.
         guard !Task.isCancelled, isVisible() else { return }
-        let wanted = Set(state.settings.apps.map(\.path))
+        let wanted = shownPaths
         let labels = DockBadges.labels(from: items).filter { wanted.contains($0.key) }
         let front = NSWorkspace.shared.frontmostApplication?.bundleURL?.path(percentEncoded: false)
         attention.update(labels: labels, front: front)
