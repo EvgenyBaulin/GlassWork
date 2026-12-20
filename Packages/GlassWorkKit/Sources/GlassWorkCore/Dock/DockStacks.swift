@@ -2,7 +2,12 @@ import Darwin
 import Foundation
 
 public enum DockStackStyle: String, Codable, CaseIterable, Sendable {
-    case fan, grid
+    case fan, grid, list
+}
+
+/// How a stack orders its files.
+public enum DockStackSort: String, Codable, CaseIterable, Sendable {
+    case dateAdded, name, dateModified, dateCreated, kind
 }
 
 /// A folder kept in the Dock, opened above it.
@@ -13,6 +18,9 @@ public struct DockStack: Codable, Sendable, Equatable, Identifiable {
     public var style = DockStackStyle.grid
     /// Shows newest files in a list with search and download progress.
     public var isDownloads = false
+    public var sort = DockStackSort.dateAdded
+    /// Shows the folder's own icon on the tile instead of the stack.
+    public var showsAsFolder = false
 
     public init(path: String, name: String) {
         self.path = path
@@ -24,18 +32,19 @@ public struct DockStack: Codable, Sendable, Equatable, Identifiable {
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         var stack = DockStack(path: folder.path(percentEncoded: false), name: name)
         stack.isDownloads = true
+        stack.style = .list
         return stack
     }
 
     /// The system Dock shows a fan only at the bottom: at a side it would run off the screen.
     public func showsFan(at position: DockPosition) -> Bool {
-        !isDownloads && style == .fan && position == .bottom
+        style == .fan && position == .bottom
     }
 }
 
 extension DockStack {
     private enum CodingKeys: String, CodingKey {
-        case id, path, name, style, isDownloads
+        case id, path, name, style, isDownloads, sort, showsAsFolder
     }
 
     /// Missing keys fall back to defaults, so a later field does not cost the stack.
@@ -48,6 +57,12 @@ extension DockStack {
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         style = try container.decodeIfPresent(DockStackStyle.self, forKey: .style) ?? .grid
         isDownloads = try container.decodeIfPresent(Bool.self, forKey: .isDownloads) ?? false
+        sort = (try? container.decodeIfPresent(DockStackSort.self, forKey: .sort)) ?? .dateAdded
+        showsAsFolder = try container.decodeIfPresent(Bool.self, forKey: .showsAsFolder) ?? false
+        // Downloads was always a list before stacks could choose; its stored "grid" was only the default.
+        if isDownloads, !container.contains(.sort), style == .grid {
+            style = .list
+        }
     }
 }
 
@@ -64,6 +79,8 @@ public struct DockFile: Sendable, Equatable, Identifiable {
     public var isFolder: Bool
     /// Still being written by a browser.
     public var isDownloading: Bool
+    public var modified: Date
+    public var created: Date
     /// From 0 to 1, when the browser publishes it.
     public var progress: Double?
 
@@ -74,8 +91,12 @@ public struct DockFile: Sendable, Equatable, Identifiable {
         added: Date,
         isFolder: Bool = false,
         isDownloading: Bool = false,
-        progress: Double? = nil
+        progress: Double? = nil,
+        modified: Date? = nil,
+        created: Date? = nil
     ) {
+        self.modified = modified ?? added
+        self.created = created ?? added
         self.path = path
         self.name = name
         self.size = size
@@ -83,6 +104,11 @@ public struct DockFile: Sendable, Equatable, Identifiable {
         self.isFolder = isFolder
         self.isDownloading = isDownloading
         self.progress = progress
+    }
+
+    /// Folders first, then files by extension.
+    var kindKey: String {
+        isFolder ? "" : (typeExtension.isEmpty ? "~" : typeExtension)
     }
 
     /// The part that tells the file's type. A download in progress is named after what it will become.
@@ -104,6 +130,27 @@ public enum DockFiles {
             first.added != second.added
                 ? first.added > second.added
                 : first.name.localizedStandardCompare(second.name) == .orderedAscending
+        }
+    }
+
+    /// Orders files for a stack. Dates run newest first, names and kinds from A to Z; folders lead a kind sort.
+    public static func ordered(_ files: [DockFile], by sort: DockStackSort) -> [DockFile] {
+        func byName(_ first: DockFile, _ second: DockFile) -> Bool {
+            first.name.localizedStandardCompare(second.name) == .orderedAscending
+        }
+        func byDate(_ date: KeyPath<DockFile, Date>) -> (DockFile, DockFile) -> Bool {
+            { $0[keyPath: date] != $1[keyPath: date] ? $0[keyPath: date] > $1[keyPath: date] : byName($0, $1) }
+        }
+        switch sort {
+        case .dateAdded: return Self.sorted(files)
+        case .name: return files.sorted(by: byName)
+        case .dateModified: return files.sorted(by: byDate(\.modified))
+        case .dateCreated: return files.sorted(by: byDate(\.created))
+        case .kind:
+            return files.sorted { first, second in
+                let (left, right) = (first.kindKey, second.kindKey)
+                return left != right ? left.localizedStandardCompare(right) == .orderedAscending : byName(first, second)
+            }
         }
     }
 
@@ -155,7 +202,9 @@ public struct DockFolderReader: Sendable {
     public init() {}
 
     public func read(_ path: String) -> [DockFile] {
-        let keys: [URLResourceKey] = [.fileSizeKey, .addedToDirectoryDateKey, .creationDateKey, .isDirectoryKey]
+        let keys: [URLResourceKey] = [
+            .fileSizeKey, .addedToDirectoryDateKey, .creationDateKey, .contentModificationDateKey, .isDirectoryKey,
+        ]
         let contents = try? FileManager.default.contentsOfDirectory(
             at: URL(filePath: path),
             includingPropertiesForKeys: keys,
@@ -176,7 +225,9 @@ public struct DockFolderReader: Sendable {
             // Safari's download is a package, and still counts as a file.
             isFolder: values?.isDirectory == true && !isPartial,
             isDownloading: isPartial,
-            progress: isPartial ? DockFiles.progress(fromAttribute: attribute(of: url)) : nil
+            progress: isPartial ? DockFiles.progress(fromAttribute: attribute(of: url)) : nil,
+            modified: values?.contentModificationDate,
+            created: values?.creationDate
         )
     }
 
@@ -222,10 +273,14 @@ public extension DockLayout {
     }
 
     static func setting(_ style: DockStackStyle, of stack: DockStack, in items: [DockItem]) -> [DockItem] {
+        editing(stack, in: items) { $0.style = style }
+    }
+
+    static func editing(_ stack: DockStack, in items: [DockItem], _ change: (inout DockStack) -> Void) -> [DockItem] {
         items.map { item in
             guard case let .stack(existing) = item, existing.id == stack.id else { return item }
             var updated = existing
-            updated.style = style
+            change(&updated)
             return .stack(updated)
         }
     }

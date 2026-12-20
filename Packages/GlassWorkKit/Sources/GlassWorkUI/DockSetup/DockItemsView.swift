@@ -179,14 +179,7 @@ struct DockItemsView: View {
             }
             removeButton(item)
         case let .stack(stack):
-            if !stack.isDownloads {
-                Picker(loc("Display as"), selection: Binding(
-                    get: { stack.style },
-                    set: { style in update { DockLayout.setting(style, of: stack, in: $0) } }
-                )) {
-                    ForEach(DockStackStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-            }
+            StackOptions(stack: stack) { change in update { DockLayout.editing(stack, in: $0, change) } }
             removeButton(item)
         }
     }

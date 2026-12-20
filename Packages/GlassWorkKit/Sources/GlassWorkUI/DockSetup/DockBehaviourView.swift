@@ -35,6 +35,12 @@ struct DockBehaviourView: View {
                 DockSettingRow(title: loc("Recent apps")) {
                     SetupSwitch(isOn: flag(\.showsRecents))
                 }
+                DockSettingRow(
+                    title: loc("Drag the newest file from the Downloads tile"),
+                    note: loc("Drag the tile into any app to hand over the latest download")
+                ) {
+                    SetupSwitch(isOn: flag(\.dragsNewestDownload))
+                }
             }
             .dockSettingsCard()
             DockHeading(loc("macOS Dock"))

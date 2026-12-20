@@ -89,6 +89,9 @@ struct StackTile: View {
     let files: [DockFile]
     let size: CGFloat
     var position = DockPosition.bottom
+    /// What a drag from the tile carries. Without it the tile is only a button, as in Settings.
+    var dragItems: (() -> [DockDragItem])?
+    var dragging: (Bool) -> Void = { _ in }
     let action: () -> Void
 
     private var progress: Double? {
@@ -102,25 +105,41 @@ struct StackTile: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            DockIndicated(position: position, isLit: false) {
-                ZStack(alignment: .bottom) {
+        if let dragItems {
+            tile
+                .overlay { DockDragSource(items: dragItems, click: { _ in action() }, dragging: dragging) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(stack.name)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, action)
+        } else {
+            Button(action: action) { tile }.buttonStyle(.plain)
+        }
+    }
+
+    private var tile: some View {
+        DockIndicated(position: position, isLit: false) {
+            ZStack(alignment: .bottom) {
+                if stack.showsAsFolder {
+                    Image(nsImage: NSWorkspace.shared.icon(for: .folder))
+                        .resizable()
+                        .frame(width: size, height: size)
+                } else {
                     RoundedRectangle(cornerRadius: size / 4.5)
                         .fill(Palette.blue.gradient)
                     Image(systemName: stack.isDownloads ? "arrow.down.to.line" : "doc.on.doc.fill")
                         .font(.system(size: size * 0.42, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(width: size, height: size)
-                    if let progress {
-                        ThinBar(value: progress, tint: .white)
-                            .padding(.horizontal, size * 0.14)
-                            .padding(.bottom, size * 0.1)
-                    }
                 }
-                .frame(width: size, height: size)
+                if let progress {
+                    ThinBar(value: progress, tint: .white)
+                        .padding(.horizontal, size * 0.14)
+                        .padding(.bottom, size * 0.1)
+                }
             }
+            .frame(width: size, height: size)
         }
-        .buttonStyle(.plain)
     }
 }
 
@@ -131,18 +150,34 @@ struct StackMenu: View {
 
     var body: some View {
         Button(loc("Open in Finder")) { actions.showFolder(stack.path) }
-        if !stack.isDownloads {
-            Menu(loc("Display as")) {
-                ForEach(DockStackStyle.allCases, id: \.self) { style in
-                    Toggle(style.title, isOn: Binding(
-                        get: { stack.style == style },
-                        set: { _ in actions.update { DockLayout.setting(style, of: stack, in: $0) } }
-                    ))
-                }
-            }
-        }
+        StackOptions(stack: stack) { change in actions.update { DockLayout.editing(stack, in: $0, change) } }
         Divider()
         Button(loc("Remove from Dock")) { actions.update { DockLayout.removing(.stack(stack), from: $0) } }
+    }
+}
+
+/// Sort by, Display as and Show as, for the menu on the tile and the list in Settings.
+struct StackOptions: View {
+    let stack: DockStack
+    let edit: (@escaping (inout DockStack) -> Void) -> Void
+
+    var body: some View {
+        Picker(loc("Sort by"), selection: Binding(get: { stack.sort }, set: { value in edit { $0.sort = value } })) {
+            ForEach(DockStackSort.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        Picker(
+            loc("Display as"),
+            selection: Binding(get: { stack.style }, set: { value in edit { $0.style = value } })
+        ) {
+            ForEach(DockStackStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        Picker(
+            loc("Show as"),
+            selection: Binding(get: { stack.showsAsFolder }, set: { value in edit { $0.showsAsFolder = value } })
+        ) {
+            Text(loc("Stack")).tag(false)
+            Text(loc("Folder")).tag(true)
+        }
     }
 }
 
@@ -151,6 +186,19 @@ public extension DockStackStyle {
         switch self {
         case .fan: loc("Dock stack fan")
         case .grid: loc("Grid")
+        case .list: loc("List")
+        }
+    }
+}
+
+public extension DockStackSort {
+    var title: String {
+        switch self {
+        case .dateAdded: loc("Date Added")
+        case .name: loc("Name")
+        case .dateModified: loc("Date Modified")
+        case .dateCreated: loc("Date Created")
+        case .kind: loc("Kind")
         }
     }
 }
@@ -158,7 +206,7 @@ public extension DockStackStyle {
 /// Icons come from the file's type and never from its path: asking for a file's own icon would read inside a
 /// folder macOS may guard, and icons here must not depend on what is on the disk.
 @MainActor
-private enum DockFileIcons {
+enum DockFileIcons {
     static func icon(for file: DockFile, size: CGFloat) -> NSImage {
         let key = file.isFolder ? "/" : file.typeExtension
         return IconCache.shared.image(for: "type:\(key)", size: size, resample: false) {
@@ -187,16 +235,69 @@ struct StackCard: View {
     var position = DockPosition.bottom
     let actions: DockActions
     var now = Date.now
+    /// Files already selected, for snapshots.
+    var selection = DockFileSelection()
     let close: () -> Void
 
     var body: some View {
-        if stack.isDownloads {
-            DownloadsCard(stack: stack, files: files, actions: actions, now: now, close: close)
-        } else if stack.showsFan(at: position) {
+        if stack.showsFan(at: position) {
             StackFan(stack: stack, files: files, actions: actions, close: close)
+        } else if stack.style != .list {
+            StackGrid(stack: stack, files: files, actions: actions, close: close, selection: selection)
         } else {
-            StackGrid(stack: stack, files: files, actions: actions, close: close)
+            DownloadsCard(stack: stack, files: files, actions: actions, now: now, close: close, selection: selection)
         }
+    }
+}
+
+/// Makes a file draggable out of the Dock and selectable with ⌘ and ⇧: a click opens it, and moving the pointer
+/// with the button down drags it, with the rest of the selection when it is part of one.
+struct DockFileInteraction: ViewModifier {
+    let file: DockFile
+    let order: [DockFile]
+    @Binding var selection: DockFileSelection
+    let actions: DockActions
+    let close: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if selection.selected.contains(file.path) {
+                    RoundedRectangle(cornerRadius: 8).fill(Palette.blue.opacity(0.28))
+                }
+            }
+            .overlay {
+                DockDragSource(items: items, click: click, dragging: actions.dragging)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default) { click(DockClickKeys()) }
+    }
+
+    private func items() -> [DockDragItem] {
+        let byPath = Dictionary(order.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        return selection.grab(file.path, order: order.map(\.path)).compactMap { path in
+            byPath[path].map { DockDragItem.file(at: path, image: DockFileIcons.icon(for: $0, size: 48)) }
+        }
+    }
+
+    private func click(_ keys: DockClickKeys) {
+        if selection.click(file.path, command: keys.command, shift: keys.shift, order: order.map(\.path)) {
+            actions.openFile(file.path)
+            close()
+        }
+    }
+}
+
+extension View {
+    func dockFile(
+        _ file: DockFile,
+        in order: [DockFile],
+        selection: Binding<DockFileSelection>,
+        actions: DockActions,
+        close: @escaping () -> Void
+    ) -> some View {
+        modifier(DockFileInteraction(file: file, order: order, selection: selection, actions: actions, close: close))
     }
 }
 
@@ -207,8 +308,10 @@ struct StackFan: View {
     let actions: DockActions
     let close: () -> Void
 
+    @State var selection = DockFileSelection()
+
     private var shown: [DockFile] {
-        Array(files.prefix(DockFiles.fanLimit))
+        Array(DockFiles.ordered(files, by: stack.sort).prefix(DockFiles.fanLimit))
     }
 
     var body: some View {
@@ -234,22 +337,16 @@ struct StackFan: View {
     }
 
     private func row(_ file: DockFile) -> some View {
-        Button {
-            actions.openFile(file.path)
-            close()
-        } label: {
-            HStack(spacing: 10) {
-                // Stands straight on the wallpaper, so it is white in both themes, as in the design.
-                Text(file.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .shadow(color: .black.opacity(0.6), radius: 2)
-                DockFileIcon(file: file, size: 48)
-            }
+        HStack(spacing: 10) {
+            // Stands straight on the wallpaper, so it is white in both themes, as in the design.
+            Text(file.name)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .shadow(color: .black.opacity(0.6), radius: 2)
+            DockFileIcon(file: file, size: 48)
         }
-        .buttonStyle(.plain)
-        .draggable(URL(filePath: file.path))
+        .dockFile(file, in: shown, selection: $selection, actions: actions, close: close)
         .modifier(DockFilePreview(file: file, edge: .leading))
     }
 }
@@ -261,6 +358,11 @@ struct StackGrid: View {
     let actions: DockActions
     let close: () -> Void
     @Environment(\.dockCardRoom) private var room
+    @State var selection = DockFileSelection()
+
+    private var ordered: [DockFile] {
+        DockFiles.ordered(files, by: stack.sort)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -280,7 +382,7 @@ struct StackGrid: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(88), spacing: 8), count: 4), spacing: 14) {
-                        KeyboardNavigationRows(files, activate: { file in
+                        KeyboardNavigationRows(ordered, activate: { file in
                             actions.openFile(file.path)
                             close()
                         }) { cell($0) }
@@ -295,22 +397,16 @@ struct StackGrid: View {
     }
 
     private func cell(_ file: DockFile) -> some View {
-        Button {
-            actions.openFile(file.path)
-            close()
-        } label: {
-            VStack(spacing: 4) {
-                DockFileIcon(file: file, size: 52)
-                Text(file.name).font(.system(size: 11)).lineLimit(1).truncationMode(.middle)
-            }
+        VStack(spacing: 4) {
+            DockFileIcon(file: file, size: 52)
+            Text(file.name).font(.system(size: 11)).lineLimit(1).truncationMode(.middle)
         }
-        .buttonStyle(.plain)
-        .draggable(URL(filePath: file.path))
+        .dockFile(file, in: ordered, selection: $selection, actions: actions, close: close)
         .modifier(DockFilePreview(file: file))
     }
 }
 
-/// Downloads, newest first, with search, progress, and files that can be dragged out.
+/// A stack as a list, such as Downloads: search, progress, and files that can be dragged out.
 struct DownloadsCard: View {
     let stack: DockStack
     let files: [DockFile]
@@ -318,10 +414,11 @@ struct DownloadsCard: View {
     var now = Date.now
     let close: () -> Void
     @State private var query = ""
+    @State var selection = DockFileSelection()
     @Environment(\.dockCardRoom) private var room
 
     private var shown: [DockFile] {
-        DockFiles.matching(files, query: query)
+        DockFiles.matching(DockFiles.ordered(files, by: stack.sort), query: query)
     }
 
     var body: some View {
@@ -329,15 +426,19 @@ struct DownloadsCard: View {
             HStack {
                 Text(stack.name).font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Text(loc("Newest first")).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(stack.sort.title).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             if files.isEmpty {
-                WidgetEmptyState(
-                    symbol: "arrow.down.to.line",
-                    title: loc("No downloads yet"),
-                    detail: loc("Files you download appear here, newest first.")
-                )
-                .frame(height: 150)
+                if stack.isDownloads {
+                    WidgetEmptyState(
+                        symbol: "arrow.down.to.line",
+                        title: loc("No downloads yet"),
+                        detail: loc("Files you download appear here, newest first.")
+                    )
+                    .frame(height: 150)
+                } else {
+                    WidgetEmptyState(symbol: "folder", title: loc("This folder is empty")).frame(height: 120)
+                }
             } else {
                 TextField(loc("Search downloads"), text: $query).textFieldStyle(.roundedBorder)
                 ScrollView {
@@ -376,15 +477,9 @@ struct DownloadsCard: View {
                 .accessibilityLabel(loc("Cancel Download"))
             }
         } else {
-            Button {
-                actions.openFile(file.path)
-                close()
-            } label: {
-                content(file)
-            }
-            .buttonStyle(.plain)
-            .draggable(URL(filePath: file.path))
-            .modifier(DockFilePreview(file: file))
+            content(file)
+                .dockFile(file, in: shown, selection: $selection, actions: actions, close: close)
+                .modifier(DockFilePreview(file: file))
         }
     }
 

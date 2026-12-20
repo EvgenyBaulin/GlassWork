@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Sizes change on every pointer move, and asking the system for an icon each time is too slow.
 @MainActor
-private enum DockIcons {
+enum DockIcons {
     static func icon(for path: String, size: CGFloat) -> NSImage {
         IconCache.shared.image(for: "workspace-file:\(path)", size: size, resample: false) {
             NSWorkspace.shared.icon(forFile: path)
@@ -484,5 +484,31 @@ struct DockDropHighlight: ViewModifier {
             }
             .animation(.easeOut(duration: 0.15), value: isTargeted)
             .animation(.easeOut(duration: 0.15), value: isReady)
+    }
+}
+
+/// Files dropped on an app tile open with that app, when it can open them.
+struct DockOpenWithDrop: ViewModifier {
+    let app: DockApp
+    let id: String
+    let size: CGFloat
+    @Binding var target: String?
+    let actions: DockActions
+
+    func body(content: Content) -> some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                let files = urls.filter(\.isFileURL)
+                guard !files.isEmpty, actions.acceptsFiles(app, files) else { return false }
+                actions.openFilesWith(files, app)
+                return true
+            } isTargeted: { targeted in
+                // The drag's own pasteboard says what is coming before it is dropped.
+                let files = NSPasteboard(name: .drag)
+                    .readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+                let accepts = targeted && !files.isEmpty && actions.acceptsFiles(app, files)
+                target = accepts ? id : (target == id ? nil : target)
+            }
+            .modifier(DockDropHighlight(isTargeted: target == id, size: size))
     }
 }

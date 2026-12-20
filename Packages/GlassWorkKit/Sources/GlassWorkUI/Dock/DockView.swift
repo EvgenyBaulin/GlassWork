@@ -88,6 +88,16 @@ public struct DockActions {
     public var newWindow: (DockApp) -> Void = { _ in }
     /// A click on an app tile, with the modifier keys held. Without it a click just opens the app.
     public var click: ((DockApp, DockClickModifiers) -> Void)?
+    /// A file drag that starts in the Dock began or ended. The Dock stays revealed in between.
+    public var dragging: (Bool) -> Void = { _ in }
+    /// Files dropped on a stack's folder: moved or copied by the keys held at the drop.
+    public var dropFiles: ([URL], String) -> Void = { _, _ in }
+    /// Files dropped on an app tile open with that app.
+    public var openFilesWith: ([URL], DockApp) -> Void = { _, _ in }
+    /// Whether the app can open every one of these files.
+    public var acceptsFiles: (DockApp, [URL]) -> Bool = { _, _ in false }
+    /// The bar on screen, so that letting go of a tile far from it can take the tile out.
+    public var barFrame: () -> CGRect? = { nil }
 
     public init(
         open: @escaping (DockApp) -> Void,
@@ -131,41 +141,52 @@ public extension EnvironmentValues {
 }
 
 public struct DockView: View {
-    private let state: DockLiveState
-    private let monitor: SystemMonitor
-    private let actions: DockActions
+    let state: DockLiveState
+    let monitor: SystemMonitor
+    let actions: DockActions
     /// Distance from the middle of the Dock, which stays put however wide the bar gets.
-    @State private var pointer: Double?
+    @State var pointer: Double?
     /// The app or folder an app is being dragged over.
-    @State private var dropTarget: String?
+    @State var dropTarget: String?
     /// The tile an app has been held over long enough for a drop to make a folder.
-    @State private var holdReady: String?
-    @State private var holdTimer: Task<Void, Never>?
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State var holdReady: String?
+    @State var holdTimer: Task<Void, Never>?
+    /// Where a tile dragged along the bar would land, and the pointer along the bar.
+    @State var barTarget: DockBarDrop.Target?
+    /// The tile that files are being dragged over.
+    @State var fileTarget: String?
+    @Environment(\.accessibilityReduceMotion) var reducesMotion
 
     private static let canvas = "dock"
     /// Quick enough to feel attached to the pointer, long enough not to pop.
-    private static let hoverAnimation = Animation.easeOut(duration: 0.14)
+    static let hoverAnimation = Animation.easeOut(duration: 0.14)
     /// How long an app is held over another before the tile shows it will become a folder.
     private static let holdToFolder = Duration.milliseconds(600)
 
     /// - Parameter pointer: Where the pointer starts, measured from the middle of the Dock.
-    public init(state: DockLiveState, monitor: SystemMonitor, actions: DockActions, pointer: Double? = nil) {
+    public init(
+        state: DockLiveState,
+        monitor: SystemMonitor,
+        actions: DockActions,
+        pointer: Double? = nil,
+        dragTarget: DockBarDrop.Target? = nil
+    ) {
         self.state = state
         self.monitor = monitor
         self.actions = actions
         _pointer = State(initialValue: pointer)
+        _barTarget = State(initialValue: dragTarget)
     }
 
-    private var settings: DockSettings {
+    var settings: DockSettings {
         state.fittedSettings
     }
 
-    private var running: Set<String> {
+    var running: Set<String> {
         state.running
     }
 
-    private var position: DockPosition {
+    var position: DockPosition {
         settings.position
     }
 
@@ -250,9 +271,9 @@ public struct DockView: View {
             ) { state.openCard = nil }
             // A fan stands straight on the desktop.
             if stack.showsFan(at: position) {
-                card
+                card.dropDestination(for: URL.self) { urls, _ in dropFiles(urls, into: stack) }
             } else {
-                card.modifier(PanelGlass())
+                card.modifier(PanelGlass()).dropDestination(for: URL.self) { urls, _ in dropFiles(urls, into: stack) }
             }
         case .app, .widget:
             EmptyView()
@@ -301,6 +322,7 @@ public struct DockView: View {
         return stack {
             ForEach(Array(arrangement.slots.enumerated()), id: \.element.id) { index, slot in
                 self.slot(slot, size: layout.sizes[index], arrangement: arrangement)
+                    .offset(gapShift(at: index, in: arrangement))
                     .overlay(alignment: position.isVertical ? .bottom : .trailing) {
                         if arrangement.dividers.contains(index) {
                             DockDivider(position: position, length: settings.iconSize)
@@ -309,10 +331,18 @@ public struct DockView: View {
             }
         }
         .padding(DockBarLayout.padding)
-        // An app dragged out of a folder's card and dropped on the bar goes back to the top level.
-        .dropDestination(for: String.self) { payloads, _ in
-            takeOut(payloads, before: nil)
-        }
+        .animation(reducesMotion ? nil : Self.hoverAnimation, value: gap(in: arrangement))
+        // An app dragged along the bar finds its place between tiles, or on one; one dragged out of a folder's card
+        // goes back to the top level at the place it is dropped.
+        .onDrop(of: [.utf8PlainText], delegate: DockBarDropDelegate(
+            count: arrangement.slots.count,
+            size: settings.iconSize,
+            isVertical: position.isVertical,
+            target: $barTarget,
+            entered: { movePointer(to: nil) },
+            perform: { payload, target in dropOnBar(payload, target) }
+        ))
+        .onChange(of: barTarget) { _, target in barTargetChanged(target, arrangement: state.arrangement) }
         .background(alignment: edge) {
             // Keeps its depth: icons grow out of it, away from the screen's edge.
             let depth = DockBarLayout.restHeight(base: settings.iconSize)
@@ -335,7 +365,7 @@ public struct DockView: View {
     }
 
     /// Entering and leaving animate. Moving does not need to: sizes already change continuously.
-    private func movePointer(to position: Double?) {
+    func movePointer(to position: Double?) {
         let target = settings.magnifies ? position : nil
         if (target == nil) == (pointer == nil) {
             pointer = target
@@ -428,7 +458,7 @@ public struct DockView: View {
     }
 
     /// A click on an app tile, with the keys held when it happened.
-    private func click(_ app: DockApp) {
+    func click(_ app: DockApp) {
         if let click = actions.click {
             click(app, .current)
         } else {
@@ -436,7 +466,7 @@ public struct DockView: View {
         }
     }
 
-    private func toggleCard(_ item: DockItem) {
+    func toggleCard(_ item: DockItem) {
         state.openCard = state.openCard == item.id ? nil : item.id
     }
 
@@ -464,19 +494,28 @@ public struct DockView: View {
                 tile: DockTileStates.state(for: folder, badges: state.badges, attention: state.attention)
             ) { toggleCard(item) }
                 .contextMenu { FolderMenu(folder: folder, actions: actions) { state.openCard = $0 } }
-                .dropDestination(for: String.self) { paths, _ in
-                    drop(paths) { dragged, items in DockLayout.drop(dragged, into: folder, in: items) }
-                } isTargeted: { targeted in
-                    dropTarget = targeted ? item.id : (dropTarget == item.id ? nil : dropTarget)
-                }
                 .modifier(DockDropHighlight(isTargeted: dropTarget == item.id, size: size))
         case let .widget(module):
             widgetTile(module, item: item, size: size)
         case let .stack(stack):
-            StackTile(stack: stack, files: state.files[stack.path] ?? [], size: size, position: position) {
+            let files = state.files[stack.path] ?? []
+            StackTile(
+                stack: stack,
+                files: files,
+                size: size,
+                position: position,
+                dragItems: { stackDragItems(stack, files: files) },
+                dragging: actions.dragging
+            ) {
                 toggleCard(item)
             }
             .contextMenu { StackMenu(stack: stack, actions: actions) }
+            .dropDestination(for: URL.self) { urls, _ in
+                dropFiles(urls, into: stack)
+            } isTargeted: { targeted in
+                fileTarget = targeted ? item.id : (fileTarget == item.id ? nil : fileTarget)
+            }
+            .modifier(DockDropHighlight(isTargeted: fileTarget == item.id, size: size))
         }
     }
 
@@ -502,82 +541,5 @@ public struct DockView: View {
             Divider()
             Button(loc("Remove from Dock")) { actions.update { DockLayout.removing(item, from: $0) } }
         }
-    }
-}
-
-private extension DockView {
-    /// An app on the bar: a drag source, and a target that makes a folder or takes an app out of one.
-    @ViewBuilder
-    func appTile(_ app: DockApp, item: DockItem, size: CGFloat) -> some View {
-        let tile = AppTile(
-            app: app,
-            size: size,
-            isRunning: running.contains(app.path),
-            isLaunching: state.launching.contains(app.path),
-            showsIndicator: settings.showsRunningIndicators,
-            position: position,
-            tile: DockTileStates.state(
-                for: app,
-                badges: state.badges,
-                attention: state.attention,
-                hidden: state.hidden
-            )
-        ) { click(app) }
-            .contextMenu {
-                DockAppMenu(app: app, actions: actions, folders: settings.folders) { state.openCard = $0 }
-            }
-        if app.isFinder {
-            tile
-        } else {
-            tile.draggable(app.path)
-                .dropDestination(for: String.self) { paths, _ in
-                    if paths.first.map(DockDrag.parse)?.folder != nil {
-                        return takeOut(paths, before: item)
-                    }
-                    return makeFolder(dropping: paths, onto: app)
-                } isTargeted: { targeted in
-                    dropTarget = targeted ? item.id : (dropTarget == item.id ? nil : dropTarget)
-                }
-                .modifier(DockDropHighlight(
-                    isTargeted: dropTarget == item.id,
-                    size: size,
-                    isReady: holdReady == item.id
-                ))
-        }
-    }
-
-    /// An app dropped on another makes a folder named New Folder, whose card opens with the name ready to change.
-    func makeFolder(dropping paths: [String], onto target: DockApp) -> Bool {
-        guard !target.isFinder, let path = paths.first, let dragged = app(at: path),
-              !dragged.isFinder, dragged.path != target.path else { return false }
-        let folder = AppFolder(name: loc("New Folder"), apps: [])
-        actions.update { DockLayout.drop(dragged, onto: target, in: $0, making: folder) }
-        state.openCard = DockItem.folder(folder).id
-        return true
-    }
-
-    /// Moves an app dragged out of a folder's card to the top level: in front of an item, or at the folder's side.
-    func takeOut(_ payloads: [String], before target: DockItem?) -> Bool {
-        guard let payload = payloads.first.map(DockDrag.parse), let id = payload.folder,
-              let app = settings.folders.first(where: { $0.id == id })?.apps.first(where: { $0.path == payload.path })
-        else { return false }
-        actions.update { DockLayout.moveOut(app, ofFolder: id, before: target, in: $0) }
-        return true
-    }
-
-    /// Applies a drop of an app already in the Dock.
-    func drop(_ paths: [String], change: @escaping (DockApp, [DockItem]) -> [DockItem]) -> Bool {
-        guard let path = paths.first, let dragged = app(at: path) else { return false }
-        actions.update { change(dragged, $0) }
-        return true
-    }
-
-    func app(at path: String) -> DockApp? {
-        settings.items.compactMap { item -> DockApp? in
-            if case let .app(app) = item, app.path == DockApp.normalizedPath(path) {
-                return app
-            }
-            return nil
-        }.first
     }
 }

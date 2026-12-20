@@ -28,6 +28,8 @@ final class DockController {
     private var autohideWatch: SystemDockAutohideWatch?
     /// What the view asked for.
     var requested = DockSpace.rest
+    /// Files are being dragged out of the Dock: it stays revealed until they land.
+    var isDraggingOut = false
     /// What the window is sized for.
     var space = DockSpace.rest
     var shrink: Task<Void, Never>?
@@ -489,6 +491,7 @@ extension DockController {
         )
         actions.click = { [weak self] app, modifiers in self?.click(app, modifiers: modifiers) }
         actions.trash = trash.actions
+        addFileActions(to: &actions)
         actions.cancelDownload = { [weak self] in self?.folders.cancel($0) }
         actions.windows = { [weak self] in self?.windows(of: $0) ?? [] }
         actions.raiseWindow = { [weak self] app, window in
