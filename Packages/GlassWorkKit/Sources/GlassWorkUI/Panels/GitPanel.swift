@@ -129,7 +129,10 @@ struct GitPanel: View {
         .padding(.horizontal, 8)
         .background(.white.opacity(isHovered ? 0.08 : 0), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
-        .onHover { hovered = $0 ? repository.path : nil }
+        .onHover { inside in
+            let path = inside ? repository.path : nil
+            if hovered != path { hovered = path }
+        }
         .onTapGesture { actions.setOption(.git, DeveloperOptions.Key.repository, repository.path) }
     }
 
