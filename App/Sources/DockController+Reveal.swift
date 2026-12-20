@@ -10,6 +10,8 @@ extension DockController {
         if covered {
             hiding?.cancel()
             hiding = nil
+            state.openCard = nil
+            if let window, model.hasCard(from: window) { model.closePanels() }
             isRevealed = false
             place()
         } else {
@@ -38,7 +40,8 @@ extension DockController {
         let wanted = DockAutoHide.isRevealed(
             autoHides: settings.autoHides || isFullScreenFront,
             wasRevealed: isRevealed,
-            isOverDock: DockAutoHide.isOver(point, frame: window.frame),
+            // Transparent room reserved for a bouncing icon must not keep auto-hide held after launch.
+            isOverDock: DockAutoHide.isOver(point, frame: frame(for: requested, on: screen)),
             touchesEdge: DockAutoHide.touchesEdge(
                 point,
                 barFrame: frame(for: .rest, on: screen),
@@ -46,7 +49,8 @@ extension DockController {
                 screen: screen.frame
             ),
             isHeld: pointerWatcher.isMenuOpen || requested == .folder || !state.launching.isEmpty
-                || model.hasCard(from: window)
+                || model.hasCard(from: window),
+            isFullScreen: isFullScreenFront
         )
         if wanted {
             hiding?.cancel()

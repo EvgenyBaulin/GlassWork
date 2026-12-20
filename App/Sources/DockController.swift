@@ -20,9 +20,9 @@ final class DockController {
     var window: NSPanel?
     private var screens: NSObjectProtocol?
     private var workspace: [NSObjectProtocol] = []
-    private var tracker = DockLaunchTracker()
-    private var expiry: Task<Void, Never>?
-    private var bundleIDs: [String: String] = [:]
+    var tracker = DockLaunchTracker()
+    var expiry: Task<Void, Never>?
+    var bundleIDs: [String: String] = [:]
     /// What the view asked for.
     var requested = DockSpace.rest
     /// What the window is sized for.
@@ -33,7 +33,10 @@ final class DockController {
     /// The front app is in full screen on the Dock's screen: the Dock then hides as if auto-hide were on, and the
     /// pointer at the edge still brings it back, as the system Dock does.
     var isFullScreenFront = false
-    private lazy var fullScreen = DockFullScreenWatcher { [weak self] in self?.fullScreenChanged($0) }
+    private lazy var fullScreen = DockFullScreenWatcher(screen: { [weak self] in self?.screen }) { [weak self] in
+        self?.fullScreenChanged($0)
+    }
+
     lazy var pointerWatcher = DockPointerWatcher { [weak self] in self?.updateReveal() }
     var hiding: Task<Void, Never>?
     private let tooltip = DockTooltip()
@@ -45,7 +48,7 @@ final class DockController {
         }
     }
 
-    private lazy var tiles = DockTileWatcher(state: state) { [weak self] in
+    lazy var tiles = DockTileWatcher(state: state) { [weak self] in
         self?.window != nil && self?.isRevealed == true
     }
 
@@ -95,8 +98,9 @@ final class DockController {
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
+        panel.hasShadow = false
         panel.level = .dock
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isReleasedWhenClosed = false
         panel.becomesKeyOnlyIfNeeded = true
         // Hide Others in any app counts this app too now that it has a Dock icon.
@@ -109,7 +113,10 @@ final class DockController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.place() }
+            MainActor.assumeIsolated {
+                self?.fullScreen.refresh()
+                self?.place()
+            }
         }
         observeApps()
     }
@@ -132,6 +139,7 @@ final class DockController {
             NSWorkspace.didTerminateApplicationNotification,
             NSWorkspace.didHideApplicationNotification,
             NSWorkspace.didUnhideApplicationNotification,
+            NSWorkspace.didActivateApplicationNotification,
         ]
         workspace = names.map { name in
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -268,7 +276,7 @@ final class DockController {
         cardDismissal = dismissal
     }
 
-    private func runningApp(_ app: DockApp) -> NSRunningApplication? {
+    func runningApp(_ app: DockApp) -> NSRunningApplication? {
         let apps = NSWorkspace.shared.runningApplications
         return apps.first { running in
             let bundleID = bundleIDs[app.path]
@@ -328,7 +336,7 @@ final class DockController {
     }
 
     /// Grows at once, so nothing is cut off. Shrinks late, so nothing is cut off on the way down either.
-    private func updateSpace() {
+    func updateSpace() {
         shrink?.cancel()
         // A bouncing icon rises above the bar, wherever the pointer has gone.
         let wanted = max(requested, state.launching.isEmpty ? .rest : .magnified)
@@ -343,59 +351,6 @@ final class DockController {
                 space = wanted
                 place()
             }
-        }
-    }
-
-    /// Bounces from the click until the app is up, and stops at once if it cannot start.
-    private func launch(_ app: DockApp) {
-        if app.isFinder {
-            DockFinder.open()
-            return
-        }
-        let url = URL(filePath: app.path)
-        guard url.pathExtension == "app" else {
-            NSWorkspace.shared.open(url)
-            return
-        }
-        tracker.begin(app.path, isRunning: state.running.contains(app.path), at: Date())
-        showLaunches()
-        NSWorkspace.shared.openApplication(at: url, configuration: .init()) { [weak self] _, error in
-            let failed = error != nil
-            Task { @MainActor in self?.launchReturned(app.path, failed: failed) }
-        }
-    }
-
-    private func launchReturned(_ path: String, failed: Bool) {
-        if failed {
-            tracker.fail(path)
-        }
-        refreshRunning()
-    }
-
-    /// An app that is still starting counts only once it has finished: that is when bouncing stops.
-    private func refreshRunning() {
-        let apps = state.settings.apps + state.recentApps
-        for app in apps where bundleIDs[app.path] == nil {
-            bundleIDs[app.path] = Bundle(path: app.path)?.bundleIdentifier
-        }
-        let running = NSWorkspace.shared.runningApplications.filter(\.isFinishedLaunching).map {
-            RunningApp(bundleID: $0.bundleIdentifier, path: $0.bundleURL?.path(percentEncoded: false))
-        }
-        state.running = DockRunningApps.match(apps, bundleIDs: bundleIDs, running: running)
-        tracker.update(running: state.running, at: Date())
-        tiles.refreshHidden()
-        showLaunches()
-    }
-
-    private func showLaunches() {
-        state.launching = tracker.launching
-        updateSpace()
-        expiry?.cancel()
-        guard let deadline = tracker.nextDeadline else { return }
-        expiry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(deadline.timeIntervalSinceNow))
-            guard let self, !Task.isCancelled else { return }
-            refreshRunning()
         }
     }
 
@@ -426,6 +381,11 @@ final class DockController {
     /// A hidden Dock leaves the screen list as well: the frame alone could land on a neighbouring display.
     func place(sliding: Bool = false) {
         guard let window, let screen else { return }
+        // Full-screen membership is granted only for an explicit edge reveal, never for a hidden Dock.
+        window.collectionBehavior = isFullScreenFront
+            ? (isRevealed ? [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+                : [.stationary, .ignoresCycle])
+            : [.canJoinAllSpaces, .stationary, .ignoresCycle]
         measureRoom(on: screen)
         let target = frame(for: space, on: screen, isRevealed: isRevealed)
         if isRevealed {

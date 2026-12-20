@@ -26,7 +26,7 @@ public struct DockBarLayout: Equatable, Sendable {
     /// The gap and the running dot under an icon.
     public static let indicator = 7.0
     /// How high a launching icon jumps, as a share of its size.
-    public static let bounce = 0.4
+    public static let bounce = 0.5
     public static let folderCardWidth = 430.0
     public static let folderCardHeight = 450.0
     public static let folderCardGap = 10.0
@@ -229,8 +229,11 @@ public enum DockAutoHide {
         wasRevealed: Bool,
         isOverDock: Bool,
         touchesEdge: Bool,
-        isHeld: Bool
+        isHeld: Bool,
+        isFullScreen: Bool = false
     ) -> Bool {
+        // A launch or a stale hover must not bring the Dock into a full-screen Space by itself.
+        if isFullScreen, !wasRevealed { return touchesEdge }
         guard autoHides else { return true }
         return isHeld || touchesEdge || (wasRevealed && isOverDock)
     }

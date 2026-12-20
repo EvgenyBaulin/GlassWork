@@ -42,7 +42,7 @@ public enum DockRunningApps {
 /// Which Dock apps are on their way up. Bouncing ends when the app runs, fails or runs out of time.
 public struct DockLaunchTracker: Equatable, Sendable {
     /// Past this the icon stops bouncing even if nothing was heard. A slow app still gets its dot on launch.
-    public static let timeout: TimeInterval = 15
+    public static let timeout: TimeInterval = 10
 
     private var deadlines: [String: Date] = [:]
 
@@ -66,7 +66,21 @@ public struct DockLaunchTracker: Equatable, Sendable {
         deadlines[path] = nil
     }
 
-    public mutating func update(running: Set<String>, at date: Date) {
-        deadlines = deadlines.filter { path, deadline in !running.contains(path) && deadline > date }
+    public mutating func update(running: Set<String>, activated: Set<String> = [], at date: Date) {
+        deadlines = deadlines.filter { path, deadline in
+            !running.contains(path) && !activated.contains(path) && deadline > date
+        }
+    }
+}
+
+/// A launch animation's displacement and opacity, independent of the view drawing it.
+public struct DockLaunchPose: Equatable, Sendable {
+    public let lift: Double
+    public let opacity: Double
+
+    public init(phase: Double, isActive: Bool, reduceMotion: Bool) {
+        let phase = isActive ? min(max(phase, 0), 1) : 0
+        lift = reduceMotion ? 0 : phase
+        opacity = reduceMotion ? 1 - 0.15 * phase : 1
     }
 }

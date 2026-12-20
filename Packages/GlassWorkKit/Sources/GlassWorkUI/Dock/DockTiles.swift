@@ -66,19 +66,21 @@ struct LaunchBounce: ViewModifier {
         let height = size * DockBarLayout.bounce
         let isStill = reducesMotion
         let direction = direction
-        content.keyframeAnimator(initialValue: pose ?? 0, repeating: isActive && pose == nil) { view, lift in
-            view
-                .offset(
-                    x: isStill ? 0 : height * lift * direction.width,
-                    y: isStill ? 0 : height * lift * direction.height
-                )
-                .opacity(isStill ? 1 - lift / 2 : 1)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(1, duration: 0.28)
-                CubicKeyframe(0, duration: 0.28)
-                LinearKeyframe(0, duration: 0.08)
+        if isActive {
+            content.keyframeAnimator(initialValue: pose ?? 0, repeating: pose == nil) { view, phase in
+                let sample = DockLaunchPose(phase: phase, isActive: true, reduceMotion: isStill)
+                view
+                    .offset(x: height * sample.lift * direction.width, y: height * sample.lift * direction.height)
+                    .opacity(sample.opacity)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(1, duration: 0.26, startVelocity: 3, endVelocity: 0)
+                    CubicKeyframe(0, duration: 0.26, startVelocity: 0, endVelocity: -3)
+                    LinearKeyframe(0, duration: 0.08)
+                }
             }
+        } else {
+            content
         }
     }
 
@@ -290,6 +292,7 @@ struct FolderCard: View {
             capturesWindowKeys: !isNaming, onEscape: close
         )
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .clipShape(.rect(cornerRadius: 22))
     }
 
     private var sortBinding: Binding<FolderSort> {
