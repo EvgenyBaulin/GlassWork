@@ -8,6 +8,8 @@ public enum DockSlot: Sendable, Equatable, Identifiable {
     case trash
     /// A recently used app that is not pinned.
     case recent(DockApp)
+    /// An app that is running and not pinned.
+    case running(DockApp)
 
     public var id: String {
         switch self {
@@ -16,6 +18,7 @@ public enum DockSlot: Sendable, Equatable, Identifiable {
         case .nextPage: "next-page"
         case .trash: "trash"
         case let .recent(app): "recent-\(app.path)"
+        case let .running(app): "running-\(app.path)"
         }
     }
 }
@@ -43,35 +46,29 @@ public struct DockArrangement: Sendable, Equatable {
     /// - Parameter page: The set of widgets wanted. A page that no longer exists falls back to the last one.
     /// - Parameter showsTrash: The Trash goes last, after the stacks.
     /// - Parameter recents: Apps used lately and not pinned, after a divider that follows the apps and widgets.
+    /// - Parameter running: Apps that are running and not pinned, between the pinned apps and the widgets.
     public init(
         items: [DockItem],
         iconSize: Double,
         length: Double,
         page: Int = 0,
         showsTrash: Bool = false,
-        recents: [DockApp] = []
+        recents: [DockApp] = [],
+        running: [DockApp] = []
     ) {
         let apps = items.filter(\.isAppLike)
         let widgets = items.filter(\.isWidget)
         let stacks = items.filter(\.isStack)
         let trash = showsTrash ? 1 : 0
-        let fixed = apps.count + stacks.count + trash + recents.count
-
-        var size = iconSize
-        var set = widgets
-        var current = 0
-        var count = 1
-        if DockBarLayout.restWidth(count: items.count + trash + recents.count, base: iconSize) > length {
-            let needsPager = !widgets.isEmpty
-            let least = fixed + (needsPager ? 1 + Self.pagerSlots : 0)
-            size = min(iconSize, Self.iconSize(toFit: least, in: length))
-            if needsPager {
-                let room = max(Self.capacity(base: size, length: length) - fixed - Self.pagerSlots, 1)
-                count = (widgets.count + room - 1) / room
-                current = min(max(page, 0), count - 1)
-                set = Array(widgets[(current * room) ..< min((current + 1) * room, widgets.count)])
-            }
-        }
+        let extra = trash + recents.count + running.count
+        let fit = Self.fit(
+            widgets: widgets,
+            fixed: apps.count + stacks.count + extra,
+            iconSize: iconSize,
+            length: length,
+            page: page
+        )
+        let (size, set, current, count) = (fit.size, fit.set, fit.current, fit.count)
 
         var slots = apps.map(DockSlot.item)
         var dividers = Set<Int>()
@@ -79,6 +76,10 @@ public struct DockArrangement: Sendable, Equatable {
             if !slots.isEmpty {
                 dividers.insert(slots.count - 1)
             }
+        }
+        if !running.isEmpty {
+            close()
+            slots += running.map(DockSlot.running)
         }
         if !set.isEmpty {
             close()
@@ -102,6 +103,30 @@ public struct DockArrangement: Sendable, Equatable {
         self.page = current
         pageCount = count
         hiddenWidgets = widgets.count - set.count
+    }
+
+    /// How big icons are, and which set of widgets shows, in the room there is.
+    private struct Fit {
+        var size: Double
+        var set: [DockItem]
+        var current = 0
+        var count = 1
+    }
+
+    /// - Parameter fixed: Everything but the widgets.
+    private static func fit(widgets: [DockItem], fixed: Int, iconSize: Double, length: Double, page: Int) -> Fit {
+        guard DockBarLayout.restWidth(count: fixed + widgets.count, base: iconSize) > length else {
+            return Fit(size: iconSize, set: widgets)
+        }
+        let needsPager = !widgets.isEmpty
+        let least = fixed + (needsPager ? 1 + pagerSlots : 0)
+        let size = min(iconSize, Self.iconSize(toFit: least, in: length))
+        guard needsPager else { return Fit(size: size, set: widgets) }
+        let room = max(capacity(base: size, length: length) - fixed - pagerSlots, 1)
+        let count = (widgets.count + room - 1) / room
+        let current = min(max(page, 0), count - 1)
+        let set = Array(widgets[(current * room) ..< min((current + 1) * room, widgets.count)])
+        return Fit(size: size, set: set, current: current, count: count)
     }
 
     private static func capacity(base: Double, length: Double) -> Int {

@@ -23,6 +23,9 @@ final class DockController {
     var tracker = DockLaunchTracker()
     var expiry: Task<Void, Never>?
     var bundleIDs: [String: String] = [:]
+    var runningRefresh: Task<Void, Never>?
+    /// Keeps the system Dock hidden if something else (⌥⌘D) turns its auto-hide off.
+    private var autohideWatch: SystemDockAutohideWatch?
     /// What the view asked for.
     var requested = DockSpace.rest
     /// What the window is sized for.
@@ -92,6 +95,7 @@ final class DockController {
         watchPointer(!model.pauseReasons.isPaused)
         folders.watch(settings.foldersToRead)
         refreshRunning()
+        refreshRunningApps()
         place()
         updateReveal()
     }
@@ -133,6 +137,7 @@ final class DockController {
             }
         }
         observeApps()
+        autohideWatch = SystemDockAutohideWatch()
     }
 
     private func installContent(in panel: NSPanel) {
@@ -162,6 +167,7 @@ final class DockController {
                     guard let controller = self, !controller.model.pauseReasons.isPaused else { return }
                     controller.noteUsed(app)
                     controller.refreshRunning()
+                    controller.scheduleRunningRefresh()
                 }
             }
         }
@@ -179,6 +185,8 @@ final class DockController {
             model.closePanels()
         }
         shrink?.cancel()
+        runningRefresh?.cancel()
+        autohideWatch = nil
         trash.stop()
         tiles.stop()
         tooltip.hide()
@@ -346,7 +354,7 @@ final class DockController {
         runningApp(app).map { DockAppWindows.list(pid: $0.processIdentifier) } ?? []
     }
 
-    private func hideOthers(than kept: NSRunningApplication?) {
+    func hideOthers(than kept: NSRunningApplication?) {
         kept?.activate()
         let own = NSRunningApplication.current
         let others = NSWorkspace.shared.runningApplications.filter {
@@ -479,6 +487,7 @@ extension DockController {
             savePreset: { [weak self] in self?.savePreset() },
             openSettings: { [weak self] in self?.model.showMainWindow(.dock) }
         )
+        actions.click = { [weak self] app, modifiers in self?.click(app, modifiers: modifiers) }
         actions.trash = trash.actions
         actions.cancelDownload = { [weak self] in self?.folders.cancel($0) }
         actions.windows = { [weak self] in self?.windows(of: $0) ?? [] }

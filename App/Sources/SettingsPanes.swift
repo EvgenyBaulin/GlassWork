@@ -148,6 +148,9 @@ struct DockPane: View {
                     .disabled(!store.settings.dock.magnifies)
                 Toggle(loc("Show Recent Apps"), isOn: dock.showsRecents)
                 Toggle(loc("Show Running Indicators"), isOn: dock.showsRunningIndicators)
+                Toggle(loc("Show Running Apps"), isOn: dock.showsRunningApps)
+                Toggle(loc("Show Close Button on Hover"), isOn: dock.showsCloseButton)
+                    .disabled(!store.settings.dock.showsRunningApps)
             } header: {
                 Text(loc("Size"))
             } footer: {
@@ -340,6 +343,20 @@ struct AppSettingsBinding {
         Binding(
             get: { store.settings.dock.showsRecents },
             set: { value in store.update { $0.dock.showsRecents = value } }
+        )
+    }
+
+    var showsRunningApps: Binding<Bool> {
+        Binding(
+            get: { store.settings.dock.showsRunningApps },
+            set: { value in store.update { $0.dock.showsRunningApps = value } }
+        )
+    }
+
+    var showsCloseButton: Binding<Bool> {
+        Binding(
+            get: { store.settings.dock.showsCloseButton },
+            set: { value in store.update { $0.dock.showsCloseButton = value } }
         )
     }
 
