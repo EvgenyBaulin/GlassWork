@@ -261,7 +261,7 @@ struct SettingsRoot: View {
     private var detail: some View {
         switch navigation.selection {
         case .general: GeneralPane(store: store, updates: updates)
-        case .island: IslandPane(store: store)
+        case .island: IslandPane(store: store, monitor: monitor)
         case .keepAwake: KeepAwakeSettingsPane(store: store, monitor: monitor)
         case .rates: RatesSettingsPane(store: store, rates: monitor.rates)
         case .menuBar: ModulesPane(store: store)
@@ -426,6 +426,7 @@ struct ModulePane: View {
 /// What the island reacts to, shows and keeps.
 struct IslandPane: View {
     let store: SettingsStore
+    let monitor: SystemMonitor
 
     var body: some View {
         SettingsPageScroll {
@@ -434,7 +435,14 @@ struct IslandPane: View {
                     get: { store.settings.island },
                     set: { value in store.update { $0.island = value } }
                 ),
-                shelfIsOn: store.settings.module(.shelf).map { $0.mode != .off } ?? false
+                shelfIsOn: store.settings.module(.shelf).map { $0.mode != .off } ?? false,
+                calendars: monitor.agenda.calendars.filter {
+                    CalendarOptions(options: store.settings.module(.calendar)?.options ?? [:]).shows($0)
+                },
+                calendarAccess: monitor.agenda.eventsAccess,
+                places: monitor.weather.reports.filter(\.place.isCurrentLocation).map(\.place)
+                    + store.settings.weather.places,
+                devices: monitor.deviceBatteries.filter { $0.kind == .headphones }.map(\.name)
             )
         }
     }
