@@ -3,54 +3,59 @@ import Foundation
 import Testing
 
 struct HiddenBarOrderTests {
+    private let hub = HiddenBarOrder.hubStart
+
     @Test func theRightOrderIsKept() {
-        let positions = HiddenBarPositions(hub: 0, toggle: 1, separator: 2, alwaysHidden: 800)
+        let positions = HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 2, alwaysHidden: 470)
         #expect(HiddenBarOrder.isValid(positions, hasAlwaysHidden: true))
         #expect(HiddenBarOrder.repaired(positions, hasAlwaysHidden: true) == positions)
     }
 
-    /// Settings from before the toggle existed: the separator sat right next to the icon.
-    @Test func anOldInstallGetsAToggleBetweenTheIconAndTheSeparator() {
-        let old = HiddenBarPositions(hub: 0, separator: 1, alwaysHidden: 800)
+    /// Places below the lowest one macOS keeps in order (0, 1 and 2 from an earlier version) are repaired.
+    @Test func lowPlacesAreRepaired() {
+        let old = HiddenBarPositions(hub: 0, toggle: 1, separator: 2, alwaysHidden: 800)
+        #expect(!HiddenBarOrder.isValid(old, hasAlwaysHidden: true))
         let fixed = HiddenBarOrder.repaired(old, hasAlwaysHidden: true)
-        #expect(fixed == HiddenBarPositions(hub: 0, toggle: 1, separator: 2, alwaysHidden: 800))
+        #expect(fixed == HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 2, alwaysHidden: 800))
         #expect(HiddenBarOrder.isValid(fixed, hasAlwaysHidden: true))
     }
 
     @Test func aFreshInstallGetsEverythingBesideTheIcon() {
         let fixed = HiddenBarOrder.repaired(HiddenBarPositions(), hasAlwaysHidden: false)
-        #expect(fixed == HiddenBarPositions(hub: 0, toggle: 1, separator: 2))
+        #expect(fixed == HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 2))
     }
 
     @Test func aToggleLeftOfTheSeparatorIsSwapped() throws {
-        let wrong = HiddenBarPositions(hub: 0, toggle: 5, separator: 3)
+        let wrong = HiddenBarPositions(hub: hub, toggle: hub + 5, separator: hub + 3)
         let fixed = HiddenBarOrder.repaired(wrong, hasAlwaysHidden: false)
         #expect(HiddenBarOrder.isValid(fixed, hasAlwaysHidden: false))
         #expect(try #require(fixed.toggle) < #require(fixed.separator))
     }
 
-    @Test func anAlwaysHiddenSeparatorRightOfTheSeparatorMovesFarLeft() {
-        let wrong = HiddenBarPositions(hub: 0, toggle: 1, separator: 2, alwaysHidden: 1.5)
+    @Test func anAlwaysHiddenSeparatorRightOfTheSeparatorMovesLeftOfTheModules() {
+        let wrong = HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 2, alwaysHidden: hub + 1.5)
         #expect(!HiddenBarOrder.isValid(wrong, hasAlwaysHidden: true))
         let fixed = HiddenBarOrder.repaired(wrong, hasAlwaysHidden: true)
         #expect(fixed.alwaysHidden == HiddenBarOrder.alwaysHiddenStart)
+        #expect(HiddenBarOrder.alwaysHiddenStart > 440)
     }
 
     /// Without the section the always-hidden place does not matter.
     @Test func theAlwaysHiddenPlaceIsIgnoredWhenTheSectionIsOff() {
-        let positions = HiddenBarPositions(hub: 0, toggle: 1, separator: 2, alwaysHidden: 0.5)
+        let positions = HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 2, alwaysHidden: 0.5)
         #expect(HiddenBarOrder.isValid(positions, hasAlwaysHidden: false))
         #expect(HiddenBarOrder.repaired(positions, hasAlwaysHidden: false).alwaysHidden == positions.alwaysHidden)
     }
 
     @Test func aDraggedIconKeepsItsPlaceAndTheRestFollows() {
-        let wrong = HiddenBarPositions(hub: 120, toggle: 1, separator: 2)
+        let wrong = HiddenBarPositions(hub: 320, toggle: 1, separator: 2)
         let fixed = HiddenBarOrder.repaired(wrong, hasAlwaysHidden: false)
-        #expect(fixed == HiddenBarPositions(hub: 120, toggle: 121, separator: 122))
+        #expect(fixed == HiddenBarPositions(hub: 320, toggle: 321, separator: 322))
     }
 
     @Test func tiesAreNotAnOrder() {
-        #expect(!HiddenBarOrder.isValid(HiddenBarPositions(hub: 0, toggle: 1, separator: 1), hasAlwaysHidden: false))
+        let tied = HiddenBarPositions(hub: hub, toggle: hub + 1, separator: hub + 1)
+        #expect(!HiddenBarOrder.isValid(tied, hasAlwaysHidden: false))
     }
 
     // MARK: Windows on screen

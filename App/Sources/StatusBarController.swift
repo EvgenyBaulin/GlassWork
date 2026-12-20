@@ -44,7 +44,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// Positions count from the right edge and macOS keeps its own items at about 170 and up, in the same
     /// units. Starting at the very right puts those items left of the toggle and separators, so hiding covers
     /// them without moving anything of theirs. The clock and Control Center stay to the right of everything.
-    private static let hubPosition: CGFloat = 0
+    private static let hubPosition = HiddenBarOrder.hubStart
 
     var hubButton: NSStatusBarButton? {
         hub.button
@@ -144,8 +144,10 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     /// Seeds macOS's saved position for a new item. ⌘-dragged items keep the place the user gave them.
     private static func seedPosition(_ name: String, _ position: CGFloat) {
         let key = "NSStatusItem Preferred Position \(name)"
-        guard UserDefaults.standard.object(forKey: key) == nil else { return }
-        UserDefaults.standard.set(position, forKey: key)
+        // A place below the lowest one macOS keeps in order (0 from an earlier version) is as good as none.
+        if UserDefaults.standard.object(forKey: key) != nil,
+           CGFloat(UserDefaults.standard.double(forKey: key)) >= HiddenBarOrder.lowest { return }
+        UserDefaults.standard.set(Double(position), forKey: key)
     }
 
     private static func suggestPosition(for module: ModuleID, slot: Int) {

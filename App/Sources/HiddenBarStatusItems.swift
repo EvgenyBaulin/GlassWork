@@ -9,14 +9,15 @@ import GlassWorkUI
 /// the only mark, drawn by an item of its own that never changes length, so it is on screen in every state.
 @MainActor
 final class HiddenBarStatusItems {
-    static let toggleName = "GlassWorkToggle"
-    static let separatorName = "GlassWorkSeparator"
-    static let alwaysHiddenName = "GlassWorkAlwaysHiddenSeparator"
-    static let hubName = "GlassWorkHub"
+    static let toggleName = "GlassWorkToggle3"
+    static let separatorName = "GlassWorkSeparator3"
+    static let alwaysHiddenName = "GlassWorkAlwaysHiddenSeparator3"
+    static let hubName = "GlassWorkHub3"
     private static let thin: CGFloat = 10
     /// A wrong order is put right this many times per launch, so a menu bar that ignores the saved places
     /// cannot make the items flicker for ever.
     private static let maxRepairs = 3
+    private static let minRefitGap: TimeInterval = 10
 
     private(set) var toggle: NSStatusItem?
     private(set) var separator: NSStatusItem?
@@ -37,7 +38,7 @@ final class HiddenBarStatusItems {
     private var checking: Task<Void, Never>?
     private var refitting: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
-    private var windowObservers: [NSObjectProtocol] = []
+    private var lastRefit = Date.distantPast
 
     init(hubWindow: @escaping () -> NSWindow?) {
         self.hubWindow = hubWindow
@@ -104,7 +105,6 @@ final class HiddenBarStatusItems {
                 Self.leftEdge(of: self?.separatorWindow)
             }
         }
-        watchWindows()
         // The places the layout asks for apply to the new items too.
         let wanted = layout
         layout = HiddenBarLayout(separator: .thin, alwaysHidden: alwaysHidden == nil ? nil : .thin)
@@ -114,8 +114,6 @@ final class HiddenBarStatusItems {
 
     private func tearDown() {
         removeItems()
-        windowObservers.forEach(NotificationCenter.default.removeObserver)
-        windowObservers = []
     }
 
     private func removeItems() {
@@ -265,14 +263,16 @@ final class HiddenBarStatusItems {
         build(hasAlwaysHidden: hasAlwaysHidden, kept: HiddenBarPositions(hub: Self.saved(Self.hubName)))
     }
 
-    /// Wide separators are sized to the room they have, which changes with the displays, the front app's menus
-    /// and the items right of them.
+    /// Wide separators are sized to the room they have, which changes with the displays. Only those events ask
+    /// for it, never a change of the menu bar itself: our own change of a length is one, and it would loop.
+    /// At most one fitting per `minRefitGap`.
     func refitSoon() {
-        guard refitting == nil else { return }
+        guard refitting == nil, Date().timeIntervalSince(lastRefit) > Self.minRefitGap else { return }
         refitting = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self else { return }
             refitting = nil
+            lastRefit = Date()
             separatorLength?.refit()
             alwaysHiddenLength?.refit()
             // Never without its mark: the item is shown again if macOS dropped it.
@@ -287,35 +287,10 @@ final class HiddenBarStatusItems {
             (center, NSApplication.didChangeScreenParametersNotification),
             (workspace, NSWorkspace.didWakeNotification),
             (workspace, NSWorkspace.activeSpaceDidChangeNotification),
-            (workspace, NSWorkspace.didActivateApplicationNotification),
         ]
         observers = triggers.map { center, name in
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.refitSoon()
-                    if self?.isCollapsed == false {
-                        self?.checkOrderSoon()
-                    }
-                }
-            }
-        }
-    }
-
-    /// Items right of the separator grow and shrink as their figures change, which moves the toggle.
-    private func watchWindows() {
-        windowObservers.forEach(NotificationCenter.default.removeObserver)
-        guard let window = toggleWindow else {
-            windowObservers = []
-            return
-        }
-        windowObservers = [NSWindow.didMoveNotification, NSWindow.didResizeNotification].map { name in
-            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.refitSoon()
-                    if self?.isCollapsed == false {
-                        self?.checkOrderSoon()
-                    }
-                }
+                MainActor.assumeIsolated { self?.refitSoon() }
             }
         }
     }

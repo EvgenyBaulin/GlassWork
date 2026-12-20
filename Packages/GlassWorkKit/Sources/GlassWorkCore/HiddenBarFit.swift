@@ -14,7 +14,7 @@ public enum HiddenBarFit {
     public static let menusShare: CGFloat = 0.2
     /// Narrower than the narrowest menu bar item, so nothing fits in the room a step leaves over.
     public static let step: CGFloat = 16
-    public static let maxSteps = 24
+    public static let maxSteps = 6
 
     /// The left edge of the room the separator may fill. `notchRightMinX` is where the right part of a notched
     /// display's menu bar begins.

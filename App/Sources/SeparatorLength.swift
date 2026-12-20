@@ -79,8 +79,7 @@ final class SeparatorLength {
             found = anchor
         }
         guard let found else { return }
-        let first = guess(for: found)
-        // Already shown at about this length: nothing to do, and nothing to flicker.
+        let first = guess(for: found) // Already shown at about this length: nothing to do, and nothing to flicker.
         if item.length > thin, isShown, abs(item.length - first) < HiddenBarFit.step { return }
         var length = first
         var taken = 0
