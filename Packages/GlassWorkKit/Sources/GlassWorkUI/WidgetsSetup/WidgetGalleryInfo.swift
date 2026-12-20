@@ -53,7 +53,8 @@ extension WidgetKind {
     /// Whether the old widget settings hold choices for this widget.
     var hasWidgetOptions: Bool {
         switch self {
-        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
+        case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
+             .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
              .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays:
             true
@@ -149,6 +150,9 @@ extension WidgetKind {
         switch self {
         case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
         case .rates: .rates
+        case .todo: .todos
+        case .weather: .weather
+        case .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock: .worldClocks
         default: nil
         }
     }

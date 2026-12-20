@@ -34,21 +34,27 @@ enum TodoLabels {
 
 /// Open reminders of one list, in the order they came.
 struct TodoWidgetGroup: Identifiable, Equatable {
+    var listID: String?
     var name: String
     var color: String
     var items: [TodoItem]
 
     var id: String {
-        name
+        listID ?? name
     }
 
     static func groups(of items: [TodoItem]) -> [TodoWidgetGroup] {
         var groups: [TodoWidgetGroup] = []
         for item in items {
-            if let index = groups.firstIndex(where: { $0.name == item.listName }) {
+            if let index = groups.firstIndex(where: { $0.id == (item.listID ?? item.listName) }) {
                 groups[index].items.append(item)
             } else {
-                groups.append(TodoWidgetGroup(name: item.listName, color: item.listColor, items: [item]))
+                groups.append(TodoWidgetGroup(
+                    listID: item.listID,
+                    name: item.listName,
+                    color: item.listColor,
+                    items: [item]
+                ))
             }
         }
         return groups
@@ -92,6 +98,7 @@ struct WidgetTodoRow: View {
     let now: Date
     var showsList = false
     var showsDue = true
+    var showsPriority = true
 
     var body: some View {
         HStack(spacing: 6) {
@@ -99,9 +106,9 @@ struct WidgetTodoRow: View {
                 Image(systemName: "circle").foregroundStyle(Color(hex: item.listColor))
             }
             Text(item.title).lineLimit(1)
-            if let marks = TodoLabels.priorityMarks(item.priority) {
+            if showsPriority, let marks = TodoLabels.priorityMarks(item.priority) {
                 Text(marks).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.orange)
-            } else if item.isFlagged {
+            } else if showsPriority, item.isFlagged {
                 Image(systemName: "flag.fill").font(.system(size: 9)).foregroundStyle(Palette.orange)
             }
             Spacer(minLength: 2)

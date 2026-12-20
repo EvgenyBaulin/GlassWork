@@ -51,6 +51,7 @@ public struct IslandRain: Sendable, Equatable {
     /// How many hours the card draws.
     public static let shownHours = 6
 
+    public var weatherOptions = WeatherOptions()
     public var phase: Phase
     /// When the spell begins; the hour under way counts from its start.
     public var start: Date

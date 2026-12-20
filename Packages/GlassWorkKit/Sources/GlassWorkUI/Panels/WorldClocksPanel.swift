@@ -17,6 +17,8 @@ struct WorldClocksPanel: View {
     /// Fixed by tests; the panel reads the clock itself.
     var fixedNow: Date?
     @State private var query = ""
+    @Environment(\.panelActions) private var actions
+    private var options: WorldClockOptions { WorldClockOptions(options: actions.moduleOptions(.worldClocks)) }
 
     private var matches: [String] {
         guard query.count > 1 else { return [] }
@@ -33,21 +35,26 @@ struct WorldClocksPanel: View {
         let store = monitor.everyday
         let cities = store.data.cities
         let count = cities.count
-        PanelFrame(
-            module: .worldClocks,
-            subtitle: CountedText.choose(count, singular: loc("1 city"), plural: loc("\(count) cities"))
-        ) {
-            VStack(alignment: .leading, spacing: 0) {
-                KeyboardNavigationRows(Array(cities.enumerated()), id: \.element.id) { index, city in
-                    if index > 0 {
-                        EverydayDivider(isRow: true).padding(.bottom, 4)
+        TimelineView(.periodic(from: .now, by: options.seconds == .show ? 1 : 60)) { timeline in
+            PanelFrame(
+                module: .worldClocks,
+                subtitle: CountedText.choose(count, singular: loc("1 city"), plural: loc("\(count) cities"))
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    KeyboardNavigationRows(Array(cities.enumerated()), id: \.element.id) { index, city in
+                        if index > 0 {
+                            EverydayDivider(isRow: true).padding(.bottom, 4)
+                        }
+                        row(city, store: store, now: fixedNow ?? timeline.date).padding(
+                            .bottom,
+                            index == cities.count - 1 ? 14 : 9
+                        )
                     }
-                    row(city, store: store).padding(.bottom, index == cities.count - 1 ? 14 : 9)
-                }
-                EverydayDivider().padding(.bottom, 10)
-                footer
-                if isAdding {
-                    search(store).padding(.top, 10)
+                    EverydayDivider().padding(.bottom, 10)
+                    footer
+                    if isAdding {
+                        search(store).padding(.top, 10)
+                    }
                 }
             }
         }
@@ -67,7 +74,7 @@ struct WorldClocksPanel: View {
             }
             .buttonStyle(.plain)
             Spacer(minLength: 8)
-            Text(Self.formatSource(now: fixedNow ?? Date()))
+            Text(Self.formatSource(now: fixedNow ?? Date(), options: options))
                 .font(.system(size: 11))
                 .foregroundStyle(EverydayInk(scheme: scheme).caption)
                 .lineLimit(1)
@@ -75,11 +82,13 @@ struct WorldClocksPanel: View {
     }
 
     /// "24-hour · from system": the clock style the panel uses, and whether Settings or macOS chose it.
-    static func formatSource(now: Date) -> String {
+    static func formatSource(now: Date, options: WorldClockOptions = WorldClockOptions()) -> String {
         let afternoon = Calendar.current.date(bySettingHour: 13, minute: 0, second: 0, of: now) ?? now
         let style = Date.FormatStyle(date: .omitted, time: .shortened).regional
+            .locale(options.locale(base: RegionalFormat.locale))
         let cycle = afternoon.formatted(style).contains("13") ? loc("24-hour") : loc("12-hour")
-        let source = RegionalFormat.settings.timeFormat == .system ? loc("from system") : loc("from Settings")
+        let source = options.format == .system && RegionalFormat.settings
+            .timeFormat == .system ? loc("from system") : loc("from Settings")
         return "\(cycle) · \(source)"
     }
 
@@ -99,7 +108,7 @@ struct WorldClocksPanel: View {
     private func addCity(_ zone: String, store: EverydayStore) {
         let name = zone.split(separator: "/").last.map(String.init) ?? zone
         let city = WorldCity(name: name.replacing("_", with: " "), timeZone: zone)
-        store.update { $0.cities.append(city) }
+        store.update { if !$0.cities.contains(where: { $0.id == city.id }) { $0.cities.append(city) } }
         query = ""
         isAdding = false
     }
@@ -111,21 +120,30 @@ struct WorldClocksPanel: View {
         let offset = city.localOrZone.identifier == TimeZone.current.identifier
             ? loc("Local")
             : WorldClockOffset.text(city.offset(at: now))
-        return "\(offset) · \(now.formatted(weekday))"
+        var parts: [String] = []
+        if options.showsOffset { parts.append(offset) }
+        if options.showsDate { parts.append(now.formatted(weekday)) }
+        if options.showsWorkingHours {
+            parts
+                .append(
+                    options
+                        .isWorking(at: now, zone: city.localOrZone) ? loc("Working hours") :
+                        loc("Outside working hours")
+                )
+        }
+        return parts.joined(separator: " · ")
     }
 
-    private func row(_ city: WorldCity, store: EverydayStore) -> some View {
+    private func row(_ city: WorldCity, store: EverydayStore, now: Date) -> some View {
         let ink = EverydayInk(scheme: scheme)
         let zone = city.localOrZone
-        let now = fixedNow ?? Date()
-        var style = Date.FormatStyle(date: .omitted, time: .shortened).regional
-        style.timeZone = zone
         var calendar = Calendar.current
         calendar.timeZone = zone
         let isDay = (7 ..< 20).contains(calendar.component(.hour, from: now))
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(city.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.strong)
+                Text(options.showsLabels ? options.label(for: city) : "").font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ink.strong)
                 Text(detail(city, now: now)).font(.system(size: 11)).foregroundStyle(ink.normal)
             }
             .lineLimit(1)
@@ -140,7 +158,7 @@ struct WorldClocksPanel: View {
                     )
                 )
             }
-            Text(now.formatted(style))
+            Text(options.timeText(at: now, zone: zone))
                 .font(.system(size: 24, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(ink.strong)

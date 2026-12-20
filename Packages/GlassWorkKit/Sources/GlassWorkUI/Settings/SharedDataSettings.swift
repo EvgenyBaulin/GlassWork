@@ -1,12 +1,14 @@
 import GlassWorkCore
 import SwiftUI
 
-/// One settings sheet for every entry point into calendar and rates configuration.
+/// Shared feature settings from the gallery and Dock.
 struct SharedDataSettings: View {
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore?
     let rates: RatesStore?
+    var weather: WeatherStore?
+    var everyday: EverydayStore?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -21,6 +23,12 @@ struct SharedDataSettings: View {
                         snapshot: rates?.snapshot ?? RatesSnapshot(),
                         failed: rates?.failedSources ?? []
                     )
+                } else if module == .weather {
+                    WeatherSettingsSection(store: store, weather: weather)
+                } else if module == .worldClocks {
+                    WorldClockSettingsSection(store: store, everyday: everyday)
+                } else if module == .todos, let agenda {
+                    TodoListSection(agenda: agenda, store: store)
                 } else if let agenda {
                     CalendarChoiceSection(agenda: agenda, store: store)
                 }

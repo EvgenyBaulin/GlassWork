@@ -5,10 +5,14 @@ import SwiftUI
 struct ModularClockWidget: View {
     let size: WidgetSize
     let now: Date
+    var options = WorldClockOptions()
+    var localZone = TimeZone.current
     @Environment(\.colorScheme) private var scheme
 
     private var calendar: Calendar {
-        RegionalFormat.calendar
+        var result = RegionalFormat.calendar
+        result.timeZone = localZone
+        return result
     }
 
     private var ink: WidgetInk {
@@ -31,26 +35,34 @@ struct ModularClockWidget: View {
     // MARK: Shared pieces
 
     private var weekDay: String {
+        guard options.showsDate else { return "" }
         let week = calendar.component(.weekOfYear, from: now)
         let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
         return loc("Week \(week) · Day \(day)")
     }
 
     private func dateText(abbreviated: Bool) -> String {
-        let style = abbreviated
+        guard options.showsDate else { return "" }
+        var style = abbreviated
             ? Date.FormatStyle().weekday(.abbreviated).month(.abbreviated).day()
             : Date.FormatStyle().weekday(.wide).month(.wide).day()
-        return now.formatted(style.regional).uppercased()
+        style = style.regional
+        style.timeZone = localZone
+        return now.formatted(style).uppercased()
     }
 
     /// The time and its AM/PM, on the baseline of the time.
     private func timeLine(_ fontSize: CGFloat, periodSize: CGFloat, x: CGFloat, y: CGFloat) -> some View {
-        let parts = now.timeParts(using: RegionalFormat.settings)
+        let parts = now.timeParts(using: options.regional, timeZone: localZone)
         return HStack(alignment: .lastTextBaseline, spacing: 4) {
             Text(parts.time)
                 .font(.system(size: fontSize, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(ink.strong)
+            if options.seconds == .show {
+                Text(String(format: ":%02d", calendar.component(.second, from: now)))
+                    .font(.system(size: periodSize, weight: .medium)).monospacedDigit()
+            }
             if let period = parts.period {
                 Text(period)
                     .font(.system(size: periodSize, weight: .semibold))
@@ -97,15 +109,14 @@ struct ModularClockWidget: View {
     /// The small size keeps its own layout: date, time and the week.
     private var small: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(now.formatted(.dateTime.weekday().month().day()).uppercased())
+            Text(dateText(abbreviated: true))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.orange)
-            Text(now, style: .time)
-                .environment(\.locale, RegionalFormat.locale)
+            Text(options.timeText(at: now, zone: localZone))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.5)
             Spacer()
-            Text(loc("Week \(calendar.component(.weekOfYear, from: now))"))
+            Text(options.showsDate ? loc("Week \(calendar.component(.weekOfYear, from: now))") : "")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
         }

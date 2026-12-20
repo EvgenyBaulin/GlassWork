@@ -52,17 +52,19 @@ public struct SettingsFile: Sendable {
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
         var result = old
         for (key, value) in new {
-            if ["pairDecimals", "options"].contains(key) {
+            if key == "pairDecimals" || (key == "options" && new["id"] is String) {
                 result[key] = value
             } else if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
                 result[key] = key == "dock"
                     ? SettingsDockOverlay.overlay(inner, on: existing) : overlay(inner, on: existing)
-            } else if ["modules", "pairs"].contains(key),
+            } else if ["modules", "pairs", "places"].contains(key),
                       let rows = value as? [[String: Any]], let previous = old[key] as? [[String: Any]]
             {
                 result[key] = rows.map { row in
                     let existing = previous.first { candidate in
-                        if let id = row["id"] as? String { return candidate["id"] as? String == id }
+                        if let id = row["id"] {
+                            return String(describing: candidate["id"] ?? "") == String(describing: id)
+                        }
                         return row["base"] as? String == candidate["base"] as? String
                             && row["quote"] as? String == candidate["quote"] as? String
                     } ?? [:]
