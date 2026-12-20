@@ -79,7 +79,11 @@ struct RatesWidget: View {
     private func extraLarge(_ quote: RateQuote) -> some View {
         HStack(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                WidgetTitle(title: settings.title(for: quote.pair), symbol: "chart.line.uptrend.xyaxis", tint: Palette.green)
+                WidgetTitle(
+                    title: settings.title(for: quote.pair),
+                    symbol: "chart.line.uptrend.xyaxis",
+                    tint: Palette.green
+                )
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     figure(quote, size: 38)
                     change(quote)
@@ -121,12 +125,12 @@ struct RatesWidget: View {
     @ViewBuilder
     private func change(_ quote: RateQuote) -> some View {
         if let text = settings.changeText(quote) {
-        Text.arrows("\(quote.isUp ? "▲" : "▼") \(text)")
-            .font(.system(size: 12, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(tint(quote))
-            .lineLimit(1)
-            .widgetAccentable()
+            Text.arrows("\(quote.isUp ? "▲" : "▼") \(text)")
+                .font(.system(size: 12, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(tint(quote))
+                .lineLimit(1)
+                .widgetAccentable()
         }
     }
 

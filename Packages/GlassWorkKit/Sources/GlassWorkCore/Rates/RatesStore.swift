@@ -186,7 +186,7 @@ public final class RatesStore {
         }
     }
 
-    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
+    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs _: [RatePair], at date: Date) {
         // Pair identity bounds the merge even when a saved snapshot or a service repeats a quote.
         var byPair = Dictionary(snapshot.quotes.map { ($0.pair, $0) }, uniquingKeysWith: { first, _ in first })
         var days = snapshot.cbrDays

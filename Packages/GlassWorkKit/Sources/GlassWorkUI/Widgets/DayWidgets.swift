@@ -46,9 +46,12 @@ struct EndsInWidget: View {
     let now: Date
 
     var body: some View {
-        let state = EndsInState(events: snapshot.calendarOptions.map { $0.apply(to: snapshot.events, at: now) } ?? snapshot.events,
-                                at: now, includeAllDay: snapshot.calendarOptions != nil,
-                                includeDeclined: snapshot.calendarOptions != nil)
+        let state = EndsInState(
+            events: snapshot.calendarOptions.map { $0.apply(to: snapshot.events, at: now) } ?? snapshot.events,
+            at: now,
+            includeAllDay: snapshot.calendarOptions != nil,
+            includeDeclined: snapshot.calendarOptions != nil
+        )
         let limit = switch size {
         case .small: 2
         case .medium: 3

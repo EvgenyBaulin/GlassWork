@@ -25,7 +25,12 @@ public extension RatesSettings {
     }
 
     func changeText(_ quote: RateQuote, compact: Bool = true, locale: Locale = .current) -> String? {
-        let amount = Format.exchangeRateChange(quote.change, of: quote.value, digits: digits(for: quote.pair), locale: locale)
+        let amount = Format.exchangeRateChange(
+            quote.change,
+            of: quote.value,
+            digits: digits(for: quote.pair),
+            locale: locale
+        )
         let signed = "\(quote.change < 0 ? "−" : "+")\(amount)"
         switch changeMode {
         case .hidden: return nil
@@ -39,8 +44,20 @@ public extension RatesSettings {
 
     func title(for pair: RatePair) -> String {
         guard showsFlags else { return pair.id }
-        let flags = ["USD": "🇺🇸", "EUR": "🇪🇺", "RUB": "🇷🇺", "GBP": "🇬🇧", "JPY": "🇯🇵", "CNY": "🇨🇳",
-                     "CHF": "🇨🇭", "CAD": "🇨🇦", "AUD": "🇦🇺", "INR": "🇮🇳", "TRY": "🇹🇷", "AED": "🇦🇪"]
+        let flags = [
+            "USD": "🇺🇸",
+            "EUR": "🇪🇺",
+            "RUB": "🇷🇺",
+            "GBP": "🇬🇧",
+            "JPY": "🇯🇵",
+            "CNY": "🇨🇳",
+            "CHF": "🇨🇭",
+            "CAD": "🇨🇦",
+            "AUD": "🇦🇺",
+            "INR": "🇮🇳",
+            "TRY": "🇹🇷",
+            "AED": "🇦🇪",
+        ]
         let flag = flags[pair.base] ?? flags[pair.quote]
         return flag.map { "\($0) \(pair.id)" } ?? pair.id
     }

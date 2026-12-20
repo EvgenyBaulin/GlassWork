@@ -103,9 +103,17 @@ extension ItemContent {
         return content
     }
 
-    private static func accent(_ quote: RateQuote?, isOld: Bool, isMonochrome: Bool, settings: RatesSettings) -> ItemAccent {
+    private static func accent(
+        _ quote: RateQuote?,
+        isOld: Bool,
+        isMonochrome: Bool,
+        settings: RatesSettings
+    ) -> ItemAccent {
         guard let quote, !isOld else { return ItemAccent(text: "—", color: nil) }
-        let change = settings.changeText(quote) ?? ""
+        // The arrow carries the sign, so the figure is unsigned: the amount, or the percent by default.
+        let change = settings.changeMode == .absolute
+            ? Format.exchangeRateChange(quote.change, of: quote.value, digits: settings.digits(for: quote.pair))
+            : abs(quote.changeShare * 100).formatted(.number.precision(.fractionLength(1))) + "%"
         // System green and red adapt to the bar, unlike the panel's green, which is too pale on a light one.
         return ItemAccent(
             text: "\(quote.isUp ? "↑" : "↓") \(change)",

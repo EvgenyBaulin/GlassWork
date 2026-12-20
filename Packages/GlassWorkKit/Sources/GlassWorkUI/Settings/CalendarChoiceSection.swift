@@ -44,15 +44,26 @@ struct CalendarSettingsContent: View {
             SettingsGroup(loc("Data")) {
                 SettingsRow(loc("Show events starting within")) {
                     SettingsPopUp(
-                        [("1", loc("1 hour")), ("4", loc("4 hours")), ("8", loc("8 hours")),
-                         ("24", loc("24 hours")), ("0", loc("Any time"))],
-                        selection: Binding(get: { values[ItemOption.calendarWindowHours] ?? "4" },
-                                           set: { values[ItemOption.calendarWindowHours] = $0 })
+                        [
+                            ("1", loc("1 hour")),
+                            ("4", loc("4 hours")),
+                            ("8", loc("8 hours")),
+                            ("24", loc("24 hours")),
+                            ("0", loc("Any time")),
+                        ],
+                        selection: Binding(
+                            get: { values[ItemOption.calendarWindowHours] ?? "4" },
+                            set: { values[ItemOption.calendarWindowHours] = $0 }
+                        )
                     )
                 }
                 SettingsDivider()
                 CalendarChoiceList(access: access, calendars: calendars, options: options) { calendar, shown in
-                    values[ItemOption.hiddenCalendars] = options.stored(after: calendar, isShown: shown, among: calendars)
+                    values[ItemOption.hiddenCalendars] = options.stored(
+                        after: calendar,
+                        isShown: shown,
+                        among: calendars
+                    )
                 }
             }
             SettingsGroup(loc("Appearance")) {
@@ -93,9 +104,11 @@ struct CalendarChoiceList: View {
                     SettingsRow(calendar.title) {
                         HStack(spacing: 8) {
                             Circle().fill(Color(hex: calendar.color)).frame(width: 8, height: 8)
-                            Toggle(calendar.title, isOn: Binding(get: { options.shows(calendar) },
-                                                                 set: { change(calendar, $0) }))
-                                .labelsHidden().toggleStyle(.checkbox)
+                            Toggle(calendar.title, isOn: Binding(
+                                get: { options.shows(calendar) },
+                                set: { change(calendar, $0) }
+                            ))
+                            .labelsHidden().toggleStyle(.checkbox)
                         }
                     }
                 }

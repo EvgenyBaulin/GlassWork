@@ -58,7 +58,8 @@ public struct SettingsFile: Sendable {
                 result[key] = key == "dock"
                     ? SettingsDockOverlay.overlay(inner, on: existing) : overlay(inner, on: existing)
             } else if ["modules", "pairs"].contains(key),
-                      let rows = value as? [[String: Any]], let previous = old[key] as? [[String: Any]] {
+                      let rows = value as? [[String: Any]], let previous = old[key] as? [[String: Any]]
+            {
                 result[key] = rows.map { row in
                     let existing = previous.first { candidate in
                         if let id = row["id"] as? String { return candidate["id"] as? String == id }

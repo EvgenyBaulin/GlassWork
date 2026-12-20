@@ -81,7 +81,7 @@ struct CalendarRatesSettingsSnapshotTests {
     .enabled(if: AppLocalization.available.contains("ru")),
     .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil)
 )
-struct CalendarRatesSettingsRussianSnapshotTests {
+struct CalendarRatesRussianSnapshotTests {
     @Test(arguments: [true, false])
     func calendar(dark: Bool) { CalendarRatesSettingsSnapshotTests().calendarSnapshot(dark: dark, russian: true) }
 

@@ -63,8 +63,11 @@ struct RatesSettingsContent: View {
                             [(-1, loc("Use global decimals")), (0, loc("Auto"))]
                                 + RatesSettings.decimalChoices.map { ($0, "\($0)") },
                             selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
-                                if $0 == -1 { settings.pairDecimals.removeValue(forKey: pair.id) }
-                                else { settings.pairDecimals[pair.id] = $0 }
+                                if $0 == -1 {
+                                    settings.pairDecimals.removeValue(forKey: pair.id)
+                                } else {
+                                    settings.pairDecimals[pair.id] = $0
+                                }
                             })
                         )
                         iconButton("minus.circle", help: loc("Remove")) { settings.remove(pair) }
@@ -159,8 +162,14 @@ struct RatesSettingsContent: View {
                 SettingsPopUp(RateChangeMode.allCases.map { ($0, $0.settingsTitle) }, selection: $settings.changeMode)
             }
             SettingsDivider()
-            SettingsRow(loc("Sparkline period"), caption: loc("Monthly history is not available from the current sources.")) {
-                SettingsPopUp(RateHistoryPeriod.allCases.map { ($0, $0.settingsTitle) }, selection: $settings.sparklinePeriod)
+            SettingsRow(
+                loc("Sparkline period"),
+                caption: loc("Monthly history is not available from the current sources.")
+            ) {
+                SettingsPopUp(
+                    RateHistoryPeriod.allCases.map { ($0, $0.settingsTitle) },
+                    selection: $settings.sparklinePeriod
+                )
             }
             SettingsDivider()
             SettingsToggleRow(loc("Show currency flags"), isOn: $settings.showsFlags)

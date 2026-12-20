@@ -157,7 +157,12 @@ struct DataWidgetSnapshotTests {
         snapshot.rates?.settings = settings
         for size in [WidgetSize.small, .medium] {
             let context = TimeContext(size: size, snapshot: snapshot, now: sampleNow, showsSeconds: true)
-            widgetSnapshot(RatesWidget(context: context), size: size, dark: true, named: "rates-configured-\(size.rawValue)")
+            widgetSnapshot(
+                RatesWidget(context: context),
+                size: size,
+                dark: true,
+                named: "rates-configured-\(size.rawValue)"
+            )
         }
     }
 

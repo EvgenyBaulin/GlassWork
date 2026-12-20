@@ -157,7 +157,12 @@ public struct WidgetRates: Codable, Sendable, Equatable {
     public var updatedAt: Date?
     public var isStale: Bool
 
-    public init(quotes: [RateQuote] = [], updatedAt: Date? = nil, isStale: Bool = false, settings: RatesSettings? = nil) {
+    public init(
+        quotes: [RateQuote] = [],
+        updatedAt: Date? = nil,
+        isStale: Bool = false,
+        settings: RatesSettings? = nil
+    ) {
         self.settings = settings
         self.quotes = RatesSnapshot.unique(quotes)
         self.updatedAt = updatedAt

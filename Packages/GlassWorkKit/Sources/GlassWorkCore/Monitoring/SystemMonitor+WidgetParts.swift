@@ -24,8 +24,12 @@ extension SystemMonitor {
     }
 
     var widgetRates: WidgetRates {
-        WidgetRates(quotes: rates.settings.ordered(rates.snapshot.quotes), updatedAt: rates.snapshot.updatedAt,
-                    isStale: rates.isStale, settings: rates.settings)
+        WidgetRates(
+            quotes: rates.settings.ordered(rates.snapshot.quotes),
+            updatedAt: rates.snapshot.updatedAt,
+            isStale: rates.isStale,
+            settings: rates.settings
+        )
     }
 }
 

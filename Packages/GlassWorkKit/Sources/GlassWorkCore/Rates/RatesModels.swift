@@ -158,16 +158,16 @@ public struct RatesSettings: Codable, Sendable, Equatable {
     }
 
     public func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(pairs, forKey: .pairs)
-        try c.encode(barPair, forKey: .barPair)
-        try c.encode(decimalPlaces, forKey: .decimalPlaces)
-        try c.encode(isMonochrome, forKey: .isMonochrome)
-        try c.encode(baseCurrency, forKey: .baseCurrency)
-        try c.encode(pairDecimals, forKey: .pairDecimals)
-        try c.encode(changeMode, forKey: .changeMode)
-        try c.encode(sparklinePeriod, forKey: .sparklinePeriod)
-        try c.encode(showsFlags, forKey: .showsFlags)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(pairs, forKey: .pairs)
+        try container.encode(barPair, forKey: .barPair)
+        try container.encode(decimalPlaces, forKey: .decimalPlaces)
+        try container.encode(isMonochrome, forKey: .isMonochrome)
+        try container.encode(baseCurrency, forKey: .baseCurrency)
+        try container.encode(pairDecimals, forKey: .pairDecimals)
+        try container.encode(changeMode, forKey: .changeMode)
+        try container.encode(sparklinePeriod, forKey: .sparklinePeriod)
+        try container.encode(showsFlags, forKey: .showsFlags)
     }
 }
 

@@ -225,7 +225,8 @@ struct RatesStoreTests {
     @Test func repeatedPartialRefreshesKeepOneQuotePerPair() async {
         let store = store(FakeFetcher(answer: Self.answer))
         await store.refresh(at: now)
-        let expectedOrder = store.snapshot.quotes.filter { $0.source != .frankfurter }.map(\.pair) + [eurUsd]
+        // Quotes follow the configured pair order, whichever service answered last.
+        let expectedOrder = store.snapshot.quotes.map(\.pair)
         for index in 1 ... 20 {
             await store.refresh(at: now.addingTimeInterval(Double(index)), only: [.frankfurter])
             #expect(store.snapshot.quotes.count == 5)

@@ -16,7 +16,8 @@ struct TodayWidget: View {
 
     /// Events still to come. An event under way counts: it is what the day is about right now.
     private var upcoming: [AgendaEvent] {
-        (context.snapshot.calendarOptions.map { $0.apply(to: context.snapshot.events, at: now) } ?? context.snapshot.events)
+        (context.snapshot.calendarOptions.map { $0.apply(to: context.snapshot.events, at: now) } ?? context.snapshot
+            .events)
             .filter { $0.end > now }
             .sorted { $0.start < $1.start }
     }

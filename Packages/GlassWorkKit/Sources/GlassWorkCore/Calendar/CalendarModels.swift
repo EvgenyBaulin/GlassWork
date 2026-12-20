@@ -331,7 +331,8 @@ public struct CalendarChoice: Identifiable, Sendable, Equatable {
     public var isEditable: Bool
 
     public init(
-        id: String, title: String, account: String, color: String, isBirthdays: Bool = false, isEditable: Bool = true, isHolidays: Bool = false
+        id: String, title: String, account: String, color: String, isBirthdays: Bool = false, isEditable: Bool = true,
+        isHolidays: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -342,4 +343,3 @@ public struct CalendarChoice: Identifiable, Sendable, Equatable {
         self.isEditable = isEditable
     }
 }
-

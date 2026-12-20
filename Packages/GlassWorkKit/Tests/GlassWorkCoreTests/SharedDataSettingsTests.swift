@@ -7,12 +7,27 @@ struct SharedDataSettingsTests {
     private let usd = RatePair(base: "USD", quote: "RUB")
     private let eur = RatePair(base: "EUR", quote: "RUB")
 
-    private func event(_ id: String = "work", allDay: Bool = false, declined: Bool = false,
-                       tentative: Bool = false, special: Bool = false, hours: Double = 1) -> AgendaEvent {
-        AgendaEvent(id: id, title: "Meeting", start: now.addingTimeInterval(hours * 3600),
-                    end: now.addingTimeInterval((hours + 1) * 3600), isAllDay: allDay, isDeclined: declined,
-                    location: "Room 4", callURL: URL(string: "https://meet.google.com/abc"),
-                    calendarID: id, isTentative: tentative, isSpecialCalendar: special)
+    private func event(
+        _ id: String = "work",
+        allDay: Bool = false,
+        declined: Bool = false,
+        tentative: Bool = false,
+        special: Bool = false,
+        hours: Double = 1
+    ) -> AgendaEvent {
+        AgendaEvent(
+            id: id,
+            title: "Meeting",
+            start: now.addingTimeInterval(hours * 3600),
+            end: now.addingTimeInterval((hours + 1) * 3600),
+            isAllDay: allDay,
+            isDeclined: declined,
+            location: "Room 4",
+            callURL: URL(string: "https://meet.google.com/abc"),
+            calendarID: id,
+            isTentative: tentative,
+            isSpecialCalendar: special
+        )
     }
 
     @Test func legacyDefaults() throws {
@@ -39,12 +54,25 @@ struct SharedDataSettingsTests {
         let options = CalendarOptions(options: [ItemOption.hiddenCalendars: "work,birthday"])
         #expect(options.apply(to: [event(), event("birthday", special: true)], at: now).isEmpty)
         let filtered = CalendarOptions(options: ["hideTentative": "true", "hideSpecialCalendars": "true"])
-        #expect(filtered.apply(to: [event(allDay: true), event(declined: true), event(tentative: true),
-                                  event("birthday", special: true), event(hours: 8), event()], at: now) == [event()])
-        let permissive = CalendarOptions(options: [ItemOption.skipsAllDay: "false", "hideDeclined": "false",
-                                                  ItemOption.calendarWindowHours: "0"])
-        #expect(permissive.apply(to: [event(allDay: true), event(declined: true), event(tentative: true),
-                                    event(hours: 25)], at: now).count == 4)
+        #expect(filtered.apply(to: [
+            event(allDay: true),
+            event(declined: true),
+            event(tentative: true),
+            event("birthday", special: true),
+            event(hours: 8),
+            event(),
+        ], at: now) == [event()])
+        let permissive = CalendarOptions(options: [
+            ItemOption.skipsAllDay: "false",
+            "hideDeclined": "false",
+            ItemOption.calendarWindowHours: "0",
+        ])
+        #expect(permissive.apply(to: [
+            event(allDay: true),
+            event(declined: true),
+            event(tentative: true),
+            event(hours: 25),
+        ], at: now).count == 4)
         let privateFields = CalendarOptions(options: ["showLocation": "false", "showCallLink": "false"])
         let visible = privateFields.apply(to: [event()], at: now).first
         #expect(visible?.location == nil && visible?.callURL == nil)
@@ -58,10 +86,20 @@ struct SharedDataSettingsTests {
 
     @Test func accountSelectionAndBirthdays() {
         let work = CalendarChoice(id: "work", title: "Work", account: "Cloud", color: "#FF0000")
-        let birthday = CalendarChoice(id: "birthday", title: "Birthdays", account: "Cloud", color: "#00FF00",
-                                      isBirthdays: true)
-        let holiday = CalendarChoice(id: "holiday", title: "Holidays", account: "Other", color: "#0000FF",
-                                     isHolidays: true)
+        let birthday = CalendarChoice(
+            id: "birthday",
+            title: "Birthdays",
+            account: "Cloud",
+            color: "#00FF00",
+            isBirthdays: true
+        )
+        let holiday = CalendarChoice(
+            id: "holiday",
+            title: "Holidays",
+            account: "Other",
+            color: "#0000FF",
+            isHolidays: true
+        )
         #expect(!CalendarOptions().shows(birthday))
         #expect(CalendarOptions().shows(holiday))
         let filters = CalendarOptions(options: [ItemOption.hiddenCalendars: "", "hideSpecialCalendars": "true"])
@@ -76,9 +114,17 @@ struct SharedDataSettingsTests {
     }
 
     private func quote(_ pair: RatePair) -> RateQuote {
-        RateQuote(pair: pair, source: .cbr, value: 81.4268, change: 0.126,
-                  history: (0 ... 10).map { RatePoint(date: now.addingTimeInterval(Double($0 - 10) * 86400), value: 80 + Double($0)) },
-                  date: now)
+        RateQuote(
+            pair: pair,
+            source: .cbr,
+            value: 81.4268,
+            change: 0.126,
+            history: (0 ... 10).map { RatePoint(
+                date: now.addingTimeInterval(Double($0 - 10) * 86400),
+                value: 80 + Double($0)
+            ) },
+            date: now
+        )
     }
 
     @Test func orderFormattingAndReload() throws {
@@ -92,7 +138,8 @@ struct SharedDataSettingsTests {
         let reloaded = try JSONDecoder().decode(RatesSettings.self, from: JSONEncoder().encode(settings))
         #expect(reloaded.pairs == [eur, usd])
         #expect(reloaded.ordered([quote(usd), quote(eur)]).map(\.pair) == [eur, usd])
-        #expect(Format.exchangeRate(81.4268, digits: reloaded.digits(for: eur), locale: Locale(identifier: "en_US")) == "81.4268")
+        #expect(Format
+            .exchangeRate(81.4268, digits: reloaded.digits(for: eur), locale: Locale(identifier: "en_US")) == "81.4268")
         #expect(reloaded.changeText(quote(usd), locale: Locale(identifier: "en_US")) == "+0.13")
         #expect(reloaded.history(of: quote(usd)).count == 2)
         settings.changeMode = .percent
@@ -132,7 +179,7 @@ struct SharedDataSettingsTests {
         loaded.rates.barPair = nil
         loaded.rates.decimalPlaces = nil
         loaded.rates.pairDecimals = [:]
-        loaded.update(.calendar) { $0.options = [:] }
+        loaded.update(.calendar) { $0.options.removeValue(forKey: "hideTentative") }
         let saved = try file.save(loaded)
         let object = try #require(JSONSerialization.jsonObject(with: saved) as? [String: Any])
         let rates = try #require(object["rates"] as? [String: Any])

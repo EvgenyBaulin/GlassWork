@@ -157,7 +157,8 @@ public final class AgendaStore {
         let calendar = Calendar.current
         var days = Set<Int>()
         for event in store.events(matching: predicate) where
-            !calendarOptions.apply(to: [Self.agendaEvent(event)], at: Date()).isEmpty {
+            !calendarOptions.apply(to: [Self.agendaEvent(event)], at: Date()).isEmpty
+        {
             guard let start = event.startDate, let end = event.endDate else { continue }
             // Events end at the start of the next day when they fill the day, so the last moment counts.
             // Only the days inside the month are walked, however long the event runs.
@@ -199,7 +200,7 @@ public final class AgendaStore {
             account: calendar.source?.title ?? "",
             color: hex(calendar.cgColor),
             isBirthdays: calendar.type == .birthday,
-            isHolidays: calendar.isSubscribed && Self.isHoliday(calendar.title)
+            isHolidays: calendar.isSubscribed && isHoliday(calendar.title)
         )
     }
 
@@ -227,7 +228,6 @@ public final class AgendaStore {
                 $0.isCurrentUser && $0.participantStatus == .tentative
             } ?? false),
             isSpecialCalendar: event.calendar.map { $0.type == .birthday || ($0.isSubscribed && isHoliday($0.title)) }
-
         )
     }
 
