@@ -316,6 +316,7 @@ public struct DockView: View {
             Color.clear
                 .frame(width: position.isVertical ? depth : nil, height: position.isVertical ? nil : depth)
                 .glassEffect(.regular, in: .rect(cornerRadius: 22))
+                .clipShape(.rect(cornerRadius: 22))
                 .contentShape(.rect)
                 .contextMenu {
                     DockBackgroundMenu(settings: state.settings, actions: actions) { state.openCard = $0 }

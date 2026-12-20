@@ -35,6 +35,16 @@ actor WindowAccessibility {
     func hasWindows(pid: Int32) -> Bool { DockAppWindows.hasWindows(pid: pid) }
     func hasNewWindow(pid: Int32) -> Bool { DockAppWindows.hasNewWindow(pid: pid) }
 
+    /// Bounds stay in AppKit coordinates. The shared deadline bounds all focused-window reads together.
+    func fullScreenFrame(pid: Int32, primaryHeight: Double) -> CGRect? {
+        guard !Task.isCancelled,
+              let window = FrontWindow.current(pid: pid, primaryHeight: primaryHeight), window.isFullScreen
+        else {
+            return nil
+        }
+        return window.frame
+    }
+
     func raise(_ window: DockWindowItem, pid: Int32) async {
         let current = await MainActor.run { NSWorkspace.shared.frontmostApplication?.processIdentifier }
         guard current == pid, !Task.isCancelled else { return }
