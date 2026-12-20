@@ -74,7 +74,7 @@ struct ClipboardTile: View {
         switch entry.kind {
         case .image:
             if let thumbnail {
-                Image(decorative: thumbnail, scale: 1).resizable().scaledToFill()
+                ClipboardThumbnailImage(image: thumbnail, side: 28, radius: 6)
             } else {
                 ClipboardCard.pictureFallback
             }

@@ -27,14 +27,11 @@ struct ClipboardPanelTile: View {
         Group {
             switch entry.kind {
             case .image:
-                Group {
-                    if let thumbnail {
-                        Image(decorative: thumbnail, scale: 1).resizable().scaledToFill()
-                    } else {
-                        ClipboardCard.pictureFallback
-                    }
+                if let thumbnail {
+                    ClipboardThumbnailImage(image: thumbnail, side: 28, radius: 6)
+                } else {
+                    ClipboardCard.pictureFallback.clipShape(.rect(cornerRadius: 6))
                 }
-                .clipShape(.rect(cornerRadius: 6))
             case .color:
                 RoundedRectangle(cornerRadius: 7)
                     .fill(Color(hexText: entry.text) ?? .clear)

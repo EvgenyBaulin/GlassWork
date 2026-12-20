@@ -94,32 +94,42 @@ struct ScrollSelectionTests {
         #expect(activated == 4)
     }
 
-    @Test func onlyImagesChangeTheClipboardPreview() {
-        let hover = ClipboardPreviewHover()
-        let image = ClipboardEntry(
+    @Test func onlyImagesAreShownBesideThePanelAndTheyFollowTheirRow() {
+        let tracker = ClipboardPreviewTracker()
+        var shown: [ClipboardImagePreviewTarget?] = []
+        tracker.connect(url: { _ in nil }, publish: { shown.append($0) })
+        var image = ClipboardEntry(
             kind: .image, text: "image", byteCount: 1, appName: nil, date: Date(), fingerprint: "image"
         )
+        image.pixelWidth = 400
+        image.pixelHeight = 200
         let text = ClipboardEntry(
             kind: .text, text: "text", byteCount: 1, appName: nil, date: Date(), fingerprint: "text"
         )
-        let invalidated = Mutex(false)
-        withObservationTracking {
-            _ = hover.entry
-        } onChange: {
-            invalidated.withLock { $0 = true }
-        }
-        hover.update(text, inside: true)
-        #expect(hover.entry == nil)
-        #expect(!invalidated.withLock { $0 })
-        hover.update(image, inside: true)
-        #expect(invalidated.withLock { $0 })
-        #expect(hover.entry?.id == image.id)
-        hover.update(text, inside: false)
-        #expect(hover.entry?.id == image.id)
-        hover.update(image, inside: false)
-        #expect(hover.entry == nil)
-        hover.update(image, inside: true)
-        hover.update(text, inside: true)
-        #expect(hover.entry == nil)
+        tracker.select(text)
+        #expect(shown.isEmpty)
+        // Chosen before its row has been laid out: nothing to align with yet.
+        tracker.select(image)
+        #expect(shown.isEmpty)
+        tracker.setFrame(CGRect(x: 0, y: 40, width: 300, height: 44), for: image.id)
+        #expect(shown.count == 1)
+        #expect(shown.first??.rowFrame.minY == 40)
+        #expect(shown.first??.pixelSize == CGSize(width: 400, height: 200))
+        // Scrolling moves the row, and the picture follows.
+        tracker.setFrame(CGRect(x: 0, y: 60, width: 300, height: 44), for: image.id)
+        #expect(shown.count == 2)
+        // Moving on to text, or closing the panel, hides it.
+        tracker.select(text)
+        #expect(shown.count == 3)
+        #expect(shown.last == .some(nil))
+        tracker.clear()
+        #expect(shown.count == 3)
+    }
+
+    @Test func peekIsFittedToThePicturesShape() {
+        #expect(ClipboardImagePeek.size(pixels: CGSize(width: 1624, height: 290)) == CGSize(width: 360, height: 64))
+        #expect(ClipboardImagePeek.size(pixels: CGSize(width: 186, height: 760)) == CGSize(width: 88, height: 360))
+        #expect(ClipboardImagePeek.size(pixels: CGSize(width: 40, height: 20)) == CGSize(width: 120, height: 60))
+        #expect(ClipboardImagePeek.size(pixels: nil) == CGSize(width: 360, height: 360))
     }
 }

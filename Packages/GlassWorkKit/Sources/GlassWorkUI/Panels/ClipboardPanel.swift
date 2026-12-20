@@ -25,6 +25,21 @@ extension ClipboardKind {
     }
 }
 
+/// A picture filling a fixed square, whatever its shape. The square is laid out first and the picture is only drawn
+/// over it, so a very wide or tall image can neither grow the row nor show outside the rounded clip.
+struct ClipboardThumbnailImage: View {
+    let image: CGImage
+    var side: CGFloat = 28
+    var radius: CGFloat = 7
+
+    var body: some View {
+        Color.clear
+            .frame(width: side, height: side)
+            .overlay { Image(decorative: image, scale: 1).resizable().scaledToFill() }
+            .clipShape(.rect(cornerRadius: radius))
+    }
+}
+
 /// Square at the start of a row: an image, a color swatch or a type glyph.
 struct ClipboardIcon: View {
     let entry: ClipboardEntry
@@ -35,7 +50,7 @@ struct ClipboardIcon: View {
     var body: some View {
         Group {
             if let thumbnail {
-                Image(decorative: thumbnail, scale: 1).resizable().scaledToFill()
+                ClipboardThumbnailImage(image: thumbnail, side: 28, radius: 7)
             } else if entry.kind == .color, let color = Color(hexText: entry.text) {
                 color
             } else {
@@ -121,7 +136,6 @@ struct ClipboardRow: View {
     var query = ""
     var shortcut: Int?
     var isHovered = false
-    var onHoverChanged: (Bool) -> Void = { _ in }
     @State private var hovering = false
     let now: Date
     let onUse: (Bool) -> Void
@@ -144,10 +158,7 @@ struct ClipboardRow: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 4)
-        .onHover {
-            hovering = $0
-            onHoverChanged($0)
-        }
+        .onHover { hovering = $0 }
     }
 
     private var label: some View {
@@ -262,7 +273,7 @@ struct ClipboardPanel: View {
     @State private var query = ""
     @State private var kind: ClipboardKind?
     @FocusState private var searchFocused: Bool
-    @State private var hover = ClipboardPreviewHover()
+    @State private var tracker = ClipboardPreviewTracker()
     @State private var isConfirmingClear = false
     @Environment(\.panelActions) private var actions
     @Environment(\.colorScheme) private var scheme
@@ -301,6 +312,13 @@ struct ClipboardPanel: View {
                 Text(hint).font(.system(size: 11)).foregroundStyle(EverydayInk(scheme: scheme).caption)
             }
         }
+        .onAppear {
+            tracker.connect(
+                url: { [store] in store.imageURL(for: $0) },
+                publish: { [actions] in actions.previewClipboardImage($0) }
+            )
+        }
+        .onDisappear { tracker.clear() }
         .task(id: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)) {
             await searchState.update(
                 history: store.history,
@@ -405,7 +423,7 @@ struct ClipboardPanel: View {
             .frame(height: min(listHeight(entries), Self.listLimit))
             // Rows light up 6 pt beyond the text column, as in the design.
             .padding(.horizontal, -6)
-            .overlay(alignment: .bottom) { ClipboardHoverPreview(store: store, hover: hover) }
+            .background { ClipboardSelectionReporter(store: store, tracker: tracker) }
         }
     }
 
@@ -426,66 +444,31 @@ struct ClipboardPanel: View {
                     imageURL: store.thumbnailURL(for: entry),
                     query: query,
                     shortcut: numbered && index < 9 ? index + 1 : nil,
-                    onHoverChanged: { hover.update(entry, inside: $0) },
                     now: now ?? Date(),
                     onUse: { actions.useClipboardEntry(entry, $0) },
                     onPin: { store.togglePin(entry) },
                     onDelete: { store.delete(entry) }
                 )
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                    tracker.setFrame($0, for: entry.id)
+                }
             }
         }
     }
 }
 
-@MainActor @Observable
-final class ClipboardPreviewHover {
-    var entry: ClipboardEntry?
-
-    func update(_ value: ClipboardEntry, inside: Bool) {
-        if inside {
-            let next = value.kind == .image ? value : nil
-            if entry?.id != next?.id { entry = next }
-        } else if entry?.id == value.id {
-            entry = nil
-        }
-    }
-}
-
-/// Stays inside the panel; only this overlay observes changes to the hovered image.
-private struct ClipboardHoverPreview: View {
+/// Tells the tracker which row is chosen, by mouse or by the arrow keys. Only this small view reads the selection.
+private struct ClipboardSelectionReporter: View {
     let store: ClipboardStore
-    let hover: ClipboardPreviewHover
+    let tracker: ClipboardPreviewTracker
+    @Environment(\.keyboardNavigation) private var navigation
 
     var body: some View {
-        if let hovered = hover.entry, let entry = store.searchResult.byID[hovered.id] {
-            ClipboardPreview(entry: entry, url: store.imageURL(for: entry))
-                .allowsHitTesting(false)
-                .transition(.opacity)
-        }
-    }
-}
-
-/// Larger picture of a hovered image, with its size.
-struct ClipboardPreview: View {
-    let entry: ClipboardEntry
-    let url: URL?
-    @State private var image: CGImage?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let image {
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 130)
-                    .clipShape(.rect(cornerRadius: 6))
+        let id = navigation?.selection?.value.base as? UUID
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onChange(of: id, initial: true) {
+                tracker.select(id.flatMap { store.searchResult.byID[$0] })
             }
-            Text("\(entry.title) · \(Format.bytes(Double(entry.byteCount), style: .precise))")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-        }
-        .padding(8)
-        .background(.regularMaterial, in: .rect(cornerRadius: 10))
-        .task(id: url) { image = await ClipboardIcon.load(url, size: 520) }
     }
 }

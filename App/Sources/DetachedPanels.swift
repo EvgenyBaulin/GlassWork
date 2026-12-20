@@ -77,7 +77,7 @@ final class DetachedPanels {
 
     private func makeWindow(_ module: ModuleID) -> NSWindow {
         let panel = ModulePanel(module: module, monitor: model.monitor)
-            .environment(\.panelActions, model.actions)
+            .environment(\.panelActions, model.panels.panelActions)
             .environment(\.fanControl, model.fans)
             .environment(\.chargeControl, model.charging)
             .appLocale()

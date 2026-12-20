@@ -47,6 +47,20 @@ public enum ScreenFit {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 
+    /// A small window beside a panel, centred on one of its rows: on the left when it fits there, else on the right,
+    /// else shifted back onto the screen. `rowMidY` is in screen coordinates; the result stays inside `visible`.
+    public static func peekFrame(
+        size: CGSize, panel: CGRect, rowMidY: Double, gap: Double = 8, visible: CGRect
+    ) -> CGRect {
+        let left = panel.minX - gap - size.width
+        let right = panel.maxX + gap
+        var x = left >= visible.minX + margin ? left : right
+        x = min(max(x, visible.minX + margin), max(visible.maxX - size.width - margin, visible.minX + margin))
+        let low = visible.minY + margin
+        let y = min(max(rowMidY - size.height / 2, low), max(visible.maxY - size.height - margin, low))
+        return CGRect(x: x, y: y, width: size.width, height: size.height)
+    }
+
     /// A window hanging below a point (the cursor): inside `visible`, flipped above the point when it would not fit
     /// below. The size is limited to the visible frame.
     public static func belowPointFrame(size: CGSize, point: CGPoint, visible: CGRect) -> CGRect {

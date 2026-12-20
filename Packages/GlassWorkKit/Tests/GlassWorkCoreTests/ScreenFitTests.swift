@@ -38,6 +38,26 @@ struct ScreenFitTests {
     }
 
     @Test(arguments: screens)
+    func peekGoesToTheSideWithRoomAndStaysInside(visible: CGRect) {
+        let size = CGSize(width: 360, height: 360)
+        let panels = [
+            CGRect(x: visible.maxX - 400, y: visible.maxY - 500, width: 340, height: 480),
+            CGRect(x: visible.minX + 20, y: visible.maxY - 500, width: 340, height: 480),
+        ]
+        for panel in panels {
+            for rowY in [visible.minY - 50, panel.midY, visible.maxY + 50] {
+                let frame = ScreenFit.peekFrame(size: size, panel: panel, rowMidY: rowY, visible: visible)
+                #expect(visible.contains(frame))
+            }
+        }
+        let near = ScreenFit.peekFrame(size: size, panel: panels[0], rowMidY: panels[0].midY, visible: visible)
+        #expect(near.maxX <= panels[0].minX)
+        let far = ScreenFit.peekFrame(size: size, panel: panels[1], rowMidY: panels[1].midY, visible: visible)
+        #expect(far.minX >= panels[1].maxX)
+        #expect(abs(near.midY - panels[0].midY) < 0.5)
+    }
+
+    @Test(arguments: screens)
     func belowPointKeepsInside(visible: CGRect) {
         let size = CGSize(width: 300, height: 4000)
         for point in [CGPoint(x: visible.minX, y: visible.minY), CGPoint(x: visible.maxX, y: visible.maxY)] {
