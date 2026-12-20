@@ -15,6 +15,7 @@ public struct IslandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.windowIsVisible) private var isVisible
 
     public init(
         store: IslandStore, geometry: IslandGeometry, actions: IslandActions = IslandActions(),
@@ -33,7 +34,7 @@ public struct IslandView: View {
             if let fixedNow {
                 surface(now: fixedNow)
             } else {
-                TimelineView(IslandTimelineSchedule(isActive: needsClock)) { context in
+                TimelineView(IslandTimelineSchedule(isActive: needsClock && isVisible)) { context in
                     surface(now: context.date)
                         .onChange(of: context.date) { _, date in store.tick(now: date) }
                 }

@@ -223,6 +223,7 @@ final class AppModel {
 
     /// What the main window has on screen, or nil while it is closed or covered.
     func mainWindowChanged(visibleSection: MainSection?) {
+        guard self.visibleSection != visibleSection else { return }
         self.visibleSection = visibleSection
         // The fan and sensor settings show live readings, which no panel may be asking for.
         isSettingsOpen = visibleSection?.hasSettingsPages == true

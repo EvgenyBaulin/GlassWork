@@ -211,6 +211,7 @@ struct NetworkProtectionContent: View {
 
 /// The Network Protection page of the main window. In a build without the network filter it says so.
 public struct NetworkProtectionPage: View {
+    @Environment(\.windowIsVisible) private var isVisible
     private let controller: NetGuardController?
     private let legacy: LegacyFilterDetector
     @Environment(\.panelActions) private var panelActions
@@ -225,7 +226,7 @@ public struct NetworkProtectionPage: View {
     public var body: some View {
         if let controller {
             SettingsPageScroll {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(VisibleTimelineSchedule(isVisible: isVisible)) { context in
                     NetworkProtectionContent(
                         model: Self.model(controller, legacyDetected: legacy.isDetected),
                         actions: actions(controller),

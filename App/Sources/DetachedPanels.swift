@@ -88,7 +88,7 @@ final class DetachedPanels {
                 .environment(\.panelDetached, true)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        let hosting = NSHostingView(rootView: scrolling)
+        let hosting = NSHostingView(rootView: scrolling.tracksWindowVisibility())
         // The window is resized by the person, not by the content.
         hosting.sizingOptions = []
         let window = NSWindow(

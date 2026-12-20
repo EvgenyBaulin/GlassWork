@@ -40,6 +40,7 @@ final class MainWindowController {
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+        reportVisibleSection()
     }
 
     private func makeWindow() -> NSWindow {
@@ -51,7 +52,11 @@ final class MainWindowController {
         .environment(\.fanControl, model.fans)
         .environment(\.chargeControl, model.charging)
         .appLocale()
-        let created = NSWindow(contentViewController: NSHostingController(rootView: view))
+        .tracksWindowVisibility()
+        let hosting = NSHostingController(rootView: view)
+        // AppKit owns the window size; live readings must not remeasure its content extrema.
+        hosting.sizingOptions = []
+        let created = NSWindow(contentViewController: hosting)
         // The page title; `navigationTitle` does not reach a window that AppKit creates.
         created.title = navigation.route.title
         // A standard window: the sidebar, the unified toolbar and the backgrounds are the system's.
@@ -72,7 +77,10 @@ final class MainWindowController {
 
     /// Hidden behind other windows, minimized or closed all count as not showing.
     private func observe(_ window: NSWindow) {
-        let names: [Notification.Name] = [NSWindow.didChangeOcclusionStateNotification, NSWindow.willCloseNotification]
+        let names: [Notification.Name] = [
+            NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+            NSWindow.didDeminiaturizeNotification, NSWindow.willCloseNotification,
+        ]
         observers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] note in
                 let isClosing = note.name == NSWindow.willCloseNotification
@@ -101,7 +109,8 @@ final class MainWindowController {
     }
 
     private func reportVisibleSection(isClosing: Bool = false) {
-        let isVisible = !isClosing && window?.occlusionState.contains(.visible) == true
+        let isVisible = !isClosing && window?.isVisible == true && window?.isMiniaturized == false
+            && window?.occlusionState.contains(.visible) == true
         model.mainWindowChanged(visibleSection: isVisible ? navigation.route.section : nil)
     }
 }

@@ -245,6 +245,7 @@ final class PanelController {
             .environment(\.fanControl, model.fans)
             .environment(\.chargeControl, model.charging)
             .appLocale()
+            .tracksWindowVisibility()
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
         let window = GlassPanel()

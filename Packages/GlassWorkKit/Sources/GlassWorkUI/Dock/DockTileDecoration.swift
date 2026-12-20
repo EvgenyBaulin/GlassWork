@@ -29,19 +29,24 @@ struct AttentionPulse: ViewModifier {
     /// A fixed phase from 0 to 1 in place of the motion, for snapshots.
     var pose: Double?
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.windowIsVisible) private var isVisible
 
     func body(content: Content) -> some View {
         if isActive {
             let size = size
             let still = reducesMotion && pose == nil
-            content.keyframeAnimator(initialValue: pose ?? 0, repeating: pose == nil && !reducesMotion) { view, phase in
-                view.overlay { Self.ring(phase: still ? 0.5 : phase, size: size) }
-            } keyframes: { _ in
-                KeyframeTrack {
-                    CubicKeyframe(1, duration: 0.7)
-                    CubicKeyframe(0, duration: 0.7)
+            content
+                .keyframeAnimator(
+                    initialValue: pose ?? 0,
+                    repeating: pose == nil && !reducesMotion && isVisible
+                ) { view, phase in
+                    view.overlay { Self.ring(phase: still ? 0.5 : phase, size: size) }
+                } keyframes: { _ in
+                    KeyframeTrack {
+                        CubicKeyframe(1, duration: 0.7)
+                        CubicKeyframe(0, duration: 0.7)
+                    }
                 }
-            }
         } else {
             content
         }
