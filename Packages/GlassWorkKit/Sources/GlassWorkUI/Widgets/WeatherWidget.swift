@@ -199,17 +199,20 @@ struct WeatherWidget: View {
     private func details(_ report: WeatherReport) -> some View {
         let current = report.current
         let index = Int(current.uvIndex.rounded())
+        var plates: [(title: String, value: String)] = []
+        if options.showsFeelsLike { plates.append((loc("Feels"), options.degrees(current.feelsLike))) }
+        if options.showsHumidity { plates.append((loc("Humidity"), Format.percent(current.humidity / 100))) }
+        if options.showsWind { plates.append((loc("Wind"), options.windSpeed(current.windSpeed))) }
+        if options.showsUV { plates.append((loc("UV"), "\(index) \(UVLevel(index: current.uvIndex).title)")) }
+        if options.showsPrecipitation, let amount = report.hours.first?.precipitation {
+            plates.append((loc("Precipitation"), options.precipitationText(amount)))
+        }
+        // Visible plates flow two per row, so hiding one never leaves a gap.
         return Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-            if options.showsPrecipitation, let amount = report.hours.first?.precipitation {
-                GridRow { plate(loc("Precipitation"), options.precipitationText(amount)) }
-            }
-            GridRow {
-                if options.showsFeelsLike { plate(loc("Feels"), options.degrees(current.feelsLike)) }
-                if options.showsHumidity { plate(loc("Humidity"), Format.percent(current.humidity / 100)) }
-            }
-            GridRow {
-                if options.showsWind { plate(loc("Wind"), options.windSpeed(current.windSpeed)) }
-                if options.showsUV { plate(loc("UV"), "\(index) \(UVLevel(index: current.uvIndex).title)") }
+            ForEach(Array(stride(from: 0, to: plates.count, by: 2)), id: \.self) { start in
+                GridRow {
+                    ForEach(plates[start ..< min(start + 2, plates.count)], id: \.title) { plate($0.title, $0.value) }
+                }
             }
         }
     }
