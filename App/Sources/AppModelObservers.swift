@@ -101,6 +101,7 @@ extension AppModel {
             statusBar.setPaused(true)
             dock.state.isPaused = true
             islandFeeds.setPaused(true)
+            buildWatcher.setPaused(true)
             screenAway(true)
         } else {
             // A pause the user chose outlasts a wake; it ends on its own clock.
@@ -112,6 +113,7 @@ extension AppModel {
             statusBar.setPaused(false)
             dock.state.isPaused = false
             islandFeeds.setPaused(false)
+            buildWatcher.setPaused(false)
             screenAway(false)
             writeHeartbeat()
         }

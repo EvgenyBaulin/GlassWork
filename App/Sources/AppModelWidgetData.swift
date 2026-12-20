@@ -40,6 +40,7 @@ extension AppModel {
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(seconds), repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.writeHeartbeat() }
         }
+        timer?.tolerance = TimerTolerance.forInterval(TimeInterval(seconds))
     }
 }
 

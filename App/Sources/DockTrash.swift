@@ -1,4 +1,5 @@
 import AppKit
+import GlassWorkCore
 import GlassWorkUI
 
 /// The Trash at the end of the Dock: opens it, takes dropped files and empties it after asking.
@@ -24,6 +25,7 @@ final class DockTrash {
         timer = Timer.scheduledTimer(withTimeInterval: Self.checkInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
+        timer?.tolerance = TimerTolerance.forInterval(Self.checkInterval)
     }
 
     func stop() {

@@ -71,7 +71,7 @@ final class PanelController {
         self.model = model
         floating.didClose = { [weak self] in
             guard let self else { return }
-            self.model.panelsChanged(hasOpenPanel: panel != nil || !floating.isEmpty)
+            self.model.panelsChanged(openDemand)
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -154,14 +154,29 @@ final class PanelController {
         panel = nil
         content = nil
         anchor = nil
-        model.panelsChanged(hasOpenPanel: !floating.isEmpty)
+        model.panelsChanged(openDemand)
+    }
+
+    /// What the open panels need from the monitor: the shown one and the floating windows together.
+    private var openDemand: PanelDemand {
+        var demand = floating.modules.reduce(PanelDemand.none) { $0.union(.module($1)) }
+        switch content {
+        case let .module(module):
+            demand = demand.union(.module(module))
+        case .hub:
+            let shown = model.store.settings.modules.filter { $0.mode != .off }.map(\.id)
+            demand = demand.union(.hub(modules: shown))
+        case nil:
+            break
+        }
+        return demand
     }
 
     /// Moves a panel into a floating window that stays until closed.
     func detach(_ module: ModuleID) {
         closeTransient()
         floating.open(module)
-        model.panelsChanged(hasOpenPanel: true)
+        model.panelsChanged(openDemand)
     }
 
     /// Puts a floating window back as the panel under its menu bar item (or the Hub icon, for a module that has none).
@@ -229,7 +244,7 @@ final class PanelController {
         resize = window.keepTopEdge()
         panel = window
         content = new
-        model.panelsChanged(hasOpenPanel: true)
+        model.panelsChanged(openDemand)
         let dismissal = TransientDismissal(
             panel: window,
             isStatusItem: { [weak self] in

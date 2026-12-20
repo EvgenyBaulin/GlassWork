@@ -20,6 +20,23 @@ public struct DockPresetRule: Codable, Sendable, Equatable, Identifiable {
 
 /// Which rule is in force. Pure, so the clock and the calendar come in.
 public enum DockPresetSchedule {
+    /// The first start of any rule after `date`, looking ahead up to a week. Nil when no rule ever starts.
+    public static func nextStart(after date: Date, rules: [DockPresetRule], calendar: Calendar = .current) -> Date? {
+        let today = calendar.startOfDay(for: date)
+        var best: Date?
+        for ahead in 0 ... 7 {
+            guard let day = calendar.date(byAdding: .day, value: ahead, to: today) else { continue }
+            let weekday = calendar.component(.weekday, from: day)
+            for rule in rules where rule.weekdays.contains(weekday) {
+                guard let start = calendar.date(byAdding: .minute, value: rule.minute, to: day), start > date
+                else { continue }
+                best = best.map { min($0, start) } ?? start
+            }
+            if best != nil { break }
+        }
+        return best
+    }
+
     /// The rule that started last, looking back up to a week, and when it started. A rule from yesterday evening
     /// still holds this morning until today's first one starts.
     public static func current(

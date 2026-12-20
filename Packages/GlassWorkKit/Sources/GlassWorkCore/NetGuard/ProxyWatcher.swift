@@ -8,14 +8,31 @@ actor ProxyWatcher {
     private let interval: Duration
     private let timeout: Duration
 
-    init(endpoint: ProxyEndpoint, interval: Duration = .seconds(1), timeout: Duration = .milliseconds(500)) {
+    /// While the proxy answers there is little to hurry for; once it fails, look again quickly.
+    private let healthyInterval: Duration
+
+    init(
+        endpoint: ProxyEndpoint,
+        interval: Duration = .seconds(1),
+        healthyInterval: Duration = .seconds(3),
+        timeout: Duration = .milliseconds(500)
+    ) {
         self.endpoint = endpoint
         self.interval = interval
+        self.healthyInterval = healthyInterval
         self.timeout = timeout
     }
 
+    /// The wait before the next probe, and how far the system may move it.
+    static func wait(
+        afterReachable reachable: Bool, healthy: Duration, fast: Duration
+    ) -> (interval: Duration, tolerance: Duration) {
+        let interval = reachable ? healthy : fast
+        return (interval, interval / 5)
+    }
+
     func events() -> AsyncStream<ProxyEvent> {
-        let endpoint = endpoint, interval = interval, timeout = timeout
+        let endpoint = endpoint, interval = interval, timeout = timeout, healthyInterval = healthyInterval
         return AsyncStream { continuation in
             let task = Task {
                 var health = ProxyHealth()
@@ -27,7 +44,8 @@ actor ProxyWatcher {
                     if let event = health.record(success: reachable) {
                         continuation.yield(event)
                     }
-                    try? await Task.sleep(for: interval)
+                    let wait = Self.wait(afterReachable: reachable, healthy: healthyInterval, fast: interval)
+                    try? await Task.sleep(for: wait.interval, tolerance: wait.tolerance)
                 }
                 continuation.finish()
             }

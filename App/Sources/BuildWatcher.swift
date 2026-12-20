@@ -21,24 +21,47 @@ final class BuildWatcher {
     private var manifests = ManifestIndex()
     private let runner: ProcessRunning = ProcessRunner()
 
+    private var isEnabled = false
+    private var isPaused = false
+    private var backoff = PollBackoff(active: 2, idle: 10, settleAfter: 3)
+
     func setEnabled(_ isEnabled: Bool) {
-        if isEnabled {
-            guard task == nil else { return }
-            task = Task { [weak self] in
-                while !Task.isCancelled {
-                    await self?.poll()
-                    try? await Task.sleep(for: .seconds(2))
-                }
-            }
-        } else {
-            task?.cancel()
-            task = nil
+        self.isEnabled = isEnabled
+        if !isEnabled {
             run = nil
             reading = nil
+        }
+        reconcile()
+    }
+
+    /// Nothing is scanned while the Mac sleeps or is locked.
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+        reconcile()
+    }
+
+    private func reconcile() {
+        guard isEnabled, !isPaused else {
+            task?.cancel()
+            task = nil
+            return
+        }
+        guard task == nil else { return }
+        backoff.reset()
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await poll()
+                // 2 s while a build is going, then relaxing to 10 s when nothing is.
+                backoff.record(foundSomething: run != nil)
+                let wait = backoff.interval
+                try? await Task.sleep(for: .seconds(wait), tolerance: .seconds(TimerTolerance.forInterval(wait)))
+            }
         }
     }
 
     private func poll() async {
+        PerfSignpost.event("BuildWatcher.poll")
         // In-process: a `ps` every two seconds would cost more than the rest of the island.
         let processes = ProcessNames.running()
         guard !Task.isCancelled else { return }
