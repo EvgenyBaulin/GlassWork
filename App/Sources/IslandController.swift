@@ -29,8 +29,6 @@ final class IslandController {
     private var surface: IslandView?
     private var currentGeometry: IslandGeometry?
     private var surfaceFrame = CGRect.zero
-    private var targetFrame = CGRect.zero
-    private var shrinkTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
     private var pointerMonitor: Any?
     private var localPointerMonitor: Any?
@@ -114,15 +112,12 @@ final class IslandController {
         restoreKeyboardFocus()
         isEnabled = false
         observationGeneration += 1
-        shrinkTask?.cancel()
-        shrinkTask = nil
         panel?.orderOut(nil)
         panel?.close()
         panel = nil
         hosting = nil
         surface = nil
         surfaceFrame = .zero
-        targetFrame = .zero
         pointerInside = false
         isDraggingOverPanel = false
         if let screenObserver {
@@ -204,33 +199,14 @@ final class IslandController {
         surface = view
         surfaceFrame = view.surfaceFrame(now: Date())
         updateDismissalMonitors()
-        // A virtual notch has no idle hover target or visible peek.
-        guard geometry.hasNotch || store.lifecycle.phase == .compact || store.lifecycle.phase == .expanded else {
-            releaseHiddenSurface()
-            return
-        }
         guard let panel = makePanelIfNeeded() else { return }
-        // The outline's top ears extend ten points beyond the geometry's rectangle.
-        let next = surfaceFrame.insetBy(dx: -10, dy: 0)
-        if next != targetFrame {
-            shrinkTask?.cancel()
-            let union = panel.frame.union(next)
-            let envelope = panel.isVisible
-                ? CGRect(x: union.minX - 8, y: union.minY - 8, width: union.width + 16, height: union.height + 8)
-                : next
-            targetFrame = next
-            place(view, geometry: geometry, frame: envelope)
-            shrinkTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(400))
-                // The newest view, not the one captured here: a refresh may have come in between.
-                guard let self, !Task.isCancelled, isEnabled, let surface, let currentGeometry else { return }
-                place(surface, geometry: currentGeometry, frame: next)
-                updatePointer()
-                shrinkTask = nil
-            }
-        } else {
-            place(view, geometry: geometry, frame: panel.frame)
-        }
+        // A fixed transparent strip leaves room for every wing and the spring's overshoot. Only the
+        // SwiftUI surface changes size; resizing the host would clip an interrupted collapse.
+        let frame = CGRect(
+            x: screen.frame.minX, y: geometry.notch.maxY - geometry.maxExpandedHeight - 8,
+            width: screen.frame.width, height: geometry.maxExpandedHeight + 8
+        )
+        place(view, geometry: geometry, frame: frame)
         panel.orderFrontRegardless()
         updatePointer()
     }
@@ -254,8 +230,6 @@ final class IslandController {
 
     private func releaseHiddenSurface() {
         restoreKeyboardFocus()
-        shrinkTask?.cancel()
-        shrinkTask = nil
         panel?.orderOut(nil)
         panel?.close()
         panel?.contentView = nil
@@ -263,7 +237,6 @@ final class IslandController {
         hosting = nil
         surface = nil
         surfaceFrame = .zero
-        targetFrame = .zero
     }
 
     private func place(_ view: IslandView, geometry: IslandGeometry, frame: CGRect) {
@@ -273,7 +246,10 @@ final class IslandController {
                 .offset(x: geometry.notch.midX - frame.midX)
                 .frame(width: frame.width, height: frame.height, alignment: .top)
         )
-        panel?.setFrame(frame, display: true)
+        if panel?.frame != frame {
+            panel?.setFrame(frame, display: true)
+        }
+        hosting?.frame = CGRect(origin: .zero, size: frame.size)
     }
 
     private func pointerEvent(_ type: NSEvent.EventType) {
