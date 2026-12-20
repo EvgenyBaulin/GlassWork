@@ -440,7 +440,8 @@ struct DownloadsCard: View {
                     WidgetEmptyState(symbol: "folder", title: loc("This folder is empty")).frame(height: 120)
                 }
             } else {
-                TextField(loc("Search downloads"), text: $query).textFieldStyle(.roundedBorder)
+                TextField(loc(stack.isDownloads ? "Search downloads" : "Search"), text: $query)
+                    .textFieldStyle(.roundedBorder)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
                         KeyboardNavigationRows(shown, activate: { file in
