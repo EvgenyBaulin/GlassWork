@@ -27,8 +27,8 @@ struct UpNextWidget: View {
     }
 
     var body: some View {
-        let events = snapshot.outlook ?? snapshot.events
-        let projected = snapshot.calendarOptions.map { $0.apply(to: events, at: now) } ?? events
+        let source = snapshot.outlook ?? snapshot.events
+        let projected = snapshot.calendarOptions.map { $0.apply(to: source, at: now) } ?? source
         let sections = AgendaSections(events: projected, now: now, calendar: calendar,
                                       includeDeclined: snapshot.calendarOptions != nil)
         let ink = UpNextInk(scheme: scheme)

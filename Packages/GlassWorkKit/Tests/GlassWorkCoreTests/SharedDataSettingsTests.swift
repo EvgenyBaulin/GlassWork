@@ -50,6 +50,12 @@ struct SharedDataSettingsTests {
         #expect(visible?.location == nil && visible?.callURL == nil)
     }
 
+    @Test func allCalendarsOffShowsNothing() {
+        let options = CalendarOptions(options: [ItemOption.hiddenCalendars: "work,home"])
+        #expect(options.apply(to: [event("work"), event("home")], at: now).isEmpty)
+        #expect(CalendarOptions(options: [:]).apply(to: [event("work"), event("home")], at: now).count == 2)
+    }
+
     @Test func accountSelectionAndBirthdays() {
         let work = CalendarChoice(id: "work", title: "Work", account: "Cloud", color: "#FF0000")
         let birthday = CalendarChoice(id: "birthday", title: "Birthdays", account: "Cloud", color: "#00FF00",
@@ -70,7 +76,7 @@ struct SharedDataSettingsTests {
     }
 
     private func quote(_ pair: RatePair) -> RateQuote {
-        RateQuote(pair: pair, source: .cbr, value: 81.4268, change: 0.125,
+        RateQuote(pair: pair, source: .cbr, value: 81.4268, change: 0.126,
                   history: (0 ... 10).map { RatePoint(date: now.addingTimeInterval(Double($0 - 10) * 86400), value: 80 + Double($0)) },
                   date: now)
     }
@@ -121,7 +127,7 @@ struct SharedDataSettingsTests {
         "decimalPlaces":4,"pairDecimals":{"USD/RUB":4}}}
         """.utf8)
         try old.write(to: file.url)
-        var loaded = try #require(file.load())
+        var loaded = try #require(try file.load())
         loaded.rates.move(eur, by: -1)
         loaded.rates.barPair = nil
         loaded.rates.decimalPlaces = nil
@@ -139,7 +145,7 @@ struct SharedDataSettingsTests {
         let options = try #require(calendar["options"] as? [String: String])
         #expect(options["futureOption"] == "yes")
         #expect(options["hideTentative"] == nil)
-        let reloaded = try #require(file.load())
+        let reloaded = try #require(try file.load())
         #expect(reloaded.rates.barPair == nil && reloaded.rates.decimalPlaces == nil)
         #expect(reloaded.rates.pairDecimals.isEmpty)
         #expect(reloaded.rates.pairs == [eur, usd])

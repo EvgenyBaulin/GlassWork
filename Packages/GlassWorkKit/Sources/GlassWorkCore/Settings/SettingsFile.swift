@@ -52,7 +52,7 @@ public struct SettingsFile: Sendable {
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
         var result = old
         for (key, value) in new {
-            if key == "pairDecimals" {
+            if ["pairDecimals", "options"].contains(key) {
                 result[key] = value
             } else if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
                 result[key] = key == "dock"
