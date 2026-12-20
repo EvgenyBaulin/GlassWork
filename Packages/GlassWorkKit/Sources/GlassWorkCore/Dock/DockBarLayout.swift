@@ -274,6 +274,8 @@ public final class DockLiveState {
     public var trashIsFull = false
     /// Apps opened lately, newest first. Those pinned to the Dock are left out when it is drawn.
     public var recentApps: [DockApp] = []
+    /// Regular apps that are running, in launch order. Those pinned to the Dock are left out when it is drawn.
+    public var runningApps: [DockApp] = []
     /// What each stack holds, by folder path. Filled only for stacks in the Dock.
     public var files: [String: [DockFile]] = [:]
 
@@ -281,14 +283,27 @@ public final class DockLiveState {
         self.settings = settings
     }
 
+    /// The running section as drawn: nothing when it is off, and never an app that is pinned.
+    public var shownRunningApps: [DockApp] {
+        settings.showsRunningApps
+            ? DockRunningSection.visible(runningApps.map { DockRunningInfo(app: $0) }, pinned: settings.apps)
+            : []
+    }
+
     public var arrangement: DockArrangement {
-        DockArrangement(
+        let running = shownRunningApps
+        // Recents that are running already stand in the running section.
+        let recents = settings.showsRecents
+            ? DockRunningSection.without(DockRecents.visible(recentApps, pinned: settings.apps), shown: running)
+            : []
+        return DockArrangement(
             items: settings.items,
             iconSize: settings.iconSize,
             length: available,
             page: page,
             showsTrash: settings.showsTrash,
-            recents: settings.showsRecents ? DockRecents.visible(recentApps, pinned: settings.apps) : []
+            recents: recents,
+            running: running
         )
     }
 

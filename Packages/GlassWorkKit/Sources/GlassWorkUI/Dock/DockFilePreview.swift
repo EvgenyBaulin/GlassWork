@@ -14,7 +14,7 @@ struct DockFilePreview: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onHover { isHovered = $0 }
+            .onHover { inside in if isHovered != inside { isHovered = inside } }
             .task(id: isHovered) {
                 guard isHovered else {
                     isShown = false
