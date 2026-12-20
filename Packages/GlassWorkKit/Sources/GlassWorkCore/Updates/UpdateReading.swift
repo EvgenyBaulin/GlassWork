@@ -4,51 +4,6 @@ public protocol UpdateHTTPReading: Sendable {
     func get(_ url: URL, timeout: TimeInterval) async throws -> Data
 }
 
-/// No persistent cache or cookies; a check cannot downgrade an HTTPS feed via a redirect.
-public struct UpdateHTTPClient: UpdateHTTPReading {
-    public init() {}
-
-    public func get(_ url: URL, timeout: TimeInterval) async throws -> Data {
-        guard Self.isHTTPS(url) else { throw UpdateError.insecureURL }
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = timeout
-        configuration.timeoutIntervalForResource = timeout
-        configuration.httpCookieStorage = nil
-        let session = URLSession(configuration: configuration, delegate: HTTPSRedirects(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.setValue("GlassWork-Updates", forHTTPHeaderField: "User-Agent")
-        request.setValue("application/json, application/xml, text/xml", forHTTPHeaderField: "Accept")
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let response = response as? HTTPURLResponse else { throw UpdateError.invalidOutput("HTTP") }
-        guard (200 ..< 300).contains(response.statusCode) else { throw UpdateError.httpStatus(response.statusCode) }
-        let limit = 4 * 1024 * 1024
-        guard response.expectedContentLength <= limit else { throw UpdateError.responseTooLarge }
-        var data = Data()
-        for try await byte in bytes {
-            guard data.count < limit else { throw UpdateError.responseTooLarge }
-            data.append(byte)
-        }
-        return data
-    }
-
-    public static func isHTTPS(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https" && url.host != nil && url.user == nil && url.password == nil
-    }
-}
-
-private final class HTTPSRedirects: NSObject, URLSessionTaskDelegate {
-    func urlSession(
-        _: URLSession,
-        task _: URLSessionTask,
-        willPerformHTTPRedirection _: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        completionHandler(request.url.map(UpdateHTTPClient.isHTTPS) == true ? request : nil)
-    }
-}
-
 public struct UpdateCommandReader: Sendable {
     public let runner: any ProcessRunning
     public let resolve: @Sendable (String) -> String?
@@ -170,15 +125,18 @@ public struct UpdateAppCatalog: UpdateAppReading {
         let managed = Set(caskDirectories.flatMap(appURLs).map { $0.resolvingSymlinksInPath().path })
         var seen: Set<String> = []
         return directories.flatMap(appURLs).compactMap { url in
-            let path = url.resolvingSymlinksInPath().path
-            guard seen.insert(path).inserted,
-                  let data = try? Data(contentsOf: url.appending(path: "Contents/Info.plist"))
-            else { return nil }
-            return try? InstalledUpdateApp.parse(
-                plist: data, url: url,
-                isAppStore: FileManager.default.fileExists(atPath: url.appending(path: "Contents/_MASReceipt").path),
-                isHomebrew: managed.contains(path)
-            )
+            autoreleasepool {
+                let path = url.resolvingSymlinksInPath().path
+                guard seen.insert(path).inserted,
+                      let data = try? Data(contentsOf: url.appending(path: "Contents/Info.plist"))
+                else { return nil }
+                return try? InstalledUpdateApp.parse(
+                    plist: data, url: url,
+                    isAppStore: FileManager.default
+                        .fileExists(atPath: url.appending(path: "Contents/_MASReceipt").path),
+                    isHomebrew: managed.contains(path)
+                )
+            }
         }
     }
 

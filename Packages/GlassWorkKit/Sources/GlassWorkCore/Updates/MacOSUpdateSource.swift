@@ -10,7 +10,7 @@ public struct MacOSUpdateSource: UpdateSource {
     public func check() async throws -> [AvailableUpdate] {
         guard let output = try await commands.read("/usr/sbin/softwareupdate", ["--list", "--no-scan"])
         else { return [] }
-        return Self.parse(output)
+        return autoreleasepool { Self.parse(output) }
     }
 
     public static func parse(_ output: String) -> [AvailableUpdate] {

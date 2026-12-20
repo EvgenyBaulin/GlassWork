@@ -18,8 +18,12 @@ public struct SparkleUpdateSource: UpdateSource {
     }
 
     public func check() async throws -> [AvailableUpdate] {
+        try await check(context: UpdateCheckContext())
+    }
+
+    public func check(context: UpdateCheckContext) async throws -> [AvailableUpdate] {
         var seen: Set<String> = []
-        let apps = catalog.apps().filter {
+        let apps = context.apps(using: catalog).filter {
             !$0.isAppStore && !$0.isHomebrew && $0.feedURL.map(UpdateHTTPClient.isHTTPS) == true
                 && seen.insert($0.bundleID).inserted
         }
@@ -30,8 +34,7 @@ public struct SparkleUpdateSource: UpdateSource {
             try Task.checkCancellation()
             guard let url = app.feedURL else { continue }
             do {
-                let data = try await http.get(url, timeout: 8)
-                let item = try SparkleUpdateParser.newest(data)
+                let item = try await newestItem(at: url)
                 observations[app.bundleID] = []
                 if let item {
                     let useBuild = !item.build.isEmpty && !app.build.isEmpty
@@ -53,6 +56,11 @@ public struct SparkleUpdateSource: UpdateSource {
         let updates = await batches.record(observations)
         if !failures.isEmpty { throw UpdateSourceFailure(updates: updates, messages: failures) }
         return updates
+    }
+
+    private func newestItem(at url: URL) async throws -> SparkleUpdateParser.Item? {
+        let data = try await http.get(url, timeout: 8)
+        return try autoreleasepool { try SparkleUpdateParser.newest(data) }
     }
 }
 

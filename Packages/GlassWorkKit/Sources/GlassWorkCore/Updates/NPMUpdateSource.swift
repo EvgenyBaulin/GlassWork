@@ -10,7 +10,7 @@ public struct NPMUpdateSource: UpdateSource {
     public func check() async throws -> [AvailableUpdate] {
         guard let output = try await commands.read("npm", ["outdated", "-g", "--json"], accepting: [0, 1])
         else { return [] }
-        return try Self.parse(Data(output.utf8), executable: commands.resolve("npm") ?? "npm")
+        return try autoreleasepool { try Self.parse(Data(output.utf8), executable: commands.resolve("npm") ?? "npm") }
     }
 
     private struct Entry: Decodable {

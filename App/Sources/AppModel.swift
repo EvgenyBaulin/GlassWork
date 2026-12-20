@@ -279,7 +279,7 @@ final class AppModel {
             Task { @MainActor in self?.applySettings() }
         }
         shortcuts.apply(store.settings.shortcuts)
-        softwareUpdates.apply(store.settings.updates)
+        softwareUpdates.apply(store.settings)
         applyRegional()
         if timer != nil {
             scheduleHeartbeat()

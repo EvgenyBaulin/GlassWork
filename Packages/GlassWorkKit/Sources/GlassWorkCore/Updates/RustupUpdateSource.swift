@@ -9,7 +9,7 @@ public struct RustupUpdateSource: UpdateSource {
 
     public func check() async throws -> [AvailableUpdate] {
         guard let output = try await commands.read("rustup", ["check"]) else { return [] }
-        return Self.parse(output, executable: commands.resolve("rustup") ?? "rustup")
+        return autoreleasepool { Self.parse(output, executable: commands.resolve("rustup") ?? "rustup") }
     }
 
     public static func parse(_ output: String, executable: String = "rustup") -> [AvailableUpdate] {

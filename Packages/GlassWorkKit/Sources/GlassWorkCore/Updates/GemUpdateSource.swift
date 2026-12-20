@@ -9,7 +9,7 @@ public struct GemUpdateSource: UpdateSource {
 
     public func check() async throws -> [AvailableUpdate] {
         guard let output = try await commands.read("gem", ["outdated"]) else { return [] }
-        return Self.parse(output, executable: commands.resolve("gem") ?? "gem")
+        return autoreleasepool { Self.parse(output, executable: commands.resolve("gem") ?? "gem") }
     }
 
     public static func parse(_ output: String, executable: String = "gem") -> [AvailableUpdate] {

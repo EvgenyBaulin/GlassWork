@@ -37,8 +37,13 @@ public struct UpdatesSchedule: Sendable {
         firstCheckDate = launchedAt.addingTimeInterval(120)
     }
 
-    public func isDue(at date: Date, lastCheck: Date?, automatic: Bool) -> Bool {
-        automatic && pauseReasons.isEmpty && date >= firstCheckDate
-            && (lastCheck.map { date.timeIntervalSince($0) >= 6 * 60 * 60 } ?? true)
+    public func nextRunDate(lastCheck: Date?, automatic: Bool, moduleEnabled: Bool) -> Date? {
+        guard automatic, moduleEnabled, pauseReasons.isEmpty else { return nil }
+        return max(firstCheckDate, lastCheck?.addingTimeInterval(UpdatesStore.checkInterval) ?? firstCheckDate)
+    }
+
+    public func isDue(at date: Date, lastCheck: Date?, automatic: Bool, moduleEnabled: Bool = true) -> Bool {
+        nextRunDate(lastCheck: lastCheck, automatic: automatic, moduleEnabled: moduleEnabled)
+            .map { date >= $0 } ?? false
     }
 }

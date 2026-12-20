@@ -24,17 +24,15 @@ public struct PipxUpdateSource: UpdateSource {
     }
 
     public func check() async throws -> [AvailableUpdate] {
-        guard let output = try await commands.read("pipx", ["list", "--json"]) else { return [] }
+        let packages = try await installedPackages()
         var observations: [String: [AvailableUpdate]] = [:]
         var failures: [String] = []
-        let packages = try Self.parse(Data(output.utf8))
         let selected = await Set(batches.select(packages.map(\.environment), limit: requestLimit))
         for package in packages where selected.contains(package.environment) {
             try Task.checkCancellation()
             do {
                 let url = URL(string: "https://pypi.org/pypi")!.appending(path: package.name).appending(path: "json")
-                let data = try await http.get(url, timeout: 6)
-                let latest = try Self.parseLatest(data)
+                let latest = try await latestVersion(at: url)
                 observations[package.environment] = []
                 guard UpdateVersion.isNewer(latest, than: package.version) else { continue }
                 observations[package.environment] = [AvailableUpdate(
@@ -52,6 +50,16 @@ public struct PipxUpdateSource: UpdateSource {
         let updates = await batches.record(observations)
         if !failures.isEmpty { throw UpdateSourceFailure(updates: updates, messages: failures) }
         return updates
+    }
+
+    private func installedPackages() async throws -> [Package] {
+        guard let output = try await commands.read("pipx", ["list", "--json"]) else { return [] }
+        return try autoreleasepool { try Self.parse(Data(output.utf8)) }
+    }
+
+    private func latestVersion(at url: URL) async throws -> String {
+        let data = try await http.get(url, timeout: 6)
+        return try autoreleasepool { try Self.parseLatest(data) }
     }
 
     private struct Snapshot: Decodable {
