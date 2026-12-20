@@ -152,18 +152,25 @@ public struct WidgetWeather: Codable, Sendable, Equatable {
 
 /// Rates with what the widget needs to say about their age.
 public struct WidgetRates: Codable, Sendable, Equatable {
+    public var settings: RatesSettings?
     public var quotes: [RateQuote]
     public var updatedAt: Date?
     public var isStale: Bool
 
-    public init(quotes: [RateQuote] = [], updatedAt: Date? = nil, isStale: Bool = false) {
+    public init(
+        quotes: [RateQuote] = [],
+        updatedAt: Date? = nil,
+        isStale: Bool = false,
+        settings: RatesSettings? = nil
+    ) {
+        self.settings = settings
         self.quotes = RatesSnapshot.unique(quotes)
         self.updatedAt = updatedAt
         self.isStale = isStale
     }
 
     private enum CodingKeys: String, CodingKey {
-        case quotes, updatedAt, isStale
+        case quotes, updatedAt, isStale, settings
     }
 
     public init(from decoder: Decoder) throws {
@@ -172,5 +179,6 @@ public struct WidgetRates: Codable, Sendable, Equatable {
         quotes = try RatesSnapshot.decodeQuotes(from: &saved)
         updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
         isStale = try container.decode(Bool.self, forKey: .isStale)
+        settings = try container.decodeIfPresent(RatesSettings.self, forKey: .settings)
     }
 }

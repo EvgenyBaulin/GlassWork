@@ -120,6 +120,8 @@ private struct MainWindowContent: View {
         case .widgets:
             WidgetsSetupSection(
                 store: model.store,
+                agenda: model.monitor.agenda,
+                rates: model.monitor.rates,
                 snapshot: { model.monitor.widgetSnapshot(for: Set(WidgetKind.allCases)) },
                 loadDesktopCounts: Self.desktopWidgetCounts
             ) {

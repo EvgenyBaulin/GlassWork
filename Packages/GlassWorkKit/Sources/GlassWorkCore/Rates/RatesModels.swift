@@ -88,6 +88,27 @@ public struct RatesSettings: Codable, Sendable, Equatable {
     /// Fixed decimals for every rate; nil keeps the automatic rule (big numbers lose theirs).
     public var decimalPlaces: Int?
     public static let decimalChoices = [2, 4]
+    public var baseCurrency = "USD"
+    public var pairDecimals: [String: Int] = [:]
+    public var changeMode = RateChangeMode.automatic
+    public var sparklinePeriod = RateHistoryPeriod.available
+    public var showsFlags = false
+
+    public func digits(for pair: RatePair) -> Int? {
+        if let value = pairDecimals[pair.id] { return value == 0 ? nil : min(max(value, 0), 8) }
+        return decimalPlaces.map { min(max($0, 0), 8) }
+    }
+
+    public func ordered(_ quotes: [RateQuote]) -> [RateQuote] {
+        pairs.compactMap { pair in quotes.first { $0.pair == pair } }
+    }
+
+    public mutating func move(from offsets: IndexSet, to destination: Int) {
+        let moving = offsets.sorted().compactMap { pairs.indices.contains($0) ? pairs[$0] : nil }
+        let remaining = pairs.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
+        let target = min(max(destination - offsets.filter { $0 < destination }.count, 0), remaining.count)
+        pairs = Array(remaining.prefix(target)) + moving + Array(remaining.dropFirst(target))
+    }
 
     public init() {}
 
@@ -106,6 +127,7 @@ public struct RatesSettings: Codable, Sendable, Equatable {
     /// Takes a pair off the list. The menu bar goes back to the first pair when it showed this one.
     public mutating func remove(_ pair: RatePair) {
         pairs.removeAll { $0 == pair }
+        pairDecimals.removeValue(forKey: pair.id)
         if barPair == pair {
             barPair = nil
         }
@@ -119,6 +141,7 @@ public struct RatesSettings: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case pairs, barPair, isMonochrome, decimalPlaces
+        case baseCurrency, pairDecimals, changeMode, sparklinePeriod, showsFlags
     }
 
     public init(from decoder: Decoder) throws {
@@ -127,6 +150,24 @@ public struct RatesSettings: Codable, Sendable, Equatable {
         barPair = try container.decodeIfPresent(RatePair.self, forKey: .barPair)
         isMonochrome = try container.decodeIfPresent(Bool.self, forKey: .isMonochrome) ?? false
         decimalPlaces = try container.decodeIfPresent(Int.self, forKey: .decimalPlaces)
+        baseCurrency = try container.decodeIfPresent(String.self, forKey: .baseCurrency) ?? "USD"
+        pairDecimals = try container.decodeIfPresent([String: Int].self, forKey: .pairDecimals) ?? [:]
+        changeMode = try container.decodeIfPresent(RateChangeMode.self, forKey: .changeMode) ?? .automatic
+        sparklinePeriod = try container.decodeIfPresent(RateHistoryPeriod.self, forKey: .sparklinePeriod) ?? .available
+        showsFlags = try container.decodeIfPresent(Bool.self, forKey: .showsFlags) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(pairs, forKey: .pairs)
+        try container.encode(barPair, forKey: .barPair)
+        try container.encode(decimalPlaces, forKey: .decimalPlaces)
+        try container.encode(isMonochrome, forKey: .isMonochrome)
+        try container.encode(baseCurrency, forKey: .baseCurrency)
+        try container.encode(pairDecimals, forKey: .pairDecimals)
+        try container.encode(changeMode, forKey: .changeMode)
+        try container.encode(sparklinePeriod, forKey: .sparklinePeriod)
+        try container.encode(showsFlags, forKey: .showsFlags)
     }
 }
 

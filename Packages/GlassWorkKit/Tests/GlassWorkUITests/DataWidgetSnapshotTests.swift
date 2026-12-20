@@ -146,6 +146,26 @@ struct DataWidgetSnapshotTests {
         state(.rates, rates, "offline", sizes: [.small, .medium])
     }
 
+    @Test func ratesConfigured() {
+        var snapshot = DataSamples.rates
+        var settings = RatesSettings()
+        settings.changeMode = .absolute
+        settings.showsFlags = true
+        settings.decimalPlaces = 4
+        settings.sparklinePeriod = .day
+        settings.pairs = Array((snapshot.rates?.quotes.map(\.pair) ?? []).reversed())
+        snapshot.rates?.settings = settings
+        for size in [WidgetSize.small, .medium] {
+            let context = TimeContext(size: size, snapshot: snapshot, now: sampleNow, showsSeconds: true)
+            widgetSnapshot(
+                RatesWidget(context: context),
+                size: size,
+                dark: true,
+                named: "rates-configured-\(size.rawValue)"
+            )
+        }
+    }
+
     @Test func ratesChartOnHover() {
         let snapshot = DataSamples.rates
         let hover = snapshot.rates?.quotes.first?.history[3].date

@@ -89,25 +89,34 @@ extension ItemContent {
         let quote = store.snapshot.quote(for: pair)
         let isOld = store.isStale || store.isUnavailable(pair)
         var content = ItemContent(
-            figure: quote.map { Format.exchangeRate($0.value, digits: store.settings.decimalPlaces) } ?? "—",
+            figure: quote.map { Format.exchangeRate($0.value, digits: store.settings.digits(for: pair)) } ?? "—",
             template: "\(pair.base) \(pair.source == .coinGecko ? "888,888" : "888.88") ↑ 99.9%"
         )
         content.showsSymbol = false
-        content.prefix = pair.base
-        content.label = pair.base
+        content.prefix = store.settings.showsFlags ? store.settings.title(for: pair) : pair.base
+        content.label = content.prefix
         content.isDimmed = isOld
-        content.accent = accent(quote, isOld: isOld, isMonochrome: store.settings.isMonochrome)
-        content.values = quote?.history.map(\.value)
+        content.accent = store.settings.changeMode == .hidden ? nil
+            : accent(quote, isOld: isOld, isMonochrome: store.settings.isMonochrome, settings: store.settings)
+        content.values = quote.map { store.settings.history(of: $0).map(\.value) }
         content.domain = padded(content.values ?? [])
         return content
     }
 
-    private static func accent(_ quote: RateQuote?, isOld: Bool, isMonochrome: Bool) -> ItemAccent {
+    private static func accent(
+        _ quote: RateQuote?,
+        isOld: Bool,
+        isMonochrome: Bool,
+        settings: RatesSettings
+    ) -> ItemAccent {
         guard let quote, !isOld else { return ItemAccent(text: "—", color: nil) }
-        let percent = abs(quote.changeShare * 100).formatted(.number.precision(.fractionLength(1)))
+        // The arrow carries the sign, so the figure is unsigned: the amount, or the percent by default.
+        let change = settings.changeMode == .absolute
+            ? Format.exchangeRateChange(quote.change, of: quote.value, digits: settings.digits(for: quote.pair))
+            : abs(quote.changeShare * 100).formatted(.number.precision(.fractionLength(1))) + "%"
         // System green and red adapt to the bar, unlike the panel's green, which is too pale on a light one.
         return ItemAccent(
-            text: "\(quote.isUp ? "↑" : "↓") \(percent)%",
+            text: "\(quote.isUp ? "↑" : "↓") \(change)",
             color: isMonochrome ? nil : quote.isUp ? .green : .red
         )
     }

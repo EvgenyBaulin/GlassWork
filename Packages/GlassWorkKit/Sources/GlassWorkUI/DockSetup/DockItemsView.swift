@@ -9,6 +9,7 @@ struct DockItemsView: View {
     let store: SettingsStore
     let monitor: SystemMonitor
     @State private var selectedFolder: UUID?
+    @State private var configuring: ModuleID?
     @FocusState private var isNaming: Bool
     private static let tile = 36.96
     private static let gap = 7.0
@@ -50,6 +51,9 @@ struct DockItemsView: View {
             } content: {
                 grid(items.filter { Self.kind($0) == 2 }, kind: 2, endsWithTrash: true)
             }
+        }
+        .sheet(item: $configuring) { module in
+            SharedDataSettings(module: module, store: store, agenda: monitor.agenda, rates: monitor.rates)
         }
     }
 
@@ -169,7 +173,10 @@ struct DockItemsView: View {
             Button(loc("Rename…")) { selectedFolder = folder.id; isNaming = true }
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
-        case .widget:
+        case let .widget(module):
+            if [.calendar, .endsIn, .rates].contains(module) {
+                Button(loc("Configure…")) { configuring = module }
+            }
             removeButton(item)
         case let .stack(stack):
             if !stack.isDownloads {

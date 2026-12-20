@@ -5,6 +5,8 @@ import SwiftUI
 /// of the one that is selected. Previews are the real widget views, scaled down.
 public struct WidgetsSetupSection<Options: View>: View {
     private let store: SettingsStore
+    private let agenda: AgendaStore?
+    private let rates: RatesStore?
     private let kinds: [WidgetKind]
     private let snapshot: () -> WidgetSnapshot
     private let now: Date?
@@ -23,6 +25,8 @@ public struct WidgetsSetupSection<Options: View>: View {
     ///   - options: The older widget settings, shown in a sheet.
     public init(
         store: SettingsStore,
+        agenda: AgendaStore? = nil,
+        rates: RatesStore? = nil,
         kinds: [WidgetKind]? = nil,
         snapshot: @escaping () -> WidgetSnapshot,
         now: Date? = nil,
@@ -33,6 +37,8 @@ public struct WidgetsSetupSection<Options: View>: View {
         @ViewBuilder options: @escaping () -> Options
     ) {
         self.store = store
+        self.agenda = agenda
+        self.rates = rates
         self.kinds = kinds ?? WidgetKind.galleryOrder
         self.snapshot = snapshot
         self.now = now
@@ -98,14 +104,18 @@ public struct WidgetsSetupSection<Options: View>: View {
         }
         .sheet(isPresented: $showsOptions) {
             VStack(spacing: 0) {
-                options()
+                if let module = selection?.sharedSettingsModule {
+                    SharedDataSettings(module: module, store: store, agenda: agenda, rates: rates)
+                } else {
+                    options()
+                }
                 HStack {
                     Spacer()
                     Button(loc("Done")) { showsOptions = false }.keyboardShortcut(.defaultAction)
                 }
                 .padding(12)
             }
-            .frame(width: 560, height: 560)
+            .frame(width: selection?.sharedSettingsModule != nil ? 720 : 560, height: 640)
         }
         .task {
             if let loadDesktopCounts { desktopCounts = await loadDesktopCounts() }

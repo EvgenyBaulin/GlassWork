@@ -70,6 +70,8 @@ struct UpNextSnapshotTests {
 
     enum Scene: String, CaseIterable {
         case standard, noEventsToday, allPast, noEventsAtAll, overflow, callStarting, needsPermission
+        /// Location and call links hidden, a one-hour look-ahead window.
+        case configured
     }
 
     private func snapshot(_ scene: Scene) -> (WidgetSnapshot, Date) {
@@ -98,6 +100,11 @@ struct UpNextSnapshotTests {
             snapshot.outlook = [call] + Self.today.suffix(2) + Self.tomorrow
         case .needsPermission:
             snapshot.eventsAccess = .notAsked
+        case .configured:
+            snapshot.outlook = Self.today + Self.tomorrow + Self.nextWeek
+            snapshot.calendarOptions = CalendarOptions(options: [
+                "showLocation": "false", "showCallLink": "false", ItemOption.calendarWindowHours: "24",
+            ])
         }
         return (snapshot, now)
     }

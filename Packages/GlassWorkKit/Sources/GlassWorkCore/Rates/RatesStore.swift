@@ -112,7 +112,8 @@ public final class RatesStore {
         let pairsChanged = new.pairs != settings.pairs
         settings = new
         if pairsChanged {
-            snapshot.quotes.removeAll { !new.pairs.contains($0.pair) }
+            snapshot.quotes = new.ordered(snapshot.quotes)
+            try? store.write(snapshot, for: RatesSnapshot.key)
             expireAll()
         }
     }
@@ -185,22 +186,17 @@ public final class RatesStore {
         }
     }
 
-    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs: [RatePair], at date: Date) {
+    func apply(_ outcomes: [RateSource: Result<RateUpdate, any Error>], pairs _: [RatePair], at date: Date) {
         // Pair identity bounds the merge even when a saved snapshot or a service repeats a quote.
         var byPair = Dictionary(snapshot.quotes.map { ($0.pair, $0) }, uniquingKeysWith: { first, _ in first })
-        var order = snapshot.quotes.map(\.pair)
         var days = snapshot.cbrDays
         var failed: [RateSource: any Error] = [:]
         for (source, outcome) in outcomes {
             switch outcome {
             case let .success(update):
                 byPair = byPair.filter { $0.value.source != source }
-                order.removeAll { byPair[$0] == nil }
                 var incoming: Set<RatePair> = []
                 for quote in update.quotes where incoming.insert(quote.pair).inserted {
-                    if byPair[quote.pair] == nil {
-                        order.append(quote.pair)
-                    }
                     byPair[quote.pair] = quote
                 }
                 days = update.cbrDays ?? days
@@ -211,7 +207,7 @@ public final class RatesStore {
         let anySucceeded = failed.count < outcomes.count
         if anySucceeded {
             let new = RatesSnapshot(
-                quotes: order.filter { pairs.contains($0) }.compactMap { byPair[$0] },
+                quotes: settings.pairs.compactMap { byPair[$0] },
                 cbrDays: days, updatedAt: date
             )
             snapshot = new

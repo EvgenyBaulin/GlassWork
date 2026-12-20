@@ -317,7 +317,7 @@ extension ItemContent {
             in: events,
             at: now,
             windowHours: windowHours,
-            skipsAllDay: options.flag(ItemOption.skipsAllDay, default: true)
+            skipsAllDay: false, includeDeclined: true
         )
         let limit = options.number(ItemOption.titleLength, default: 20)
         let widest = String(repeating: "n", count: limit)
@@ -359,7 +359,7 @@ extension ItemContent {
         let state = EndsInState(
             events: events,
             at: now,
-            includeAllDay: options.flag(ItemOption.includesAllDay, default: false)
+            includeAllDay: true, includeDeclined: true
         )
         guard let remaining = state.current.first?.end.timeIntervalSince(now) else {
             var free = ItemContent(figure: loc("Free"), template: "8:88:88")

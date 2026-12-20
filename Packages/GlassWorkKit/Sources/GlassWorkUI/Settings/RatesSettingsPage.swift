@@ -10,7 +10,7 @@ struct RatesSettingsContent: View {
     var failed: Set<RateSource> = []
     var locale = Locale.current
     var timeZone = TimeZone.current
-    @State private var base = "USD"
+    @State private var draggedPair: String?
     @State private var quote = "EUR"
 
     var body: some View {
@@ -38,7 +38,7 @@ struct RatesSettingsContent: View {
     // MARK: Pairs
 
     private var pairs: some View {
-        SettingsGroup(loc("Pairs")) {
+        SettingsGroup(loc("What to show")) {
             if settings.pairs.isEmpty {
                 SettingsRow(loc("No pairs yet."), caption: loc("Add one below to see it in the menu bar."))
             }
@@ -46,7 +46,7 @@ struct RatesSettingsContent: View {
                 if index > 0 {
                     SettingsDivider()
                 }
-                SettingsRow(pair.id, caption: caption(of: pair)) {
+                SettingsRow(settings.title(for: pair), caption: caption(of: pair)) {
                     HStack(spacing: 4) {
                         iconButton(
                             "menubar.rectangle", help: loc("Show in the menu bar"),
@@ -59,8 +59,28 @@ struct RatesSettingsContent: View {
                             "chevron.down", help: loc("Move down"),
                             isDisabled: index == settings.pairs.count - 1
                         ) { settings.move(pair, by: 1) }
+                        SettingsPopUp(
+                            [(-1, loc("Use global decimals")), (0, loc("Auto"))]
+                                + RatesSettings.decimalChoices.map { ($0, "\($0)") },
+                            selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
+                                if $0 == -1 {
+                                    settings.pairDecimals.removeValue(forKey: pair.id)
+                                } else {
+                                    settings.pairDecimals[pair.id] = $0
+                                }
+                            })
+                        )
                         iconButton("minus.circle", help: loc("Remove")) { settings.remove(pair) }
                     }
+                }
+                .onDrag { draggedPair = pair.id; return NSItemProvider(object: pair.id as NSString) }
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let id = ids.first,
+                          let source = settings.pairs.firstIndex(where: { $0.id == id }),
+                          let target = settings.pairs.firstIndex(of: pair) else { return false }
+                    settings.move(from: IndexSet(integer: source), to: target > source ? target + 1 : target)
+                    draggedPair = nil
+                    return true
                 }
             }
         }
@@ -69,7 +89,7 @@ struct RatesSettingsContent: View {
     private func caption(of pair: RatePair) -> String {
         let name = pair.source.map(Self.name) ?? loc("No service has this pair")
         guard let known = snapshot.quote(for: pair) else { return name }
-        let value = Format.exchangeRate(known.value, digits: settings.decimalPlaces, locale: locale)
+        let value = Format.exchangeRate(known.value, digits: settings.digits(for: pair), locale: locale)
         return "\(name) · \(value)"
     }
 
@@ -99,7 +119,7 @@ struct RatesSettingsContent: View {
     // MARK: Add
 
     private var candidate: RatePair {
-        RatePair(base: base, quote: quote)
+        RatePair(base: settings.baseCurrency, quote: quote)
     }
 
     private var canAdd: Bool {
@@ -114,10 +134,10 @@ struct RatesSettingsContent: View {
     }
 
     private var add: some View {
-        SettingsGroup(loc("Add a pair")) {
-            SettingsRow(loc("Pair"), caption: addCaption, systemImage: "plus.circle") {
+        SettingsGroup(loc("Data")) {
+            SettingsRow(loc("Base currency / quote"), caption: addCaption, systemImage: "plus.circle") {
                 HStack(spacing: 8) {
-                    SettingsPopUp(Self.currencyChoices, selection: $base)
+                    SettingsPopUp(Self.currencyChoices, selection: $settings.baseCurrency)
                     Image(systemName: "arrow.right")
                         .font(.system(size: 11))
                         .foregroundStyle(PageStyle.caption)
@@ -137,7 +157,23 @@ struct RatesSettingsContent: View {
     // MARK: Display
 
     private var display: some View {
-        SettingsGroup(loc("Display")) {
+        SettingsGroup(loc("Appearance")) {
+            SettingsRow(loc("Day change")) {
+                SettingsPopUp(RateChangeMode.allCases.map { ($0, $0.settingsTitle) }, selection: $settings.changeMode)
+            }
+            SettingsDivider()
+            SettingsRow(
+                loc("Sparkline period"),
+                caption: loc("Monthly history is not available from the current sources.")
+            ) {
+                SettingsPopUp(
+                    RateHistoryPeriod.allCases.map { ($0, $0.settingsTitle) },
+                    selection: $settings.sparklinePeriod
+                )
+            }
+            SettingsDivider()
+            SettingsToggleRow(loc("Show currency flags"), isOn: $settings.showsFlags)
+            SettingsDivider()
             SettingsToggleRow(
                 loc("Monochrome day change in the menu bar"),
                 caption: loc("Draws the change in the bar's own colour instead of green and red"),
@@ -242,6 +278,27 @@ public struct RatesSettingsPane: View {
                 snapshot: rates.snapshot,
                 failed: rates.failedSources
             )
+        }
+    }
+}
+
+extension RateChangeMode {
+    var settingsTitle: String {
+        switch self {
+        case .automatic: loc("Auto")
+        case .percent: loc("Percent")
+        case .absolute: loc("Amount")
+        case .hidden: loc("Hidden")
+        }
+    }
+}
+
+extension RateHistoryPeriod {
+    var settingsTitle: String {
+        switch self {
+        case .available: loc("Available history")
+        case .day: loc("1 day")
+        case .week: loc("1 week")
         }
     }
 }
