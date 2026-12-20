@@ -356,7 +356,9 @@ final class AppModel {
         let wantsWeather = isWanted(.weather) || placed.contains(.weather) || placed.contains(.todayAtAGlance)
         monitor.weather.isActive = wantsWeather
         let locationModuleIsOn = store.settings.module(.weather).map { $0.mode != .off } ?? false
-        location.apply(isOn: store.settings.weather.useCurrentLocation && (wantsWeather || locationModuleIsOn))
+        let widgetLocation = placed.contains(.weather) && monitor.weather.widgetUsesCurrentLocation
+        location.apply(isOn: widgetLocation || (store.settings.weather.useCurrentLocation
+                && (wantsWeather || locationModuleIsOn)))
         monitor.rates.isActive = isWanted(.rates) || placed.contains(.rates)
     }
 
@@ -422,7 +424,11 @@ final class AppModel {
     private func refreshSystemWidgetKinds() async -> Bool {
         guard let widgets = try? await WidgetCenter.shared.currentConfigurations() else { return false }
         let kinds = Set(widgets.compactMap { WidgetKind(rawValue: $0.kind) })
-        guard kinds != systemWidgetKinds else { return false }
+        let sourcesChanged = updateWidgetSourceSelection(widgets)
+        guard kinds != systemWidgetKinds else {
+            if sourcesChanged { updateDemand() }
+            return false
+        }
         systemWidgetKinds = kinds
         updateDemand()
         return true

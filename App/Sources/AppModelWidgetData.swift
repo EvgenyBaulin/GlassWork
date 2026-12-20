@@ -1,5 +1,11 @@
+import AppIntents
 import Foundation
 import GlassWorkCore
+import WidgetKit
+
+struct AppWidgetOptionsImport: AppIntentsPackage {
+    static var includedPackages: [any AppIntentsPackage.Type] { [WidgetOptionsPackage.self] }
+}
 
 /// The choices in Settings that change what the widgets show.
 extension AppModel {
@@ -75,5 +81,28 @@ extension AppModel {
             let options = TopAppsOptions(options: store.settings.module(.cpu)?.options ?? [:])
             monitor.addTopApps(options: options, to: &snapshot)
         }
+    }
+}
+
+extension AppModel {
+    /// A configuration edit can change the required sources without changing the set of widget kinds.
+    func updateWidgetSourceSelection(_ widgets: [WidgetInfo]) -> Bool {
+        let calendarKinds: Set<WidgetKind> = [.upNext, .todayAtAGlance, .calendarMonth]
+        let calendars = widgets.filter { WidgetKind(rawValue: $0.kind).map(calendarKinds.contains) == true }
+        let ids = Set(calendars.flatMap {
+            $0.widgetConfigurationIntent(of: CalendarWidgetIntent.self)?.selection.calendarIDs ?? []
+        })
+        monitor.agenda.configureWidgets(
+            calendarIDs: ids,
+            includesMonth: calendars.contains { $0.kind == WidgetKind.calendarMonth.rawValue }
+        )
+        let usesLocation = widgets.contains {
+            $0.kind == WidgetKind.weather.rawValue
+                && $0.widgetConfigurationIntent(of: WeatherWidgetIntent.self)?.selection.weatherCityID
+                == WeatherPlace.currentLocationID
+        }
+        let changed = monitor.weather.widgetUsesCurrentLocation != usesLocation
+        monitor.weather.widgetUsesCurrentLocation = usesLocation
+        return changed
     }
 }

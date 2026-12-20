@@ -18,17 +18,26 @@ struct TimeContext {
     }
 
     var local: ClockTime {
-        ClockPlace.local.time(at: now)
+        ClockPlace.primary(snapshot).time(at: now)
+    }
+
+    /// A configured main clock uses the selected city's date as well as its time.
+    func date(_ style: Date.FormatStyle) -> String {
+        guard snapshot.usesSelectedClockCity == true else { return now.formatted(style) }
+        var regional = style.regional
+        regional.timeZone = ClockPlace.primary(snapshot).zone
+        return now.formatted(regional)
     }
 
     /// "Monday, November 2".
     var longDate: String {
-        now.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        date(.dateTime.weekday(.wide).month(.wide).day())
     }
 
     /// "Week 45 · Day 306".
     var weekAndDay: String {
-        let calendar = RegionalFormat.calendar
+        var calendar = RegionalFormat.calendar
+        if snapshot.usesSelectedClockCity == true { calendar.timeZone = ClockPlace.primary(snapshot).zone }
         let week = calendar.component(.weekOfYear, from: now)
         let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
         return "\(loc("Week \(week)")) · \(loc("Day \(day)"))"
@@ -40,7 +49,7 @@ struct AnalogClockWidget: View {
     let context: TimeContext
 
     private var here: ClockPlace {
-        .local
+        ClockPlace.primary(context.snapshot)
     }
 
     var body: some View {
@@ -114,7 +123,7 @@ struct AnalogClockWidget: View {
             HStack {
                 WidgetSection(title: ModuleID.worldClocks.title)
                 Spacer(minLength: 6)
-                Text(context.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                Text(context.date(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -141,11 +150,11 @@ struct NumeralsClockWidget: View {
     }
 
     private var here: ClockPlace {
-        .local
+        ClockPlace.primary(context.snapshot)
     }
 
     private var weekday: String {
-        now.formatted(.dateTime.weekday(.wide)).uppercased()
+        context.date(.dateTime.weekday(.wide)).uppercased()
     }
 
     var body: some View {
@@ -158,7 +167,7 @@ struct NumeralsClockWidget: View {
                 VStack(alignment: .leading, spacing: 3) {
                     ClockFigure(place: here, now: now, size: 38)
                     orange(weekday)
-                    Text(now.formatted(.dateTime.month(.wide).day())).font(.system(size: 13))
+                    Text(context.date(.dateTime.month(.wide).day())).font(.system(size: 13))
                     Spacer(minLength: 0)
                     Text(verbatim: "\(here.name) · \(here.utcOffset(at: now))")
                         .font(.system(size: 10))
@@ -244,7 +253,7 @@ struct MinimalClockWidget: View {
     }
 
     private var here: ClockPlace {
-        .local
+        ClockPlace.primary(context.snapshot)
     }
 
     var body: some View {
@@ -252,7 +261,7 @@ struct MinimalClockWidget: View {
         case .small:
             VStack(spacing: 4) {
                 time(size: 50)
-                Text(now.formatted(.dateTime.weekday(.abbreviated).day()))
+                Text(context.date(.dateTime.weekday(.abbreviated).day()))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -262,8 +271,8 @@ struct MinimalClockWidget: View {
                 time(size: 74)
                 Spacer(minLength: 10)
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(now.formatted(.dateTime.weekday(.wide))).font(.system(size: 13, weight: .medium))
-                    Text(now.formatted(.dateTime.month(.wide).day()))
+                    Text(context.date(.dateTime.weekday(.wide))).font(.system(size: 13, weight: .medium))
+                    Text(context.date(.dateTime.month(.wide).day()))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
@@ -338,7 +347,7 @@ struct FlipClockWidget: View {
     }
 
     private var here: ClockPlace {
-        .local
+        ClockPlace.primary(context.snapshot)
     }
 
     private var second: String {
@@ -358,7 +367,7 @@ struct FlipClockWidget: View {
                 cards(height: 134)
                 VStack(alignment: .leading, spacing: 2) {
                     weekday
-                    Text(now.formatted(.dateTime.month(.wide).day()))
+                    Text(context.date(.dateTime.month(.wide).day()))
                         .font(.system(size: 15, weight: .medium))
                         .lineLimit(2)
                     Spacer(minLength: 0)
@@ -372,7 +381,7 @@ struct FlipClockWidget: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         weekday
-                        Text(now.formatted(.dateTime.month(.wide).day())).font(.system(size: 16, weight: .medium))
+                        Text(context.date(.dateTime.month(.wide).day())).font(.system(size: 16, weight: .medium))
                     }
                     Spacer()
                     seconds(cardHeight: 38)
@@ -388,7 +397,7 @@ struct FlipClockWidget: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             weekday
-                            Text(now.formatted(.dateTime.month(.wide).day().year()))
+                            Text(context.date(.dateTime.month(.wide).day().year()))
                                 .font(.system(size: 17, weight: .medium))
                             Text(context.weekAndDay).font(.system(size: 11)).foregroundStyle(.secondary)
                         }
@@ -410,12 +419,12 @@ struct FlipClockWidget: View {
 
     /// WidgetKit refreshes once a minute, so seconds would be wrong there.
     private var smallCaption: String {
-        let date = now.formatted(.dateTime.month(.abbreviated).day())
+        let date = context.date(.dateTime.month(.abbreviated).day())
         return context.showsSeconds ? "\(date) · \(second) \(loc("s"))" : date
     }
 
     private var weekday: some View {
-        Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
+        Text(context.date(.dateTime.weekday(.wide)).uppercased())
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(Palette.orange)
             .lineLimit(1)

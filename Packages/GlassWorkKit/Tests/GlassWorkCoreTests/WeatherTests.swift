@@ -189,6 +189,21 @@ struct WeatherStoreTests {
         #expect(store.places == [here, moscow])
     }
 
+    @Test func aPlacedWidgetCanUseLocationWithoutChangingTheGlobalCity() async {
+        let store = store(forecast())
+        let here = WeatherPlace(id: WeatherPlace.currentLocationID, name: "", country: "", latitude: 1, longitude: 2)
+        store.setCurrentPlace(here)
+        store.widgetUsesCurrentLocation = true
+        #expect(store.places == [moscow])
+        #expect(store.collectedPlaces == [here, moscow])
+        await store.refresh(at: morning)
+        #expect(store.reports.contains { $0.place.id == WeatherPlace.currentLocationID })
+        #expect(store.primaryReport?.place.id == moscow.id)
+        store.widgetUsesCurrentLocation = false
+        #expect(store.collectedPlaces == [moscow])
+        #expect(!store.settings.useCurrentLocation)
+    }
+
     @Test func goingOfflineKeepsTheLastReport() async {
         let isOnline = Flag(true)
         let fetcher = FakeFetcher { _ in

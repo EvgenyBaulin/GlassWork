@@ -33,9 +33,10 @@ public struct CalendarOptions: Codable, Sendable, Equatable {
     }
 
     /// One projection shared by app surfaces and the App Group snapshot.
-    public func apply(to events: [AgendaEvent], at now: Date) -> [AgendaEvent] {
+    public func apply(to events: [AgendaEvent], at now: Date, limitsTime: Bool = true) -> [AgendaEvent] {
         events.filter { event in
-            event.end > now && (windowHours == 0 || event.start <= now.addingTimeInterval(Double(windowHours) * 3600))
+            (!limitsTime || (event.end > now
+                    && (windowHours == 0 || event.start <= now.addingTimeInterval(Double(windowHours) * 3600))))
                 && (!skipsAllDay || !event.isAllDay)
                 && (!hidesDeclined || !event.isDeclined)
                 && (!hidesTentative || event.isTentative != true)
@@ -47,6 +48,13 @@ public struct CalendarOptions: Codable, Sendable, Equatable {
             if !showsCallLink { visible.callURL = nil }
             return visible
         }
+    }
+
+    /// An instance replaces calendar membership while inheriting all other global filters.
+    public func selecting(_ identifiers: Set<String>, among calendars: [CalendarChoice]) -> Self {
+        var result = self
+        result.hidden = Set(calendars.map(\.id)).subtracting(identifiers)
+        return result
     }
 
     /// The stored value after one row changes. The first choice also records the others as they look now.

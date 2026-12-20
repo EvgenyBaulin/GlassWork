@@ -17,6 +17,10 @@ public final class WeatherStore {
     public var locationStatus = LocationStatus.off
     /// Set by the app: true while the module is in the menu bar or a panel is open.
     public var isActive = false
+    /// A placed widget can request location without changing the app's primary city.
+    public var widgetUsesCurrentLocation = false {
+        didSet { if widgetUsesCurrentLocation != oldValue { schedule.expire() } }
+    }
 
     @ObservationIgnored private let fetcher: any HTTPFetching
     @ObservationIgnored private let store: SnapshotStore
@@ -33,6 +37,11 @@ public final class WeatherStore {
     /// The Mac's position first, then the user's cities. The first one shows in the menu bar.
     public var places: [WeatherPlace] {
         (settings.useCurrentLocation ? [currentPlace].compactMap(\.self) : []) + settings.places
+    }
+
+    public var collectedPlaces: [WeatherPlace] {
+        ((settings.useCurrentLocation || widgetUsesCurrentLocation) ? [currentPlace].compactMap(\.self) : [])
+            + settings.places
     }
 
     public var primaryReport: WeatherReport? {
@@ -66,7 +75,7 @@ public final class WeatherStore {
 
     /// Called on every monitor read, which also pauses this during sleep.
     public func tick(at date: Date) {
-        guard isActive, status != .loading, !places.isEmpty, schedule.isDue(at: date) else { return }
+        guard isActive, status != .loading, !collectedPlaces.isEmpty, schedule.isDue(at: date) else { return }
         Task { await refresh(at: date) }
     }
 
@@ -74,7 +83,7 @@ public final class WeatherStore {
     public func refresh(at date: Date = Date()) async {
         guard status != .loading else { return }
         status = .loading
-        let results = await fetch(places, at: date)
+        let results = await fetch(collectedPlaces, at: date)
         let fresh = results.compactMap { try? $0.get() }
         let failure = results.lazy.compactMap { result -> (any Error)? in
             if case let .failure(error) = result {
@@ -103,7 +112,7 @@ public final class WeatherStore {
 
     private func merge(_ fresh: [WeatherReport]) {
         let kept = reports.filter { old in
-            places.contains { $0.id == old.place.id } && !fresh.contains { $0.place.id == old.place.id }
+            collectedPlaces.contains { $0.id == old.place.id } && !fresh.contains { $0.place.id == old.place.id }
         }
         reports = kept + fresh
         try? store.write(WeatherSnapshot(reports: reports), for: WeatherSnapshot.key)

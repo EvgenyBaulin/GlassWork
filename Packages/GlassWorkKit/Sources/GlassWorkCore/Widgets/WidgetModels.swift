@@ -69,6 +69,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var everyday = EverydayData()
     public var events: [AgendaEvent] = []
     public var calendarOptions: CalendarOptions?
+    /// Catalogs and bounded source data for independently configured desktop widgets.
+    public var instanceData: WidgetInstanceData?
+    /// Set only on a projected entry, so the first selected city becomes the primary clock.
+    public var usesSelectedClockCity: Bool?
+    /// Per-entry markers for the month grid. Nil preserves the earlier unmarked grid.
+    public var calendarEventDays: Set<Int>?
     /// Events over the next two weeks, for the days after today in Up Next. Nil in snapshots from earlier versions,
     /// where `events` stands in.
     public var outlook: [AgendaEvent]?

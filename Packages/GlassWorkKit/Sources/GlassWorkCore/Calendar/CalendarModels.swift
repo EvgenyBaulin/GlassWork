@@ -320,7 +320,7 @@ public extension TodoFilter {
 }
 
 /// One of the Mac's calendars, as a row in Settings.
-public struct CalendarChoice: Identifiable, Sendable, Equatable {
+public struct CalendarChoice: Codable, Identifiable, Sendable, Equatable {
     public var id: String
     public var title: String
     public var account: String

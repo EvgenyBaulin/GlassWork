@@ -20,7 +20,8 @@ extension SystemMonitor {
     }
 
     var widgetWeather: WidgetWeather {
-        WidgetWeather(reports: weather.reports, isStale: weather.isStale, hasPlaces: !weather.places.isEmpty)
+        let reports = weather.reports.filter { !($0.place.isCurrentLocation && !weather.settings.useCurrentLocation) }
+        return WidgetWeather(reports: reports, isStale: weather.isStale, hasPlaces: !weather.places.isEmpty)
     }
 
     var widgetRates: WidgetRates {
@@ -34,6 +35,28 @@ extension SystemMonitor {
 }
 
 extension SystemMonitor {
+    /// Extra catalogs are written only for placed kinds and pass through the existing snapshot write gate.
+    func addInstanceData(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>) {
+        guard !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth, .weather]) else { return }
+        var data = WidgetInstanceData()
+        if !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth]) {
+            data.calendars = agenda.calendars
+            data.calendarEvents = agenda.widgetEvents
+            data.month = agenda.widgetMonth
+            data.loadedCalendarIDs = agenda.loadedWidgetCalendarIDs
+        }
+        if kinds.contains(.weather) {
+            let current = weather.currentPlace ?? WeatherPlace(
+                id: WeatherPlace.currentLocationID, name: "", country: "", latitude: 0, longitude: 0
+            )
+            data.weatherPlaces = [current] + weather.settings.places
+            if weather.widgetUsesCurrentLocation {
+                data.currentWeather = weather.reports.first { $0.place.isCurrentLocation }
+            }
+        }
+        snapshot.instanceData = data
+    }
+
     /// Events, to-dos and the access state the calendar widgets need.
     func addAgenda(to snapshot: inout WidgetSnapshot) {
         snapshot.calendarOptions = agenda.calendarOptions

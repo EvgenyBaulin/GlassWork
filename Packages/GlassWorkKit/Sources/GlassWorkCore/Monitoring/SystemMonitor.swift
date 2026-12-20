@@ -304,6 +304,7 @@ public final class SystemMonitor {
         if !kinds.isDisjoint(with: [.activity, .topApps]) { addRankings(to: &snapshot) }
         snapshot.everyday = everyday.data
         addAgenda(to: &snapshot)
+        addInstanceData(to: &snapshot, for: kinds)
         snapshot.bootTime = SystemClock.bootTime()
         if !kinds.isDisjoint(with: WidgetKind.screenTimeKinds) {
             snapshot.screenTime = activity.screenTime
