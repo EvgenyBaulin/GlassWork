@@ -13,6 +13,11 @@ public actor ClipboardThumbnails {
         cache.countLimit = 256
     }
 
+    /// Decoded thumbnails can be made again from the files, so memory pressure may drop them all.
+    public func removeAll() {
+        cache.removeAllObjects()
+    }
+
     public func load(_ url: URL, size: Int) -> CGImage? {
         let key = "\(url.absoluteString):\(size)" as NSString
         if let image = cache.object(forKey: key) { return image }

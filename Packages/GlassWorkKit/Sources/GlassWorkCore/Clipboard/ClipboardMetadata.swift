@@ -12,6 +12,20 @@ public struct ClipboardMetadata: Codable, Sendable, Equatable {
     let searchText: String
     let searchApp: String
 
+    /// Keeps the counts of the full text and rebuilds the rest from its first characters.
+    init(summarizing full: ClipboardMetadata, text head: String, kind: ClipboardKind, appName: String?) {
+        let short = ClipboardMetadata(text: head, kind: kind, appName: appName)
+        characterCount = full.characterCount
+        wordCount = full.wordCount
+        lineCount = full.lineCount
+        paths = short.paths
+        title = short.title
+        preview = short.preview
+        linkHost = full.linkHost
+        searchText = short.searchText
+        searchApp = short.searchApp
+    }
+
     init(text: String, kind: ClipboardKind, appName: String?) {
         characterCount = text.count
         var words = 0
@@ -32,11 +46,11 @@ public struct ClipboardMetadata: Codable, Sendable, Equatable {
             let name = paths.first.map { ($0 as NSString).lastPathComponent } ?? ""
             title = paths.count > 1 ? "\(name) +\(paths.count - 1)" : name
         case .link:
-            title = String(text.replacing(/^https?:\/\//, with: "").prefix(512))
+            title = String(text.replacing(/^https?:\/\//, with: "").prefix(300))
         default:
-            title = String(text.drop(while: \.isNewline).prefix(while: { !$0.isNewline }).prefix(512))
+            title = String(text.drop(while: \.isNewline).prefix(while: { !$0.isNewline }).prefix(300))
         }
-        preview = String(text.prefix(4096))
+        preview = String(text.prefix(ClipboardEntry.summaryLimit))
         linkHost = kind == .link ? URL(string: text)?.host() : nil
         searchText = Self.normalize(text)
         searchApp = Self.normalize(appName ?? "")

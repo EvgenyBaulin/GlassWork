@@ -24,6 +24,11 @@ final class ArtworkCache {
 
     init(limit: Int = 16) { self.limit = max(limit, 1) }
 
+    func removeAll() {
+        entries.removeAll()
+        order.removeAll()
+    }
+
     func prepared(_ data: Data, id: String? = nil) -> Prepared? {
         let key = id ?? "data:\(data.hashValue)"
         if let existing = entries[key], existing.data == data { return existing }

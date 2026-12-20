@@ -304,7 +304,8 @@ struct ClipboardPanel: View {
         .task(id: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)) {
             await searchState.update(
                 history: store.history,
-                request: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)
+                request: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision),
+                payloads: store.payloadMatcher
             )
         }
         .confirmationDialog(loc("Clear the history?"), isPresented: $isConfirmingClear) {

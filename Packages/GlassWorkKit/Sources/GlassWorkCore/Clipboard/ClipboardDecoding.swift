@@ -55,3 +55,8 @@ struct ClipboardLegacyHistory: Decodable {
         skippedCount = rows.count - entries.count
     }
 }
+
+/// Just the text of a payload file, so pasting and searching do not decode the rest.
+struct ClipboardPayloadText: Decodable {
+    let text: String
+}

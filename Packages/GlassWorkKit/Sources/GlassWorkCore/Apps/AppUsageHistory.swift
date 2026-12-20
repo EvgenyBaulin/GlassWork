@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// An app's use at one moment. Small on purpose: a week of many apps stays in memory.
 public struct AppUsagePoint: Sendable, Equatable {
@@ -298,7 +299,14 @@ public struct AppUsageLog: Sendable {
         }
     }
 
+    /// Appends and compaction take turns, so a line added while the file is being compacted is not lost.
+    private static let gate = Mutex(())
+
     public func append(_ record: AppUsageRecord) throws {
+        try Self.gate.withLock { _ in try appendLine(record) }
+    }
+
+    private func appendLine(_ record: AppUsageRecord) throws {
         var line = try JSONEncoder().encode(record)
         line.append(UInt8(ascii: "\n"))
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -312,21 +320,79 @@ public struct AppUsageLog: Sendable {
         try handle.write(contentsOf: line)
     }
 
-    /// Reads the file and drops what is past the week from it.
+    /// Bytes read at a time: the file is never held in memory as a whole.
+    static let chunkSize = 128 * 1024
+
+    /// Reads the file in chunks and drops what is past the week from it.
     public func load(now: Date) -> [AppUsageRecord] {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
-        let all = Self.decode(text)
+        Self.gate.withLock { _ in read(now: now) }
+    }
+
+    private func read(now: Date) -> [AppUsageRecord] {
+        let signposter = PerformanceSignpost.signposter
+        let interval = signposter.beginInterval("AppUsageLoad")
+        defer { signposter.endInterval("AppUsageLoad", interval) }
         let oldest = now.addingTimeInterval(-AppUsageHistory.retention).timeIntervalSince1970
-        let kept = all.filter { Double($0.time) >= oldest }
-        if kept.count != all.count {
-            rewrite(kept)
+        var kept: [AppUsageRecord] = []
+        var total = 0
+        let decoder = JSONDecoder()
+        guard (try? forEachLine { line in
+            guard let record = try? decoder.decode(AppUsageRecord.self, from: line) else { return }
+            total += 1
+            if Double(record.time) >= oldest { kept.append(record) }
+        }) != nil else { return [] }
+        if kept.count != total, rewrite(kept) {
+            MemoryRelief.trim()
         }
         return kept
     }
 
-    private func rewrite(_ records: [AppUsageRecord]) {
+    /// Calls `body` for each non-empty line, a chunk at a time and each line inside its own autorelease pool.
+    private func forEachLine(_ body: (Data) -> Void) throws {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var carry = Data()
+        while let chunk = try handle.read(upToCount: Self.chunkSize), !chunk.isEmpty {
+            carry.append(chunk)
+            var start = carry.startIndex
+            while let end = carry[start...].firstIndex(of: UInt8(ascii: "\n")) {
+                let line = carry[start ..< end]
+                if !line.isEmpty { autoreleasepool { body(line) } }
+                start = end + 1
+            }
+            carry.removeSubrange(carry.startIndex ..< start)
+        }
+        if !carry.isEmpty { autoreleasepool { body(carry) } }
+    }
+
+    /// Writes the lines one by one to a temporary file, then swaps it in, so a crash keeps the old file whole.
+    @discardableResult
+    private func rewrite(_ records: [AppUsageRecord]) -> Bool {
+        let temporary = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).compact")
+        let manager = FileManager.default
+        guard manager.createFile(atPath: temporary.path(percentEncoded: false), contents: nil),
+              let handle = try? FileHandle(forWritingTo: temporary) else { return false }
         let encoder = JSONEncoder()
-        let lines = records.compactMap { try? encoder.encode($0) }.map { String(decoding: $0, as: UTF8.self) }
-        try? (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        do {
+            var buffer = Data()
+            for record in records {
+                try autoreleasepool {
+                    try buffer.append(encoder.encode(record))
+                    buffer.append(UInt8(ascii: "\n"))
+                }
+                if buffer.count >= Self.chunkSize {
+                    try handle.write(contentsOf: buffer)
+                    buffer.removeAll(keepingCapacity: true)
+                }
+            }
+            if !buffer.isEmpty { try handle.write(contentsOf: buffer) }
+            try handle.close()
+            _ = try manager.replaceItemAt(url, withItemAt: temporary)
+            return true
+        } catch {
+            try? handle.close()
+            try? manager.removeItem(at: temporary)
+            return false
+        }
     }
 }
