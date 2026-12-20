@@ -126,7 +126,7 @@ struct DockShelfRow: View {
         .frame(height: Self.height)
         .background(hovering ? .white.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
         .contentShape(.rect)
-        .onHover { hovering = $0 }
+        .onHover { inside in if hovering != inside { hovering = inside } }
         .onTapGesture(perform: onOpen)
         .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
         .help(item.name)
