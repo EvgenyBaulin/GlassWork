@@ -114,16 +114,13 @@ actor ClipboardDisk {
         }
     }
 
-    /// Which of these entries have the query in their full text. One chunk per call, so a caller can stop between.
+    /// Which of these entries have the (already normalized) query in their full text, compared after the same
+    /// normalization as the summaries. One chunk per call, so a caller can stop between.
     func payloadMatches(ids: [UUID], query: String) -> Set<UUID> {
         var found = Set<UUID>()
         for id in ids {
             autoreleasepool {
-                guard let text = payloadText(id: id),
-                      text
-                          .range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) !=
-                          nil
-                else { return }
+                guard let text = payloadText(id: id), ClipboardMetadata.normalize(text).contains(query) else { return }
                 found.insert(id)
             }
         }

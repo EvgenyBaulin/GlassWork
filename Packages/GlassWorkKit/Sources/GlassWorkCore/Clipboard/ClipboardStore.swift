@@ -105,13 +105,13 @@ public final class ClipboardStore {
 
     public func delete(_ entry: ClipboardEntry) {
         if history.entries.contains(where: { $0.id == entry.id }) { defersPruning = false }
-        history.remove(entry.id)
+        if let removed = history.remove(entry.id) { forget([removed]) }
         save()
     }
 
     public func clearAll() {
         if !history.recent.isEmpty { defersPruning = false }
-        history.removeUnpinned()
+        forget(history.removeUnpinned())
         save()
     }
 
@@ -137,14 +137,23 @@ public final class ClipboardStore {
     }
 
     /// The whole text of an entry: the summary when it is already complete, otherwise the cache or the disk.
-    public func fullText(for entry: ClipboardEntry) async -> String {
+    /// Nil when the entry is a summary and its payload cannot be read: a cut text is never handed out, or cached.
+    public func fullText(for entry: ClipboardEntry) async -> String? {
         guard entry.isSummary else { return entry.text }
         if let cached = textCache.text(for: entry.id) { return cached }
         let held = pendingFull[entry.id]?.text
         let stored = held == nil ? await disk.payloadText(id: entry.id) : nil
-        let text = held ?? stored ?? entry.text
+        guard let text = held ?? stored else { return nil }
         textCache.set(text, for: entry.id)
         return text
+    }
+
+    /// Removed entries leave no full text behind, in memory or in the cache.
+    private func forget(_ entries: [ClipboardEntry]) {
+        for entry in entries {
+            textCache.remove(entry.id)
+            pendingFull[entry.id] = nil
+        }
     }
 
     /// For `ClipboardSearch.update`: reads full texts through this store, never on the main thread's time.
@@ -155,20 +164,17 @@ public final class ClipboardStore {
     /// Which of the entries have the query inside their full text, for searching past the summaries.
     /// Works in chunks and stops early when the calling task is cancelled.
     public func payloadMatches(ids: [UUID], query: String) async -> Set<UUID> {
+        let needle = ClipboardMetadata.normalize(query)
         var found = Set<UUID>()
         var onDisk: [UUID] = []
         for id in ids {
             if let held = pendingFull[id] {
-                if held.text
-                    .range(of: query, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil
-                {
-                    found.insert(id)
-                }
+                if ClipboardMetadata.normalize(held.text).contains(needle) { found.insert(id) }
             } else {
                 onDisk.append(id)
             }
         }
-        if !onDisk.isEmpty, !Task.isCancelled { await found.formUnion(disk.payloadMatches(ids: onDisk, query: query)) }
+        if !onDisk.isEmpty, !Task.isCancelled { await found.formUnion(disk.payloadMatches(ids: onDisk, query: needle)) }
         return found
     }
 
@@ -192,6 +198,7 @@ public final class ClipboardStore {
             limit: max(settings.historyLimit, 1),
             byteLimit: settings.byteLimit
         )
+        forget(removed)
         guard !removed.isEmpty, saveChanges else { return }
         save()
     }

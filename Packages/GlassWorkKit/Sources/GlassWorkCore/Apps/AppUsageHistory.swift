@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// An app's use at one moment. Small on purpose: a week of many apps stays in memory.
 public struct AppUsagePoint: Sendable, Equatable {
@@ -298,7 +299,14 @@ public struct AppUsageLog: Sendable {
         }
     }
 
+    /// Appends and compaction take turns, so a line added while the file is being compacted is not lost.
+    private static let gate = Mutex(())
+
     public func append(_ record: AppUsageRecord) throws {
+        try Self.gate.withLock { _ in try appendLine(record) }
+    }
+
+    private func appendLine(_ record: AppUsageRecord) throws {
         var line = try JSONEncoder().encode(record)
         line.append(UInt8(ascii: "\n"))
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -317,6 +325,10 @@ public struct AppUsageLog: Sendable {
 
     /// Reads the file in chunks and drops what is past the week from it.
     public func load(now: Date) -> [AppUsageRecord] {
+        Self.gate.withLock { _ in read(now: now) }
+    }
+
+    private func read(now: Date) -> [AppUsageRecord] {
         let signposter = PerformanceSignpost.signposter
         let interval = signposter.beginInterval("AppUsageLoad")
         defer { signposter.endInterval("AppUsageLoad", interval) }

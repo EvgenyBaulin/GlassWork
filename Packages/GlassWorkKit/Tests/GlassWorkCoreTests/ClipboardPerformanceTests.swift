@@ -24,7 +24,7 @@ struct ClipboardMetadataTests {
         let text = String(repeating: "a", count: 100_000) + " needle"
         let entry = clipboardSample(text)
         #expect(entry.title.count == 300)
-        #expect(entry.metadata.preview.count == 300)
+        #expect(entry.metadata.preview.count == 360)
         #expect(ClipboardHistory(entries: [entry]).matching("NEEDLE", kind: nil).count == 1)
         #expect(entry.text == text)
     }

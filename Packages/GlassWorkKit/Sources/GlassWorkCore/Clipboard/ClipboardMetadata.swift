@@ -50,7 +50,7 @@ public struct ClipboardMetadata: Codable, Sendable, Equatable {
         default:
             title = String(text.drop(while: \.isNewline).prefix(while: { !$0.isNewline }).prefix(300))
         }
-        preview = String(text.prefix(300))
+        preview = String(text.prefix(ClipboardEntry.summaryLimit))
         linkHost = kind == .link ? URL(string: text)?.host() : nil
         searchText = Self.normalize(text)
         searchApp = Self.normalize(appName ?? "")

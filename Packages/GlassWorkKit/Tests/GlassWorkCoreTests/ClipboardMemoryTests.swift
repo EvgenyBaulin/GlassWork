@@ -203,6 +203,99 @@ struct ClipboardSummaryTests {
     }
 }
 
+@MainActor
+extension ClipboardSummaryTests {
+    @Test func anUnreadablePayloadYieldsNoTextAndCachesNothing() async throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let full = longEntry(7, marker: "gone")
+        try await ClipboardDisk(folder: folder).save(ClipboardHistory(entries: [full]))
+        let store = ClipboardStore(folder: folder)
+        await store.load(at: epoch)
+        let resident = try #require(store.history.entries.first)
+        try FileManager.default.removeItem(at: folder.appending(path: "Entries/\(full.id.uuidString).json"))
+
+        #expect(await store.fullText(for: resident) == nil)
+        #expect(store.textCache.count == .zero)
+    }
+
+    @Test func deletingClearingAndPruningForgetFullTexts() async throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ClipboardStore(folder: folder)
+        await store.load(at: epoch)
+        let first = longEntry(1, marker: "a")
+        let second = longEntry(2, marker: "b")
+        let third = longEntry(3, marker: "c")
+        for entry in [first, second, third] { store.add(ClipboardCapture(entry: entry, image: nil)) }
+        #expect(store.textCache.count == 3)
+
+        try store.delete(#require(store.history.entries.first { $0.id == first.id }))
+        #expect(store.textCache.text(for: first.id) == nil)
+        #expect(store.textCache.count == 2)
+
+        store.clearAll()
+        #expect(store.textCache.count == .zero)
+        await store.flush()
+        #expect(store.history.entries.isEmpty)
+    }
+
+    @Test func pruningDropsCachedTexts() async {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ClipboardStore(folder: folder)
+        await store.load(at: epoch)
+        let old = longEntry(1, marker: "old")
+        store.add(ClipboardCapture(entry: old, image: nil))
+        #expect(store.textCache.count == 1)
+        store.tick(at: epoch.addingTimeInterval(90 * 86400))
+        #expect(store.history.entries.isEmpty)
+        #expect(store.textCache.count == .zero)
+    }
+
+    @Test func payloadSearchNormalizesLikeTheSummarySearch() async throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try await ClipboardDisk(folder: folder).save(ClipboardHistory(entries: [longEntry(
+            1,
+            marker: "Crème Brûlée ПРИВЕТ"
+        )]))
+        let store = ClipboardStore(folder: folder)
+        await store.load(at: epoch)
+        let ids = store.history.entries.map(\.id)
+        #expect(await store.payloadMatches(ids: ids, query: "CREME BRULEE") == Set(ids))
+        #expect(await store.payloadMatches(ids: ids, query: "привет") == Set(ids))
+        #expect(await store.payloadMatches(ids: ids, query: "absent") == [])
+    }
+
+    @Test func aNewRevisionOnlyScansNewEntries() async throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = (0 ..< 30).map { longEntry($0, marker: "needle-\($0)") }
+        try await ClipboardDisk(folder: folder).save(ClipboardHistory(entries: first))
+        let store = ClipboardStore(folder: folder)
+        await store.load(at: epoch)
+        let search = ClipboardSearch()
+        let counts = CountLog()
+        let matcher: ClipboardPayloadMatcher = { ids, query in
+            await counts.add(ids.count)
+            return await store.payloadMatches(ids: ids, query: query)
+        }
+        let request = { (revision: UInt64) in ClipboardSearchRequest(query: "needle-", kind: nil, revision: revision) }
+
+        await search.update(history: store.history, request: request(1), payloads: matcher)
+        #expect(await counts.values.reduce(0, +) == 30)
+        await search.update(history: store.history, request: request(2), payloads: matcher)
+        #expect(await counts.values.reduce(0, +) == 30)
+        #expect(search.result.entries.count == 30)
+
+        store.add(ClipboardCapture(entry: longEntry(99, marker: "needle-new"), image: nil))
+        await search.update(history: store.history, request: request(3), payloads: matcher)
+        #expect(await counts.values.reduce(0, +) == 31)
+        #expect(search.result.entries.count == 31)
+    }
+}
+
 private actor CountLog {
     private(set) var values: [Int] = []
     func add(_ value: Int) { values.append(value) }

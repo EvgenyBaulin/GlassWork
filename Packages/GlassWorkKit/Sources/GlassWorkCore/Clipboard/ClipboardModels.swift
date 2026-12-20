@@ -68,7 +68,7 @@ public struct ClipboardEntry: Codable, Sendable, Equatable, Identifiable {
     /// True when `text` is only the first `summaryLimit` characters; the full text lives in the payload file.
     public private(set) var isSummary = false
     /// How much of a text stays in memory; the rest is read from disk when pasting or searching.
-    public static let summaryLimit = 300
+    public static let summaryLimit = 360
 
     public init(
         kind: ClipboardKind,

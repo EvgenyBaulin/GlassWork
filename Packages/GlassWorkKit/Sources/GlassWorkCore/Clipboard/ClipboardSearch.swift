@@ -22,7 +22,7 @@ public struct ClipboardSearchResult: Sendable {
     public let entries: [ClipboardEntry]
     public let pinned: [ClipboardEntry]
     public let recent: [ClipboardEntry]
-    public var ordered: [ClipboardEntry] { pinned + recent }
+    public let ordered: [ClipboardEntry]
     public let byID: Lookup
     public var sectionCount: Int { (pinned.isEmpty ? 0 : 1) + (recent.isEmpty ? 0 : 1) }
 
@@ -39,6 +39,7 @@ public struct ClipboardSearchResult: Sendable {
         self.entries = entries
         pinned = entries.filter(\.isPinned)
         recent = entries.filter { !$0.isPinned }
+        ordered = pinned + recent
         var positions: [UUID: Int] = [:]
         positions.reserveCapacity(entries.count)
         for (position, entry) in entries.enumerated()
@@ -47,11 +48,20 @@ public struct ClipboardSearchResult: Sendable {
     }
 }
 
+private struct ClipboardScanKey: Equatable {
+    let query: String
+    let kind: ClipboardKind?
+}
+
 @MainActor
 @Observable
 public final class ClipboardSearch {
     public private(set) var result: ClipboardSearchResult
     @ObservationIgnored private var generation: UInt64 = 0
+    /// What the payload scan already covered for the open query, so a new revision scans only new entries.
+    @ObservationIgnored private var scanKey: ClipboardScanKey?
+    @ObservationIgnored private var scanned: Set<UUID> = []
+    @ObservationIgnored private var scanHits: Set<UUID> = []
 
     public init(result: ClipboardSearchResult = ClipboardSearchResult()) {
         self.result = result
@@ -79,16 +89,28 @@ public final class ClipboardSearch {
         guard !Task.isCancelled, generation == current else { return }
         result = next
         guard let payloads, !request.query.isEmpty else { return }
+        let key = ClipboardScanKey(query: request.query, kind: request.kind)
+        if scanKey != key {
+            scanKey = key
+            scanned = []
+            scanHits = []
+        }
         let found = Set(next.entries.map(\.id))
         let pending = history.entries.filter {
-            $0.isSummary && !found.contains($0.id) && (request.kind == nil || $0.kind == request.kind)
+            $0.isSummary && !found.contains($0.id) && !scanned.contains($0.id)
+                && (request.kind == nil || $0.kind == request.kind)
         }
-        var hits = found
+        var hits = found.union(scanHits)
+        if hits.count != found.count {
+            result = ClipboardSearchResult(entries: history.entries.filter { hits.contains($0.id) })
+        }
         for start in stride(from: 0, to: pending.count, by: Self.chunkSize) {
             let chunk = pending[start ..< min(start + Self.chunkSize, pending.count)].map(\.id)
             let matched = await payloads(chunk, request.query)
             guard !Task.isCancelled, generation == current else { return }
+            scanned.formUnion(chunk)
             guard !matched.isEmpty else { continue }
+            scanHits.formUnion(matched)
             hits.formUnion(matched)
             result = ClipboardSearchResult(entries: history.entries.filter { hits.contains($0.id) })
         }

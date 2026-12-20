@@ -216,8 +216,9 @@ final class ClipboardController {
         useTask = Task {
             let imageData = await store.imageData(for: entry)
             // Long texts are kept as summaries in memory; the whole text comes from the cache or the disk.
-            let text = await store.fullText(for: entry)
-            guard !Task.isCancelled, entry.kind != .image || imageData != nil else { return }
+            let fullText = await store.fullText(for: entry)
+            // An unreadable payload must not paste the cut summary.
+            guard !Task.isCancelled, entry.kind != .image || imageData != nil, let text = fullText else { return }
             write(entry, text: text, plainText: plain, imageData: imageData)
             guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
             // Wait for the panel to close and the destination to take the keyboard back.
