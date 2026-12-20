@@ -424,7 +424,8 @@ struct WidgetTile: View {
     }
 
     var body: some View {
-        let content = ItemContent.content(module, monitor: monitor, style: .compact)
+        let options = [.todos, .weather, .worldClocks].contains(module) ? panelActions.moduleOptions(module) : [:]
+        let content = ItemContent.content(module, monitor: monitor, style: .compact, options: options)
         Button {
             if press.released() {
                 click()

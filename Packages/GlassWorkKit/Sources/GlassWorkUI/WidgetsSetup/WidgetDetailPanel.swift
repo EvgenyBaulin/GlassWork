@@ -56,23 +56,19 @@ struct WidgetDetailPanel: View {
 
     @ViewBuilder
     private var dataRows: some View {
-        if kind == .weather || kind.hasWidgetOptions {
+        if kind.hasWidgetOptions {
             Text(loc("Data")).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(SetupStyle.dataTitle)
-        }
-        if kind == .weather {
-            row(loc("Place")) { placeChip }
-            row(loc("Units")) { unitChip }
-        } else if kind.hasWidgetOptions {
             row(loc("Options")) {
-                Button(action: openOptions) {
-                    Text(loc("Open…"))
-                        .font(.system(size: 11.5, weight: .medium))
-                        .padding(.horizontal, 9)
-                        .frame(height: 24)
-                        .background(SetupStyle.control, in: .rect(cornerRadius: 6))
-                        .contentShape(.rect(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
+                Button(loc("Open…"), action: openOptions).buttonStyle(.bordered).controlSize(.small)
+            }
+            if [.todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock]
+                .contains(kind)
+            {
+                Text(loc("Shared settings apply here. To override one desktop widget, use Edit Widget on the desktop."))
+                    .font(.system(size: 11)).foregroundStyle(SetupStyle.note).fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
             }
         }
     }
@@ -82,41 +78,7 @@ struct WidgetDetailPanel: View {
             Text(title).font(.system(size: 12))
             Spacer(minLength: 0)
             control()
-        }
-        .frame(height: 26)
-    }
-
-    private var placeChip: some View {
-        let title = weather.useCurrentLocation ? loc("Current location") : weather.places.first?
-            .name ?? loc("Not chosen")
-        return SetupChip(title: title) {
-            Button(loc("Current location")) {
-                store.update { $0.weather.useCurrentLocation = true }
-            }
-            ForEach(weather.places) { place in
-                Button(place.name) {
-                    store.update { settings in
-                        settings.weather.useCurrentLocation = false
-                        guard let index = settings.weather.places.firstIndex(of: place) else { return }
-                        settings.weather.places.insert(settings.weather.places.remove(at: index), at: 0)
-                    }
-                }
-            }
-        }
-    }
-
-    private var unit: TemperatureUnit {
-        store.settings.module(.sensors)?.options.choice(ItemOption.temperatureUnit, default: .system) ?? .system
-    }
-
-    private var unitChip: some View {
-        SetupChip(title: unit.title) {
-            ForEach(TemperatureUnit.allCases, id: \.self) { choice in
-                Button(choice.title) {
-                    store.update { $0.update(.sensors) { $0.options[ItemOption.temperatureUnit] = choice.rawValue } }
-                }
-            }
-        }
+        }.frame(height: 26)
     }
 
     /// How often the widget reads new data. macOS decides the exact moment.
@@ -126,16 +88,6 @@ struct WidgetDetailPanel: View {
         case 1: return loc("Refreshes about every minute. macOS picks the exact moment.")
         case 60: return loc("Refreshes about every hour. macOS picks the exact moment.")
         default: return loc("Refreshes about every \(minutes) minutes. macOS picks the exact moment.")
-        }
-    }
-}
-
-private extension TemperatureUnit {
-    var title: String {
-        switch self {
-        case .system: loc("System")
-        case .celsius: "°C"
-        case .fahrenheit: "°F"
         }
     }
 }

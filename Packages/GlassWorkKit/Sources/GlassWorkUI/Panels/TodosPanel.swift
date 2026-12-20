@@ -61,7 +61,8 @@ struct TodosPanelContent: View {
 
     var body: some View {
         let filter = pickedFilter ?? options.defaultFilter
-        let items = filter.apply(to: todos, now: now)
+        let available = options.arranged(todos, now: now)
+        let items = filter.apply(to: available, now: now)
         PanelFrame(
             module: .todos,
             subtitle: loc("from Reminders"),
@@ -71,13 +72,13 @@ struct TodosPanelContent: View {
             if access == .granted {
                 TodoFilterPicker(
                     filter: Binding(get: { filter }, set: { pickedFilter = $0 }),
-                    counts: TodoFilter.counts(in: todos, now: now)
+                    counts: TodoFilter.counts(in: available, now: now)
                 )
                 if items.isEmpty {
                     AllClear()
                 }
                 // Ticked items stay on the list for a while, so a slip can be undone.
-                list(items + (filter == .all ? todos.filter(\.isCompleted) : [])).padding(.top, 3)
+                list(options.limited(items + (filter == .all ? available.filter(\.isCompleted) : []))).padding(.top, 3)
                 if let undoItem {
                     UndoToast(message: loc("Completed")) {
                         toggle(undoItem, false)
@@ -107,7 +108,7 @@ struct TodosPanelContent: View {
     private func list(_ shown: [TodoItem]) -> some View {
         let groups = TodoGroup.groups(of: shown)
         VStack(alignment: .leading, spacing: 0) {
-            if options.groupsByList, groups.count > 1 {
+            if options.groupsByList, options.showsList, groups.count > 1 {
                 ForEach(groups) { group in
                     TodoGroupHeader(name: group.name, color: group.color).padding(.bottom, 8)
                     KeyboardNavigationRows(group.items, activate: activate) { row($0) }
@@ -125,7 +126,13 @@ struct TodosPanelContent: View {
 
     private func row(_ item: TodoItem) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            TodoRow(item: item, now: now) {
+            TodoRow(
+                item: item,
+                now: now,
+                showsDue: options.showsDue,
+                showsList: options.showsList && !options.groupsByList,
+                showsPriority: options.showsPriority
+            ) {
                 activate(item)
             }
             EverydayDivider(isRow: true)
@@ -273,13 +280,16 @@ struct AllClear: View {
 struct TodoRow: View {
     let item: TodoItem
     var now = Date()
+    var showsDue = true
+    var showsList = false
+    var showsPriority = true
     let toggle: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = EverydayInk(scheme: scheme)
         let color = Color(hex: item.listColor)
-        let due = item.isCompleted ? nil : item.due
+        let due = item.isCompleted || !showsDue ? nil : item.due
         HStack(alignment: .top, spacing: 10) {
             Button(action: toggle) {
                 circle(color).frame(width: 18, height: 18).contentShape(Circle())
@@ -288,19 +298,21 @@ struct TodoRow: View {
             .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 title(color, ink: ink)
-                if let due {
-                    Text(TodoDueText.text(due, now: now))
+                if due != nil || showsList {
+                    let detail = [showsList ? item.listName : nil, due.map { TodoDueText.text($0, now: now) }]
+                        .compactMap(\.self).joined(separator: " · ")
+                    Text(detail)
                         .font(.system(size: 11))
-                        .foregroundStyle(dueColor(due, ink: ink))
+                        .foregroundStyle(due.map { dueColor($0, ink: ink) } ?? ink.caption)
                 }
             }
             .lineLimit(1)
             Spacer(minLength: 0)
-            if item.isFlagged, !item.isCompleted {
+            if showsPriority, item.isFlagged, !item.isCompleted {
                 EverydayGlyph(name: "TodosFlag", width: 14, height: 14, box: 14).padding(.top, 2)
             }
         }
-        .frame(height: due == nil ? 24 : 36, alignment: .top)
+        .frame(height: due == nil && !showsList ? 24 : 36, alignment: .top)
     }
 
     @ViewBuilder
@@ -315,7 +327,7 @@ struct TodoRow: View {
 
     private func title(_ color: Color, ink: EverydayInk) -> some View {
         var text = AttributedString()
-        if item.level != .none, !item.isCompleted {
+        if showsPriority, item.level != .none, !item.isCompleted {
             var marks = AttributedString(item.level.marks + " ")
             marks.font = .system(size: 13, weight: .bold)
             marks.foregroundColor = color

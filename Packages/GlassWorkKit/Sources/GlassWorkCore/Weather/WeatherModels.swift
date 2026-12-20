@@ -25,6 +25,7 @@ public struct WeatherPlace: Codable, Sendable, Equatable, Hashable, Identifiable
 }
 
 public struct WeatherSettings: Codable, Sendable, Equatable {
+    public var options = WeatherOptions()
     public var places: [WeatherPlace] = []
     /// Off until the user turns it on; macOS is not asked for the position before that.
     public var useCurrentLocation = false
@@ -36,11 +37,12 @@ public struct WeatherSettings: Codable, Sendable, Equatable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case places, useCurrentLocation, refreshMinutes
+        case places, useCurrentLocation, refreshMinutes, options
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        options = try container.decodeIfPresent(WeatherOptions.self, forKey: .options) ?? WeatherOptions()
         places = try container.decodeIfPresent([WeatherPlace].self, forKey: .places) ?? []
         useCurrentLocation = try container.decodeIfPresent(Bool.self, forKey: .useCurrentLocation) ?? false
         refreshMinutes = try container.decodeIfPresent(Int.self, forKey: .refreshMinutes) ?? Self.defaultRefreshMinutes

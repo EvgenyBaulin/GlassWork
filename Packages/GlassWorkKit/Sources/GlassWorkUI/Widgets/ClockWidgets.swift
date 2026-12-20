@@ -9,6 +9,9 @@ struct TimeContext {
     /// False in WidgetKit, which refreshes once a minute. True draws fixed times, for snapshots.
     let showsSeconds: Bool
 
+    var clockOptions: WorldClockOptions { snapshot.worldClockOptions ?? WorldClockOptions() }
+    var displaysSeconds: Bool { clockOptions.seconds.resolves(showsSeconds) }
+
     var places: [ClockPlace] {
         ClockPlace.list(snapshot)
     }
@@ -23,7 +26,9 @@ struct TimeContext {
 
     /// A configured main clock uses the selected city's date as well as its time.
     func date(_ style: Date.FormatStyle) -> String {
-        guard snapshot.usesSelectedClockCity == true else { return now.formatted(style) }
+        guard clockOptions.showsDate else { return "" }
+        guard snapshot.usesSelectedClockCity == true || !clockOptions.primaryCityID.isEmpty
+        else { return now.formatted(style.regional) }
         var regional = style.regional
         regional.timeZone = ClockPlace.primary(snapshot).zone
         return now.formatted(regional)
@@ -36,8 +41,10 @@ struct TimeContext {
 
     /// "Week 45 · Day 306".
     var weekAndDay: String {
+        guard clockOptions.showsDate else { return "" }
         var calendar = RegionalFormat.calendar
-        if snapshot.usesSelectedClockCity == true { calendar.timeZone = ClockPlace.primary(snapshot).zone }
+        if snapshot.usesSelectedClockCity == true || !clockOptions.primaryCityID
+            .isEmpty { calendar.timeZone = ClockPlace.primary(snapshot).zone }
         let week = calendar.component(.weekOfYear, from: now)
         let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
         return "\(loc("Week \(week)")) · \(loc("Day \(day)"))"
@@ -55,7 +62,7 @@ struct AnalogClockWidget: View {
     var body: some View {
         switch context.size {
         case .small:
-            AnalogDial(time: context.local, showsSeconds: context.showsSeconds, label: here.code)
+            AnalogDial(time: context.local, showsSeconds: context.displaysSeconds, label: here.code)
         case .medium:
             HStack(spacing: 10) {
                 ForEach(context.places.prefix(4)) { place in
@@ -65,7 +72,10 @@ struct AnalogClockWidget: View {
         case .large:
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 16) {
-                    AnalogDial(time: context.local, showsSeconds: context.showsSeconds).frame(width: 112, height: 112)
+                    AnalogDial(time: context.local, showsSeconds: context.displaysSeconds).frame(
+                        width: 112,
+                        height: 112
+                    )
                     localFacts
                     Spacer(minLength: 0)
                 }
@@ -77,7 +87,7 @@ struct AnalogClockWidget: View {
             HStack(spacing: 18) {
                 AnalogDial(
                     time: context.local,
-                    showsSeconds: context.showsSeconds,
+                    showsSeconds: context.displaysSeconds,
                     label: here.name.uppercased()
                 )
                 Divider()
@@ -109,8 +119,12 @@ struct AnalogClockWidget: View {
             VStack(spacing: 8) {
                 ForEach(context.cities.prefix(limit)) { place in
                     HStack(spacing: 10) {
-                        AnalogDial(time: place.time(at: context.now), showsSeconds: false, shadesByDaylight: true)
-                            .frame(width: 34, height: 34)
+                        AnalogDial(
+                            time: place.time(at: context.now),
+                            showsSeconds: context.clockOptions.seconds.resolves(false),
+                            shadesByDaylight: true
+                        )
+                        .frame(width: 34, height: 34)
                         PlaceRow(place: place, now: context.now, timeSize: 17)
                     }
                 }
@@ -160,10 +174,14 @@ struct NumeralsClockWidget: View {
     var body: some View {
         switch context.size {
         case .small:
-            AnalogDial(time: context.local, numerals: true, showsSeconds: false)
+            AnalogDial(time: context.local, numerals: true, showsSeconds: context.clockOptions.seconds.resolves(false))
         case .medium:
             HStack(spacing: 16) {
-                AnalogDial(time: context.local, numerals: true, showsSeconds: false)
+                AnalogDial(
+                    time: context.local,
+                    numerals: true,
+                    showsSeconds: context.clockOptions.seconds.resolves(false)
+                )
                 VStack(alignment: .leading, spacing: 3) {
                     ClockFigure(place: here, now: now, size: 38)
                     orange(weekday)
@@ -179,7 +197,7 @@ struct NumeralsClockWidget: View {
             }
         case .large:
             VStack(spacing: 10) {
-                AnalogDial(time: context.local, numerals: true, showsSeconds: context.showsSeconds)
+                AnalogDial(time: context.local, numerals: true, showsSeconds: context.displaysSeconds)
                     .frame(maxHeight: 220)
                 HStack(spacing: 8) {
                     ForEach(context.cities.prefix(3)) { place in
@@ -196,7 +214,7 @@ struct NumeralsClockWidget: View {
             }
         case .extraLarge:
             HStack(spacing: 24) {
-                AnalogDial(time: context.local, numerals: true, showsSeconds: context.showsSeconds)
+                AnalogDial(time: context.local, numerals: true, showsSeconds: context.displaysSeconds)
                 VStack(alignment: .leading, spacing: 5) {
                     ClockFigure(place: here, now: now, size: 50)
                     orange(context.longDate.uppercased())
@@ -420,7 +438,7 @@ struct FlipClockWidget: View {
     /// WidgetKit refreshes once a minute, so seconds would be wrong there.
     private var smallCaption: String {
         let date = context.date(.dateTime.month(.abbreviated).day())
-        return context.showsSeconds ? "\(date) · \(second) \(loc("s"))" : date
+        return context.displaysSeconds ? "\(date) · \(second) \(loc("s"))" : date
     }
 
     private var weekday: some View {
@@ -440,7 +458,7 @@ struct FlipClockWidget: View {
 
     @ViewBuilder
     private func seconds(cardHeight: CGFloat) -> some View {
-        if context.showsSeconds {
+        if context.displaysSeconds {
             VStack(alignment: .leading, spacing: 2) {
                 FlipCard(text: second, height: cardHeight).frame(width: cardHeight * 1.25)
                 Text(loc("seconds")).font(.system(size: 9)).foregroundStyle(.secondary)

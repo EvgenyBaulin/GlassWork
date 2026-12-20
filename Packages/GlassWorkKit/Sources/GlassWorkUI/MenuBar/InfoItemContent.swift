@@ -75,11 +75,12 @@ extension ItemContent {
             empty.isDimmed = store.status == .loading
             return empty
         }
-        var content = ItemContent(figure: Format.degrees(report.current.temperature), template: "-88°")
+        var content = ItemContent(figure: store.settings.options.degrees(report.current.temperature), template: "-88°")
         content.symbol = store.isStale ? "icloud.slash" : report.current.condition.symbol(isDay: report.current.isDay)
         content.label = report.place.isCurrentLocation ? nil : String(report.place.name.prefix(3)).uppercased()
         content.isDimmed = store.isStale
-        content.values = report.hours.prefix(12).map(\.temperature)
+        content.values = report.hours.prefix(store.settings.options.hourCount(capacity: 12))
+            .map { store.settings.options.temperatureValue($0.temperature) }
         content.domain = padded(content.values ?? [])
         return content
     }

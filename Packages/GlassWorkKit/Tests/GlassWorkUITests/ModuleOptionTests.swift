@@ -453,11 +453,6 @@ struct ModuleOptionSnapshotTests {
     }
 
     @Test(arguments: [true, false])
-    func todos(dark: Bool) {
-        snapshot(.todos, height: 320, name: "todos", dark: dark)
-    }
-
-    @Test(arguments: [true, false])
     func eject(dark: Bool) {
         snapshot(.eject, height: 260, name: "eject", dark: dark)
     }

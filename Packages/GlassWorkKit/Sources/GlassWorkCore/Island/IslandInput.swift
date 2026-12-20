@@ -48,6 +48,7 @@ public struct IslandInput: Sendable, Equatable {
     public var cpu: CPUSample?
     public var memory: MemorySample?
     public var weather: WeatherReport?
+    public var weatherOptions = WeatherOptions()
     /// The configured pairs in order, those with a quote.
     public var rates: [RateQuote] = []
     /// The host decides whether automatic opening would interrupt the current app.
@@ -85,6 +86,7 @@ public struct IslandInput: Sendable, Equatable {
         cpu = monitor.cpu
         memory = monitor.memory
         weather = monitor.weather.primaryReport
+        weatherOptions = monitor.weather.settings.options
         rates = monitor.rates.settings.pairs.compactMap(monitor.rates.snapshot.quote(for:))
         isKeepingAwake = monitor.everyday.isKeepingAwake
         keepAwakeEnds = monitor.everyday.keepAwakeEnds
@@ -95,6 +97,7 @@ public struct IslandInput: Sendable, Equatable {
         clipboardEntry = monitor.clipboard.history.entries.first
         deviceBatteries = monitor.deviceBatteries
         rain = monitor.weather.isActive ? IslandRain.reading(from: monitor.weather.primaryReport, now: Date()) : nil
+        rain?.weatherOptions = monitor.weather.settings.options
         clipboardImageURL = clipboardEntry.flatMap { monitor.clipboard.imageURL(for: $0) }
     }
 }

@@ -168,14 +168,22 @@ public struct WidgetFace: View {
             case .uptime: UptimeWidget(size: size, snapshot: snapshot, now: now)
             case .digitalClock:
                 DigitalClockWidget(
-                    size: size, now: now, cities: snapshot.everyday.cities, showsSeconds: showsSeconds
+                    size: size, now: now, cities: snapshot.everyday.cities, showsSeconds: showsSeconds,
+                    localZone: ClockPlace.primary(snapshot).zone,
+                    options: snapshot.worldClockOptions ?? WorldClockOptions(),
+                    primaryLabel: ClockPlace.primary(snapshot).name
                 )
             case .commands: CommandsWidget(size: size, snapshot: snapshot)
             case .endpoints: EndpointsWidget(size: size, snapshot: snapshot)
             case .githubReviews: ReviewsWidget(size: size, snapshot: snapshot, now: now)
             case .githubActions: ActionsWidget(size: size, snapshot: snapshot, now: now)
             case .contributions: ContributionsWidget(size: size, snapshot: snapshot)
-            case .modularClock: ModularClockWidget(size: size, now: now)
+            case .modularClock: ModularClockWidget(
+                    size: size,
+                    now: now,
+                    options: snapshot.worldClockOptions ?? WorldClockOptions(),
+                    localZone: ClockPlace.primary(snapshot).zone
+                )
             case .calendarMonth: CalendarMonthWidget(now: now, eventDays: snapshot.calendarEventDays ?? [])
             case .upNext: UpNextWidget(size: size, snapshot: snapshot, now: now)
             case .endsIn: EndsInWidget(size: size, snapshot: snapshot, now: now)

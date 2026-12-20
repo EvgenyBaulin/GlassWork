@@ -96,6 +96,10 @@ extension AppModel {
             calendarIDs: ids,
             includesMonth: calendars.contains { $0.kind == WidgetKind.calendarMonth.rawValue }
         )
+        let taskLists = Set(widgets.filter { $0.kind == WidgetKind.todo.rawValue }.flatMap {
+            $0.widgetConfigurationIntent(of: TasksWidgetIntent.self)?.selection.todoListIDs ?? []
+        })
+        monitor.agenda.configureTaskWidgets(listIDs: taskLists)
         let usesLocation = widgets.contains {
             $0.kind == WidgetKind.weather.rawValue
                 && $0.widgetConfigurationIntent(of: WeatherWidgetIntent.self)?.selection.weatherCityID
