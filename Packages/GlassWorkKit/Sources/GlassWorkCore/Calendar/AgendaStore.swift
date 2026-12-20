@@ -52,6 +52,20 @@ public final class AgendaStore {
         }
     }
 
+    public private(set) var widgetEvents: [AgendaEvent] = []
+    public private(set) var widgetMonth: WidgetCalendarMonth?
+    public private(set) var loadedWidgetCalendarIDs: Set<String> = []
+    @ObservationIgnored private var widgetCalendarIDs: Set<String> = []
+    @ObservationIgnored private var hasMonthWidget = false
+
+    /// Only explicitly selected calendars and the global set are read, while a calendar widget is placed.
+    public func configureWidgets(calendarIDs: Set<String>, includesMonth: Bool) {
+        guard calendarIDs != widgetCalendarIDs || includesMonth != hasMonthWidget else { return }
+        widgetCalendarIDs = calendarIDs
+        hasMonthWidget = includesMonth
+        if eventsAccess == .granted { loadEvents() }
+    }
+
     @ObservationIgnored private let store = EKEventStore()
 
     public init() {
@@ -176,10 +190,11 @@ public final class AgendaStore {
     private func loadEvents() {
         let start = Calendar.current.startOfDay(for: Date())
         let end = Calendar.current.date(byAdding: .day, value: 14, to: start) ?? start.addingTimeInterval(86400 * 14)
-        let shortEnd = start.addingTimeInterval(86400 * 2)
+        let shortEnd = Calendar.current.date(byAdding: .day, value: 2, to: start) ?? end
         let all = store.calendars(for: .event)
         calendars = all.map(Self.calendarChoice).sorted { ($0.account, $0.title) < ($1.account, $1.title) }
         let shown = all.filter { calendarOptions.shows(Self.calendarChoice($0)) }
+        loadWidgetEvents(all: all, global: shown, start: start, end: end)
         // An empty list would mean every calendar to EventKit, as nil does not.
         guard !shown.isEmpty else {
             loadedEvents = []
@@ -191,6 +206,31 @@ public final class AgendaStore {
         loadedOutlook = store.events(matching: predicate).map(Self.agendaEvent).sorted { $0.start < $1.start }
         loadedEvents = loadedOutlook.filter { $0.start < shortEnd }
         eventsLoaded = true
+    }
+
+    private func loadWidgetEvents(all: [EKCalendar], global: [EKCalendar], start: Date, end: Date) {
+        let ids = widgetCalendarIDs.union(hasMonthWidget ? Set(global.map(\.calendarIdentifier)) : [])
+        let selected = all.filter { ids.contains($0.calendarIdentifier) }
+        loadedWidgetCalendarIDs = Set(selected.map(\.calendarIdentifier))
+        widgetMonth = nil
+        guard !selected.isEmpty else {
+            widgetEvents = []
+            return
+        }
+        let month = Calendar.current.dateInterval(of: .month, for: start)
+        let predicate = store.predicateForEvents(
+            withStart: hasMonthWidget ? month?.start ?? start : start,
+            end: hasMonthWidget ? max(month?.end ?? end, end) : end,
+            calendars: selected
+        )
+        let events = store.events(matching: predicate).map(Self.agendaEvent)
+        widgetEvents = WidgetInstanceData.boundedEvents(events.filter { $0.end > start && $0.start < end })
+        if hasMonthWidget {
+            let options = calendarOptions.selecting(loadedWidgetCalendarIDs, among: calendars)
+            widgetMonth = WidgetCalendarMonth(
+                events: options.apply(to: events, at: start, limitsTime: false), month: start
+            )
+        }
     }
 
     private static func calendarChoice(_ calendar: EKCalendar) -> CalendarChoice {

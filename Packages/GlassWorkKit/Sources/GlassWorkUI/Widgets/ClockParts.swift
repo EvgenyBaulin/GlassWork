@@ -12,7 +12,12 @@ struct ClockPlace: Identifiable {
         let cities = snapshot.everyday.cities.compactMap { city in
             city.zone.map { ClockPlace(id: city.id, name: city.name, zone: $0) }
         }
-        return (includesLocal ? [local] : []) + cities
+        return (includesLocal && snapshot.usesSelectedClockCity != true ? [local] : []) + cities
+    }
+
+    static func primary(_ snapshot: WidgetSnapshot) -> ClockPlace {
+        if snapshot.usesSelectedClockCity == true, let city = list(snapshot, includesLocal: false).first { return city }
+        return .local
     }
 
     static var local: ClockPlace {

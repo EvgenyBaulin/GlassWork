@@ -271,13 +271,13 @@ struct ModularClockKindWidget: Widget {
 
 struct CalendarMonthKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.calendarMonth)
+        instanceConfiguration(.calendarMonth, intent: CalendarWidgetIntent.self)
     }
 }
 
 struct UpNextKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.upNext)
+        instanceConfiguration(.upNext, intent: CalendarWidgetIntent.self)
     }
 }
 
@@ -367,25 +367,25 @@ struct ContributionsKindWidget: Widget {
 
 struct ClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.clock)
+        instanceConfiguration(.clock, intent: WorldClockWidgetIntent.self)
     }
 }
 
 struct NumeralsClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.numeralsClock)
+        instanceConfiguration(.numeralsClock, intent: WorldClockWidgetIntent.self)
     }
 }
 
 struct MinimalClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.minimalClock)
+        instanceConfiguration(.minimalClock, intent: WorldClockWidgetIntent.self)
     }
 }
 
 struct FlipClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.flipClock)
+        instanceConfiguration(.flipClock, intent: WorldClockWidgetIntent.self)
     }
 }
 
@@ -445,13 +445,13 @@ struct FansKindWidget: Widget {
 
 struct WeatherKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.weather)
+        instanceConfiguration(.weather, intent: WeatherWidgetIntent.self)
     }
 }
 
 struct RatesKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.rates)
+        instanceConfiguration(.rates, intent: RatesWidgetIntent.self)
     }
 }
 
@@ -541,7 +541,7 @@ struct GitHubKindWidget: Widget {
 
 struct TodayKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.todayAtAGlance)
+        instanceConfiguration(.todayAtAGlance, intent: CalendarWidgetIntent.self)
     }
 }
 

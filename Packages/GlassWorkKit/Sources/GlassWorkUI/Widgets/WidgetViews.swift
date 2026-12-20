@@ -176,7 +176,7 @@ public struct WidgetFace: View {
             case .githubActions: ActionsWidget(size: size, snapshot: snapshot, now: now)
             case .contributions: ContributionsWidget(size: size, snapshot: snapshot)
             case .modularClock: ModularClockWidget(size: size, now: now)
-            case .calendarMonth: CalendarMonthWidget(now: now)
+            case .calendarMonth: CalendarMonthWidget(now: now, eventDays: snapshot.calendarEventDays ?? [])
             case .upNext: UpNextWidget(size: size, snapshot: snapshot, now: now)
             case .endsIn: EndsInWidget(size: size, snapshot: snapshot, now: now)
             case .todo: TodoWidget(size: size, snapshot: snapshot, now: now)
