@@ -39,6 +39,10 @@ final class DetachedPanels {
         self.model = model
     }
 
+    var modules: [ModuleID] {
+        Array(windows.keys)
+    }
+
     var isEmpty: Bool {
         windows.isEmpty
     }

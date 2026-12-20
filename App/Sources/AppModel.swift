@@ -65,7 +65,8 @@ final class AppModel {
         refreshSeconds: min(store.settings.widgets.refreshSeconds, 60)
     )
     let shortcuts = ShortcutCenter()
-    private var hasOpenPanel = false
+    private var openPanel = PanelDemand.none
+    private var snapshotGate = SnapshotWriteGate()
     private var isSettingsOpen = false
     private var visibleSection: MainSection?
     private var isQuickQuitOpen = false
@@ -134,28 +135,6 @@ final class AppModel {
         if !store.settings.welcomeCompleted {
             settingsWindow.showWelcome()
         }
-    }
-
-    var actions: PanelActions {
-        PanelActions(
-            openSettings: { [weak self] module in self?.showSettings(module: module) },
-            detach: { [weak self] module in self?.panels.detach(module) },
-            attach: { [weak self] module in self?.panels.attach(module) },
-            openApp: { bundleID in
-                guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
-                NSWorkspace.shared.openApplication(at: url, configuration: .init())
-            },
-            openURL: { NSWorkspace.shared.open($0) },
-            quit: { [weak self] in self?.quit($0, force: $1) },
-            showInFinder: { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: $0)]) },
-            updateSettings: { [weak self] change in self?.store.update(change) },
-            updateState: { [weak self] change in self?.store.update(undoable: false, change) },
-            useClipboardEntry: { [weak self] entry, plain in self?.clipboard.use(entry, plainText: plain) },
-            isPasteAllowed: { Accessibility.isTrusted },
-            openFanCurves: { [weak self] in self?.showFanCurves() },
-            moduleOptions: { [weak self] in self?.store.settings.module($0)?.options ?? [:] },
-            openMainSection: { [weak self] in self?.showMainWindow($0) }
-        )
     }
 
     /// Gives the system Dock back when the app quits.
@@ -231,11 +210,12 @@ final class AppModel {
         panels.toggleHub(from: statusBar.hubButton)
     }
 
-    func panelsChanged(hasOpenPanel: Bool) {
-        self.hasOpenPanel = hasOpenPanel
+    func panelsChanged(_ demand: PanelDemand) {
+        openPanel = demand
         updateDemand()
         dock.cardsChanged()
-        if hasOpenPanel {
+        // Demand is set first, so the panel's first reading is the one this asks for.
+        if demand.isOpen {
             monitor.refresh()
             monitor.apps.refresh()
         }
@@ -326,7 +306,8 @@ final class AppModel {
     /// Network modules ask only while they are in the bar or a panel can show them.
     private func isWanted(_ module: ModuleID) -> Bool {
         let mode = store.settings.module(module)?.mode
-        return mode == .menuBar || (hasOpenPanel && mode != .off) || store.settings.dock.shownWidgets.contains(module)
+        return mode == .menuBar || (openPanel.isFull && mode != .off) || store.settings.dock.shownWidgets
+            .contains(module)
     }
 
     private func updateDemand() {
@@ -335,11 +316,13 @@ final class AppModel {
         // What reads on every tick whatever the menu bar shows: charts on the desktop and the main window.
         let base = MonitorDemand(widgets: placed.filter(\.keepsHistory))
             .adding(visibleSection?.monitorDemand ?? MonitorDemand())
+            // A panel that needs only a few readings asks for just those; any other asks for everything below.
+            .adding(openPanel.readings)
         var demand = base
         // A widget in the Dock shows a live figure, just as a menu bar item does.
         let docked = store.settings.dock.shownWidgets
         let modes = store.settings.modules.filter { $0.mode == .menuBar }.map(\.id) + docked
-        let everything = hasOpenPanel
+        let everything = openPanel.isFull
         demand.liveApps = demand.liveApps || everything || isQuickQuitOpen
         demand.cpu = demand.cpu || everything || modes.contains(.cpu) || modes.contains(.overview)
         demand.memory = demand.memory || everything || modes.contains(.memory) || modes.contains(.overview)
@@ -352,7 +335,7 @@ final class AppModel {
         demand.sensors = demand.sensors || everything || isSettingsOpen || modes.contains(.sensors)
             || modes.contains(.fans) || store.settings.alerts.isEnabled
         demand.sensorDetail = everything || isSettingsOpen ? .live : demand.sensorDetail
-        demand.processes = everything
+        demand.processes = demand.processes || everything
         // Only the menu bar and the Dock: slower metrics read at their own pace (owner's table, 2026-11-16).
         if !(everything || isSettingsOpen) {
             demand.paces = SampleKind.menuBarPaces(for: Set(modes)).filter { kind, _ in !base.wants(kind) }
@@ -430,7 +413,7 @@ final class AppModel {
 
     func publishSystemWidgets() async {
         await monitor.readForWidgets(systemWidgetKinds)
-        guard writeWidgetSnapshot(), !systemWidgetKinds.isEmpty else { return }
+        guard writeWidgetSnapshot(onlyIfChanged: true), !systemWidgetKinds.isEmpty else { return }
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -463,12 +446,21 @@ final class AppModel {
         return snapshot
     }
 
+    /// - Parameter onlyIfChanged: Skips the write when nothing but the date differs from the last one written
+    ///   (a fresh copy still goes out every quarter of an hour). Returns false then, so no timeline is reloaded.
     @discardableResult
-    func writeWidgetSnapshot() -> Bool {
+    func writeWidgetSnapshot(onlyIfChanged: Bool = false) -> Bool {
         var snapshot = makeWidgetSnapshot()
         // Has its own file, which changes with the track.
         snapshot.nowPlaying = nil
-        return (try? SnapshotStore().write(snapshot, for: WidgetSnapshot.key)) != nil
+        if onlyIfChanged, !snapshotGate.isNeeded(snapshot) {
+            PerfSignpost.event("WidgetSnapshot.skipped")
+            return false
+        }
+        PerfSignpost.event("WidgetSnapshot.write")
+        guard (try? SnapshotStore().write(snapshot, for: WidgetSnapshot.key)) != nil else { return false }
+        snapshotGate.didWrite(snapshot)
+        return true
     }
 }
 

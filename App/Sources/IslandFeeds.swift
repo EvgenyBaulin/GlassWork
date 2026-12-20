@@ -45,7 +45,13 @@ final class IslandFeeds {
 
     func setPaused(_ paused: Bool) {
         isPaused = paused
-        if !paused {
+        if paused {
+            brightnessTimer?.invalidate()
+            brightnessTimer = nil
+        } else {
+            if needs.brightness, brightnessTimer == nil {
+                startBrightnessTimer()
+            }
             pollBrightness()
             readDownloads()
         }
@@ -75,7 +81,7 @@ final class IslandFeeds {
             brightnessTimer?.invalidate()
             brightnessTimer = nil
             lastBrightness = nil
-            if new.brightness {
+            if new.brightness, !isPaused {
                 startBrightnessTimer()
             }
         }
@@ -196,6 +202,7 @@ final class IslandFeeds {
 
     private func pollBrightness() {
         guard !isPaused, needs.brightness, batteryRead == nil, var current = levels else { return }
+        PerfSignpost.event("IslandFeeds.brightness")
         let brightness = SystemLevelsReader.readBrightness()
         let previous = lastBrightness ?? current.brightness
         lastBrightness = brightness

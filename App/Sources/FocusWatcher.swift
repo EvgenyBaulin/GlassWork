@@ -65,6 +65,7 @@ final class FocusWatcher {
         fallback = Timer.scheduledTimer(withTimeInterval: Self.fallbackInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshIfFileMoved() }
         }
+        fallback?.tolerance = TimerTolerance.forInterval(Self.fallbackInterval)
     }
 
     private func watchFolder() {

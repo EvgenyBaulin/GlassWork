@@ -474,7 +474,7 @@ public final class NetGuardController {
                 proxyAlternative = LocalProxyDetector.alternative(
                     watched: watched, isDown: proxyReportedDown, detected: detected
                 )
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(10), tolerance: .seconds(2))
             }
         }
     }

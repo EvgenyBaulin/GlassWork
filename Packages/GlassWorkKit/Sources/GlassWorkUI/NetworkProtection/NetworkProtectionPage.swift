@@ -235,10 +235,11 @@ public struct NetworkProtectionPage: View {
                 NetGuardSettingsSection(controller: controller)
             }
             .task {
-                // The old filter is switched off by hand in System Settings, so the page keeps asking.
+                // The old filter is switched off by hand in System Settings, so the page keeps asking while it is
+                // open; the task ends with the page.
                 while !Task.isCancelled {
                     await legacy.refresh()
-                    try? await Task.sleep(for: .seconds(10))
+                    try? await Task.sleep(for: .seconds(30), tolerance: .seconds(10))
                 }
             }
         } else {
