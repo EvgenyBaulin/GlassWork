@@ -54,11 +54,11 @@ struct NetworkProtectionStatusModel: Equatable {
                 settings: settings
             )
             symbol = NetGuardText.symbol(display)
-        case .blocked:
+        case let .blocked(reason):
             kind = .trafficPaused
             tone = .bad
-            title = loc("On")
-            detail = NetGuardText.title(display, settings: settings)
+            title = reason == .proxyDown ? loc("Proxy not answering") : loc("On")
+            detail = Self.blockedDetail(display, settings: settings)
             symbol = NetGuardText.symbol(display)
         case let .unprotected(issue):
             switch issue {
@@ -76,6 +76,14 @@ struct NetworkProtectionStatusModel: Equatable {
             detail = NetGuardText.issue(issue)
             symbol = NetGuardText.symbol(display)
         }
+    }
+
+    private static func blockedDetail(_ display: NetGuardDisplay, settings: GuardSettings) -> String {
+        let reason = NetGuardText.title(display, settings: settings)
+        guard display == .blocked(.proxyDown) else { return reason }
+        let paused = settings.mode == .blockListed
+            ? loc("Listed traffic is paused.") : loc("Traffic outside the list is paused.")
+        return reason + ". " + paused
     }
 
     var tint: Color {

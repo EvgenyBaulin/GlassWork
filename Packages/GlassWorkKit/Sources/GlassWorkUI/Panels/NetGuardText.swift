@@ -65,12 +65,23 @@ public enum NetGuardText {
             case .tunnelLost: return loc("The VPN tunnel is gone")
             case .proxyDown:
                 guard let proxy = settings.proxyWatch else { return loc("The proxy is not responding") }
-                let endpoint = "\(proxy.host):\(proxy.port)"
+                let endpoint = proxy.displayAddress
                 return loc("Proxy \(endpoint) is not responding")
             case .strictAfterNetworkChange: return loc("Network changed, checking…")
             case .settingsUnreadable: return loc("The protection settings file can’t be read")
             }
         }
+    }
+
+    static func proxyCandidate(_ endpoint: ProxyEndpoint, watched: ProxyEndpoint) -> String {
+        endpoint.host == watched.host ? String(endpoint.port) : endpoint.displayAddress
+    }
+
+    static func proxyHint(watched: ProxyEndpoint, alternative: ProxyEndpoint) -> String {
+        let candidate = proxyCandidate(alternative, watched: watched)
+        return loc(
+            "Proxy \(watched.displayAddress) is not responding, but another is listening at \(candidate) — watch it?"
+        )
     }
 
     static func issue(_ issue: NetGuardFilterIssue) -> String {
@@ -116,7 +127,7 @@ public enum NetGuardText {
         if seconds < 60 {
             return loc("Checked \(seconds) s ago")
         }
-        let relative = RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
+        let relative = LocalizedFormat.relative(date, to: now)
         return loc("Checked \(relative)")
     }
 
@@ -130,6 +141,6 @@ public enum NetGuardText {
     }
 
     public static func countryName(_ code: String) -> String {
-        Locale.current.localizedString(forRegionCode: code.uppercased()) ?? code.uppercased()
+        AppLocalization.locale.localizedString(forRegionCode: code.uppercased()) ?? code.uppercased()
     }
 }

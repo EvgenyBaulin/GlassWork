@@ -215,8 +215,11 @@ final class ClipboardController {
         closeQuickPaste()
         useTask = Task {
             let imageData = await store.imageData(for: entry)
-            guard !Task.isCancelled, entry.kind != .image || imageData != nil else { return }
-            write(entry, plainText: plain, imageData: imageData)
+            // Long texts are kept as summaries in memory; the whole text comes from the cache or the disk.
+            let fullText = await store.fullText(for: entry)
+            // An unreadable payload must not paste the cut summary.
+            guard !Task.isCancelled, entry.kind != .image || imageData != nil, let text = fullText else { return }
+            write(entry, text: text, plainText: plain, imageData: imageData)
             guard store.settings.pasteOnClick, Accessibility.isTrusted else { return }
             // Wait for the panel to close and the destination to take the keyboard back.
             do { try await Task.sleep(for: Self.pasteDelay) } catch { return }
@@ -234,7 +237,7 @@ final class ClipboardController {
         board.setString(text, forType: .string)
     }
 
-    private func write(_ entry: ClipboardEntry, plainText: Bool, imageData: Data?) {
+    private func write(_ entry: ClipboardEntry, text: String, plainText: Bool, imageData: Data?) {
         let board = NSPasteboard.general
         board.clearContents()
         // Only a link has a richer form to give up. Images and files have no plain text to fall back to,
@@ -247,10 +250,10 @@ final class ClipboardController {
         case .file:
             board.writeObjects(entry.paths.map { URL(filePath: $0) as NSURL })
         case .link where !plainText:
-            board.setString(entry.text, forType: .URL)
-            board.setString(entry.text, forType: .string)
+            board.setString(text, forType: .URL)
+            board.setString(text, forType: .string)
         default:
-            board.setString(entry.text, forType: .string)
+            board.setString(text, forType: .string)
         }
         // Without this the next poll would take the app's own write for a new copy.
         lastChange = board.changeCount

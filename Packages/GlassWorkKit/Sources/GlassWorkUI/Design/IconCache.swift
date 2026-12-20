@@ -1,4 +1,5 @@
 import AppKit
+import GlassWorkCore
 
 /// Keeps only display-sized bitmaps, with hard count and byte limits across app and file icons.
 @MainActor
@@ -24,6 +25,12 @@ final class IconCache {
         precondition(countLimit > 0 && costLimit > 0)
         self.countLimit = countLimit
         self.costLimit = costLimit
+    }
+
+    /// Icons are loaded again on demand, so memory pressure may drop them all.
+    func removeAll() {
+        entries.removeAll()
+        totalCost = 0
     }
 
     func image(
@@ -84,5 +91,18 @@ final class IconCache {
         let image = NSImage(size: size)
         image.addRepresentation(rep)
         return image
+    }
+}
+
+/// Hooks the view-layer caches into the app-wide memory pressure reaction.
+public enum UIMemoryCaches {
+    /// Call once at launch. Each cache is rebuilt when a view next asks for it.
+    public static func registerForMemoryPressure() {
+        MemoryReliefCenter.register {
+            Task { @MainActor in
+                IconCache.shared.removeAll()
+                ArtworkCache.shared.removeAll()
+            }
+        }
     }
 }

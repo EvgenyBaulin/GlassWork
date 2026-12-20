@@ -93,6 +93,11 @@ public protocol UpdateSource: Sendable {
     var id: UpdateSourceID { get }
     var timeout: TimeInterval { get }
     func check() async throws -> [AvailableUpdate]
+    func check(context: UpdateCheckContext) async throws -> [AvailableUpdate]
+}
+
+public extension UpdateSource {
+    func check(context _: UpdateCheckContext) async throws -> [AvailableUpdate] { try await check() }
 }
 
 public enum UpdateError: Error, Sendable, Equatable {

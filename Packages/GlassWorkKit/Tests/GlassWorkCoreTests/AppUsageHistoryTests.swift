@@ -252,3 +252,64 @@ private struct EmptyTable: ProcessTable {
         ProcessFacts(pid: pid, parent: 1, responsible: pid, path: nil)
     }
 }
+
+struct AppUsageLogStreamingTests {
+    private func temporaryLog() -> AppUsageLog {
+        AppUsageLog(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "glasswork-apps-\(UUID().uuidString)/AppUsage.jsonl")
+        )
+    }
+
+    private func records(count: Int, from first: Int) -> [AppUsageRecord] {
+        (0 ..< count).map { number in
+            AppUsageRecord(
+                time: first + number * 600,
+                apps: Dictionary(
+                    uniqueKeysWithValues: (0 ..< 40)
+                        .map { ("com.example.app\($0)", [Double(number), 2.5]) }
+                )
+            )
+        }
+    }
+
+    @Test
+    func linesAcrossChunkBoundariesAreAllRead() throws {
+        let log = temporaryLog()
+        let all = records(count: 400, from: Int(start.timeIntervalSince1970))
+        for record in all { try log.append(record) }
+        let size = try #require(FileManager.default.attributesOfItem(atPath: log.url.path)[.size] as? Int)
+        #expect(size > AppUsageLog.chunkSize * 3)
+        #expect(log.load(now: start) == all)
+    }
+
+    @Test
+    func aLastLineWithoutNewlineIsRead() throws {
+        let log = temporaryLog()
+        let record = AppUsageRecord(time: Int(start.timeIntervalSince1970), apps: [id: [1, 2]])
+        try FileManager.default.createDirectory(
+            at: log.url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode(record).write(to: log.url)
+        #expect(log.load(now: start) == [record])
+    }
+
+    @Test
+    func compactionKeepsTheNewestLinesAndLeavesNoTemporaryFile() throws {
+        let log = temporaryLog()
+        let old = records(count: 300, from: Int(start.timeIntervalSince1970))
+        let later = start.addingTimeInterval(AppUsageHistory.retention + 300 * 600 + 3600)
+        let fresh = records(count: 300, from: Int(later.timeIntervalSince1970))
+        for record in old + fresh { try log.append(record) }
+        #expect(log.load(now: later) == fresh)
+        let text = try String(contentsOf: log.url, encoding: .utf8)
+        #expect(AppUsageLog.decode(text) == fresh)
+        let names = try FileManager.default.contentsOfDirectory(atPath: log.url.deletingLastPathComponent().path)
+        #expect(names == ["AppUsage.jsonl"])
+        // A second load finds nothing to drop and leaves the file as it is.
+        let before = try Data(contentsOf: log.url)
+        #expect(log.load(now: later) == fresh)
+        #expect(try Data(contentsOf: log.url) == before)
+    }
+}

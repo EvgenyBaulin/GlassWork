@@ -1,6 +1,7 @@
 import AppKit
 import GlassWorkCore
 import GlassWorkUI
+import Observation
 
 /// Owns automatic checks and the actions that need the app's workspace.
 @MainActor
@@ -8,7 +9,13 @@ final class SoftwareUpdatesController {
     private let model: UpdatesModel
     private var settings = UpdatesSettings()
     private var schedule = UpdatesSchedule()
-    private var task: Task<Void, Never>?
+    private var moduleEnabled = false
+    private var stopped = false
+    private lazy var timer = UpdatesTimer { [weak self] in
+        await self?.checkAutomatic()
+        self?.refreshSchedule()
+    }
+
     private var automaticCheck: Task<Void, Never>?
     private var workspaceObservers: [any NSObjectProtocol] = []
     private var sessionObservers: [any NSObjectProtocol] = []
@@ -18,25 +25,39 @@ final class SoftwareUpdatesController {
         model.open = { action in try await Self.open(action) }
         model.openTerminal = { updates in try await Self.openTerminal(updates) }
         observePauses()
+        observeSchedule()
     }
 
-    func apply(_ settings: UpdatesSettings) {
+    func apply(_ appSettings: AppSettings) {
+        let settings = appSettings.updates
         self.settings = settings
+        moduleEnabled = appSettings.module(.updates).map { $0.mode != .off } ?? false
         model.store.apply(settings)
-        guard task == nil else { return }
-        task = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(120))
-            while !Task.isCancelled {
-                await self?.checkAutomatic()
-                try? await Task.sleep(for: .seconds(60))
-            }
+        if !settings.autoCheck || !moduleEnabled { automaticCheck?.cancel() }
+        refreshSchedule()
+    }
+
+    private func observeSchedule() {
+        guard !stopped else { return }
+        withObservationTracking {
+            refreshSchedule()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeSchedule() }
         }
     }
 
+    private func refreshSchedule() {
+        let busy = model.hasRunningUpdate || model.store.isChecking
+        let due = schedule.nextRunDate(
+            lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+        )
+        timer.schedule(at: !stopped && !busy && !settings.enabledSources.isEmpty ? due : nil)
+    }
+
     func stop() {
-        task?.cancel()
+        stopped = true
+        timer.schedule(at: nil)
         automaticCheck?.cancel()
-        task = nil
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         sessionObservers.forEach(DistributedNotificationCenter.default().removeObserver)
         workspaceObservers = []
@@ -45,7 +66,10 @@ final class SoftwareUpdatesController {
 
     private func checkAutomatic() async {
         guard !model.hasRunningUpdate, !model.store.isChecking, !settings.enabledSources.isEmpty,
-              schedule.isDue(at: Date(), lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck)
+              schedule.isDue(
+                  at: Date(), lastCheck: model.store.lastCheckDate,
+                  automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+              )
         else { return }
         let previousCount = model.count
         let checking = Task { await model.check(ifDue: true) }
@@ -66,6 +90,7 @@ final class SoftwareUpdatesController {
         }
         model.store.isPaused = !schedule.pauseReasons.isEmpty
         if model.store.isPaused { automaticCheck?.cancel() }
+        refreshSchedule()
     }
 
     private func observePauses() {

@@ -23,8 +23,8 @@ struct ClipboardMetadataTests {
     @Test func previewsAreBoundedButSearchIncludesTheTail() {
         let text = String(repeating: "a", count: 100_000) + " needle"
         let entry = clipboardSample(text)
-        #expect(entry.title.count == 512)
-        #expect(entry.metadata.preview.count == 4096)
+        #expect(entry.title.count == 300)
+        #expect(entry.metadata.preview.count == 360)
         #expect(ClipboardHistory(entries: [entry]).matching("NEEDLE", kind: nil).count == 1)
         #expect(entry.text == text)
     }

@@ -29,6 +29,23 @@ struct NetworkProtectionStatusModelTests {
         #expect(model.tone == .bad)
     }
 
+    @Test(arguments: [BlockMode.blockListed, .allowOnlyListed])
+    func proxyDownNamesTheProblemAndPausedTraffic(mode: BlockMode) {
+        var settings = GuardSettings()
+        settings.proxyWatch = ProxyEndpoint(host: "127.0.0.1", port: 1080)
+        settings.mode = mode
+        let model = NetworkProtectionStatusModel(
+            display: .blocked(.proxyDown), settings: settings, pauseEnds: nil, legacyDetected: false
+        )
+        #expect(model.kind == .trafficPaused)
+        #expect(model.tone == .bad)
+        #expect(model.title == loc("Proxy not answering"))
+        #expect(model.detail?.contains("127.0.0.1:1080") == true)
+        let paused = mode == .blockListed
+            ? loc("Listed traffic is paused.") : loc("Traffic outside the list is paused.")
+        #expect(model.detail?.contains(paused) == true)
+    }
+
     @Test func aTimedPauseNamesTheEndAndWinsOverTheState() {
         let end = Date(timeIntervalSince1970: 1_800_000_000)
         let model = status(.off, pauseEnds: end)
@@ -87,5 +104,27 @@ struct NetworkProtectionStatusModelTests {
         #expect(NetworkProtectionPause.hour.end(from: now, calendar: calendar) == now.addingTimeInterval(3600))
         let tomorrow = NetworkProtectionPause.untilTomorrow.end(from: now, calendar: calendar)
         #expect(tomorrow == Date(timeIntervalSince1970: 1_800_057_600))
+    }
+}
+
+@Suite(.enabled(if: AppLocalization.available.contains("ru")))
+struct NetworkProtectionProxyLocalizationTests {
+    @Test func russianProxyStateAndUnits() {
+        AppLocalization.$override.withValue(.russian) {
+            let watched = ProxyEndpoint(host: "127.0.0.1", port: 1080)
+            let alternative = ProxyEndpoint(host: "127.0.0.1", port: 10808)
+            var settings = GuardSettings()
+            settings.proxyWatch = watched
+            let status = NetworkProtectionStatusModel(
+                display: .blocked(.proxyDown), settings: settings, pauseEnds: nil, legacyDetected: false
+            )
+            #expect(status.title == "Прокси не отвечает")
+            #expect(NetGuardText.proxyHint(watched: watched, alternative: alternative)
+                == "Прокси 127.0.0.1:1080 не отвечает, а на 10808 есть другой — следить за ним?")
+            #expect(CompactDuration.localized(40) == "40 с")
+            #expect(NetGuardText.countryName("DE") == "Германия")
+            let now = Date(timeIntervalSince1970: 1_800_000_000)
+            #expect(!NetGuardText.checked(now.addingTimeInterval(-120), now: now).contains("min"))
+        }
     }
 }

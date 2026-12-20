@@ -83,6 +83,9 @@ public final class NetGuardController {
     @ObservationIgnored private var proxyTask: Task<Void, Never>?
     @ObservationIgnored private var proxyEndpoint: ProxyEndpoint?
     @ObservationIgnored private var proxyReportedDown = false
+    public private(set) var proxyAlternative: ProxyEndpoint?
+    @ObservationIgnored private var proxyHintTask: Task<Void, Never>?
+    @ObservationIgnored private let proxyDetector: LocalProxyDetector
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
     @ObservationIgnored private var linkHealthTask: Task<Void, Never>?
@@ -101,10 +104,12 @@ public final class NetGuardController {
     init(
         names: XPCNames,
         store: NetGuardSettingsStore = NetGuardSettingsStore(),
-        siteLists: SiteListStore = SiteListStore()
+        siteLists: SiteListStore = SiteListStore(),
+        proxyDetector: LocalProxyDetector = LocalProxyDetector()
     ) {
         self.store = store
         self.siteLists = siteLists
+        self.proxyDetector = proxyDetector
         let checker = OverridableCountryChecker(sources: store.settings.sources)
         checker.setProxyOnlyNetwork(store.settings.proxyOnlyNetwork)
         self.checker = checker
@@ -267,9 +272,14 @@ public final class NetGuardController {
         installer.install()
     }
 
-    /// The local proxy macOS uses now, offered when the user turns on proxy watching.
-    public func systemProxy() -> ProxyEndpoint? {
-        SystemProxyDetector.current()
+    /// Offers an endpoint; only an explicit settings edit starts watching it.
+    public func detectLocalProxy() async -> ProxyEndpoint? {
+        await proxyDetector.detect()
+    }
+
+    public func useProxyAlternative() {
+        guard let endpoint = proxyAlternative else { return }
+        updateSettings { $0.proxyWatch = endpoint }
     }
 
     // MARK: Filter health
@@ -413,6 +423,7 @@ public final class NetGuardController {
         guard wanted != proxyEndpoint || (wanted != nil && proxyTask == nil) else { return }
         proxyTask?.cancel()
         proxyTask = nil
+        clearProxyHint()
         proxyEndpoint = wanted
         if proxyReportedDown {
             // The watched endpoint is gone or changed: the old "down" no longer applies.
@@ -435,10 +446,36 @@ public final class NetGuardController {
             log.info("netguard: proxy down")
             proxyReportedDown = true
             coordinator.handle(.proxyDown)
+            lookForProxyAlternative()
         case .recovered:
             log.info("netguard: proxy recovered")
             proxyReportedDown = false
+            clearProxyHint()
             coordinator.handle(.proxyRecovered)
+        }
+    }
+
+    private func clearProxyHint() {
+        proxyHintTask?.cancel()
+        proxyHintTask = nil
+        proxyAlternative = nil
+    }
+
+    /// Keep looking while the watched proxy is down, including when a client starts on a new port later.
+    /// This only updates the suggestion: the coordinator keeps the original proxy-down pause.
+    private func lookForProxyAlternative() {
+        clearProxyHint()
+        guard let watched = proxyEndpoint else { return }
+        proxyHintTask = Task { [weak self, proxyDetector] in
+            while !Task.isCancelled {
+                let detected = await proxyDetector.detect(excluding: watched)
+                guard !Task.isCancelled, let self,
+                      proxyEndpoint == watched, proxyReportedDown else { return }
+                proxyAlternative = LocalProxyDetector.alternative(
+                    watched: watched, isDown: proxyReportedDown, detected: detected
+                )
+                try? await Task.sleep(for: .seconds(5))
+            }
         }
     }
 
