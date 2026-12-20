@@ -207,7 +207,7 @@ struct HiddenBarMachinePeekTests {
         machine.peek(seconds: 5, now: start)
         #expect(machine.phase == .revealed)
         #expect(machine.nextDeadline == start.addingTimeInterval(5))
-        machine.tick(now: start.addingTimeInterval(5), commandHeld: false, pointerInZone: false)
+        machine.tick(now: start.addingTimeInterval(5), isHeld: false, pointerInZone: false)
         #expect(machine.isCollapsed)
     }
 
