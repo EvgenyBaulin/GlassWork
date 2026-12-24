@@ -23,7 +23,8 @@ public struct WidgetRepositoryEntity: AppEntity {
 
 public struct WidgetRepositoryQuery: EntityQuery {
     private var store: SnapshotStore
-    public init(store: SnapshotStore = SnapshotStore()) { self.store = store }
+    public init() { store = SnapshotStore() }
+    public init(store: SnapshotStore) { self.store = store }
 
     public func suggestedEntities() async throws -> [WidgetRepositoryEntity] {
         let source = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key)

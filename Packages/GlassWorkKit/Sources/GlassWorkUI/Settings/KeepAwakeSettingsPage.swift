@@ -16,9 +16,8 @@ struct KeepAwakeSettingsContent: View {
     var addApp: (String) -> Void = { _ in }
     var removeApp: (String) -> Void = { _ in }
     var chooseApp: () -> Void = {}
-
-    /// The lengths of the "Keep awake for" buttons; nil is until turned off.
-    static let startChoices: [Int?] = [15, 60, 120, 300, nil]
+    var chooseFolder: () -> Void = {}
+    @State var showsAdvanced = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -26,7 +25,11 @@ struct KeepAwakeSettingsContent: View {
             start
             behaviour
             automatic
+            if rule.triggers.enabled.contains(.schedule) {
+                KeepAwakeScheduleSettings(options: $options)
+            }
             appList
+            KeepAwakeAdvancedSettings(options: $options, isExpanded: $showsAdvanced, chooseFolder: chooseFolder)
             Text(loc("If you turn Keep Awake off while a condition holds, it stays off until they all end."))
                 .font(.system(size: 11))
                 .foregroundStyle(PageStyle.caption)
@@ -69,21 +72,11 @@ struct KeepAwakeSettingsContent: View {
                 systemImage: "timer"
             )
             SettingsButtonRow {
-                ForEach(Self.startChoices, id: \.self) { minutes in
-                    SettingsButton(Self.title(minutes: minutes)) { onStart(minutes) }
+                ForEach(rule.presets.map(Optional.some) + [nil], id: \.self) { minutes in
+                    SettingsButton(KeepAwakeText.length(minutes)) { onStart(minutes) }
                         .fixedSize()
                 }
             }
-        }
-    }
-
-    static func title(minutes: Int?) -> String {
-        switch minutes {
-        case 15: loc("15 min")
-        case 60: loc("1 hour")
-        case 120: loc("2 hours")
-        case 300: loc("5 hours")
-        default: loc("Until off")
         }
     }
 
@@ -101,13 +94,15 @@ struct KeepAwakeSettingsContent: View {
                 systemImage: "clock"
             ) {
                 SettingsPopUp(
-                    KeepAwakeRule.durationChoices.map { ($0, Self.durationTitle($0)) },
+                    rule.durationChoices.map { ($0, Self.durationTitle($0)) },
                     selection: Binding(
                         get: { rule.minutes },
                         set: { options.setOption(ItemOption.keepAwakeMinutes, to: String($0), default: "0") }
                     )
                 )
             }
+            SettingsDivider()
+            KeepAwakeLengthSettings(options: $options)
             SettingsDivider()
             SettingsToggleRow(
                 loc("Let the display sleep"),
@@ -133,7 +128,7 @@ struct KeepAwakeSettingsContent: View {
     }
 
     static func durationTitle(_ minutes: Int) -> String {
-        minutes == 0 ? loc("Until turned off") : title(minutes: minutes)
+        minutes == 0 ? loc("Until turned off") : KeepAwakeText.length(minutes)
     }
 
     static func floorTitle(_ percent: Int) -> String {
@@ -220,6 +215,10 @@ private struct KeepAwakeTriggerRow {
                 caption: loc("Pick the apps below"), symbol: "app.badge"
             ),
             KeepAwakeTriggerRow(
+                trigger: .schedule, title: loc("Turn on by schedule"),
+                caption: loc("Chosen hours and days"), symbol: "calendar.badge.clock"
+            ),
+            KeepAwakeTriggerRow(
                 trigger: .power, title: loc("Turn on while on power"),
                 caption: loc("Whenever the charger is plugged in"), symbol: "bolt"
             ),
@@ -233,7 +232,7 @@ private struct KeepAwakeTriggerRow {
             ),
             KeepAwakeTriggerRow(
                 trigger: .downloads, title: loc("Turn on while a download is in progress"),
-                caption: loc("A file coming into the Downloads folder"), symbol: "arrow.down.circle"
+                caption: loc("A file coming into a download folder"), symbol: "arrow.down.circle"
             ),
         ]
     }
@@ -249,12 +248,24 @@ extension KeepAwakeTrigger: Identifiable {
 public struct KeepAwakeSettingsPane: View {
     private let store: SettingsStore
     private let monitor: SystemMonitor
-    @State private var runningApps: [KeepAwakeApp] = []
 
     public init(store: SettingsStore, monitor: SystemMonitor) {
         self.store = store
         self.monitor = monitor
     }
+
+    public var body: some View {
+        SettingsPageScroll {
+            KeepAwakeSettingsSection(store: store, everyday: monitor.everyday)
+        }
+    }
+}
+
+/// The page's content, also shown from the Dock card's settings.
+struct KeepAwakeSettingsSection: View {
+    let store: SettingsStore
+    let everyday: EverydayStore
+    @State private var runningApps: [KeepAwakeApp] = []
 
     private var options: Binding<[String: String]> {
         Binding(
@@ -271,32 +282,43 @@ public struct KeepAwakeSettingsPane: View {
         store.update { $0.update(.keepAwake) { $0.options[ItemOption.keepAwakeApps] = KeepAwakeTriggers.stored(apps) } }
     }
 
-    public var body: some View {
-        let everyday = monitor.everyday
-        SettingsPageScroll {
-            KeepAwakeSettingsContent(
-                state: KeepAwakeCardState(
-                    isOn: everyday.isKeepingAwake,
-                    ends: everyday.keepAwakeEnds,
-                    reason: everyday.keepAwakeReason,
-                    keepsDisplayOn: !everyday.letsDisplaySleep,
-                    blockers: []
-                ),
-                options: options,
-                apps: chosen.map(KeepAwakeApp.init(bundleID:)),
-                addable: runningApps.filter { !chosen.contains($0.id) },
-                onSwitch: { isOn in
-                    if isOn != everyday.isKeepingAwake {
-                        everyday.toggleKeepAwake()
-                    }
-                },
-                onStart: { everyday.startKeepAwake(minutes: $0) },
-                addApp: { saveApps(chosen + [$0]) },
-                removeApp: { id in saveApps(chosen.filter { $0 != id }) },
-                chooseApp: chooseApp
-            )
-        }
+    var body: some View {
+        KeepAwakeSettingsContent(
+            state: KeepAwakeCardState(
+                isOn: everyday.isKeepingAwake,
+                ends: everyday.keepAwakeEnds,
+                reason: everyday.keepAwakeReason,
+                keepsDisplayOn: !everyday.letsDisplaySleep,
+                blockers: []
+            ),
+            options: options,
+            apps: chosen.map(KeepAwakeApp.init(bundleID:)),
+            addable: runningApps.filter { !chosen.contains($0.id) },
+            onSwitch: { isOn in
+                if isOn != everyday.isKeepingAwake {
+                    everyday.toggleKeepAwake()
+                }
+            },
+            onStart: { everyday.startKeepAwake(minutes: $0) },
+            addApp: { saveApps(chosen + [$0]) },
+            removeApp: { id in saveApps(chosen.filter { $0 != id }) },
+            chooseApp: chooseApp,
+            chooseFolder: chooseFolder
+        )
         .task { runningApps = KeepAwakeApp.running() }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = loc("Add")
+        NSApp.activate()
+        guard panel.runModal() == .OK else { return }
+        var folders = KeepAwakeTriggers(options: options.wrappedValue).downloadFolders
+        folders += panel.urls.map { $0.path(percentEncoded: false) }.filter { !folders.contains($0) }
+        options.wrappedValue["downloadFolders"] = folders.joined(separator: "\n")
     }
 
     private func chooseApp() {

@@ -12,7 +12,8 @@ public struct WidgetContainerEntity: AppEntity {
 
 public struct WidgetContainerQuery: EntityQuery {
     private var store: SnapshotStore
-    public init(store: SnapshotStore = SnapshotStore()) { self.store = store }
+    public init() { store = SnapshotStore() }
+    public init(store: SnapshotStore) { self.store = store }
     public func suggestedEntities() async throws -> [WidgetContainerEntity] {
         let source = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key)
         let rows: [(String, String)] = (source?.instanceData?.containers ?? source?.docker?.containers ?? []).map { (
@@ -65,7 +66,8 @@ public struct WidgetServerEntity: AppEntity {
 
 public struct WidgetServerQuery: EntityQuery {
     private var store: SnapshotStore
-    public init(store: SnapshotStore = SnapshotStore()) { self.store = store }
+    public init() { store = SnapshotStore() }
+    public init(store: SnapshotStore) { self.store = store }
     public func suggestedEntities() async throws -> [WidgetServerEntity] {
         let source = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key)
         let rows: [(String, String)] = (source?.instanceData?.servers ?? source?.devServers?.servers ?? []).map { (
@@ -108,7 +110,8 @@ public struct WidgetRemoteRepositoryEntity: AppEntity {
 
 public struct WidgetRemoteRepositoryQuery: EntityQuery {
     private var store: SnapshotStore
-    public init(store: SnapshotStore = SnapshotStore()) { self.store = store }
+    public init() { store = SnapshotStore() }
+    public init(store: SnapshotStore) { self.store = store }
     public func suggestedEntities() async throws -> [WidgetRemoteRepositoryEntity] {
         let source = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key)
         let rows: [(String, String)] =

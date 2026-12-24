@@ -57,7 +57,7 @@ extension WidgetKind {
              .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
              .wordOfDay, .git, .aiUsage, .containers, .devServers, .github, .githubReviews, .githubActions, .photoFrame,
-             .onThisDay, .birthdays:
+             .onThisDay, .birthdays, .nowPlaying, .lyrics:
             true
         default:
             false
@@ -158,6 +158,7 @@ extension WidgetKind {
         case .rates: .rates
         case .todo: .todos
         case .weather: .weather
+        case .nowPlaying, .lyrics: .nowPlaying
         case .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock: .worldClocks
         default: nil
         }

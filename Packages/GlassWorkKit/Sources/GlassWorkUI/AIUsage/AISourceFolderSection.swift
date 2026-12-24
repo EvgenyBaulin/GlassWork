@@ -12,23 +12,17 @@ struct AISourceFolderSection: View {
     }
 
     var body: some View {
-        Section(loc("Source folder")) {
-            LabeledContent {
-                HStack {
-                    Button(folder == nil ? loc("Choose Folder…") : loc("Change Folder…"), action: choose)
-                    if folder != nil {
-                        Button(loc("Reset")) { set(nil) }
-                    }
+        SettingsGroup(loc("Source folder")) {
+            SettingsRow(loc("Look in"), caption: folder ?? loc("The home folder only")) {
+                Button(folder == nil ? loc("Choose Folder…") : loc("Change Folder…"), action: choose)
+                if folder != nil {
+                    Button(loc("Reset")) { set(nil) }
                 }
-            } label: {
-                Text(loc("Look in"))
-                Text(folder ?? loc("The home folder only"))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
             }
-            Text(loc("Used for tools that are not found in the home folder. Pick a folder that holds their files."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            SettingsDivider()
+            SettingsRow(
+                loc("Used for tools that are not found in the home folder. Pick a folder that holds their files.")
+            )
         }
     }
 

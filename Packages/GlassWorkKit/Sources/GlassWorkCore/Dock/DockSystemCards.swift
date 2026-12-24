@@ -1,19 +1,5 @@
 import Foundation
 
-/// How long a click on a Keep Awake card keeps the Mac awake.
-public enum KeepAwakeDuration: CaseIterable, Sendable, Equatable {
-    case quarterHour, hour, untilOff
-
-    /// Nil keeps it on until it is turned off.
-    public var minutes: Int? {
-        switch self {
-        case .quarterHour: 15
-        case .hour: 60
-        case .untilOff: nil
-        }
-    }
-}
-
 /// What the Keep Awake card of the Dock shows: GlassWork's own switch, and what else holds the Mac awake.
 public struct KeepAwakeCardState: Sendable, Equatable {
     public enum Status: Sendable, Equatable {

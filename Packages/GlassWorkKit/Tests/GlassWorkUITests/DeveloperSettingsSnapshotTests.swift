@@ -25,11 +25,17 @@ struct DeveloperSettingsSnapshotTests {
                 "containerProjects": "website", "serverProjects": "website", "allowedPorts": "3000\n8080",
                 "githubRepositories": "example/website", "favouriteDevices": "missing-device",
                 "simulatorRuntimes": "iOS 26.1",
-            ]), showsAdvanced: true, snapshot: data)
+            ]), showsAdvanced: true, snapshot: data, store: Self.store())
                 .padding(24).frame(width: 720)
                 .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US"))
             snapshotPanel(view, name: "\(module.rawValue)-\(russian ? "ru" : "en")", dark: dark, testName: "settings")
         }
+    }
+
+    /// Default settings in a file of their own, for the rows that read the store.
+    private static func store() -> SettingsStore {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        return SettingsStore(file: SettingsFile(url: folder.appending(path: "settings.json")))
     }
 
     func widget(kind: WidgetKind, dark: Bool) {

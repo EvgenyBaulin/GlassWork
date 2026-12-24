@@ -38,14 +38,16 @@ extension ItemContent {
             idle.isHidden = options[ModuleOption.hideWhenIdle] != "false"
             return idle
         }
+        let show = NowPlayingOptions(options: options)
         let text = [session.track.title, session.track.artist].compactMap(\.self).joined(separator: " — ")
         var content = ItemContent(figure: text, template: text)
         content.figureWidth = figureWidth(text, options: options)
-        content.detail = session.sourceName
+        content.detail = show.showsSource ? session.sourceName : nil
+        content.isHidden = show.hidesPausedItem && !session.isPlaying
         content.glyph = .bars(equalizer(phase: session.isPlaying ? Int(date.timeIntervalSince1970 / 2) : nil))
         if session.isPlaying {
-            content.artwork = store.artwork
-            content.artworkID = session.artworkID
+            content.artwork = show.showsArtwork ? store.artwork : nil
+            content.artworkID = show.showsArtwork ? session.artworkID : nil
         } else {
             content.symbol = "pause.fill"
             content.isDimmed = true

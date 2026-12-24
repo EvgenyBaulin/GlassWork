@@ -14,9 +14,9 @@ struct UsageSettingsSnapshotTests {
                     "widgetWindow": "week",
                     "toolOrder": "codex\nclaudeCode",
                     "enabled.geminiCLI": "false",
-                ]), showsAdvanced: true)
-                    .padding(24).frame(width: 720)
-                    .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
+                ]))
+                .padding(24).frame(width: 720)
+                .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
                 name: russian ? "ru" : "en", dark: dark, testName: "settings"
             )
         }

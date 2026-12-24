@@ -51,6 +51,7 @@ final class MainWindowController {
         .environment(\.settingsEditing, model.store.setEditing)
         .environment(\.fanControl, model.fans)
         .environment(\.chargeControl, model.charging)
+        .environment(\.pasteAccess, .app)
         .appLocale()
         .tracksWindowVisibility()
         let hosting = NSHostingController(rootView: view)
@@ -133,6 +134,7 @@ private struct MainWindowContent: View {
                 rates: model.monitor.rates,
                 weather: model.monitor.weather,
                 everyday: model.monitor.everyday,
+                player: model.monitor.nowPlaying,
                 snapshot: { model.monitor.widgetSnapshot(for: Set(WidgetKind.allCases)) },
                 loadDesktopCounts: Self.desktopWidgetCounts
             ) {

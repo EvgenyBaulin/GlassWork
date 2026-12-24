@@ -36,6 +36,8 @@ struct DockAppMenu: View {
     var folders: [AppFolder]?
     /// False for an app that is only running or was used lately: Keep in Dock then pins it.
     var isPinned = true
+    /// Windows minimised into this app's tile.
+    var minimized: [DockMinimizedWindow] = []
     /// Opens a card by item id, for a folder that has just been made.
     var openCard: (String) -> Void = { _ in }
 
@@ -52,6 +54,7 @@ struct DockAppMenu: View {
             }
             Divider()
         }
+        minimizedList()
         if commands.contains(.showAllWindows) {
             windowList()
             if actions.canOpenNewWindow(app) {
@@ -79,10 +82,29 @@ struct DockAppMenu: View {
     /// One line per window: its title, or "Window 2" when the title cannot be read.
     @ViewBuilder
     private func windowList() -> some View {
-        let windows = actions.windows(app)
+        // Minimised ones have lines of their own above.
+        let windows = actions.windows(app).filter { window in
+            !minimized.contains { $0.frame == window.bounds && (window.title == nil || $0.title == window.title) }
+        }
         if !windows.isEmpty {
             ForEach(windows) { window in
                 Button(window.title ?? loc("Window \(window.number)")) { actions.raiseWindow(app, window) }
+            }
+            Divider()
+        }
+    }
+
+    /// A click brings the window back; ⌥ turns the line into Close.
+    @ViewBuilder
+    private func minimizedList() -> some View {
+        if !minimized.isEmpty {
+            Section(loc("Minimized Windows")) {
+                ForEach(minimized) { window in
+                    Button(window.name) { actions.restoreWindow(window) }
+                        .modifierKeyAlternate(.option) {
+                            Button(loc("Close \(window.name)")) { actions.closeWindow(window) }
+                        }
+                }
             }
             Divider()
         }

@@ -38,15 +38,20 @@ public struct AIUsagePresentation: Codable, Sendable, Equatable {
         return values.filter { !keys.contains($0.key) }
     }
 
+    /// The chosen tools first, the rest as they were found.
+    public func sorted(_ tools: [AIToolUsage]) -> [AIToolUsage] {
+        order.compactMap { id in tools.first { $0.tool == id } } + tools.filter { !order.contains($0.tool) }
+    }
+
+    /// What the widget lists. A tool without the chosen window keeps the windows it has rather than none.
     public func apply(_ tools: [AIToolUsage]) -> [AIToolUsage] {
-        let sorted = order.compactMap { id in tools.first { $0.tool == id } }
-            + tools.filter { !order.contains($0.tool) }
-        return sorted.map { usage in
+        sorted(tools).map { usage in
             var result = usage
-            result.windows = usage.windows.filter {
+            let chosen = usage.windows.filter {
                 window == .all || (window == .fiveHour && $0.kind == .fiveHour)
                     || (window == .week && $0.kind == .week) || (window == .month && $0.kind == .month)
             }
+            result.windows = chosen.isEmpty ? usage.windows : chosen
             return result
         }
     }

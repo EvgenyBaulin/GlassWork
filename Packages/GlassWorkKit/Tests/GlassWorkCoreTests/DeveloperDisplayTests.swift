@@ -114,7 +114,8 @@ struct DeveloperDisplayTests {
             settings.update(module) { $0.options = DeveloperDisplayOptions.resetting($0.options) }
         }
         try file.save(settings)
-        let loaded = try #require(file.load())
+        let reloaded = try file.load()
+        let loaded = try #require(reloaded)
         #expect(loaded.module(.docker)?.options == ["future": "keep"])
         let saved = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         #expect((saved["modules"] as? [[String: Any]])?.first?["futureField"] != nil)

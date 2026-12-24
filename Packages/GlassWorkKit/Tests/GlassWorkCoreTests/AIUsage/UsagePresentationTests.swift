@@ -40,7 +40,8 @@ struct UsagePresentationTests {
         try file.save(settings)
         settings.update(.aiUsage) { $0.options = AIUsagePresentation.resetting($0.options) }
         try file.save(settings)
-        let loaded = try #require(file.load())
+        let saved = try file.load()
+        let loaded = try #require(saved)
         #expect(loaded.module(.aiUsage)?.options == ["future": "keep"])
         #expect(DeveloperOptions(settings: loaded).usagePresentation == AIUsagePresentation())
         let partial = try JSONDecoder().decode(AIUsagePresentation.self, from: Data("{}".utf8))

@@ -126,7 +126,7 @@ public final class DeveloperStore {
 
     /// Paths FSEvents reported. They wait for the next tick, so nothing is read during sleep.
     func repositoriesChanged(_ paths: [String]) {
-        let known = git?.repositories.map(\.path) ?? []
+        let known = rawGit?.repositories.map(\.path) ?? []
         changedRepositories.formUnion(GitChangeFilter.repositories(changed: paths, in: known))
     }
 

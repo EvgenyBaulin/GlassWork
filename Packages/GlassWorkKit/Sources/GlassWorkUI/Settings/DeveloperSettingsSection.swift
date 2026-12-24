@@ -10,7 +10,7 @@ public struct DeveloperSettingsSection: View {
     public init(module: ModuleID, store: SettingsStore, snapshot: WidgetSnapshot? = nil) {
         self.module = module
         self.store = store
-        self.snapshot = snapshot ?? SnapshotStore().read(WidgetSnapshot.self, for: WidgetSnapshot.key)
+        self.snapshot = snapshot
     }
 
     public var body: some View {
@@ -21,68 +21,16 @@ public struct DeveloperSettingsSection: View {
     }
 }
 
+/// What the module lists, how it collects it and the exact identifiers for sources that are not there now.
 struct DeveloperSettingsContent: View {
+    /// Stored when every source is switched off: an empty value means all of them.
+    private static let nothing = "__none__"
+
     let module: ModuleID
     @Binding var values: [String: String]
     @State var showsAdvanced = false
     var snapshot: WidgetSnapshot?
     var store: SettingsStore?
-
-    private func sources(_ key: String) -> [(String, String)] {
-        let rows = catalog(key)
-        let order = DeveloperOptions.decode(values[key])
-        guard ["shownRepositories", "favouriteDevices"].contains(key), !order.isEmpty else { return rows }
-        return order.compactMap { id in rows.first { $0.0 == id } } + rows.filter { !order.contains($0.0) }
-    }
-
-    private func catalog(_ key: String) -> [(String, String)] {
-        switch key {
-        case "shownRepositories":
-            (snapshot?.instanceData?.repositories ?? snapshot?.git?.repositories ?? []).map { ($0.path, $0.name) }
-        case "containerIDs": (snapshot?.instanceData?.containers ?? snapshot?.docker?.containers ?? []).map { (
-                $0.id,
-                $0.name
-            ) }
-        case "containerProjects": Array(Set(
-                (snapshot?.instanceData?.containers ?? snapshot?.docker?.containers ?? [])
-                    .compactMap(\.project)
-            )).sorted()
-                .map { (
-                    $0,
-                    $0
-                ) }
-        case "serverProjects": Array(Set(
-                (snapshot?.instanceData?.servers ?? snapshot?.devServers?.servers ?? [])
-                    .map(\.project)
-            )).sorted()
-                .map { ($0, $0) }
-        case "allowedPorts": (snapshot?.instanceData?.servers ?? snapshot?.devServers?.servers ?? []).map { (
-                String($0.port),
-                String($0.port)
-            ) }
-        case "githubRepositories":
-            Array(Set(
-                (snapshot?.instanceData?.github?.mine ?? snapshot?.github?.mine ?? [])
-                    .map(\.repository) +
-                    (snapshot?.instanceData?.github?.requested ?? snapshot?.github?.requested ?? [])
-                    .map(\.repository)
-                    + (snapshot?.instanceData?.reviews ?? snapshot?.reviews ?? [])
-                    .map(\.repository) + (snapshot?.instanceData?.runs ?? snapshot?.runs ?? [])
-                    .compactMap(\.repository)
-            ))
-            .sorted().map { (
-                $0,
-                $0
-            ) }
-        case "favouriteDevices": (snapshot?.instanceData?.simulators ?? [])
-            .map { ($0.id, $0.name + " · " + $0.runtime) }
-        case "simulatorRuntimes": Array(Set((snapshot?.instanceData?.simulators ?? []).map(\.runtime))).sorted().map { (
-                $0,
-                $0
-            ) }
-        default: []
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -95,46 +43,101 @@ struct DeveloperSettingsContent: View {
                             ("stopped", loc("Stopped")),
                         ], selection: binding("containerStatus", "all"))
                     }
-                } else {
-                    SettingsRow(loc("Empty selections show all collected sources"))
+                    SettingsDivider()
                 }
-            }
-            SettingsGroup(loc("Data")) {
-                switch module {
-                case .git: field("Repository paths in display order", key: "shownRepositories")
-                case .docker:
-                    field("Container IDs", key: "containerIDs")
-                    field("Compose projects", key: "containerProjects")
-                case .devServers:
-                    field("Server projects", key: "serverProjects")
-                    field("Allowed ports", key: "allowedPorts")
-                case .github: field("GitHub repositories (owner/name)", key: "githubRepositories")
-                case .simulators:
-                    field("Favourite device IDs in display order", key: "favouriteDevices")
-                    field("Simulator runtimes", key: "simulatorRuntimes")
-                default: EmptyView()
+                ForEach(keys, id: \.self) { key in
+                    sourceRows(key)
+                    SettingsDivider()
                 }
+                SettingsRow(loc("Applies to the menu bar, panels, Dock and widgets."))
             }
-            SettingsGroup(loc("Appearance")) {
-                SettingsRow(loc("Shared settings apply to panels, Dock and widgets"))
-            }
+            data
             SettingsGroup(loc("Advanced")) {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    Text(loc("Enter one exact source per line. Missing sources stay hidden until they return."))
-                        .font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
-                    ForEach(keys, id: \.self) { key in manualField(key) }
-                    if let store {
-                        ForEach(ModuleOptionSpec.rows(for: module)) { OptionRow(spec: $0, store: store) }
-                        DeveloperOptionsSection(module: module, store: store)
+                DisclosureGroup(loc("Enter sources by hand"), isExpanded: $showsAdvanced) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(loc("Enter one exact source per line. Missing sources stay hidden until they return."))
+                            .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
+                        ForEach(keys, id: \.self) { manualField($0) }
                     }
-                    Button(loc("Restore display defaults")) { values = DeveloperDisplayOptions.resetting(values) }
-                        .padding(.bottom, 8)
-                }.padding(.vertical, 8)
+                }
+                .padding(.vertical, 8)
+                SettingsDivider()
+                SettingsButtonRow {
+                    SettingsButton(loc("Restore display defaults")) {
+                        values = DeveloperDisplayOptions.resetting(values)
+                    }
+                }
             }
         }
     }
 
-    private func binding(_ key: String, _ fallback: String = "") -> Binding<String> {
+    /// Settings of the collector itself; GitHub and Simulators have none.
+    @ViewBuilder private var data: some View {
+        if let store, [.git, .docker, .devServers].contains(module) {
+            SettingsGroup(loc("Data")) {
+                ForEach(ModuleOptionSpec.rows(for: module)) { spec in
+                    specRow(spec, store: store)
+                    if module == .docker { SettingsDivider() }
+                    if module == .git, spec.key == DeveloperOptions.Key.autoDiscover { SettingsDivider() }
+                }
+                if module == .docker { dockerTool(store) }
+                if module == .devServers {
+                    SettingsRow(loc("Open in")) {
+                        BrowserPicker(selection: option(store, DeveloperOptions.Key.openIn)) {
+                            set(store, DeveloperOptions.Key.openIn, $0)
+                        }
+                        .labelsHidden().fixedSize()
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func specRow(_ spec: ModuleOptionSpec, store: SettingsStore) -> some View {
+        let value = Binding(
+            get: { spec.read(store.settings) },
+            set: { new in store.update { spec.write(&$0, new) } }
+        )
+        switch spec.kind {
+        case .toggle:
+            SettingsToggleRow(spec.localizedTitle, isOn: Binding(
+                get: { value.wrappedValue == "true" },
+                set: { value.wrappedValue = String($0) }
+            ))
+        case let .choice(choices):
+            SettingsRow(spec.localizedTitle) {
+                SettingsPopUp(
+                    choices.map { ($0.value, loc(String.LocalizationValue($0.title))) },
+                    selection: value
+                )
+            }
+        default:
+            OptionRow(spec: spec, store: store)
+        }
+    }
+
+    private func dockerTool(_ store: SettingsStore) -> some View {
+        let path = option(store, DeveloperOptions.Key.dockerPath)
+        return SettingsRow(loc("Command line tool"), caption: path ?? loc("Automatic")) {
+            Button(loc("Choose docker…")) {
+                DockerBinaryPicker.choose { set(store, DeveloperOptions.Key.dockerPath, $0) }
+            }
+            if path != nil {
+                Button(loc("Use automatic")) { set(store, DeveloperOptions.Key.dockerPath, nil) }
+            }
+        }
+    }
+
+    private func option(_ store: SettingsStore, _ key: String) -> String? {
+        store.settings.module(module)?.options[key].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    private func set(_ store: SettingsStore, _ key: String, _ value: String?) {
+        store.update { $0.update(module) { $0.options[key] = value } }
+    }
+
+    private func binding(_ key: String, _ fallback: String) -> Binding<String> {
         Binding(get: { values[key] ?? fallback }, set: { values[key] = $0 })
     }
 
@@ -149,42 +152,46 @@ struct DeveloperSettingsContent: View {
         }
     }
 
-    private func field(_ title: String, key: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsRow(loc(title)) {
-                Button(loc("All")) { values[key] = "" }
+    @ViewBuilder
+    private func sourceRows(_ key: String) -> some View {
+        let rows = sources(key)
+        let selected = DeveloperOptions.decode(values[key])
+        SettingsRow(title(for: key), caption: rows.isEmpty ? loc("Nothing found yet") : nil) {
+            if !selected.isEmpty {
+                Button(loc("Show all")) { values[key] = nil }
             }
-            let rows = sources(key)
-            if rows.isEmpty { SettingsRow(loc("No collected sources yet")) }
-            ForEach(rows, id: \.0) { id, name in
-                HStack {
-                    SettingsToggleRow(name, isOn: Binding(get: {
-                        let selected = DeveloperOptions.decode(values[key])
-                        return selected.isEmpty || selected.contains(id)
-                    }, set: { enabled in
-                        var selected = DeveloperOptions.decode(values[key])
-                        if selected.isEmpty { selected = rows.map(\.0) }
-                        selected.removeAll { $0 == id || $0 == "__none__" }
-                        if enabled { selected.append(id) }
-                        values[key] = selected.isEmpty ? "__none__" : selected.joined(separator: "\n")
-                    }))
-                    if ["shownRepositories", "favouriteDevices"].contains(key) {
-                        Button { move(id, key: key, rows: rows) } label: { Image(systemName: "arrow.up") }
-                            .help(loc("Move up")).disabled(rows.first?.0 == id)
-                    }
+        }
+        ForEach(rows, id: \.id) { source in
+            SettingsRow(source.name) {
+                if ["shownRepositories", "favouriteDevices"].contains(key) {
+                    Button { moveUp(source.id, key: key, rows: rows) } label: { Image(systemName: "arrow.up") }
+                        .help(loc("Move up")).disabled(rows.first?.id == source.id)
                 }
+                SetupSwitch(isOn: isShown(source.id, key: key, rows: rows))
             }
-            let missing = DeveloperOptions.decode(values[key]).filter { id in
-                id != "__none__" && !rows.contains { $0.0 == id }
-            }
-            if !missing.isEmpty {
-                SettingsRow(loc("Source is no longer available"), caption: missing.joined(separator: ", "))
-            }
+            .padding(.leading, 12)
+        }
+        let missing = selected.filter { id in id != Self.nothing && !rows.contains { $0.id == id } }
+        if !missing.isEmpty {
+            SettingsRow(loc("Source is no longer available"), caption: missing.joined(separator: ", "))
         }
     }
 
-    private func move(_ id: String, key: String, rows: [(String, String)]) {
-        var order = rows.map(\.0)
+    private func isShown(_ id: String, key: String, rows: [Source]) -> Binding<Bool> {
+        Binding(get: {
+            let selected = DeveloperOptions.decode(values[key])
+            return selected.isEmpty || selected.contains(id)
+        }, set: { enabled in
+            var selected = DeveloperOptions.decode(values[key])
+            if selected.isEmpty { selected = rows.map(\.id) }
+            selected.removeAll { $0 == id || $0 == Self.nothing }
+            if enabled { selected.append(id) }
+            values[key] = selected.isEmpty ? Self.nothing : selected.joined(separator: "\n")
+        })
+    }
+
+    private func moveUp(_ id: String, key: String, rows: [Source]) {
+        var order = rows.map(\.id)
         guard let index = order.firstIndex(of: id), index > 0 else { return }
         order.swapAt(index, index - 1)
         values[key] = order.joined(separator: "\n")
@@ -192,22 +199,83 @@ struct DeveloperSettingsContent: View {
 
     private func title(for key: String) -> String {
         switch key {
-        case "shownRepositories": "Repository paths in display order"
-        case "containerIDs": "Container IDs"
-        case "containerProjects": "Compose projects"
-        case "serverProjects": "Server projects"
-        case "allowedPorts": "Allowed ports"
-        case "githubRepositories": "GitHub repositories (owner/name)"
-        case "favouriteDevices": "Favourite device IDs in display order"
-        case "simulatorRuntimes": "Simulator runtimes"
-        default: "Source identifiers"
+        case "shownRepositories", "githubRepositories": loc("Repositories")
+        case "containerIDs": loc("Containers")
+        case "containerProjects": loc("Compose projects")
+        case "serverProjects": loc("Server projects")
+        case "allowedPorts": loc("Ports")
+        case "favouriteDevices": loc("Devices")
+        default: loc("Simulator runtimes")
+        }
+    }
+
+    private func manualTitle(for key: String) -> String {
+        switch key {
+        case "shownRepositories": loc("Repository paths in display order")
+        case "containerIDs": loc("Container IDs")
+        case "containerProjects": loc("Compose projects")
+        case "serverProjects": loc("Server projects")
+        case "allowedPorts": loc("Allowed ports")
+        case "githubRepositories": loc("GitHub repositories (owner/name)")
+        case "favouriteDevices": loc("Favourite device IDs in display order")
+        default: loc("Simulator runtimes")
         }
     }
 
     private func manualField(_ key: String) -> some View {
-        SettingsRow(loc(title(for: key))) {
-            TextField(loc("Source identifiers"), text: binding(key), axis: .vertical)
-                .lineLimit(2 ... 4).textFieldStyle(.roundedBorder).frame(width: 260)
+        let isNothing = values[key] == Self.nothing
+        return SettingsRow(manualTitle(for: key)) {
+            TextField(
+                "",
+                text: Binding(get: { isNothing ? "" : values[key] ?? "" }, set: { values[key] = $0 }),
+                prompt: Text(isNothing ? loc("Nothing is shown") : loc("One per line")),
+                axis: .vertical
+            )
+            .labelsHidden()
+            .lineLimit(2 ... 4).textFieldStyle(.roundedBorder).frame(width: 260)
         }
+    }
+}
+
+private extension DeveloperSettingsContent {
+    struct Source {
+        var id: String
+        var name: String
+    }
+
+    /// What was collected, the chosen ones first in their order where the order matters.
+    private func sources(_ key: String) -> [Source] {
+        let rows = catalog(key)
+        let order = DeveloperOptions.decode(values[key])
+        guard ["shownRepositories", "favouriteDevices"].contains(key), !order.isEmpty else { return rows }
+        return order.compactMap { id in rows.first { $0.id == id } } + rows.filter { !order.contains($0.id) }
+    }
+
+    private func catalog(_ key: String) -> [Source] {
+        let data = snapshot?.instanceData
+        let containers = data?.containers ?? snapshot?.docker?.containers ?? []
+        let servers = data?.servers ?? snapshot?.devServers?.servers ?? []
+        switch key {
+        case "shownRepositories":
+            return (data?.repositories ?? snapshot?.git?.repositories ?? []).map { Source(id: $0.path, name: $0.name) }
+        case "containerIDs": return containers.map { Source(id: $0.id, name: $0.name) }
+        case "containerProjects": return named(containers.compactMap(\.project))
+        case "serverProjects": return named(servers.map(\.project))
+        case "allowedPorts": return servers.map { Source(id: String($0.port), name: String($0.port)) }
+        case "githubRepositories":
+            let github = data?.github ?? snapshot?.github
+            var names = (github?.mine ?? []).map(\.repository) + (github?.requested ?? []).map(\.repository)
+            names += (data?.reviews ?? snapshot?.reviews ?? []).map(\.repository)
+            names += (data?.runs ?? snapshot?.runs ?? []).compactMap(\.repository)
+            return named(names)
+        case "favouriteDevices":
+            return (data?.simulators ?? []).map { Source(id: $0.id, name: $0.name + " · " + $0.runtime) }
+        case "simulatorRuntimes": return named((data?.simulators ?? []).map(\.runtime))
+        default: return []
+        }
+    }
+
+    private func named(_ names: [String]) -> [Source] {
+        Set(names).sorted().map { Source(id: $0, name: $0) }
     }
 }

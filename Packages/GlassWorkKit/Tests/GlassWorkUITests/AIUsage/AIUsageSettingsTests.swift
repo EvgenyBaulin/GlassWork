@@ -99,9 +99,9 @@ struct AIUsageSettingsSnapshotTests {
             readAt: now
         )
         .excluding([.droid])
-        let view = Form { AIToolStatusSection(reading: reading) }
-            .formStyle(.grouped)
-            .frame(width: 620, height: 520)
+        let view = AIToolStatusSection(reading: reading)
+            .padding(24)
+            .frame(width: 620)
         snapshotPanel(view, name: "ai-usage-tool-status", dark: dark)
     }
 

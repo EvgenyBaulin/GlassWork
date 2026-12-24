@@ -70,10 +70,6 @@ struct KeepAwakeCardStateTests {
         }
         #expect(KeepAwakeCardState.stoppable(among: blockers, facts: ownFacts) == (own == 0 ? [10, 11] : [10]))
     }
-
-    @Test func theThreeDurationsAreQuarterHourHourAndUntilOff() {
-        #expect(KeepAwakeDuration.allCases.map(\.minutes) == [15, 60, nil])
-    }
 }
 
 struct SoundAndCaptureTests {

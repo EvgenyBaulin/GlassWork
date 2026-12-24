@@ -12,7 +12,8 @@ public struct WidgetUsageToolEntity: AppEntity {
 
 public struct WidgetUsageToolQuery: EntityQuery {
     private var store: SnapshotStore
-    public init(store: SnapshotStore = SnapshotStore()) { self.store = store }
+    public init() { store = SnapshotStore() }
+    public init(store: SnapshotStore) { self.store = store }
     public func suggestedEntities() async throws -> [WidgetUsageToolEntity] {
         let source = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key)
         return (source?.aiUsage?.shownTools ?? [])
@@ -54,7 +55,7 @@ public struct UsageWidgetIntent: SnapshotConfigurationIntent {
 public extension WidgetInstanceSelection {
     func projectUsage(_ source: WidgetSnapshot) -> WidgetSnapshot {
         var result = source
-        guard var reading = source.aiUsage else { return result }
+        guard !usageToolIDs.isEmpty || usageWindow != nil, var reading = source.aiUsage else { return result }
         var presentation = reading.presentation ?? AIUsagePresentation()
         if !usageToolIDs.isEmpty,
            Set(usageToolIDs).isSubset(of: Set(reading.shownTools.map(\.tool.rawValue)))

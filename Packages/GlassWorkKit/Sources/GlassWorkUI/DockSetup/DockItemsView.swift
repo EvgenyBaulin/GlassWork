@@ -60,8 +60,13 @@ struct DockItemsView: View {
                 rates: monitor.rates,
                 weather: monitor.weather,
                 everyday: monitor.everyday,
+                player: monitor.nowPlaying,
                 snapshot: monitor.widgetSnapshot(for: [.git, .containers, .devServers, .github])
             )
+            .task {
+                // The devices are otherwise read only while their tile is wanted.
+                if module == .simulators { await monitor.simulators.refresh() }
+            }
         }
     }
 
@@ -182,9 +187,11 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            if [.calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .aiUsage].contains(module)
-                || DeveloperSettingsSection.modules.contains(module)
-            {
+            let configurable: [ModuleID] = [
+                .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
+                .aiUsage,
+            ]
+            if configurable.contains(module) || DeveloperSettingsSection.modules.contains(module) {
                 Button(loc("Configure…")) { configuring = module }
             }
             removeButton(item)

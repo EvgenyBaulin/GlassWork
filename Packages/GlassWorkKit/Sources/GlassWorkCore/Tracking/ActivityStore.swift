@@ -290,8 +290,8 @@ public final class ActivityStore {
         let answer = try? await runner.run(tool, arguments: arguments, timeout: 20)
         guard let answer, answer.status == 0 else { return }
         let dates = GitHubParser.reviewRequestDates(Data(answer.stdout.utf8))
-        for index in reviews.indices {
-            reviews[index].requestedAt = dates[reviews[index].url]
+        for index in rawReviews.indices {
+            rawReviews[index].requestedAt = dates[rawReviews[index].url]
         }
     }
 
@@ -309,7 +309,7 @@ public final class ActivityStore {
     /// The latest runs across the repositories pushed to most recently. `gh run list` works on one repository
     /// at a time and the app has no working folder, so `gh` is asked which ones those are: no local file is read.
     private func refreshRuns(_ tool: String, at date: Date) async {
-        let isActive = runs.contains { $0.state == .running }
+        let isActive = rawRuns.contains { $0.state == .running }
         let interval = isActive ? Self.activeRunsInterval : Self.idleRunsInterval
         if let lastRunsRead, date.timeIntervalSince(lastRunsRead) < interval {
             return
@@ -335,7 +335,7 @@ public final class ActivityStore {
         // Runs read earlier stay for a week unless the new answer has them again, so the rate has a week to count.
         let known = Set(fresh.map(\.id))
         let cutoff = date.addingTimeInterval(-Self.runHistory)
-        let kept = runs.filter { !known.contains($0.id) && $0.createdAt >= cutoff }
+        let kept = rawRuns.filter { !known.contains($0.id) && $0.createdAt >= cutoff }
         runs = Array((fresh + kept).sorted { $0.createdAt > $1.createdAt }.prefix(Self.runLimit))
     }
 }

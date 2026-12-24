@@ -19,11 +19,6 @@ extension AppModel {
     /// Dock-only widgets have no page of their own: the Endpoints list and the Photo Frame folder are edited with the
     /// widgets.
     func showSettingsForDockOnly(_ module: ModuleID) {
-        if [.github, .simulators].contains(module) {
-            settingsNavigation.selection = .module(module)
-            showMainWindow(.menuBar)
-            return
-        }
         settingsNavigation.selection = [.endpoints, .photoFrame].contains(module) ? .widgets : .dock
         showMainWindow(.settings)
     }
@@ -113,11 +108,11 @@ extension AppModel {
             }
             return
         case let .selectGitRepository(path):
-            if monitor.developer.git?.repositories.contains(where: { $0.path == path }) == true {
+            if monitor.developer.rawGit?.repositories.contains(where: { $0.path == path }) == true {
                 widgetGitSelection = path
             }
         case let .copyDevServer(id):
-            if let server = monitor.developer.devServers?.servers.first(where: { $0.id == id }) {
+            if let server = monitor.developer.rawDevServers?.servers.first(where: { $0.id == id }) {
                 clipboard.copy(server.copyText)
             }
         case let .revealDevServer(id):
@@ -165,7 +160,8 @@ extension AppModel {
     }
 
     private func revealDevServer(_ id: String) {
-        guard let path = monitor.developer.devServers?.servers.first(where: { $0.id == id })?.directory else { return }
+        guard let path = monitor.developer.rawDevServers?.servers.first(where: { $0.id == id })?.directory
+        else { return }
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else { return }
         NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])

@@ -42,7 +42,8 @@ public extension AIUsageReading {
 
     /// The tools to list outside Settings, in display order.
     var shownTools: [AIToolUsage] {
-        tools.filter(\.status.isShownOutsideSettings)
+        let shown = tools.filter(\.status.isShownOutsideSettings)
+        return presentation?.sorted(shown) ?? shown
     }
 }
 

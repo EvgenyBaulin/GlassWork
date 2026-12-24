@@ -9,21 +9,25 @@ public struct NowPlayingWidgetData: Codable, Sendable, Equatable {
     public var outputDevice: String?
     /// Small covers of the songs coming up, by `NowPlayingTrack.artworkKey`.
     public var queueArtwork: [String: Data] = [:]
+    /// Which parts to show. Nil in a snapshot from an older version: everything shows.
+    public var display: NowPlayingOptions?
 
     public init(
         session: NowPlayingSession,
         artwork: Data? = nil,
         outputDevice: String? = nil,
-        queueArtwork: [String: Data] = [:]
+        queueArtwork: [String: Data] = [:],
+        display: NowPlayingOptions? = nil
     ) {
         self.session = session
         self.artwork = artwork
         self.outputDevice = outputDevice
         self.queueArtwork = queueArtwork
+        self.display = display
     }
 
     private enum CodingKeys: String, CodingKey {
-        case session, artwork, outputDevice, queueArtwork
+        case session, artwork, outputDevice, queueArtwork, display
     }
 
     public init(from decoder: Decoder) throws {
@@ -32,6 +36,7 @@ public struct NowPlayingWidgetData: Codable, Sendable, Equatable {
         artwork = try container.decodeIfPresent(Data.self, forKey: .artwork)
         outputDevice = try container.decodeIfPresent(String.self, forKey: .outputDevice)
         queueArtwork = try container.decodeIfPresent([String: Data].self, forKey: .queueArtwork) ?? [:]
+        display = try? container.decodeIfPresent(NowPlayingOptions.self, forKey: .display)
     }
 }
 
@@ -79,6 +84,7 @@ public struct NowPlayingSnapshots: Sendable {
         var savedArtworkID: String?
         /// The covers of the queue the saved file holds.
         var savedQueueArtwork: [String]?
+        var display: NowPlayingOptions?
     }
 
     private let store: SnapshotStore
@@ -105,7 +111,8 @@ public struct NowPlayingSnapshots: Sendable {
             session: data?.session,
             outputDevice: data?.outputDevice,
             savedArtworkID: saved,
-            savedQueueArtwork: savedQueue
+            savedQueueArtwork: savedQueue,
+            display: data?.display
         )
         try store.write(record, for: Self.sessionKey)
     }
@@ -120,7 +127,8 @@ public struct NowPlayingSnapshots: Sendable {
             ? store.read([String: Data].self, for: Self.queueArtworkKey) ?? [:]
             : [:]
         return NowPlayingWidgetData(
-            session: session, artwork: artwork, outputDevice: record.outputDevice, queueArtwork: queueArtwork
+            session: session, artwork: artwork, outputDevice: record.outputDevice, queueArtwork: queueArtwork,
+            display: record.display
         )
     }
 }
