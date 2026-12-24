@@ -3,6 +3,8 @@ import SwiftUI
 /// Shown instead of the protection settings while their file cannot be trusted: traffic stays paused until the
 /// file is fixed or the user confirms a reset.
 struct NetGuardDamagedSettings: View {
+    /// Why the last reset could not be written.
+    var error: String?
     let reset: () -> Void
     @State private var confirms = false
 
@@ -21,6 +23,15 @@ struct NetGuardDamagedSettings: View {
             SettingsDivider()
             SettingsRow(loc("Reset protection settings")) {
                 SettingsButton(loc("Reset…")) { confirms = true }
+            }
+            if let error {
+                SettingsDivider()
+                SettingsRow(
+                    loc("The settings could not be saved"),
+                    caption: error,
+                    systemImage: "exclamationmark.triangle.fill",
+                    imageTint: Palette.orange
+                )
             }
         }
         .confirmationDialog(loc("Reset protection settings?"), isPresented: $confirms) {

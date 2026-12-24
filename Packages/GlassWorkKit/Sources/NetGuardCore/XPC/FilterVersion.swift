@@ -12,8 +12,17 @@ public enum FilterVersion {
         return "\(short) (\(build))"
     }
 
+    /// Listed in the ping reply by an extension that ends a temporary pause by itself.
+    private static let pauseFeature = " pause-deadline"
+
     public static func pingReply(revision: Int, version: String) -> String {
-        "NetGuardFilter revision \(revision)\(marker)\(version)"
+        "NetGuardFilter revision \(revision)\(pauseFeature)\(marker)\(version)"
+    }
+
+    /// Without it the extension ignores a pause's end and keeps blocking.
+    public static func supportsPauseDeadline(pingReply reply: String) -> Bool {
+        guard reply.hasPrefix("NetGuardFilter revision "), let range = reply.range(of: marker) else { return false }
+        return reply[..<range.lowerBound].hasSuffix(pauseFeature)
     }
 
     /// nil for a reply without a version (an extension older than this check).

@@ -11,6 +11,8 @@ public final class NetGuardSettingsStore {
     public private(set) var settings: GuardSettings
     /// True when nothing was stored before this process.
     public let isFirstLaunch: Bool
+    /// Why the last write failed; nil once one succeeds.
+    public private(set) var saveError: String?
 
     @ObservationIgnored private let url: URL
 
@@ -45,17 +47,27 @@ public final class NetGuardSettingsStore {
         edited.normalizeAdvanced()
         edited.unreadable = false
         guard edited != settings else { return edited }
+        do {
+            try save(edited)
+            saveError = nil
+        } catch {
+            saveError = error.localizedDescription
+            // A reset counts only once it is on disk: otherwise protection would be off until the next launch
+            // reads the damaged file again.
+            if settings.unreadable {
+                return settings
+            }
+        }
         settings = edited
-        save()
         return edited
     }
 
-    private func save() {
+    private func save(_ settings: GuardSettings) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let encoded = try? encoder.encode(settings),
-              var object = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any]
-        else { return }
+        let encoded = try encoder.encode(settings)
+        guard var object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        else { throw CocoaError(.coderInvalidValue) }
         let oldData = try? Data(contentsOf: url)
         let old = oldData.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         if let sources = object["sources"] as? [[String: Any]], let previous = old["sources"] as? [[String: Any]] {
@@ -66,21 +78,22 @@ public final class NetGuardSettingsStore {
                 return merged
             }
         }
-        guard let data = try? JSONSerialization.data(
+        let data = try JSONSerialization.data(
             withJSONObject: SettingsFile.overlay(object, on: old), options: [.prettyPrinted, .sortedKeys]
-        ) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        )
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
         try? FileManager.default.setAttributes(
             [.posixPermissions: 0o600],
             ofItemAtPath: url.path(percentEncoded: false)
         )
     }
 
-    /// `{"<case>": {…}}`. Unknown keys inside the same case are kept; another case replaces it whole, since two
-    /// cases in one object would not decode.
+    /// `{"<case>": {…}}`. Unknown keys are kept, inside the case and beside it; only another known case is
+    /// removed, since two cases in one object would not decode.
     private static func mergedParser(_ new: Any?, on old: Any?) -> Any? {
         guard let new = new as? [String: Any], let old = old as? [String: Any] else { return new }
-        return SettingsFile.overlay(new, on: old.filter { new[$0.key] != nil })
+        let kept = old.filter { new[$0.key] != nil || !IPSource.Parser.storedNames.contains($0.key) }
+        return SettingsFile.overlay(new, on: kept)
     }
 }

@@ -23,7 +23,8 @@ public extension NetGuardController {
         value.rulesText = draft
         return RuleCheck(
             host: host, settings: value, lists: siteLists.expansions(forRules: draft),
-            listProblems: siteLists.expansionProblems(forRules: draft)
+            listProblems: siteLists.expansionProblems(forRules: draft),
+            listsIncomplete: siteLists.incompleteExpansion(forRules: draft)
         )
     }
 }

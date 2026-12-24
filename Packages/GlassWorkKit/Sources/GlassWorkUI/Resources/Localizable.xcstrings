@@ -25911,6 +25911,38 @@
         }
       }
     },
+    "A site list is not downloaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A site list is not downloaded"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Список сайтов не загружен"
+          }
+        }
+      }
+    },
+    "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from the rules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from the rules."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неизвестно, какие сайты в нём перечислены, поэтому в неразрешённой стране приостанавливается весь трафик. Обновите списки в разрешённой стране или уберите список из правил."
+          }
+        }
+      }
+    },
     "Damaged settings file" : {
       "localizations" : {
         "en" : {
@@ -25923,6 +25955,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Повреждённый файл настроек"
+          }
+        }
+      }
+    },
+    "Pausing needs the updated filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausing needs the updated filter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для паузы нужно обновить фильтр"
+          }
+        }
+      }
+    },
+    "The settings could not be saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings could not be saved"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить настройки"
           }
         }
       }

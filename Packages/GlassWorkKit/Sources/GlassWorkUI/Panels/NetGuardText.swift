@@ -16,6 +16,8 @@ struct NetGuardPanelModel: Equatable {
     var knownLists: Set<String> = []
     /// Some rule lines cannot be used.
     var rulesHaveProblems = false
+    /// A list the rules name is not there, so a pause covers every site.
+    var listMissing = false
     /// Flows whose name the filter could not determine (block-listed mode cannot match them).
     var undeterminedNames = 0
     /// Every country the sources reported in the last check, when they did not agree.

@@ -88,8 +88,8 @@ public struct FlowDecider: Sendable {
     public static let appAbsentAfter: TimeInterval = 6
 
     public let snapshot: GuardSnapshot
-    /// A temporary pause of the snapshot is in force (see `startPause`): nothing is affected.
-    public private(set) var suspended = false
+    /// A temporary pause of the snapshot is in force (`FilterCore` decides): nothing is affected.
+    public internal(set) var suspended = false
     private let rules: RuleSet
     private let exempt: Set<String>
     private let resolvers: Set<Data>
@@ -118,20 +118,6 @@ public struct FlowDecider: Sendable {
             return
         }
         self.init(snapshot: snapshot, rules: current.rules, exempt: current.exempt, resolvers: current.resolvers)
-    }
-
-    // MARK: Pause
-
-    /// Starts the snapshot's pause when its end lies ahead; a missing or past end means not paused.
-    mutating func startPause(now: Date) {
-        suspended = snapshot.pausedUntil.map { $0 > now } ?? false
-    }
-
-    /// Ends a pause whose time has come. A pause never starts again once ended. Returns true when it ended.
-    mutating func endPause(now: Date) -> Bool {
-        guard suspended, snapshot.pausedUntil.map({ $0 <= now }) ?? true else { return false }
-        suspended = false
-        return true
     }
 
     private var isEnabled: Bool {

@@ -58,6 +58,7 @@ public final class GuardCoordinator {
     @ObservationIgnored private var listRules: [String: [String]] = [:]
     /// The lists are incomplete, or some of their lines cannot be used by the filter.
     @ObservationIgnored private var listProblems = false
+    @ObservationIgnored private var listIncomplete = false
 
     @ObservationIgnored private var started = false
     /// The system's DNS resolvers, sent with every snapshot (DNS to them is exempt in the filter).
@@ -123,15 +124,27 @@ public final class GuardCoordinator {
     /// `problems` says a referenced list is missing, failed or cut short. Lines the filter cannot use (an
     /// invalid or unsafe `regexp:` from upstream) are listed in `listIssues`, recomputed only on a change.
     /// Either one is reported through the snapshot's "rules have problems" flag.
+    /// `incomplete` says some of the named domains are unknown: see `holdsAllForMissingList`.
     /// Publishes a snapshot when the rules the filter gets change.
-    public func setListRules(_ rules: [String: [String]], problems: Bool = false) {
-        guard rules != listRules || problems != listProblems else { return }
+    public func setListRules(_ rules: [String: [String]], problems: Bool = false, incomplete: Bool = false) {
+        guard rules != listRules || problems != listProblems || incomplete != listIncomplete else { return }
         if rules != listRules {
             listRulesVersion += 1
         }
         listRules = rules
         listProblems = problems
+        listIncomplete = incomplete
         publishIfChanged()
+    }
+
+    /// In block-listed mode a list that is not (fully) there hides which sites have to be paused, so the
+    /// filter gets no exceptions at all: while traffic is paused, everything not exempt is.
+    public private(set) var holdsAllForMissingList = false
+
+    private func listUnknown(_ settings: GuardSettings) -> Bool {
+        guard settings.mode == .blockListed, !settings.unreadable else { return false }
+        return listIncomplete
+            || RuleSet.listReferences(in: settings.rulesText).contains { listRules[$0.key] == nil }
     }
 
     /// Lines of the referenced site lists that the filter cannot use (shown in Settings).
@@ -331,9 +344,20 @@ public final class GuardCoordinator {
 
     private func publishIfChanged() {
         refreshListIssues()
+        let unknown = listUnknown(machine.settings)
+        if holdsAllForMissingList != unknown {
+            holdsAllForMissingList = unknown
+        }
         guard started else { return }
         var next = machine.snapshot(revision: revision, exemptHosts: exemptHosts)
-        next.rules = expandedRules(next.rules)
+        if unknown {
+            // "Only the listed ones pass", with nothing listed: the pause then covers every site.
+            next.mode = .allowOnlyListed
+            next.rules = []
+            next.rulesHaveProblems = true
+        } else {
+            next.rules = expandedRules(next.rules)
+        }
         next.dnsResolvers = dnsResolvers
         if listProblems || unusableListLines {
             next.rulesHaveProblems = true

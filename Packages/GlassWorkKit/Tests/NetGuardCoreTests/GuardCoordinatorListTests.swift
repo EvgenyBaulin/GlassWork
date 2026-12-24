@@ -32,6 +32,53 @@ struct GuardCoordinatorListProblemTests {
         #expect(sink.snapshots.last?.rules == ["domain:a.test"])
     }
 
+    /// What the filter does with the snapshot, in a country that is not allowed.
+    @Test(arguments: [true, false])
+    func missingListPausesEverySite(told: Bool) async throws {
+        var configuration = listSettings()
+        configuration.rulesText = "domain:own.test\ngeosite:example"
+        let sink = RecordingSink()
+        let coordinator = GuardCoordinator(
+            settings: configuration, checker: ScriptedChecker(["US"]), sink: sink, clock: TestClock(), now: { Date() }
+        )
+        coordinator.handle(.started)
+        // Told by the store, or never handed the list at all.
+        if told {
+            coordinator.setListRules(["geosite:example": []], problems: true, incomplete: true)
+        }
+        #expect(await coordinator.checkNow())
+        await coordinator.settle()
+        func decision(_ host: String) throws -> FlowDecision {
+            let now = Date()
+            return try FlowDecider(snapshot: #require(sink.snapshots.last)).decide(
+                FlowInfo(host: host, remoteIP: "203.0.113.5", remotePort: 443), now: now, appLastSeen: now
+            )
+        }
+        #expect(try decision("in-the-missing-list.test") == .drop)
+        #expect(try decision("own.test") == .drop)
+        #expect(coordinator.holdsAllForMissingList)
+        #expect(sink.snapshots.last?.rulesHaveProblems == true)
+
+        coordinator.setListRules(["geosite:example": ["domain:listed.test"]])
+        await coordinator.settle()
+        #expect(try decision("other.test") == .inspect)
+        #expect(try decision("listed.test") == .drop)
+        #expect(!coordinator.holdsAllForMissingList)
+    }
+
+    /// An allowed country pauses nothing, so the missing list can still be downloaded.
+    @Test func missingListPausesNothingInAnAllowedCountry() async throws {
+        let (coordinator, sink) = listCoordinator(listSettings())
+        coordinator.handle(.started)
+        coordinator.setListRules(["geosite:example": []], problems: true, incomplete: true)
+        #expect(await coordinator.checkNow())
+        await coordinator.settle()
+        let now = Date()
+        let decider = try FlowDecider(snapshot: #require(sink.snapshots.last))
+        let flow = FlowInfo(host: "lists.test", remoteIP: "203.0.113.5", remotePort: 443)
+        #expect(decider.decide(flow, now: now, appLastSeen: now) == .inspect)
+    }
+
     @Test func unusableUpstreamRegexSetsTheFlag() async {
         let (coordinator, sink) = listCoordinator(listSettings())
         coordinator.handle(.started)

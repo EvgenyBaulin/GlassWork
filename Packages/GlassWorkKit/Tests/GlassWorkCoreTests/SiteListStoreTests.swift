@@ -99,6 +99,19 @@ struct SiteListStoreTests {
         #expect(await fetcher.requests.count == 2)
     }
 
+    @Test func onlyAnAbsentListMakesTheDomainsUnknown() async {
+        let store = makeStore(StubFetcher(["top": ok("top.com\ninclude:inner")]))
+        #expect(store.incompleteExpansion(forRules: "geosite:top"))
+        // The include cannot be fetched: its domains stay unknown.
+        await store.refresh([ref("top")])
+        #expect(store.incompleteExpansion(forRules: "geosite:top"))
+        #expect(!store.incompleteExpansion(forRules: "domain:a.com"))
+
+        let whole = makeStore(StubFetcher(["top": ok("top.com")]))
+        await whole.refresh([ref("top")])
+        #expect(!whole.incompleteExpansion(forRules: "geosite:top\ngeosite:top@ads"))
+    }
+
     @Test func secondRefreshIsConditionalAndAnswer304KeepsTheData() async {
         let fetcher = StubFetcher(["a": StubFetcher.Answer(
             body: "a.com",

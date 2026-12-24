@@ -35,6 +35,8 @@ struct NetworkProtectionPageModel: Equatable {
     /// The last country check, and the settings it was made with.
     var check: NetGuardPanelModel
     var proxyAlternative: ProxyEndpoint?
+    /// False until the running filter confirms it ends a pause by itself.
+    var pauseAvailable = true
 }
 
 struct NetworkProtectionActions {
@@ -109,6 +111,13 @@ struct NetworkProtectionContent: View {
     private var pauseControl: some View {
         if model.pauseEnds != nil {
             SettingsButton(loc("Resume protection")) { actions.pause(nil) }
+        } else if model.protectionOn, !model.pauseAvailable {
+            // Without a filter the rows below already say what is wrong.
+            if model.filterIssue == nil {
+                Text(loc("Pausing needs the updated filter"))
+                    .font(.subheadline)
+                    .foregroundStyle(PageStyle.caption)
+            }
         } else if model.protectionOn {
             Menu(loc("Pause protection")) {
                 ForEach(NetworkProtectionPause.allCases, id: \.self) { option in
@@ -184,7 +193,16 @@ struct NetworkProtectionContent: View {
                     .foregroundStyle(PageStyle.value)
             }
         }
-        if check.rulesHaveProblems {
+        if check.listMissing {
+            SettingsRow(
+                loc("A site list is not downloaded"),
+                caption: loc("""
+                Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update \
+                the lists while the country is allowed, or remove the list from the rules.
+                """),
+                systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange
+            )
+        } else if check.rulesHaveProblems {
             SettingsRow(
                 loc("Some rules can’t be used. Check the list in Settings."),
                 systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange
@@ -275,9 +293,11 @@ public struct NetworkProtectionPage: View {
                 address: coordinator.lastResult?.address,
                 lastCheckAt: coordinator.lastCheckAt,
                 blockedSince: coordinator.blockedSince,
-                rulesHaveProblems: controller.rulesHaveProblems
+                rulesHaveProblems: controller.rulesHaveProblems,
+                listMissing: coordinator.holdsAllForMissingList
             ),
-            proxyAlternative: controller.proxyAlternative
+            proxyAlternative: controller.proxyAlternative,
+            pauseAvailable: controller.filterSupportsPause
         )
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 @testable import NetGuardCore
+import os
 import Testing
 
 /// A temporary pause carries its end time to the filter, which ends it without the app.
@@ -16,8 +17,24 @@ struct PauseDeadlineTests {
         )
     }
 
-    private func engine(stored: Data? = nil, at now: Date) -> Engine {
-        Engine(core: FilterCore(stored: stored, configured: stored != nil, now: now)) { _ in .other }
+    /// Monotonic time the test moves on its own, apart from the wall clock.
+    private final class Uptime: Sendable {
+        private let seconds = OSAllocatedUnfairLock(initialState: TimeInterval(500))
+
+        func advance(_ amount: TimeInterval) {
+            seconds.withLock { $0 += amount }
+        }
+
+        func clock(boot: String = "boot") -> PauseClock {
+            PauseClock(boot: boot) { [seconds] in seconds.withLock { $0 } }
+        }
+    }
+
+    private func engine(
+        stored: Data? = nil, pause: PauseRecord? = nil, at now: Date, clock: PauseClock = .system
+    ) -> Engine {
+        let core = FilterCore(stored: stored, configured: stored != nil, pause: pause, now: now, clock: clock)
+        return Engine(core: core) { _ in .other }
     }
 
     private func apply(_ snapshot: GuardSnapshot, to engine: Engine, at now: Date) throws -> FilterCore.Persist? {
@@ -55,14 +72,86 @@ struct PauseDeadlineTests {
         #expect(engine.newFlow(2, id: UUID(), info: host, token: nil, now: end).action == .drop)
     }
 
-    @Test func storedPauseSurvivesARestartOnlyUntilItsEnd() throws {
+    /// A one-minute pause in force, with what the extension stores for it.
+    private struct Running {
+        let engine: Engine
+        let data: Data
+        let record: PauseRecord
+    }
+
+    private func paused(_ uptime: Uptime) throws -> Running {
         let end = start.addingTimeInterval(60)
         let data = try JSONEncoder().encode(snapshot(pausedUntil: end))
-        let during = engine(stored: data, at: start)
-        #expect(open(during, 1, at: start) == .inspect)
-        #expect(during.tick(now: end).drops == [1])
-        let after = engine(stored: data, at: end)
-        #expect(open(after, 1, at: end) == .drop)
+        let engine = engine(at: start, clock: uptime.clock())
+        _ = engine.apply(FilterCore.prepare(data), data: data, connection: 1, now: start)
+        let record = try #require(engine.pauseRecord)
+        return Running(engine: engine, data: data, record: record)
+    }
+
+    @Test func clockSetBackDoesNotLengthenThePause() throws {
+        let uptime = Uptime()
+        let engine = try paused(uptime).engine
+        #expect(open(engine, 1, at: start) == .inspect)
+        uptime.advance(60)
+        // An hour back on the wall clock, a minute on the monotonic one.
+        let now = start.addingTimeInterval(-3600)
+        #expect(engine.tick(now: now).drops == [1])
+        #expect(engine.pauseRecord?.ended == true)
+        #expect(open(engine, 2, at: now) == .drop)
+    }
+
+    @Test func anEndedPauseStaysEndedWhenTheAppSendsItAgain() throws {
+        let uptime = Uptime()
+        let running = try paused(uptime)
+        let engine = running.engine, record = running.record
+        _ = engine.tick(now: record.until)
+        let again = try JSONEncoder().encode(snapshot(revision: 2, pausedUntil: record.until))
+        let past = start.addingTimeInterval(-3600)
+        _ = engine.apply(FilterCore.prepare(again), data: again, connection: 1, now: past)
+        #expect(open(engine, 1, at: past) == .drop)
+    }
+
+    @Test func restartDuringThePauseKeepsItsDeadline() throws {
+        let uptime = Uptime()
+        let running = try paused(uptime)
+        let data = running.data, record = running.record
+        uptime.advance(30)
+        let past = start.addingTimeInterval(-3600)
+        let restarted = engine(stored: data, pause: record, at: past, clock: uptime.clock())
+        #expect(open(restarted, 1, at: past) == .inspect)
+        uptime.advance(30)
+        #expect(restarted.tick(now: past).drops == [1])
+    }
+
+    @Test func restartAfterThePauseNeverStartsItAgain() throws {
+        let uptime = Uptime()
+        let running = try paused(uptime)
+        let engine = running.engine, data = running.data
+        _ = engine.tick(now: start.addingTimeInterval(60))
+        let ended = try #require(engine.pauseRecord)
+        let stored = try JSONDecoder().decode(PauseRecord.self, from: JSONEncoder().encode(ended))
+        let past = start.addingTimeInterval(-3600)
+        let restarted = self.engine(stored: data, pause: stored, at: past, clock: uptime.clock())
+        #expect(open(restarted, 1, at: past) == .drop)
+    }
+
+    @Test func aStoredSnapshotPausesOnlyWithItsRecordFromThisBoot() throws {
+        let uptime = Uptime()
+        let running = try paused(uptime)
+        let data = running.data, record = running.record
+        let unrecorded = engine(stored: data, at: start, clock: uptime.clock())
+        #expect(open(unrecorded, 1, at: start) == .drop)
+        let rebooted = engine(stored: data, pause: record, at: start, clock: uptime.clock(boot: "next"))
+        #expect(open(rebooted, 1, at: start) == .drop)
+    }
+
+    @Test func onlyACurrentExtensionConfirmsDeadlines() {
+        let reply = FilterVersion.pingReply(revision: 3, version: "1.0 (37)")
+        #expect(FilterVersion.supportsPauseDeadline(pingReply: reply))
+        #expect(FilterVersion.version(inPing: reply) == "1.0 (37)")
+        for old in ["NetGuardFilter revision 3 version 1.0 (36)", "NetGuardFilter revision 3", "other"] {
+            #expect(!FilterVersion.supportsPauseDeadline(pingReply: old))
+        }
     }
 
     @Test func expiredOrMissingDeadlineIsNotPaused() throws {

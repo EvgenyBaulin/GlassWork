@@ -8,11 +8,13 @@ public struct RuleCheck: Equatable, Sendable {
     public let hasIncompleteRules: Bool
 
     /// `listProblems`: a referenced list (or one it includes) is not downloaded, failed or was cut short.
+    /// `listsIncomplete`: some of the domains they name are unknown (not downloaded or cut short).
     public init(
         host input: String,
         settings: GuardSettings,
         lists: [String: [String]] = [:],
-        listProblems: Bool = false
+        listProblems: Bool = false,
+        listsIncomplete: Bool = false
     ) {
         let candidate = HostNormalizer.normalize(input)
         let name = candidate.flatMap { value -> String? in
@@ -33,7 +35,10 @@ public struct RuleCheck: Equatable, Sendable {
         let expanded = RuleExpansion.expand(lines, lists: lists).rules.joined(separator: "\n")
         let parsed = RuleSet.parse(expanded)
         matchedRule = parsed.rules.match(name)
-        pausesWhenCountryIsWrong = settings.mode == .blockListed ? matchedRule != nil : matchedRule == nil
+        // As the filter does: with a list not there, block-listed mode pauses every site.
+        let unknown = listsIncomplete
+            || RuleSet.listReferences(in: settings.rulesText).contains { lists[$0.key] == nil }
+        pausesWhenCountryIsWrong = settings.mode == .blockListed ? unknown || matchedRule != nil : matchedRule == nil
         hasIncompleteRules = listProblems || !RuleSet.parse(settings.rulesText).issues.isEmpty
             || !parsed.issues.isEmpty
             || RuleSet.listReferences(in: settings.rulesText).contains { lists[$0.key]?.isEmpty != false }

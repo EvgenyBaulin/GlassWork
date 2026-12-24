@@ -130,6 +130,13 @@ struct NetworkProtectionSnapshotTests {
     }
 
     @Test(arguments: [true, false])
+    func missingList(dark: Bool) {
+        var page = NetworkProtectionSamples.model(.blocked(.countryNotAllowed), country: "US")
+        page.check.listMissing = true
+        NetworkProtectionSamples.draw(page, name: "missing-list-en", dark: dark, testName: #function)
+    }
+
+    @Test(arguments: [true, false])
     func legacyDetected(dark: Bool) {
         NetworkProtectionSamples.draw(
             NetworkProtectionSamples.model(.allowed, legacy: true),

@@ -25,6 +25,9 @@ public struct IPSource: Codable, Equatable, Sendable {
         case plainText
         case jsonField(String)
         case cloudflareTrace
+
+        /// The names the cases have in the stored file.
+        public static let storedNames: Set<String> = ["plainText", "jsonField", "cloudflareTrace"]
     }
 
     public var url: URL

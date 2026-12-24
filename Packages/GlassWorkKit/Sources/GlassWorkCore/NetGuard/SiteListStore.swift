@@ -139,6 +139,15 @@ public final class SiteListStore {
         }
     }
 
+    /// Part of the domains the rule text names is unknown: a list (or one it includes) is not on disk, cannot
+    /// be read or was cut short. A list kept from before a failed refresh is still known.
+    public func incompleteExpansion(forRules text: String) -> Bool {
+        RuleSet.listReferences(in: text).contains { reference in
+            let result = expansion(of: reference)
+            return !result.missing.isEmpty || result.truncated
+        }
+    }
+
     /// References in the rule text whose list is not downloaded.
     public func missingReferences(in text: String) -> [SiteListReference] {
         RuleSet.listReferences(in: text).filter { files[$0.name] == nil }

@@ -25,7 +25,7 @@ public struct NetGuardSettingsSection: View {
     public var body: some View {
         // A damaged file refuses every edit, so no control is offered beside the way out.
         if settings.unreadable {
-            NetGuardDamagedSettings { controller.resetSettings() }
+            NetGuardDamagedSettings(error: controller.store.saveError) { controller.resetSettings() }
         } else {
             controls
         }

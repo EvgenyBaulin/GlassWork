@@ -128,6 +128,10 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
         lock.withLockUnchecked { $0.core }
     }
 
+    public var pauseRecord: PauseRecord? {
+        lock.withLockUnchecked { $0.core.pause }
+    }
+
     public var stats: (allowed: Int, dropped: Int) {
         lock.withLockUnchecked { ($0.allowed, $0.dropped) }
     }

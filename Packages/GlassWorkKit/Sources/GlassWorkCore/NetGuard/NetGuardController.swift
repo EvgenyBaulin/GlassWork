@@ -35,38 +35,14 @@ public final class NetGuardController {
     }
 
     public typealias SessionState = GlassWorkCore.SessionState.NetGuard
-    public private(set) var isProtectionPaused = false
-    public private(set) var pauseEnds: Date?
+    public internal(set) var isProtectionPaused = false
+    public internal(set) var pauseEnds: Date?
+    /// The running extension confirmed that it ends a pause by itself; pausing is offered only then.
+    public internal(set) var filterSupportsPause = false
     @ObservationIgnored public var onSessionChange: (() -> Void)?
-    @ObservationIgnored private var pauseTask: Task<Void, Never>?
-
-    public var sessionState: SessionState { SessionState(pauseEnds: isProtectionPaused ? pauseEnds : nil) }
-
-    public func restore(_ state: SessionState) { pauseProtection(until: state.pauseEnds) }
-
-    /// Temporary suspension never changes the user's saved protection preference.
-    public func pauseProtection(until end: Date?) {
-        pauseTask?.cancel()
-        pauseTask = nil
-        pauseEnds = end.flatMap { $0 > Date() ? $0 : nil }
-        isProtectionPaused = pauseEnds != nil
-        coordinator.handle(.settingsChanged(engineSettings))
-        reconfigureProxyWatch()
-        onSessionChange?()
-        guard let pauseEnds else { return }
-        pauseTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, pauseEnds.timeIntervalSinceNow)))
-            guard !Task.isCancelled else { return }
-            self?.pauseProtection(until: nil)
-        }
-    }
-
-    public func resumeProtection() { setProtectionEnabled(true) }
-
-    public func setProtectionEnabled(_ enabled: Bool) {
-        pauseProtection(until: nil)
-        updateSettings { $0.protectionEnabled = enabled }
-    }
+    @ObservationIgnored var pauseTask: Task<Void, Never>?
+    /// A restored pause waiting for that confirmation.
+    @ObservationIgnored var pendingPause: Date?
 
     /// True once the filter link has been disconnected for longer than `linkGrace`.
     public private(set) var linkStale = false
@@ -177,10 +153,7 @@ public final class NetGuardController {
         checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
         if new.rulesText != old.rulesText {
             // Before the settings reach the coordinator, so one snapshot carries both.
-            coordinator.setListRules(
-                siteLists.expansions(forRules: new.rulesText),
-                problems: siteLists.expansionProblems(forRules: new.rulesText)
-            )
+            publishLists(for: new.rulesText)
         }
         coordinator.handle(.settingsChanged(engineSettings))
         if !new.tunnelWatch {
@@ -203,18 +176,20 @@ public final class NetGuardController {
 
     // MARK: Site lists
 
+    private func publishLists(for rules: String) {
+        coordinator.setListRules(
+            siteLists.expansions(forRules: rules),
+            problems: siteLists.expansionProblems(forRules: rules),
+            incomplete: siteLists.incompleteExpansion(forRules: rules)
+        )
+    }
+
     private func startSiteLists() {
         siteLists.onChange = { [weak self] in
             guard let self else { return }
-            coordinator.setListRules(
-                siteLists.expansions(forRules: settings.rulesText),
-                problems: siteLists.expansionProblems(forRules: settings.rulesText)
-            )
+            publishLists(for: settings.rulesText)
         }
-        coordinator.setListRules(
-            siteLists.expansions(forRules: settings.rulesText),
-            problems: siteLists.expansionProblems(forRules: settings.rulesText)
-        )
+        publishLists(for: settings.rulesText)
         siteLists.startSchedule(minutes: settings.listRefreshMinutes) { [weak self] in
             self.map { RuleSet.listReferences(in: $0.settings.rulesText) } ?? []
         }
@@ -263,7 +238,8 @@ public final class NetGuardController {
 
     /// The running extension is not the bundled one (it may not read this app's snapshots): ask the
     /// system to activate the bundled one, which replaces it.
-    private func pingReceived(_ reply: String) {
+    func pingReceived(_ reply: String) {
+        pauseSupportReported(reply)
         guard !activationRequested,
               FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
         else { return }
@@ -417,7 +393,7 @@ public final class NetGuardController {
 
     // MARK: Local proxy
 
-    private func reconfigureProxyWatch() {
+    func reconfigureProxyWatch() {
         let current = store.settings
         let wanted = current.protectionEnabled && !isProtectionPaused ? current.proxyWatch : nil
         guard wanted != proxyEndpoint || (wanted != nil && proxyTask == nil) else { return }

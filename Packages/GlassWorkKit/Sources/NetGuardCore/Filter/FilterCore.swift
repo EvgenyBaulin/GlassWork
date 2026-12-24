@@ -48,6 +48,9 @@ public struct FilterCore: Sendable {
 
     public private(set) var decider: FlowDecider
     public let boot: Boot
+    /// The last pause started, to be stored by the caller whenever it changes.
+    public private(set) var pause: PauseRecord?
+    private let clock: PauseClock
     /// Connection whose snapshot is in force; nil for the boot snapshot or the closed fallback. Only its
     /// heartbeats count as the app being present.
     public private(set) var acceptedConnection: UInt64?
@@ -67,7 +70,15 @@ public struct FilterCore: Sendable {
 
     /// `configured` is the stored marker; nil (written by no version yet) counts as configured when a
     /// snapshot was stored, since snapshots are only stored once the app has run protection.
-    public init(stored: Data?, configured: Bool?, now: Date = Date()) {
+    public init(
+        stored: Data?,
+        configured: Bool?,
+        pause: PauseRecord? = nil,
+        now: Date = Date(),
+        clock: PauseClock = .system
+    ) {
+        self.pause = pause
+        self.clock = clock
         let decoded = stored.flatMap { try? JSONDecoder().decode(GuardSnapshot.self, from: $0) }
         let wasConfigured = configured ?? (stored != nil)
         if let decoded {
@@ -80,7 +91,29 @@ public struct FilterCore: Sendable {
             decider = FlowDecider(snapshot: .unconfigured)
             boot = .unconfigured
         }
-        decider.startPause(now: now)
+        // A stored snapshot alone never pauses: only the record of a pause this filter started does.
+        decider.suspended = pauseRuns(until: decider.snapshot.pausedUntil, now: now)
+    }
+
+    /// Whether the recorded pause ending at `until` still runs; marks it ended once it does not.
+    private mutating func pauseRuns(until: Date?, now: Date) -> Bool {
+        guard let until, let record = pause, record.belongs(to: until) else { return false }
+        guard record.isOver(now: now, clock: clock) else { return true }
+        pause?.ended = true
+        return false
+    }
+
+    /// The pause of an adopted snapshot: a new end is recorded with the duration still ahead, a known one
+    /// keeps its monotonic deadline, however the wall clock has moved since.
+    private mutating func startPause(until: Date?, now: Date) -> Bool {
+        guard let until else { return false }
+        if pause?.belongs(to: until) != true {
+            pause = PauseRecord(
+                until: until, boot: clock.boot,
+                deadline: clock.uptime() + max(0, until.timeIntervalSince(now)), ended: false
+            )
+        }
+        return pauseRuns(until: until, now: now)
     }
 
     /// Decodes a snapshot and compiles its rules. Kept apart from `apply` so the caller can do this
@@ -108,7 +141,6 @@ public struct FilterCore: Sendable {
             return (.undecodable, .clearSnapshot)
         }
         let snapshot = prepared.snapshot
-        prepared.startPause(now: now)
         switch ordering.evaluate(revision: snapshot.revision, connection: connection) {
         case .rejectOldConnection:
             return (.rejectedOldConnection, nil)
@@ -118,6 +150,7 @@ public struct FilterCore: Sendable {
             }
             return (.ignoredStale, nil)
         case .adopt:
+            prepared.suspended = startPause(until: snapshot.pausedUntil, now: now)
             if !Self.classifiesAlike(decider.snapshot, snapshot) || decider.suspended != prepared.suspended {
                 generation &+= 1
             }
@@ -147,7 +180,8 @@ public struct FilterCore: Sendable {
 
     /// Ends a temporary pause that is due, without any message from the app. Returns true when it ended.
     public mutating func expirePause(now: Date) -> Bool {
-        guard decider.endPause(now: now) else { return false }
+        guard decider.suspended, !pauseRuns(until: decider.snapshot.pausedUntil, now: now) else { return false }
+        decider.suspended = false
         generation &+= 1
         return true
     }
