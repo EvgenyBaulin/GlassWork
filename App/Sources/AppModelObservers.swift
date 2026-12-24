@@ -95,6 +95,7 @@ extension AppModel {
             pauseReasons.remove(reason)
         }
         guard pauseReasons.isPaused != before.isPaused else { return }
+        dock.pauseChanged()
         if pauseReasons.isPaused {
             monitor.stop()
             clipboard.setPaused(true)

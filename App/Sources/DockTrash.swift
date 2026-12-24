@@ -45,7 +45,12 @@ final class DockTrash {
             empty: { [weak self] in self?.empty() },
             moveToTrash: { [weak self] urls in
                 for url in urls {
-                    try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                    // A disk dropped on the Trash is ejected, as in the system Dock.
+                    if DockFileOps.isVolumeRoot(url) {
+                        DockFileOps.eject(url)
+                    } else if (try? FileManager.default.trashItem(at: url, resultingItemURL: nil)) == nil {
+                        DockFileOps.report(loc("Couldn’t move “\(url.lastPathComponent)” to the Trash."))
+                    }
                 }
                 self?.check()
             }

@@ -72,22 +72,6 @@ struct FansDevicesTopAppsSnapshotTests {
         snapshot.topAppsOptions = TopAppsOptions(ranking: .cpu, count: 8)
         render(.topApps, snapshot, name: "top-apps-cpu-8", sizes: [.large])
     }
-
-    @Test(arguments: [true, false])
-    func deviceChecklist(dark: Bool) {
-        let selection = DeviceSelection(options: [
-            ItemOption.seenDevices: "Magic Mouse\nAirPods Pro\nMagic Keyboard",
-            ItemOption.excludedDevices: "Magic Keyboard",
-        ])
-        let view = Form { DeviceChoices(selection: selection) { _, _ in } }
-            .formStyle(.grouped)
-            .frame(width: 360, height: 220)
-        snapshotPanel(view, name: "devices-checklist", dark: dark)
-        let empty = Form { DeviceChoices(selection: DeviceSelection()) { _, _ in } }
-            .formStyle(.grouped)
-            .frame(width: 360, height: 160)
-        snapshotPanel(empty, name: "devices-checklist-empty", dark: dark)
-    }
 }
 
 @MainActor

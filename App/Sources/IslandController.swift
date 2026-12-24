@@ -56,18 +56,7 @@ final class IslandController {
     }
 
     func apply(_ settings: IslandSettings) {
-        // Every assignment redraws the island, so only a real change is written.
-        if store.lifecycle.hoverToExpand != settings.expandsOnHover {
-            store.lifecycle.hoverToExpand = settings.expandsOnHover
-        }
-        if !store.lifecycle.opensWidgets {
-            store.lifecycle.opensWidgets = true
-        }
-        if store.miniWidgets != settings.miniWidgets {
-            store.miniWidgets = settings.miniWidgets
-        }
-        store.setMutedKinds(settings.mutedEvents.kinds)
-        store.transientDuration = settings.eventDuration.seconds
+        store.apply(settings)
         guard settings.isEnabled else {
             stop()
             return
@@ -326,7 +315,9 @@ final class IslandController {
         }
         // While files are dragged over, the drop zone alone decides what shows.
         guard store.dropPreview == nil, !usesKeyboard else { return }
-        if !inside, store.lifecycle.phase == .expanded, store.lifecycle.nextDeadline == nil {
+        if !inside, store.lifecycle.openMode.allowsHover,
+           store.lifecycle.phase == .expanded, store.lifecycle.nextDeadline == nil
+        {
             store.lifecycle.pointerExited(at: Date())
         }
         guard inside != pointerInside else { return }

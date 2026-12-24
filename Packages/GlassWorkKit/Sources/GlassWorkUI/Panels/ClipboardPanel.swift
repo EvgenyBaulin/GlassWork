@@ -158,7 +158,7 @@ struct ClipboardRow: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 4)
-        .onHover { hovering = $0 }
+        .onHover { inside in if hovering != inside { hovering = inside } }
     }
 
     private var label: some View {

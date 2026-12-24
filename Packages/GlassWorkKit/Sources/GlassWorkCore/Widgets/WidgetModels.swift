@@ -85,6 +85,9 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var todos: [TodoItem] = []
     /// How many reminders there are in all, since `todos` is capped. Nil in snapshots from earlier versions.
     public var todoSummary: WidgetTodoSummary?
+    public var todoOptions: TodoOptions?
+    public var weatherOptions: WeatherOptions?
+    public var worldClockOptions: WorldClockOptions?
     /// Nil in snapshots from earlier versions, which the widgets read as granted.
     public var eventsAccess: DataAccess?
     /// Nil in snapshots from earlier versions, which the widgets read as granted.

@@ -176,7 +176,7 @@ public struct IslandView: View {
                     if right != nil {
                         Image(systemName: item.symbol).foregroundStyle(item.tint)
                     }
-                    if layout.movesLabelRight, let left, !left.compactLabel.isEmpty {
+                    if store.showsCompactLabels, layout.movesLabelRight, let left, !left.compactLabel.isEmpty {
                         Text(left.compactLabel).lineLimit(1)
                     }
                     Text(item.compactValue)
@@ -214,7 +214,7 @@ public struct IslandView: View {
             } else {
                 Image(systemName: item.symbol).foregroundStyle(item.tint)
             }
-            if !iconOnly, !item.compactLabel.isEmpty {
+            if store.showsCompactLabels, !iconOnly, !item.compactLabel.isEmpty {
                 Text(item.compactLabel).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -365,11 +365,11 @@ public struct IslandView: View {
         let occupants = store.queue.wings
         let left = occupants.left.map { presentation($0, now: now) }
         let right = occupants.right.map { presentation($0, now: now) }
-        let wantedLeft = wingWidth(left?.compactLabel ?? "")
+        let wantedLeft = store.showsCompactLabels ? wingWidth(left?.compactLabel ?? "") : 44
         let menuMaxX = appMenuMaxX ?? geometry.notch.minX - wantedLeft
         let movesLabel = geometry.notch.minX - menuMaxX < wantedLeft
         let wantedRight = max(80, textWidth((right ?? left)?.compactValue ?? "") + (right == nil ? 30 : 52))
-            + (movesLabel ? textWidth(left?.compactLabel ?? "") + 6 : 0)
+            + (store.showsCompactLabels && movesLabel ? textWidth(left?.compactLabel ?? "") + 6 : 0)
         return IslandGeometry.wings(
             appMenuMaxX: menuMaxX, statusItemsMinX: statusItemsMinX ?? geometry.notch.maxX + wantedRight,
             notch: geometry.notch, wanted: wantedLeft, wanted: wantedRight, iconOnly: 44

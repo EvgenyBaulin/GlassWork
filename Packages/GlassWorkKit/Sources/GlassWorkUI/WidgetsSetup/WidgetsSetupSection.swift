@@ -7,6 +7,8 @@ public struct WidgetsSetupSection<Options: View>: View {
     private let store: SettingsStore
     private let agenda: AgendaStore?
     private let rates: RatesStore?
+    private let weather: WeatherStore?
+    private let everyday: EverydayStore?
     private let kinds: [WidgetKind]
     private let snapshot: () -> WidgetSnapshot
     private let now: Date?
@@ -27,6 +29,8 @@ public struct WidgetsSetupSection<Options: View>: View {
         store: SettingsStore,
         agenda: AgendaStore? = nil,
         rates: RatesStore? = nil,
+        weather: WeatherStore? = nil,
+        everyday: EverydayStore? = nil,
         kinds: [WidgetKind]? = nil,
         snapshot: @escaping () -> WidgetSnapshot,
         now: Date? = nil,
@@ -39,6 +43,8 @@ public struct WidgetsSetupSection<Options: View>: View {
         self.store = store
         self.agenda = agenda
         self.rates = rates
+        self.weather = weather
+        self.everyday = everyday
         self.kinds = kinds ?? WidgetKind.galleryOrder
         self.snapshot = snapshot
         self.now = now
@@ -105,15 +111,23 @@ public struct WidgetsSetupSection<Options: View>: View {
         .sheet(isPresented: $showsOptions) {
             VStack(spacing: 0) {
                 if let module = selection?.sharedSettingsModule {
-                    SharedDataSettings(module: module, store: store, agenda: agenda, rates: rates, snapshot: snapshot())
+                    SharedDataSettings(
+                        module: module,
+                        store: store,
+                        agenda: agenda,
+                        rates: rates,
+                        snapshot: snapshot(),
+                        weather: weather,
+                        everyday: everyday
+                    )
                 } else {
                     options()
+                    HStack {
+                        Spacer()
+                        Button(loc("Done")) { showsOptions = false }.keyboardShortcut(.defaultAction)
+                    }
+                    .padding(12)
                 }
-                HStack {
-                    Spacer()
-                    Button(loc("Done")) { showsOptions = false }.keyboardShortcut(.defaultAction)
-                }
-                .padding(12)
             }
             .frame(width: selection?.sharedSettingsModule != nil ? 720 : 560, height: 640)
         }

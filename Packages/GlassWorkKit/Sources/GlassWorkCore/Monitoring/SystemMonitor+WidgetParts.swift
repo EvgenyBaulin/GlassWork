@@ -17,7 +17,7 @@ extension SystemMonitor {
     }
 
     var widgetWeather: WidgetWeather {
-        let reports = weather.reports.filter { !($0.place.isCurrentLocation && !weather.settings.useCurrentLocation) }
+        let reports = weather.places.compactMap(weather.report(for:))
         return WidgetWeather(reports: reports, isStale: weather.isStale, hasPlaces: !weather.places.isEmpty)
     }
 
@@ -34,13 +34,27 @@ extension SystemMonitor {
 extension SystemMonitor {
     /// Extra catalogs are written only for placed kinds and pass through the existing snapshot write gate.
     func addInstanceData(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>) {
-        guard !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth, .weather]) else { return }
+        guard !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth, .weather, .todo]) else { return }
         var data = WidgetInstanceData()
         if !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth]) {
             data.calendars = agenda.calendars
             data.calendarEvents = agenda.widgetEvents
             data.month = agenda.widgetMonth
             data.loadedCalendarIDs = agenda.loadedWidgetCalendarIDs
+        }
+        if kinds.contains(.todo) {
+            data.reminderLists = agenda.reminderLists
+            data.loadedReminderListIDs = agenda.loadedWidgetListIDs
+            var counts: [String: Int] = [:]
+            data.todoItems = Array(agenda.widgetTodos.filter { item in
+                let id = item.listID ?? ""
+                counts[id, default: 0] += 1
+                return counts[id, default: 0] <= 128
+            }.prefix(1024)).map { item in
+                var result = item
+                result.title = String(item.title.prefix(512))
+                return result
+            }
         }
         if kinds.contains(.weather) {
             let current = weather.currentPlace ?? WeatherPlace(
@@ -59,7 +73,12 @@ extension SystemMonitor {
         snapshot.calendarOptions = agenda.calendarOptions
         snapshot.events = agenda.events
         snapshot.outlook = agenda.outlook
-        let todos = WidgetTodoSummary.capped(agenda.todos)
+        snapshot.todoOptions = agenda.todoOptions
+        snapshot.weatherOptions = weather.settings.options
+        snapshot.worldClockOptions = worldClockOptions
+        let items = agenda.todoOptions.filtered(agenda.todos, at: snapshot.date)
+        let done = agenda.todoOptions.defaultFilter == .all ? agenda.todos.filter(\.isCompleted) : []
+        let todos = WidgetTodoSummary.capped(items + done)
         snapshot.todos = todos.items
         snapshot.todoSummary = todos.summary
         snapshot.eventsAccess = agenda.eventsAccess

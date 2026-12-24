@@ -88,8 +88,20 @@ struct TodoWidget: View {
     let snapshot: WidgetSnapshot
     let now: Date
 
+    private var options: TodoOptions { snapshot.todoOptions ?? TodoOptions() }
+
     private var open: [TodoItem] {
-        TodoFilter.all.apply(to: snapshot.todos, now: now)
+        options.limited(options.filtered(snapshot.todos, at: now))
+    }
+
+    private func row(_ item: TodoItem, list: Bool = false) -> some View {
+        WidgetTodoRow(
+            item: item,
+            now: now,
+            showsList: list && options.showsList,
+            showsDue: options.showsDue,
+            showsPriority: options.showsPriority
+        )
     }
 
     /// The counts of the app, which cover reminders the snapshot left out.
@@ -163,8 +175,14 @@ struct TodoWidget: View {
             }
             ForEach(open.prefix(2)) { item in
                 VStack(alignment: .leading, spacing: 0) {
-                    WidgetTodoRow(item: item, now: now, showsDue: false).frame(height: 18)
-                    if let due = item.due {
+                    WidgetTodoRow(
+                        item: item,
+                        now: now,
+                        showsList: false,
+                        showsDue: false,
+                        showsPriority: options.showsPriority
+                    ).frame(height: 18)
+                    if options.showsDue, let due = item.due {
                         Text(TodoLabels.due(due, now: now))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(TodoLabels.isOverdue(due, now: now) ? Palette.red : .secondary)
@@ -186,7 +204,7 @@ struct TodoWidget: View {
                 }
                 .frame(width: 100, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(open.prefix(4)) { WidgetTodoRow(item: $0, now: now) }
+                    ForEach(open.prefix(4)) { row($0) }
                     Spacer(minLength: 0)
                 }
             }
@@ -201,7 +219,7 @@ struct TodoWidget: View {
                 progress
             }
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(open.prefix(10)) { WidgetTodoRow(item: $0, now: now, showsList: true) }
+                ForEach(open.prefix(10)) { row($0, list: true) }
                 if open.count > 10 {
                     Text("+\(open.count - 10)").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
@@ -212,7 +230,9 @@ struct TodoWidget: View {
     }
 
     private var extraLarge: some View {
-        let layout = TodoWidgetGroup.columns(of: TodoWidgetGroup.groups(of: open), count: 2, height: 300)
+        let groups = options.groupsByList ? TodoWidgetGroup.groups(of: open)
+            : [TodoWidgetGroup(name: "", color: "#3B82F6", items: open)]
+        let layout = TodoWidgetGroup.columns(of: groups, count: 2, height: 300)
         return HStack(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
                 header
@@ -228,13 +248,18 @@ struct TodoWidget: View {
                     ForEach(Array(layout.columns.enumerated()), id: \.offset) { _, column in
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(column) { group in
-                                Label(group.name.isEmpty ? loc("Reminders") : group.name, systemImage: "circle.fill")
+                                if options.groupsByList, options.showsList {
+                                    Label(
+                                        group.name.isEmpty ? loc("Reminders") : group.name,
+                                        systemImage: "circle.fill"
+                                    )
                                     .labelStyle(WidgetTightLabel())
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(Color(hex: group.color))
                                     .lineLimit(1)
                                     .frame(height: TodoWidgetGroup.headerHeight, alignment: .bottom)
-                                ForEach(group.items) { WidgetTodoRow(item: $0, now: now) }
+                                }
+                                ForEach(group.items) { row($0) }
                             }
                             Spacer(minLength: 0)
                         }

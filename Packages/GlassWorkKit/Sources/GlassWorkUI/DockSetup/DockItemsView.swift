@@ -58,7 +58,9 @@ struct DockItemsView: View {
                 store: store,
                 agenda: monitor.agenda,
                 rates: monitor.rates,
-                snapshot: monitor.widgetSnapshot(for: Set(WidgetKind.allCases))
+                snapshot: monitor.widgetSnapshot(for: Set(WidgetKind.allCases)),
+                weather: monitor.weather,
+                everyday: monitor.everyday
             )
         }
     }
@@ -180,19 +182,14 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            if [.calendar, .endsIn, .rates].contains(module) || HardwareDisplayOptions.modules.contains(module) {
+            if [.calendar, .endsIn, .rates, .todos, .weather, .worldClocks].contains(module)
+                || HardwareDisplayOptions.modules.contains(module)
+            {
                 Button(loc("Configure…")) { configuring = module }
             }
             removeButton(item)
         case let .stack(stack):
-            if !stack.isDownloads {
-                Picker(loc("Display as"), selection: Binding(
-                    get: { stack.style },
-                    set: { style in update { DockLayout.setting(style, of: stack, in: $0) } }
-                )) {
-                    ForEach(DockStackStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-            }
+            StackOptions(stack: stack) { change in update { DockLayout.editing(stack, in: $0, change) } }
             removeButton(item)
         }
     }

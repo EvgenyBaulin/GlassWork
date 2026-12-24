@@ -54,12 +54,11 @@ extension WidgetKind {
     var hasWidgetOptions: Bool {
         if sharedSettingsModule != nil { return true }
         switch self {
-        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
-             .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
+        case .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
              .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays:
-            true
+            return true
         default:
-            false
+            return false
         }
     }
 
@@ -159,6 +158,9 @@ extension WidgetKind {
         case .devices: .deviceBatteries
         case .battery: .battery
         case .fans: .fans
+        case .todo: .todos
+        case .weather: .weather
+        case .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock: .worldClocks
         default: nil
         }
     }

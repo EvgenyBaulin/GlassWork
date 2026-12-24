@@ -90,10 +90,13 @@ public struct IslandMiniReading: Sendable, Equatable {
             result[.upNext] = reading
         }
         if let report = input.weather {
-            var reading = IslandMiniReading(widget: .weather, value: Format.degrees(report.current.temperature))
+            var reading = IslandMiniReading(
+                widget: .weather,
+                value: input.weatherOptions.degrees(report.current.temperature)
+            )
             reading.condition = report.current.condition
-            reading.high = report.days.first.map { Format.degrees($0.high) }
-            reading.low = report.days.first.map { Format.degrees($0.low) }
+            reading.high = report.days.first.map { input.weatherOptions.degrees($0.high) }
+            reading.low = report.days.first.map { input.weatherOptions.degrees($0.low) }
             result[.weather] = reading
         }
         if let first = input.rates.first {

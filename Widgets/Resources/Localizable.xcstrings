@@ -1072,6 +1072,223 @@
       }
     }
   },
+    "Clock format": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Clock format"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Формат часов"
+      }
+    }
+  }
+},
+    "City labels": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "City labels"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Подписи городов"
+      }
+    }
+  }
+},
+    "Use regional settings": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Use regional settings"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Как в региональных настройках"
+      }
+    }
+  }
+},
+    "12-hour": {
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "12-hour"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "12-часовой"
+      }
+    }
+  }
+},
+    "24-hour": {
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "24-hour"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "24-часовой"
+      }
+    }
+  }
+},
+    "Show": {
+  "localizations": {
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показывать"
+      }
+    },
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Show"
+      }
+    }
+  }
+},
+    "Hide": {
+  "localizations": {
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Скрыть"
+      }
+    },
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Hide"
+      }
+    }
+  }
+},
+    "High priority (Reminders)": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "High priority (Reminders)"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Высокий приоритет в «Напоминаниях»"
+      }
+    }
+  }
+},
+    "Widget tasks": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Widget tasks"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Задачи виджета"
+      }
+    }
+  }
+},
+    "Choose reminder lists and a filter. Leave lists empty to use app settings.": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Choose reminder lists and a filter. Leave lists empty to use app settings."
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Выберите списки напоминаний и фильтр. Оставьте списки пустыми, чтобы использовать настройки приложения."
+      }
+    }
+  }
+},
+    "Reminder lists": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Reminder lists"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Списки напоминаний"
+      }
+    }
+  }
+},
+    "Reminder list": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Reminder list"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Список напоминаний"
+      }
+    }
+  }
+},
+    "Task filter": {
+  "extractionState": "manual",
+  "localizations": {
+    "en": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Task filter"
+      }
+    },
+    "ru": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Фильтр задач"
+      }
+    }
+  }
+},
     "24 hours": {
       "extractionState": "manual",
       "localizations": {

@@ -45,7 +45,12 @@ struct DevicesWidget: View {
                     HStack(alignment: .top, spacing: 8) {
                         ForEach(devices.prefix(4)) { device in
                             VStack(spacing: 2) {
-                                ring(device, diameter: 56)
+                                // The left, right and case line wraps, and needs room below the name.
+                                ring(
+                                    device,
+                                    diameter: context.snapshot.displayOptions(.deviceBatteries).showsComponents
+                                        ? 44 : 56
+                                )
                                 Text(Format.percent(device.charge)).font(.system(
                                     size: 14,
                                     weight: .bold,
@@ -53,7 +58,11 @@ struct DevicesWidget: View {
                                 ))
                                 Text(device.name).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                                 if context.snapshot.displayOptions(.deviceBatteries)
-                                    .showsComponents { DeviceComponents(device: device) }
+                                    .showsComponents
+                                {
+                                    DeviceComponents(device: device).multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                             .frame(maxWidth: .infinity)
                         }

@@ -108,7 +108,7 @@ struct AppQuitRow: View {
             in: .rect(cornerRadius: 8)
         )
         .contentShape(.rect)
-        .onHover { isHovered = $0 }
+        .onHover { inside in if isHovered != inside { isHovered = inside } }
     }
 }
 
@@ -145,7 +145,10 @@ struct TopApps: View {
                 ForEach(rows) { app in appRow(app) }
             }
         }
-        .onHover { held = $0 ? rows.map(\.id) : nil }
+        .onHover { inside in
+            let order = inside ? rows.map(\.id) : nil
+            if held != order { held = order }
+        }
     }
 
     private func appRow(_ app: AppUsage) -> some View {

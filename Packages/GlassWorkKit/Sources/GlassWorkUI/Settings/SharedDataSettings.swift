@@ -8,6 +8,8 @@ struct SharedDataSettings: View {
     let agenda: AgendaStore?
     let rates: RatesStore?
     var snapshot: WidgetSnapshot?
+    var weather: WeatherStore?
+    var everyday: EverydayStore?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -29,6 +31,12 @@ struct SharedDataSettings: View {
                         snapshot: rates?.snapshot ?? RatesSnapshot(),
                         failed: rates?.failedSources ?? []
                     )
+                } else if module == .weather {
+                    WeatherSettingsSection(store: store, weather: weather)
+                } else if module == .worldClocks {
+                    WorldClockSettingsSection(store: store, everyday: everyday)
+                } else if module == .todos, let agenda {
+                    TodoListSection(agenda: agenda, store: store)
                 } else if let agenda {
                     CalendarChoiceSection(agenda: agenda, store: store)
                 }

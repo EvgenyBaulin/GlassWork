@@ -56,7 +56,7 @@ struct StorageWidget: View {
         } else { storage }
     }
 
-    private var storage: some View {
+    @ViewBuilder private var storage: some View {
         switch size {
         case .small, .medium: compact
         case .large: large
@@ -101,7 +101,14 @@ struct StorageWidget: View {
 
     private var compact: some View {
         HStack(spacing: 16) {
-            ring(diameter: 112, line: 10, figure: 20)
+            VStack(spacing: 4) {
+                ring(diameter: 112, line: 10, figure: 20)
+                // The ring is the startup disk unless another volume was chosen, which has to be named.
+                if let main, main.path != "/" {
+                    Text(main.name).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                        .frame(maxWidth: 112)
+                }
+            }
             if size != .small {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(others.prefix(4)) { volume in

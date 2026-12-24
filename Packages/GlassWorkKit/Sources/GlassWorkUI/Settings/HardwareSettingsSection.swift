@@ -65,82 +65,104 @@ public struct HardwareSettingsSection: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(loc("These choices apply to all views. Edit a desktop widget to override its sources."))
                 .font(.caption).foregroundStyle(.secondary)
-            SettingsGroup(loc("What to show")) {
-                rows(specs.filter { !$0.isAdvanced && !dataKeys.contains($0.key) && !appearanceKeys.contains($0.key) })
+            if !shownRows.isEmpty {
+                SettingsGroup(loc("What to show")) { rows(shownRows) }
             }
-            SettingsGroup(loc("Data")) {
-                rows(specs.filter { !$0.isAdvanced && dataKeys.contains($0.key) })
-                if module == .sensors { sensorChoice }
-                if module == .deviceBatteries { accessoryChoices }
-                if module == .cpu {
-                    SettingsRow(
-                        loc("Excluded apps or processes"),
-                        caption: loc("Exact name or bundle identifier; one per line.")
-                    ) {
-                        TextField("", text: text(ItemOption.excludedTopApps), axis: .vertical).frame(maxWidth: 250)
-                    }
-                    SettingsDivider()
-                    SettingsRow(
-                        loc("Pinned apps or processes"),
-                        caption: loc("One per line, in display order. Exclusions take priority.")
-                    ) {
-                        TextField("", text: text(ItemOption.pinnedTopApps), axis: .vertical).frame(maxWidth: 250)
-                    }
-                }
+            if !dataRows.isEmpty || [.sensors, .deviceBatteries, .cpu].contains(module) {
+                SettingsGroup(loc("Data")) { dataContent }
             }
             if module == .cpu, options.flag(ItemOption.topAppsProcesses, default: false) {
                 Text(loc("Individual processes show current readings; averaging applies to apps with their helpers."))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            SettingsGroup(loc("Appearance")) {
-                rows(specs.filter { !$0.isAdvanced && appearanceKeys.contains($0.key) })
-                if module == .sensors {
-                    ForEach(SensorGroup.allCases, id: \.self) { group in
-                        SettingsRow(group.title) {
-                            Toggle(group.title, isOn: Binding(
-                                get: { SensorGroupOptions(options: options).shows(group) },
-                                set: { shown in store.update { settings in
-                                    settings.update(module) { SensorGroupOptions.set(
-                                        group,
-                                        isShown: shown,
-                                        in: &$0.options
-                                    ) }
-                                } }
-                            )).labelsHidden().toggleStyle(.switch).controlSize(.small)
-                        }
-                    }
-                }
+            if !appearanceRows.isEmpty || module == .sensors {
+                SettingsGroup(loc("Appearance")) { appearanceContent }
             }
             SettingsGroup(loc("Advanced")) {
                 DisclosureGroup(isExpanded: Binding(
                     get: { showsAdvanced || specs.contains { $0.isAdvanced && $0.id == highlight } },
                     set: { showsAdvanced = $0 }
                 )) {
-                    rows(specs.filter(\.isAdvanced))
-                    if module == .deviceBatteries {
-                        Text(loc("Disconnected accessories show their last reading from this session."))
-                            .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
-                    }
-                    if module == .cpu {
-                        Text(
-                            loc("CPU is measured per core; normalization divides it by the logical core count.")
-                        )
-                        .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
-                    }
-                    Button(loc("Reset display settings")) {
-                        let keys = Set(specs.map(\.key)).union([
-                            "sensor", ItemOption.hiddenSensorGroups, ItemOption.showsUnknownSensors,
-                            ItemOption.excludedDevices, ItemOption.deviceOrder, ItemOption.excludedTopApps,
-                            ItemOption.pinnedTopApps,
-                        ])
-                        store.update { settings in settings.update(module) { row in
-                            row.options = HardwareDisplayOptions.resetting(row.options, additionalKeys: keys)
-                        } }
-                    }.padding(.vertical, 8)
+                    VStack(alignment: .leading, spacing: 0) { advancedContent }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } label: { Text(loc("More options")) }
                     .padding(.vertical, 8)
             }
         }
+    }
+
+    private var shownRows: [ModuleOptionSpec] {
+        specs.filter { !$0.isAdvanced && !dataKeys.contains($0.key) && !appearanceKeys.contains($0.key) }
+    }
+
+    private var dataRows: [ModuleOptionSpec] { specs.filter { !$0.isAdvanced && dataKeys.contains($0.key) } }
+
+    private var appearanceRows: [ModuleOptionSpec] {
+        specs.filter { !$0.isAdvanced && appearanceKeys.contains($0.key) }
+    }
+
+    @ViewBuilder private var dataContent: some View {
+        rows(dataRows)
+        if module == .sensors {
+            if !dataRows.isEmpty { SettingsDivider() }
+            sensorChoice
+        }
+        if module == .deviceBatteries { accessoryChoices }
+        if module == .cpu {
+            if !dataRows.isEmpty { SettingsDivider() }
+            SettingsRow(
+                loc("Excluded apps or processes"),
+                caption: loc("Exact name or bundle identifier; one per line.")
+            ) {
+                TextField("", text: text(ItemOption.excludedTopApps), axis: .vertical).frame(maxWidth: 250)
+            }
+            SettingsDivider()
+            SettingsRow(
+                loc("Pinned apps or processes"),
+                caption: loc("One per line, in display order. Exclusions take priority.")
+            ) {
+                TextField("", text: text(ItemOption.pinnedTopApps), axis: .vertical).frame(maxWidth: 250)
+            }
+        }
+    }
+
+    @ViewBuilder private var appearanceContent: some View {
+        rows(appearanceRows)
+        if module == .sensors {
+            ForEach(SensorGroup.allCases, id: \.self) { group in
+                if group != SensorGroup.allCases.first || !appearanceRows.isEmpty { SettingsDivider() }
+                SettingsRow(group.title) {
+                    Toggle(group.title, isOn: Binding(
+                        get: { SensorGroupOptions(options: options).shows(group) },
+                        set: { shown in store.update { settings in
+                            settings.update(module) { SensorGroupOptions.set(group, isShown: shown, in: &$0.options) }
+                        } }
+                    )).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var advancedContent: some View {
+        rows(specs.filter(\.isAdvanced))
+        if module == .deviceBatteries {
+            Text(loc("Disconnected accessories show their last reading from this session."))
+                .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
+        }
+        if module == .cpu {
+            Text(loc("CPU is measured per core; normalization divides it by the logical core count."))
+                .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
+        }
+        Button(loc("Reset display settings")) {
+            let keys = Set(specs.map(\.key)).union([
+                "sensor", ItemOption.hiddenSensorGroups, ItemOption.showsUnknownSensors,
+                ItemOption.excludedDevices, ItemOption.deviceOrder, ItemOption.excludedTopApps,
+                ItemOption.pinnedTopApps,
+            ])
+            store.update { settings in settings.update(module) { row in
+                row.options = HardwareDisplayOptions.resetting(row.options, additionalKeys: keys)
+            } }
+        }.padding(.vertical, 8)
     }
 
     private func rows(_ rows: [ModuleOptionSpec]) -> some View {
@@ -182,8 +204,9 @@ public struct HardwareSettingsSection: View {
                 .font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
         }
         ForEach(catalog, id: \.id) { device in
-            SettingsDivider()
+            if device.id != catalog.first?.id || !dataRows.isEmpty { SettingsDivider() }
             SettingsRow(device.name) {
+                warningStepper(for: device.id)
                 let selection = DeviceSelection(options: options)
                 Toggle(device.name, isOn: Binding(
                     get: { selection.includes(device.id) && selection.includes(device.name) },
@@ -207,28 +230,21 @@ public struct HardwareSettingsSection: View {
                 Button { move(device.id, offset: 1) } label: { Image(systemName: "chevron.down") }
                     .help(loc("Move down"))
             }
-            SettingsRow(loc("Warn below")) {
-                Stepper(value: Binding(
-                    get: { options.number(
-                        ItemOption.deviceWarningPrefix + device.id,
-                        default: options.number(ItemOption.warnBelow, default: 20)
-                    ) },
-                    set: { value in
-                        store
-                            .update {
-                                $0
-                                    .update(module) {
-                                        $0.options[ItemOption.deviceWarningPrefix + device.id] = String(value)
-                                    }
-                            }
-                    }
-                ), in: 0 ... 100) {
-                    Text(
-                        "\(options.number(ItemOption.deviceWarningPrefix + device.id, default: options.number(ItemOption.warnBelow, default: 20)))%"
-                    )
-                }
-            }
         }
+    }
+
+    /// The accessory's own warning level; until it is set, it follows the module's one.
+    private func warningStepper(for id: String) -> some View {
+        let key = ItemOption.deviceWarningPrefix + id
+        let level = options.number(key, default: options.number(ItemOption.warnBelow, default: 20))
+        return Stepper(value: Binding(
+            get: { level },
+            set: { value in store.update { $0.update(module) { $0.options[key] = String(value) } } }
+        ), in: 0 ... 100) {
+            Text(verbatim: "\(level)%").monospacedDigit().foregroundStyle(.secondary)
+        }
+        .help(loc("Warn below"))
+        .accessibilityLabel(loc("Warn below"))
     }
 
     private func move(_ id: String, offset: Int) {

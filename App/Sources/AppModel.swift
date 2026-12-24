@@ -506,6 +506,7 @@ private extension AppModel {
         monitor.sunPlaceID = store.settings.module(.sunMoon)?.options[ItemOption.sunPlace].flatMap { Int($0) }
         monitor.everyday.keepAwakeRule = KeepAwakeRule(options: store.settings.module(.keepAwake)?.options ?? [:])
         monitor.everyday.onTimerFinished = { [weak self] in self?.timerFinished($0) }
+        monitor.worldClockOptions = WorldClockOptions(options: store.settings.module(.worldClocks)?.options ?? [:])
         monitor.agenda.todoOptions = TodoOptions(options: store.settings.module(.todos)?.options ?? [:])
         monitor.agenda.calendarOptions = CalendarOptions(options: store.settings.module(.calendar)?.options ?? [:])
         monitor.ejectOptions = EjectOptions(options: store.settings.module(.eject)?.options ?? [:])

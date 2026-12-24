@@ -116,11 +116,13 @@ public struct TodoItem: Codable, Sendable, Equatable, Identifiable {
     public var completedAt: Date?
     /// Reminders' own scale: 1–4 high, 5 medium, 6–9 low. Nil for none, and in snapshots from earlier versions.
     public var priority: Int?
+    /// Stable source identity; nil in older snapshots.
+    public var listID: String?
 
     public init(
         id: String, title: String, listName: String, listColor: String = "#3B82F6",
         due: Date? = nil, isFlagged: Bool = false, isCompleted: Bool = false, completedAt: Date? = nil,
-        priority: Int? = nil
+        priority: Int? = nil, listID: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -131,6 +133,7 @@ public struct TodoItem: Codable, Sendable, Equatable, Identifiable {
         self.isCompleted = isCompleted
         self.completedAt = completedAt
         self.priority = priority
+        self.listID = listID
     }
 
     /// The priority as a level. An item that is flagged and has no priority of its own counts as high.
@@ -140,7 +143,7 @@ public struct TodoItem: Codable, Sendable, Equatable, Identifiable {
 }
 
 /// How urgent a reminder is, from the priority the Reminders app stores.
-public enum TodoPriority: Int, Sendable, Comparable {
+public enum TodoPriority: Int, Codable, CaseIterable, Sendable, Comparable {
     case none, low, medium, high
 
     public init(reminders value: Int) {
@@ -164,21 +167,22 @@ public enum TodoPriority: Int, Sendable, Comparable {
 
 /// Reminders of one list, for a panel that groups by list.
 public struct TodoGroup: Identifiable, Sendable, Equatable {
+    public var listID: String?
     public var name: String
     public var color: String
     public var items: [TodoItem]
     public var id: String {
-        name
+        listID ?? name
     }
 
     /// Lists in the order they first appear, and each list keeps its items' order.
     public static func groups(of items: [TodoItem]) -> [TodoGroup] {
         var result: [TodoGroup] = []
         for item in items {
-            if let index = result.firstIndex(where: { $0.name == item.listName }) {
+            if let index = result.firstIndex(where: { $0.id == (item.listID ?? item.listName) }) {
                 result[index].items.append(item)
             } else {
-                result.append(TodoGroup(name: item.listName, color: item.listColor, items: [item]))
+                result.append(TodoGroup(listID: item.listID, name: item.listName, color: item.listColor, items: [item]))
             }
         }
         return result
@@ -219,79 +223,6 @@ public enum TodoCountMode: String, Sendable, CaseIterable {
 
     public func count(in items: [TodoItem], now: Date, calendar: Calendar = .current) -> Int {
         filter.apply(to: items, now: now, calendar: calendar).count
-    }
-}
-
-/// The order of the to-do list, which the panel and the widgets share.
-public struct TodoOptions: Sendable, Equatable {
-    public var sort = TodoSort.manual
-    public var completed = CompletedTodos.hide
-    public var groupsByList = true
-    public var defaultFilter = TodoFilter.all
-    public var countMode = TodoCountMode.open
-    /// False hides reminders that have no due date, everywhere the list shows.
-    public var includesUndated = true
-    /// The list new reminders go to, remembered from the panel. Nil or a missing list means the Mac's default.
-    public var newItemList: String?
-    /// Nil until the first choice: every list shows.
-    private var hidden: Set<String>?
-
-    public init() {}
-
-    public init(options: [String: String]) {
-        sort = options.choice(ItemOption.todoSort, default: .manual)
-        completed = options.choice(ItemOption.todoCompleted, default: .hide)
-        groupsByList = options.flag(ItemOption.todoGroupsByList, default: true)
-        defaultFilter = options.choice(ItemOption.todoDefaultFilter, default: .all)
-        countMode = options.choice(ItemOption.todoCountMode, default: .open)
-        includesUndated = options.flag(ItemOption.todoIncludesUndated, default: true)
-        newItemList = options[ItemOption.todoNewItemList].flatMap { $0.isEmpty ? nil : $0 }
-        hidden = options[ItemOption.hiddenTodoLists].map { text in
-            Set(text.split(separator: ",").map(String.init))
-        }
-    }
-
-    public func shows(_ list: CalendarChoice) -> Bool {
-        !(hidden?.contains(list.id) ?? false)
-    }
-
-    /// The stored value after one list is shown or hidden.
-    public func stored(after list: CalendarChoice, isShown: Bool) -> String {
-        var names = hidden ?? []
-        if isShown {
-            names.remove(list.id)
-        } else {
-            names.insert(list.id)
-        }
-        return names.sorted().joined(separator: ",")
-    }
-
-    /// Open items first, then the ticked ones still on the list, the latest of them first.
-    public func arranged(_ allItems: [TodoItem], now: Date) -> [TodoItem] {
-        let items = includesUndated ? allItems : allItems.filter { $0.due != nil }
-        let open = items.filter { !$0.isCompleted }
-        let oldest = completed.seconds.map { now.addingTimeInterval(-$0) }
-        let done = items.filter { item in
-            guard item.isCompleted, let oldest, let finished = item.completedAt else { return false }
-            return finished >= oldest
-        }
-        return sorted(open) + done.sorted { ($0.completedAt ?? now) > ($1.completedAt ?? now) }
-    }
-
-    private func sorted(_ items: [TodoItem]) -> [TodoItem] {
-        switch sort {
-        case .manual:
-            items
-        case .title:
-            items.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        case .dueDate:
-            // No date goes last, and the sort has to keep the list's order among equals.
-            items.enumerated().sorted { first, second in
-                let left = first.element.due ?? .distantFuture
-                let right = second.element.due ?? .distantFuture
-                return left == right ? first.offset < second.offset : left < right
-            }.map(\.element)
-        }
     }
 }
 

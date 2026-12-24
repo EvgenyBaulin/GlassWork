@@ -24,6 +24,13 @@ extension AppModel {
         }
         input.build = buildWatcher.reading
         input.focus = focusWatcher.reading
+        let settings = store.settings.island
+        if let id = settings.weatherPlaceID {
+            let report = monitor.weather.reports.first { $0.place.id == id }
+            input.weather = report
+            input.rain = monitor.weather.isActive ? IslandRain.reading(from: report, now: Date()) : nil
+        }
+        input.suppressesAutomaticExpansion = IslandInterruption.isQuiet(settings)
         island.update(input: input, now: Date())
     }
 

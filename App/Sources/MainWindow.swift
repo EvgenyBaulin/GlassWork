@@ -131,6 +131,8 @@ private struct MainWindowContent: View {
                 store: model.store,
                 agenda: model.monitor.agenda,
                 rates: model.monitor.rates,
+                weather: model.monitor.weather,
+                everyday: model.monitor.everyday,
                 snapshot: { model.monitor.widgetSnapshot(for: Set(WidgetKind.allCases)) },
                 loadDesktopCounts: Self.desktopWidgetCounts
             ) {

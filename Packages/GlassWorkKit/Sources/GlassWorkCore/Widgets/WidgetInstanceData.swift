@@ -12,6 +12,9 @@ public struct WidgetInstanceData: Codable, Sendable, Equatable {
     public var month: WidgetCalendarMonth?
     public var currentWeather: WeatherReport?
     public var hardware: HardwareInstanceData?
+    public var reminderLists: [CalendarChoice]?
+    public var todoItems: [TodoItem]?
+    public var loadedReminderListIDs: Set<String>?
 
     public init() {}
 
@@ -61,6 +64,10 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
     public var period: RateHistoryPeriod?
     public var weatherCityID: Int?
     public var clockCityIDs: [String] = []
+    public var todoListIDs: [String] = []
+    public var todoFilter: TodoFilter?
+    public var clockFormat: TimeFormat?
+    public var clockShowsLabels: Bool?
 
     public init() {}
 
@@ -79,6 +86,13 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
                 result.calendarEventDays = data.month?.days(for: Set(calendarIDs), at: date)
                     ?? Self.eventDays(result.events, in: date)
             }
+        }
+        result = projectTasks(result, at: date)
+        if clockFormat != nil || clockShowsLabels != nil {
+            var options = source.worldClockOptions ?? WorldClockOptions()
+            if let clockFormat { options.format = clockFormat }
+            if let clockShowsLabels { options.showsLabels = clockShowsLabels }
+            result.worldClockOptions = options
         }
         if var rates = source.rates {
             if !pairIDs.isEmpty, Set(pairIDs).isSubset(of: Set(rates.settings?.pairs.map(\.id) ?? [])) {

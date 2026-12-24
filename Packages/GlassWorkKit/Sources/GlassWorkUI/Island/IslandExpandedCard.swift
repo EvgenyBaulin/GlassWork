@@ -81,7 +81,9 @@ struct IslandExpandedCard: View {
 
     private func rainContent(_ rain: IslandRain) -> some View {
         VStack(spacing: 4) {
-            IslandRainChart(rain: rain)
+            if rain.weatherOptions.showsRainChart, rain.weatherOptions.hourCount(capacity: IslandRain.shownHours) > 0 {
+                IslandRainChart(rain: rain)
+            }
             HStack {
                 Text(rain.hours.first.map { presentation.clock($0.date) } ?? "")
                 Spacer()

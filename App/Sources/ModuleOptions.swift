@@ -7,13 +7,16 @@ struct ModuleOptions: View {
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore
+    let weather: WeatherStore
+    let everyday: EverydayStore
     let aiUsage: AIUsageReading?
 
     var body: some View {
         switch module {
         case .calendar, .endsIn: CalendarChoiceSection(agenda: agenda, store: store)
         case .todos: TodoListSection(agenda: agenda, store: store)
-        case .weather: WeatherOptions(store: store)
+        case .weather: WeatherSettingsSection(store: store, weather: weather)
+        case .worldClocks: WorldClockSettingsSection(store: store, everyday: everyday)
         case .rates: RatesOptions(store: store)
         case .clipboard: ClipboardOptions(store: store)
         case .nowPlaying: NowPlayingOptions(store: store)
@@ -107,46 +110,6 @@ private struct NowPlayingOptions: View {
                 Text(loc("Find lyrics online"))
                 Text(loc("For the Lyrics widget. Sends the song, artist and album to lrclib.net."))
             }
-        }
-    }
-}
-
-private struct WeatherOptions: View {
-    let store: SettingsStore
-
-    private var useLocation: Binding<Bool> {
-        Binding(
-            get: { store.settings.weather.useCurrentLocation },
-            set: { value in store.update { $0.weather.useCurrentLocation = value } }
-        )
-    }
-
-    private var refreshMinutes: Binding<Int> {
-        Binding(
-            get: { store.settings.weather.refreshMinutes },
-            set: { value in store.update { $0.weather.refreshMinutes = value } }
-        )
-    }
-
-    private func intervalTitle(_ minutes: Int) -> String {
-        switch minutes {
-        case 15: loc("15 minutes")
-        case 30: loc("30 minutes")
-        case 60: loc("1 hour")
-        case 180: loc("3 hours")
-        default: loc("\(minutes) minutes")
-        }
-    }
-
-    var body: some View {
-        Section(loc("Weather")) {
-            Toggle(loc("Use current location"), isOn: useLocation)
-            Picker(loc("Refresh every"), selection: refreshMinutes) {
-                ForEach(WeatherSettings.refreshChoices, id: \.self) { Text(intervalTitle($0)).tag($0) }
-            }
-            Text(loc("macOS asks for access when this is turned on. Cities are managed in the panel."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }

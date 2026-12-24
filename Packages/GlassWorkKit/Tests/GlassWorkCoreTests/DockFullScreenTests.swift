@@ -80,6 +80,43 @@ struct DockFullScreenTests {
         #expect(DockFullScreen.coversDisplay(windows, screen: screen))
     }
 
+    @Test func splitViewCoversOnlyItsOwnDisplay() {
+        let shifted = CGRect(x: -1512, y: -982, width: 1512, height: 982)
+        let windows = [
+            DockFullScreen.Window(
+                pid: 7,
+                layer: 0,
+                bounds: CGRect(x: -1512, y: -982, width: 700, height: 982)
+            ),
+            DockFullScreen.Window(
+                pid: 8,
+                layer: 0,
+                bounds: CGRect(x: -802, y: -982, width: 802, height: 982)
+            ),
+        ]
+        #expect(DockFullScreen.coversDisplay(windows, screen: shifted))
+        #expect(!DockFullScreen.coversDisplay(windows, screen: screen))
+        let tiled = windows.map {
+            DockFullScreen.Window(
+                pid: $0.pid,
+                layer: 0,
+                bounds: CGRect(x: $0.bounds.minX, y: -950, width: $0.bounds.width, height: 950)
+            )
+        }
+        #expect(!DockFullScreen.coversDisplay(tiled, screen: shifted))
+    }
+
+    @Test func aSplitViewDialogKeepsTheDockHiddenButAnUnrelatedFrontWindowDoesNot() {
+        let tiles = [
+            DockFullScreen.Window(pid: 7, layer: 0, bounds: CGRect(x: 0, y: 0, width: 750, height: 982)),
+            DockFullScreen.Window(pid: 8, layer: 0, bounds: CGRect(x: 760, y: 0, width: 752, height: 982)),
+        ]
+        let dialog = DockFullScreen.Window(pid: 7, layer: 0, bounds: screen.insetBy(dx: 400, dy: 300))
+        let unrelated = DockFullScreen.Window(pid: 9, layer: 0, bounds: dialog.bounds)
+        #expect(DockFullScreen.coversDisplay([dialog] + tiles, screen: screen))
+        #expect(!DockFullScreen.coversDisplay([unrelated] + tiles, screen: screen))
+    }
+
     @Test func aLaunchCannotRevealAFullScreenDockButTheEdgeCan() {
         #expect(!DockAutoHide.isRevealed(
             autoHides: true, wasRevealed: false, isOverDock: true, touchesEdge: false,

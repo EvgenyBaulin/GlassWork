@@ -11,7 +11,10 @@ struct IslandRainChart: View {
     }
 
     private var points: [History<Double>.Point] {
-        rain.hours.map { History<Double>.Point(date: $0.date, value: $0.amount ?? ($0.isWet ? 1 : 0)) }
+        rain.hours.prefix(rain.weatherOptions.hourCount(capacity: IslandRain.shownHours)).map { History<Double>.Point(
+            date: $0.date,
+            value: $0.amount ?? ($0.isWet ? 1 : 0)
+        ) }
     }
 
     var body: some View {
@@ -29,7 +32,7 @@ struct IslandRainChart: View {
 
     private func format(_ value: Double) -> String {
         if hasAmounts {
-            return loc("\(value.formatted(.number.precision(.fractionLength(1)))) mm")
+            return rain.weatherOptions.precipitationText(value)
         }
         return value > 0 ? loc("rain") : loc("dry")
     }

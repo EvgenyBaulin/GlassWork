@@ -329,7 +329,7 @@ private struct SensorRow: View {
                 .foregroundStyle(.secondary),
             trailing: sparkline
         )
-        .onHover { isOver = $0 }
+        .onHover { inside in if isOver != inside { isOver = inside } }
         .zIndex(isOver || hovered ? 1 : 0)
     }
 

@@ -7,6 +7,8 @@ public enum ShortcutAction: Hashable, Sendable {
     case hiddenBar
     /// Opens the search over other apps' menu bar items.
     case searchMenuBar
+    /// Toggles the Dock's auto-hide setting while the replacement Dock is enabled.
+    case dockAutoHide
     /// Pauses sampling until it is pressed again, or resumes it.
     case pauseUpdates
     case tile(TileCommand)
@@ -18,7 +20,7 @@ public enum ShortcutAction: Hashable, Sendable {
     public static var all: [ShortcutAction] {
         [.hub, .quickPaste, .textCapture, .quickQuit, .hiddenBar, .searchMenuBar, .pauseUpdates] + TileCommand.all
             .map(ShortcutAction.tile)
-            + [.fansMax] + ModuleID.shortcutModules.map(ShortcutAction.openModule)
+            + [.dockAutoHide, .fansMax] + ModuleID.shortcutModules.map(ShortcutAction.openModule)
     }
 
     /// What settings.json calls it, so it must not change.
@@ -31,6 +33,7 @@ public enum ShortcutAction: Hashable, Sendable {
         case .hiddenBar: "hiddenBar"
         case .searchMenuBar: "searchMenuBar"
         case .pauseUpdates: "pauseUpdates"
+        case .dockAutoHide: "dockAutoHide"
         case let .tile(.place(layout)): "tile.\(layout)"
         case .tile(.previousDisplay): "tile.previousDisplay"
         case .tile(.nextDisplay): "tile.nextDisplay"
@@ -46,6 +49,7 @@ public enum ShortcutAction: Hashable, Sendable {
         case .quickPaste: GlobalShortcut([.shift, .command], .letterV)
         case .textCapture: GlobalShortcut([.shift, .command], .digit2)
         case .quickQuit: GlobalShortcut([.control, .option], .letterQ)
+        case .dockAutoHide: GlobalShortcut([.option, .command], .letterD)
         case let .tile(command): command.defaultShortcut
         case .hiddenBar, .searchMenuBar, .pauseUpdates, .fansMax, .openModule: nil
         }

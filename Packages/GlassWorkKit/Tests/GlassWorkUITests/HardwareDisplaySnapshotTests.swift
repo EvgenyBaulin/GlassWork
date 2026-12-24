@@ -7,7 +7,7 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct HardwareDisplaySnapshotTests {
-    static let modules: [ModuleID] = [
+    nonisolated static let modules: [ModuleID] = [
         .overview,
         .cpu,
         .memory,
@@ -19,7 +19,7 @@ struct HardwareDisplaySnapshotTests {
         .battery,
         .deviceBatteries,
     ]
-    static let kinds: [WidgetKind] = [
+    nonisolated static let kinds: [WidgetKind] = [
         .activity,
         .battery,
         .macHealth,
@@ -77,7 +77,8 @@ struct HardwareDisplaySnapshotTests {
             widgetSnapshot(
                 WidgetFace(kind: kind, size: size, snapshot: snapshot, now: source.date)
                     .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
-                size: size, dark: dark, named: "\(kind.rawValue)-configured-\(russian ? "ru" : "en")",
+                size: size, dark: dark,
+                named: "\(kind.rawValue)-configured-\(russian ? "ru" : "en")-\(dark ? "dark" : "light")",
                 testName: "widgets"
             )
         }

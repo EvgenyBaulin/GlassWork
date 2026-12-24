@@ -248,7 +248,11 @@ private struct AppsTable: View {
         .padding(.vertical, 6)
         .background(SetupStyle.card, in: .rect(cornerRadius: 10))
         // Holding the order keeps a row from sliding away from under the pointer as Quit is clicked.
-        .onHover { held = $0 ? apps.map(\.id) : nil }
+        .onHover { inside in
+            // A tracking-area refresh repeats "inside"; writing the same order again would re-render for nothing.
+            let order = inside ? apps.map(\.id) : nil
+            if held != order { held = order }
+        }
     }
 
     private var header: some View {
@@ -360,7 +364,7 @@ private struct AppsTableRow: View {
         .monospacedDigit()
         .frame(height: 32)
         .contentShape(.rect)
-        .onHover { isHovered = $0 }
+        .onHover { inside in if isHovered != inside { isHovered = inside } }
         .onTapGesture(perform: open)
         // The sparkline's readout hangs below the row and has to stay above the next one.
         .zIndex(isActive ? 1 : 0)

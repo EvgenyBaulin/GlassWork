@@ -235,7 +235,7 @@ struct UptimeKindWidget: Widget {
 
 struct DigitalClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.digitalClock)
+        instanceConfiguration(.digitalClock, intent: WorldClockWidgetIntent.self)
     }
 }
 
@@ -265,7 +265,7 @@ struct NetworkKindWidget: Widget {
 
 struct ModularClockKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.modularClock)
+        instanceConfiguration(.modularClock, intent: WorldClockWidgetIntent.self)
     }
 }
 
@@ -289,7 +289,7 @@ struct EndsInKindWidget: Widget {
 
 struct TodoKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.todo)
+        instanceConfiguration(.todo, intent: TasksWidgetIntent.self)
     }
 }
 

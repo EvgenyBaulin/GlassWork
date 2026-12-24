@@ -267,17 +267,21 @@ extension ItemContent {
     /// The first city's time, or the first two when the option asks for them.
     static func worldClocks(_ cities: [WorldCity], at now: Date, options: [String: String]) -> ItemContent {
         let count = options.flag(ItemOption.showsTwoCities, default: false) ? 2 : 1
-        let shown = Array(cities.prefix(count))
+        let settings = WorldClockOptions(options: options)
+        var ordered = cities
+        if let index = ordered.firstIndex(where: { $0.id == settings.primaryCityID }) {
+            ordered.insert(ordered.remove(at: index), at: 0)
+        }
+        let shown = Array(ordered.prefix(count))
         let time: (WorldCity) -> String = { city in
-            var style = Date.FormatStyle(date: .omitted, time: .shortened).regional
-            style.timeZone = city.localOrZone
-            return now.formatted(style)
+            settings.timeText(at: now, zone: city.localOrZone)
         }
         var item = ItemContent(
             figure: shown.isEmpty ? "—" : shown.map(time).joined(separator: " · "),
             template: Array(repeating: "88:88 PM", count: count).joined(separator: " · ")
         )
-        item.detail = shown.map { "\($0.name) \(time($0))" }.joined(separator: " · ")
+        item.detail = shown.map { "\(settings.showsLabels ? settings.label(for: $0) : "") \(time($0))" }
+            .joined(separator: " · ")
         return item
     }
 
@@ -412,11 +416,12 @@ extension ItemContent {
     }
 
     static func todos(_ store: AgendaStore, at now: Date, options: [String: String]) -> ItemContent {
-        let mode = TodoOptions(options: options).countMode
-        let count = mode.count(in: store.todos, now: now)
+        let settings = TodoOptions(options: options)
+        let items = settings.filtered(store.todos, at: now)
+        let count = settings.countMode.count(in: items, now: now)
         let isGranted = store.remindersAccess == .granted
         var item = ItemContent(figure: isGranted ? "\(count)" : "—", template: "888")
-        item.glyph = .progress(ItemProgress.todos(store.todos, at: now))
+        item.glyph = .progress(ItemProgress.todos(items, at: now))
         item.isHidden = isGranted && count == 0 && options.flag(ItemOption.hidesWhenDone, default: true)
         return item
     }

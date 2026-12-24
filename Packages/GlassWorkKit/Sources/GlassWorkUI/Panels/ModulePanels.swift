@@ -502,7 +502,7 @@ struct GPUPanelContent: View {
                     Text(loc("Device utilisation")).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
-            if first?.isReported == true, showsHistory {
+            if first?.isReported == true, display.showsHistory {
                 if display.period == nil {
                     RangePicker(range: Binding(get: { range }, set: setRange)).padding(.top, -1)
                 }

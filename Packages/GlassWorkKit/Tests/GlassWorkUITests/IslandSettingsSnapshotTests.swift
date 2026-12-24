@@ -9,34 +9,99 @@ import Testing
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct IslandSettingsSnapshotTests {
-    private func page(_ settings: IslandSettings, shelfIsOn: Bool, dark: Bool) -> some View {
-        IslandSettingsContent(settings: .constant(settings), shelfIsOn: shelfIsOn)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
-            .frame(width: 680, alignment: .top)
-            .background {
-                ZStack {
-                    SetupWallpaper(angle: 135.80693)
-                    MainChrome.windowFill
-                }
-            }
-            .environment(\.locale, Locale(identifier: "en_US"))
-            .environment(\.colorScheme, dark ? .dark : .light)
-    }
-
     @Test(arguments: [true, false])
     func island(dark: Bool) {
         var settings = IslandSettings()
         settings.mutedEvents = IslandMutedKinds([.volume, .copied, .devServers])
         settings.eventDuration = .long
         settings.miniWidgets = IslandMiniSet(ids: ["cpu", "upNext"])
-        snapshotPanel(page(settings, shelfIsOn: true, dark: dark), name: "island", dark: dark)
+        AppLocalization.$override.withValue(.english) {
+            snapshotPanel(islandSettingsPage(settings), name: "island", dark: dark)
+        }
     }
 
     @Test(arguments: [true, false])
     func islandOffWithoutShelf(dark: Bool) {
         var settings = IslandSettings()
         settings.isEnabled = false
-        snapshotPanel(page(settings, shelfIsOn: false, dark: dark), name: "island-off", dark: dark)
+        AppLocalization.$override.withValue(.english) {
+            snapshotPanel(islandSettingsPage(settings, shelfIsOn: false), name: "island-off", dark: dark)
+        }
+    }
+
+    @Test(arguments: [IslandOpenMode.hover, .hoverOrClick], [true, false])
+    func hoverOpening(mode: IslandOpenMode, dark: Bool) {
+        var settings = IslandSettings()
+        settings.openMode = mode
+        settings.automaticallyExpands = true
+        settings.hoverDelay = 0.65
+        settings.meetingLeadMinutes = 15
+        AppLocalization.$override.withValue(.english) {
+            snapshotPanel(islandSettingsPage(settings), name: mode.rawValue, dark: dark)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func advancedAndUnavailableSources(dark: Bool) {
+        var settings = IslandSettings()
+        settings.calendarIDs = ["missing"]
+        settings.weatherPlaceID = 999
+        settings.quietInFullScreen = true
+        AppLocalization.$override.withValue(.english) {
+            snapshotPanel(islandSettingsPage(settings, advanced: true), name: "advanced", dark: dark)
+        }
+    }
+}
+
+@MainActor
+@Suite(
+    .enabled(if: AppLocalization.available.contains("ru")),
+    .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil)
+)
+struct IslandSettingsRussianSnapshotTests {
+    @Test(arguments: IslandOpenMode.allCases, [true, false])
+    func island(mode: IslandOpenMode, dark: Bool) {
+        var settings = IslandSettings()
+        settings.openMode = mode
+        settings.automaticallyExpands = true
+        settings.meetingLeadMinutes = 15
+        AppLocalization.$override.withValue(.russian) {
+            snapshotPanel(
+                islandSettingsPage(settings, advanced: mode == .hoverOrClick, russian: true),
+                name: "island-ru-" + mode.rawValue, dark: dark
+            )
+        }
+    }
+}
+
+@MainActor
+private func islandSettingsPage(
+    _ settings: IslandSettings, shelfIsOn: Bool = true, advanced: Bool = false, russian: Bool = false
+) -> some View {
+    IslandSettingsContent(
+        settings: .constant(settings), shelfIsOn: shelfIsOn,
+        showsAdvanced: advanced, showsCompactChoices: advanced
+    )
+    .padding(.horizontal, 24)
+    .padding(.vertical, 16)
+    .frame(width: 680, alignment: .top)
+    .background {
+        ZStack {
+            SetupWallpaper(angle: 135.80693)
+            MainChrome.windowFill
+        }
+    }
+    .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US"))
+}
+
+@MainActor
+struct IslandSettingsRouteTests {
+    @Test(arguments: [
+        "Open the island", "Открывать остров", "Hover delay", "время автораскрытия",
+        "mini widgets", "приоритет", "пример события", "компактном острове",
+    ])
+    func newControlsCanBeFoundInEitherLanguage(query: String) {
+        let results = SettingsIndex.search(query)
+        #expect(results.contains { $0.result.destination == .island })
     }
 }
