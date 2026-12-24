@@ -20,6 +20,7 @@ public enum DataAccess: String, Codable, Sendable, Equatable {
 public final class AgendaStore {
     public private(set) var eventsAccess: DataAccess
     public private(set) var remindersAccess: DataAccess
+    public private(set) var reminderWriteFailed = false
     /// Today and tomorrow.
     private var loadedEvents: [AgendaEvent] = []
     public var events: [AgendaEvent] { calendarOptions.apply(to: loadedEvents, at: Date()) }
@@ -42,7 +43,7 @@ public final class AgendaStore {
     }
 
     /// Every calendar on the Mac, shown or not.
-    public private(set) var calendars: [CalendarChoice] = []
+    public internal(set) var calendars: [CalendarChoice] = []
     /// Every Reminders list on the Mac, shown or not.
     public private(set) var reminderLists: [CalendarChoice] = []
     /// The list the Reminders app puts a new item in.
@@ -65,7 +66,7 @@ public final class AgendaStore {
     }
 
     public private(set) var widgetEvents: [AgendaEvent] = []
-    public private(set) var widgetMonth: WidgetCalendarMonth?
+    public internal(set) var widgetMonth: WidgetCalendarMonth?
     public private(set) var loadedWidgetCalendarIDs: Set<String> = []
     @ObservationIgnored private var widgetCalendarIDs: Set<String> = []
     @ObservationIgnored private var hasMonthWidget = false
@@ -79,8 +80,10 @@ public final class AgendaStore {
     }
 
     @ObservationIgnored private let store = EKEventStore()
+    @ObservationIgnored private let reminderWriter: (any ReminderWriting)?
 
-    public init() {
+    public init(reminderWriter: (any ReminderWriting)? = nil) {
+        self.reminderWriter = reminderWriter
         eventsAccess = DataAccess(EKEventStore.authorizationStatus(for: .event))
         remindersAccess = DataAccess(EKEventStore.authorizationStatus(for: .reminder))
         NotificationCenter.default.addObserver(
@@ -119,24 +122,28 @@ public final class AgendaStore {
         }
     }
 
-    public func setCompleted(_ item: TodoItem, _ completed: Bool) {
-        guard let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder else { return }
-        reminder.isCompleted = completed
-        try? store.save(reminder, commit: true)
-        refresh()
+    public func setCompleted(_ item: TodoItem, _ completed: Bool) throws {
+        try writeReminder {
+            try (reminderWriter ?? EventKitReminderWriter(store: store)).setCompleted(item, completed)
+        }
     }
 
-    /// Adds to the given list when it still exists and takes new items, and to the Mac's default list otherwise.
-    public func addTodo(title: String, listID: String? = nil) {
-        let chosen = listID.flatMap { store.calendar(withIdentifier: $0) }.flatMap {
-            $0.allowsContentModifications ? $0 : nil
+    /// Adds to the given list when it still exists and takes new items, and to the default list otherwise.
+    public func addTodo(title: String, listID: String? = nil) throws {
+        try writeReminder {
+            try (reminderWriter ?? EventKitReminderWriter(store: store)).add(title: title, listID: listID)
         }
-        guard let calendar = chosen ?? store.defaultCalendarForNewReminders() else { return }
-        let reminder = EKReminder(eventStore: store)
-        reminder.title = title
-        reminder.calendar = calendar
-        try? store.save(reminder, commit: true)
-        refresh()
+    }
+
+    private func writeReminder(_ write: () throws -> Void) throws {
+        do {
+            try write()
+            reminderWriteFailed = false
+            refresh()
+        } catch {
+            reminderWriteFailed = true
+            throw error
+        }
     }
 
     /// The colours of the calendars with events on each day of the month, up to three a day, in order of the
@@ -151,7 +158,7 @@ public final class AgendaStore {
         let calendar = Calendar.current
         var colours: [Int: [String]] = [:]
         let events = store.events(matching: predicate)
-            .filter { !calendarOptions.apply(to: [Self.agendaEvent($0)], at: Date()).isEmpty }
+            .filter { !calendarOptions.monthEvents([Self.agendaEvent($0)], at: Date()).isEmpty }
             .sorted { ($0.startDate ?? .distantPast) < ($1.startDate ?? .distantPast) }
         for event in events {
             guard let start = event.startDate, let end = event.endDate else { continue }
@@ -183,7 +190,7 @@ public final class AgendaStore {
         let calendar = Calendar.current
         var days = Set<Int>()
         for event in store.events(matching: predicate) where
-            !calendarOptions.apply(to: [Self.agendaEvent(event)], at: Date()).isEmpty
+            !calendarOptions.monthEvents([Self.agendaEvent(event)], at: Date()).isEmpty
         {
             guard let start = event.startDate, let end = event.endDate else { continue }
             // Events end at the start of the next day when they fill the day, so the last moment counts.

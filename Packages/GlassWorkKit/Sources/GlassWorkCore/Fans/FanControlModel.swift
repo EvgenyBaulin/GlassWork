@@ -94,6 +94,22 @@ public final class FanControlModel {
         self.isOnAC = isOnAC
         self.now = now
         refreshHelperState()
+        observeControlSetting()
+    }
+
+    private func observeControlSetting() {
+        withObservationTracking {
+            _ = store.settings.fans.isControlEnabled
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if !store.settings.fans.isControlEnabled {
+                    stopLoop()
+                    select(.auto)
+                }
+                observeControlSetting()
+            }
+        }
     }
 
     /// Control needs the helper and the user's consent; everything else is read-only.
@@ -251,6 +267,7 @@ public final class FanControlModel {
 
     private func runStep() async {
         let sample = await readSensors()
+        if !store.settings.fans.isControlEnabled { engine.select(.auto) }
         seedCustomTarget(from: sample)
         let commands = engine.step(FanEngineInput(
             time: now(),
@@ -282,9 +299,12 @@ public final class FanControlModel {
     private func deliver(_ commands: [FanCommand]) async {
         guard !commands.isEmpty else { return }
         let connection = connectedClient()
-        for command in commands where await connection?.send(command) != true {
-            helperWentAway()
-            return
+        for command in commands {
+            if command.action != .auto, !store.settings.fans.isControlEnabled { break }
+            if await connection?.send(command) != true {
+                helperWentAway()
+                return
+            }
         }
     }
 

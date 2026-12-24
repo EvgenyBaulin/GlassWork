@@ -200,9 +200,9 @@ struct DeveloperSettingsContent: View {
     }
 
     private func moveUp(_ id: String, key: String, rows: [Source]) {
-        var order = rows.map(\.id)
-        guard let index = order.firstIndex(of: id), index > 0 else { return }
-        order.swapAt(index, index - 1)
+        let order = DeveloperSourceOrder.movingUp(
+            id, selected: DeveloperOptions.decode(values[key]), available: rows.map(\.id)
+        )
         values[key] = order.joined(separator: "\n")
     }
 

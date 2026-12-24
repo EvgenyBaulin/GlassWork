@@ -75,4 +75,132 @@ struct FanWatchdogBusyQueueTests {
         #expect(100_000 - (smc.refusals["F1Md"] ?? 0) < 10)
         client.disconnect()
     }
+
+    private final class BlockedSMC: FanSMCAccess {
+        let base = FakeSMC()
+        let gate: Gate
+        init(gate: Gate) { self.gate = gate }
+        func read(_ key: String) -> SMCClient.Value? { base.read(key) }
+        func write(_ key: String, bytes: [UInt8]) -> Bool {
+            gate.pause()
+            return base.write(key, bytes: bytes)
+        }
+    }
+
+    @Test func aBlockedSMCCallExpiresWithoutWaitingForItsQueue() async {
+        let gate = Gate()
+        defer { gate.release() }
+        let clock = Clock()
+        let exits = Clock()
+        let smc = DeadlineSMCAccess(
+            base: BlockedSMC(gate: gate),
+            now: { clock.time },
+            terminate: { exits.time += 1 }
+        )
+        let server = FanHelperServer(
+            service: FanHelperService(smc: smc),
+            queue: DispatchQueue(label: "test.deadline"),
+            requirement: nil,
+            acceptsUnsigned: true,
+            now: { clock.time }
+        )
+        let listener = NSXPCListener.anonymous()
+        listener.delegate = server
+        listener.resume()
+        let client = FanHelperConnection(connection: NSXPCConnection(listenerEndpoint: listener.endpoint), onLost: {})
+        let command = Task { await client.send(FanCommand(fan: 0, action: .max)) }
+        for _ in 0 ..< 500 where gate.entered == 0 {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(gate.entered > 0)
+        clock.time = 4.9
+        smc.deadline.check()
+        #expect(exits.time == 0)
+        clock.time = 5
+        smc.deadline.check()
+        #expect(exits.time == 1)
+        smc.deadline.check()
+        #expect(exits.time == 1)
+        gate.release()
+        _ = await command.value
+        client.disconnect()
+    }
+
+    @Test func anUnansweredXPCRequestReturnsFailure() async {
+        let gate = Gate()
+        defer { gate.release() }
+        let smc = BlockedSMC(gate: gate)
+        let queue = DispatchQueue(label: "test.reply-timeout")
+        let server = FanHelperServer(
+            service: FanHelperService(smc: smc),
+            queue: queue,
+            requirement: nil,
+            acceptsUnsigned: true,
+            now: { 0 }
+        )
+        let listener = NSXPCListener.anonymous()
+        listener.delegate = server
+        listener.resume()
+        let client = FanHelperConnection(
+            connection: NSXPCConnection(listenerEndpoint: listener.endpoint),
+            replyTimeout: 0.05,
+            onLost: {}
+        )
+        #expect(await client.send(FanCommand(fan: 0, action: .max)) == false)
+        gate.release()
+        queue.sync {}
+        client.disconnect()
+    }
+
+    @Test func sleepRestoresEveryFanWithoutChargingAndConfirmsTheWrites() {
+        let smc = FakeSMC(mode: 1)
+        let server = FanHelperServer(
+            service: FanHelperService(smc: smc, pause: { _ in }),
+            queue: DispatchQueue(label: "test.sleep"),
+            requirement: nil,
+            now: { 0 }
+        )
+        #expect(server.systemWillSleep())
+        #expect(smc.number("F0Md") == 3)
+        #expect(smc.number("F1Md") == 3)
+        smc.set("F1Md", .init(type: "ui8 ", bytes: [1]))
+        smc.ignored.insert("F1Md")
+        #expect(!server.systemWillSleep())
+    }
+
+    @Test func sleepRejectsQueuedManualCommandsUntilWake() async {
+        let smc = FakeSMC(mode: 1)
+        let server = FanHelperServer(
+            service: FanHelperService(smc: smc, pause: { _ in }),
+            queue: DispatchQueue(label: "test.sleep.commands"),
+            requirement: nil,
+            acceptsUnsigned: true,
+            now: { 0 }
+        )
+        let listener = NSXPCListener.anonymous()
+        listener.delegate = server
+        listener.resume()
+        let client = FanHelperConnection(connection: NSXPCConnection(listenerEndpoint: listener.endpoint), onLost: {})
+        #expect(server.systemWillSleep())
+        #expect(await client.send(FanCommand(fan: 0, action: .max)) == false)
+        #expect(smc.number("F0Md") == 3)
+        server.systemDidWake()
+        #expect(await client.send(FanCommand(fan: 0, action: .max)))
+        client.disconnect()
+    }
+
+    @Test func startupRestoresFansLeftInManual() {
+        let smc = FakeSMC(mode: 1)
+        let queue = DispatchQueue(label: "test.startup")
+        let server = FanHelperServer(
+            service: FanHelperService(smc: smc, pause: { _ in }),
+            queue: queue,
+            requirement: nil,
+            now: { 0 }
+        )
+        server.start()
+        queue.sync {}
+        #expect(smc.number("F0Md") == 3)
+        #expect(smc.number("F1Md") == 3)
+    }
 }

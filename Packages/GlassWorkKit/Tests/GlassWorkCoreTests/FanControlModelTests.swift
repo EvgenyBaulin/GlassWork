@@ -554,3 +554,32 @@ extension FanControlModelTests {
         #expect(installer.client.commands.last?.action == .auto)
     }
 }
+
+extension FanControlModelTests {
+    @Test(arguments: ["replace", "update", "undo"])
+    func changingSettingsStopsControlWithoutTheUISetter(path: String) async {
+        let installer = installed()
+        let store = makeStore { $0.fans.isControlEnabled = true }
+        let model = makeModel(installer: installer, store: store)
+        model.select(.max)
+        await model.step()
+        var restored = store.settings
+        restored.fans.isControlEnabled = false
+        switch path {
+        case "update": store.update { $0.fans.isControlEnabled = false }
+        case "undo": store.undo()
+        default: store.replace(with: restored, backup: false)
+        }
+        for _ in 0 ..< 500 where model.isRunning || model.mode != .auto
+            || installer.client.commands.last?.action != .auto
+        {
+            await Task.yield()
+        }
+        #expect(model.mode == .auto)
+        #expect(!model.isRunning)
+        #expect(installer.client.commands.last?.action == .auto)
+        let heartbeats = installer.client.heartbeats
+        await model.step()
+        #expect(installer.client.heartbeats == heartbeats)
+    }
+}
