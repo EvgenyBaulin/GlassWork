@@ -126,7 +126,12 @@ struct ClockPlace: Identifiable {
             parts.append("\(sign)\(amount) \(loc("h"))")
         }
         if options.showsWorkingHours {
-            parts.append(options.isWorking(at: date, zone: zone) ? loc("Working hours") : loc("Outside working hours"))
+            let working = options.isWorking(at: date, zone: zone)
+            parts.append(
+                parts.isEmpty
+                    ? (working ? loc("Working hours") : loc("Outside working hours"))
+                    : (working ? loc("working hours") : loc("outside working hours"))
+            )
         }
         return parts.joined(separator: ", ")
     }

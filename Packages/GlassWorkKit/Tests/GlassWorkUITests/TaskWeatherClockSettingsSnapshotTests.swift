@@ -72,12 +72,16 @@ struct TaskWeatherClockSettingsSnapshotTests {
         default:
             WorldClockSettingsContent(
                 cities: unavailable ? [] : cities,
-                values: .constant([
-                    "clockFormat": "twelveHour", "clockSeconds": "hide", "clockShowWorkingHours": "true",
-                    "clockLabel:Asia/Tokyo": "Office", "clockPrimaryCity": "Asia/Tokyo",
-                ]), showsAdvanced: true
+                values: .constant(clockValues), showsAdvanced: true
             )
         }
+    }
+
+    private var clockValues: [String: String] {
+        [
+            "clockFormat": "twelveHour", "clockSeconds": "hide", "clockShowWorkingHours": "true",
+            "clockLabel:Asia/Tokyo": "Office", "clockPrimaryCity": "Asia/Tokyo",
+        ]
     }
 
     private var widgetData: WidgetSnapshot {
@@ -90,9 +94,7 @@ struct TaskWeatherClockSettingsSnapshotTests {
             snapshot.weather?.reports = reports
         }
         snapshot.everyday.cities = cities
-        snapshot.worldClockOptions = WorldClockOptions(options: [
-            "clockLabel:Asia/Tokyo": "Office", "clockShowDate": "false", "clockShowWorkingHours": "true",
-        ])
+        snapshot.worldClockOptions = WorldClockOptions(options: clockValues)
         var data = WidgetInstanceData()
         data.weatherPlaces = snapshot.weather?.reports.map(\.place) ?? []
         data.reminderLists = lists
@@ -151,7 +153,6 @@ struct TaskWeatherClockSettingsSnapshotTests {
                 kind = .clock
                 size = .medium
                 selection.clockCityIDs = ["Asia/Tokyo", "Europe/London"]
-                selection.clockFormat = .twentyFourHour
                 selection.clockShowsLabels = true
             }
             let projected = selection.project(snapshot, at: Self.now, kind: kind)
