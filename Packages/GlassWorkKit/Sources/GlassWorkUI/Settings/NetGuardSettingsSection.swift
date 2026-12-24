@@ -23,6 +23,15 @@ public struct NetGuardSettingsSection: View {
     }
 
     public var body: some View {
+        // A damaged file refuses every edit, so no control is offered beside the way out.
+        if settings.unreadable {
+            NetGuardDamagedSettings { controller.resetSettings() }
+        } else {
+            controls
+        }
+    }
+
+    private var controls: some View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsGroup(loc("Country Check")) {
                 SettingsRow(

@@ -4,8 +4,8 @@ import Observation
 
 /// Keeps `GuardSettings` in `netguard.json` next to `settings.json`. A separate file: network protection
 /// is not part of presets, backups or the settings undo history. A missing file yields defaults; a file
-/// that exists but cannot be read keeps protection on and paused (`GuardSettings.unreadable`) until any
-/// edit replaces it. The file is readable by the user only.
+/// that exists but cannot be read keeps protection on and paused (`GuardSettings.unreadable`) until it is
+/// fixed or explicitly reset. The file is readable by the user only.
 @MainActor @Observable
 public final class NetGuardSettingsStore {
     public private(set) var settings: GuardSettings
@@ -34,12 +34,15 @@ public final class NetGuardSettingsStore {
     }
 
     /// Applies the edit, saves when something changed, and returns the new settings.
+    ///
+    /// A damaged file refuses edits: what stands in for its protected fields would be saved with the one
+    /// change and could open traffic. `replacingDamaged` is the confirmed reset.
     @discardableResult
-    public func update(_ edit: (inout GuardSettings) -> Void) -> GuardSettings {
+    public func update(replacingDamaged: Bool = false, _ edit: (inout GuardSettings) -> Void) -> GuardSettings {
+        guard replacingDamaged || !settings.unreadable else { return settings }
         var edited = settings
         edit(&edited)
         edited.normalizeAdvanced()
-        // An edit replaces an unreadable file with what the user now sees.
         edited.unreadable = false
         guard edited != settings else { return edited }
         settings = edited
@@ -57,11 +60,9 @@ public final class NetGuardSettingsStore {
         let old = oldData.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         if let sources = object["sources"] as? [[String: Any]], let previous = old["sources"] as? [[String: Any]] {
             object["sources"] = sources.map { row in
-                var merged = SettingsFile.overlay(
-                    row, on: previous.first { $0["url"] as? String == row["url"] as? String } ?? [:]
-                )
-                // One of several cases: merging it with a different old one would not decode.
-                merged["parser"] = row["parser"]
+                let previousRow = previous.first { $0["url"] as? String == row["url"] as? String } ?? [:]
+                var merged = SettingsFile.overlay(row, on: previousRow)
+                merged["parser"] = Self.mergedParser(row["parser"], on: previousRow["parser"])
                 return merged
             }
         }
@@ -74,5 +75,12 @@ public final class NetGuardSettingsStore {
             [.posixPermissions: 0o600],
             ofItemAtPath: url.path(percentEncoded: false)
         )
+    }
+
+    /// `{"<case>": {…}}`. Unknown keys inside the same case are kept; another case replaces it whole, since two
+    /// cases in one object would not decode.
+    private static func mergedParser(_ new: Any?, on old: Any?) -> Any? {
+        guard let new = new as? [String: Any], let old = old as? [String: Any] else { return new }
+        return SettingsFile.overlay(new, on: old.filter { new[$0.key] != nil })
     }
 }

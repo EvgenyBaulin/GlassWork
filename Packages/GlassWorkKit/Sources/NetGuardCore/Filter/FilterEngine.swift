@@ -388,10 +388,11 @@ public final class FilterEngine<Handle>: @unchecked Sendable {
     /// re-decides the rest of the paused flows.
     public func tick(now: Date) -> Effects {
         let refresh = lock.withLockUnchecked { state in
+            let resumed = state.core.expirePause(now: now)
             let blocked = state.core.effectivelyBlocked(now: now)
             let becameBlocked = blocked && !state.sweptBlocked
             state.sweptBlocked = blocked
-            return becameBlocked || state.core.strictPauseChanged(now: now)
+            return resumed || becameBlocked || state.core.strictPauseChanged(now: now)
         }
         var effects = refresh ? stateChanged(now: now) : Effects()
         reclassifyPaused()

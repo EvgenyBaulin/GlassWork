@@ -20,6 +20,9 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
     public var dnsResolvers: [String]
     /// Some rule lines could not be used (invalid, unsupported or not available yet).
     public var rulesHaveProblems: Bool
+    /// A temporary pause: until then the filter affects nothing; from then on the snapshot applies as
+    /// written, without the app. Absent means not paused.
+    public var pausedUntil: Date?
 
     public init(
         revision: Int,
@@ -33,7 +36,8 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         freshnessSeconds: Int?,
         appAbsentPolicy: AppAbsentPolicy,
         dnsResolvers: [String] = [],
-        rulesHaveProblems: Bool = false
+        rulesHaveProblems: Bool = false,
+        pausedUntil _: Date? = nil
     ) {
         schemaVersion = Self.currentSchema
         self.revision = revision
@@ -48,11 +52,13 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         self.appAbsentPolicy = appAbsentPolicy
         self.dnsResolvers = dnsResolvers
         self.rulesHaveProblems = rulesHaveProblems
+        pausedUntil = pausedUntil
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, revision, enabled, blocked, reason, mode, rules, exemptHosts, lastGoodCheckAt
         case freshnessSeconds, appAbsentPolicy, dnsResolvers, rulesHaveProblems
+        case pausedUntil
     }
 
     /// Fields every snapshot has had since version 1 are required: without them nothing is applied (the
@@ -71,6 +77,7 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         freshnessSeconds = try container.decodeIfPresent(Int.self, forKey: .freshnessSeconds)
         dnsResolvers = try container.decodeIfPresent([String].self, forKey: .dnsResolvers) ?? []
         rulesHaveProblems = try container.decodeIfPresent(Bool.self, forKey: .rulesHaveProblems) ?? false
+        pausedUntil = try container.decodeIfPresent(Date.self, forKey: .pausedUntil)
 
         var understood = schemaVersion <= Self.currentSchema
         let modeText = try container.decode(String.self, forKey: .mode)
@@ -117,6 +124,7 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(dnsResolvers, forKey: .dnsResolvers)
         try container.encode(rulesHaveProblems, forKey: .rulesHaveProblems)
+        try container.encodeIfPresent(pausedUntil, forKey: .pausedUntil)
     }
 
     /// Pauses everything that is not exempt by address: the policy fields become those of `closed`, so no
@@ -135,6 +143,7 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         appAbsentPolicy = closed.appAbsentPolicy
         dnsResolvers = closed.dnsResolvers
         rulesHaveProblems = closed.rulesHaveProblems
+        pausedUntil = closed.pausedUntil
     }
 
     /// Fail-closed stance when protection was configured but the stored snapshot cannot be read, or the

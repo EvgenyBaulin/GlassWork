@@ -67,7 +67,7 @@ public struct FilterCore: Sendable {
 
     /// `configured` is the stored marker; nil (written by no version yet) counts as configured when a
     /// snapshot was stored, since snapshots are only stored once the app has run protection.
-    public init(stored: Data?, configured: Bool?) {
+    public init(stored: Data?, configured: Bool?, now _: Date = Date()) {
         let decoded = stored.flatMap { try? JSONDecoder().decode(GuardSnapshot.self, from: $0) }
         let wasConfigured = configured ?? (stored != nil)
         if let decoded {
@@ -80,6 +80,7 @@ public struct FilterCore: Sendable {
             decider = FlowDecider(snapshot: .unconfigured)
             boot = .unconfigured
         }
+        decider.startPause(now: now)
     }
 
     /// Decodes a snapshot and compiles its rules. Kept apart from `apply` so the caller can do this
@@ -99,7 +100,7 @@ public struct FilterCore: Sendable {
     public mutating func apply(_ prepared: FlowDecider?, data: Data, connection: UInt64, now: Date)
         -> (ApplyResult, Persist?)
     {
-        guard let prepared else {
+        guard var prepared else {
             guard ordering.claim(connection: connection) else { return (.rejectedOldConnection, nil) }
             replace(with: .closed)
             acceptedConnection = nil
@@ -107,6 +108,7 @@ public struct FilterCore: Sendable {
             return (.undecodable, .clearSnapshot)
         }
         let snapshot = prepared.snapshot
+        prepared.startPause(now: now)
         switch ordering.evaluate(revision: snapshot.revision, connection: connection) {
         case .rejectOldConnection:
             return (.rejectedOldConnection, nil)
@@ -116,7 +118,7 @@ public struct FilterCore: Sendable {
             }
             return (.ignoredStale, nil)
         case .adopt:
-            if !Self.classifiesAlike(decider.snapshot, snapshot) {
+            if !Self.classifiesAlike(decider.snapshot, snapshot) || decider.suspended != prepared.suspended {
                 generation &+= 1
             }
             decider = prepared
@@ -140,6 +142,13 @@ public struct FilterCore: Sendable {
         guard acceptedConnection == connection else { return false }
         appLastSeen = nil
         acceptedConnection = nil
+        return true
+    }
+
+    /// Ends a temporary pause that is due, without any message from the app. Returns true when it ended.
+    public mutating func expirePause(now: Date) -> Bool {
+        guard decider.endPause(now: now) else { return false }
+        generation &+= 1
         return true
     }
 

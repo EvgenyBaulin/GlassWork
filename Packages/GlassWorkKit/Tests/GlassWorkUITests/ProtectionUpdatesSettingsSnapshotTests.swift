@@ -20,6 +20,7 @@ struct ProtectionUpdatesSettingsSnapshotTests {
             snapshotPanel(
                 VStack(alignment: .leading, spacing: 14) {
                     if protection {
+                        NetGuardDamagedSettings {}
                         NetGuardRuleCheckView(result: RuleCheck(host: "sub.example.com", settings: guardSettings))
                         NetGuardRuleCheckView(result: RuleCheck(host: "https://invalid", settings: guardSettings))
                         NetGuardAdvancedSettings(settings: .constant(guardSettings))

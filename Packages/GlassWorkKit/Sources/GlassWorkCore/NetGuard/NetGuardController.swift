@@ -50,7 +50,7 @@ public final class NetGuardController {
         pauseTask = nil
         pauseEnds = end.flatMap { $0 > Date() ? $0 : nil }
         isProtectionPaused = pauseEnds != nil
-        coordinator.handle(.settingsChanged(settings))
+        coordinator.handle(.settingsChanged(engineSettings))
         reconfigureProxyWatch()
         onSessionChange?()
         guard let pauseEnds else { return }
@@ -169,9 +169,9 @@ public final class NetGuardController {
     }
 
     /// The single entry point for settings changes from the UI.
-    public func updateSettings(_ edit: (inout GuardSettings) -> Void) {
+    public func updateSettings(replacingDamaged: Bool = false, _ edit: (inout GuardSettings) -> Void) {
         let old = store.settings
-        let new = store.update(edit)
+        let new = store.update(replacingDamaged: replacingDamaged, edit)
         guard new != old else { return }
         checker.setSources(new.sources)
         checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
@@ -182,7 +182,7 @@ public final class NetGuardController {
                 problems: siteLists.expansionProblems(forRules: new.rulesText)
             )
         }
-        coordinator.handle(.settingsChanged(settings))
+        coordinator.handle(.settingsChanged(engineSettings))
         if !new.tunnelWatch {
             tunnelBaseline = nil
         }

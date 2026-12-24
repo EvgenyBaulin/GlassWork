@@ -23,8 +23,10 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public var appAbsentPolicy: AppAbsentPolicy = .block
     public var launchAtLogin = true
     /// Not stored: the settings file exists but could not be read, so protection stays on and pauses
-    /// everything until the file is fixed or replaced (any edit replaces it).
+    /// everything until the file is fixed or the settings are reset. Ordinary edits are refused.
     public var unreadable = false
+    /// Not stored: protection is paused until then. The saved on/off choice stays as it is.
+    public var pausedUntil: Date?
     /// With a system proxy set: accept the country seen through the proxy when the direct IPv4/IPv6 checks
     /// cannot connect at all (a network where only the proxy works). Off: the direct path must be confirmed
     /// too, so such a network stays paused. Direct answers must agree with the proxy either way.

@@ -25876,6 +25876,102 @@
         }
       }
     },
+    "Allowed countries and rules are erased. Protection stays off until you add a country." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed countries and rules are erased. Protection stays off until you add a country."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешённые страны и правила будут удалены. Защита останется выключенной, пока вы не добавите страну."
+          }
+        }
+      }
+    },
+    "Damaged settings file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damaged settings file"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повреждённый файл настроек"
+          }
+        }
+      }
+    },
+    "Reset protection settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset protection settings"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить настройки защиты"
+          }
+        }
+      }
+    },
+    "Reset protection settings?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset protection settings?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить настройки защиты?"
+          }
+        }
+      }
+    },
+    "Reset…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить…"
+          }
+        }
+      }
+    },
+    "Traffic stays paused. Fix netguard.json and reopen GlassWork, or reset the protection settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traffic stays paused. Fix netguard.json and reopen GlassWork, or reset the protection settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик остаётся на паузе. Исправьте netguard.json и перезапустите GlassWork или сбросьте настройки защиты."
+          }
+        }
+      }
+    },
     "Reset update settings" : {
       "localizations" : {
         "en" : {

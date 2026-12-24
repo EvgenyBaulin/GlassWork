@@ -88,6 +88,8 @@ public struct FlowDecider: Sendable {
     public static let appAbsentAfter: TimeInterval = 6
 
     public let snapshot: GuardSnapshot
+    /// A temporary pause of the snapshot is in force (see `startPause`): nothing is affected.
+    public private(set) var suspended = false
     private let rules: RuleSet
     private let exempt: Set<String>
     private let resolvers: Set<Data>
@@ -116,6 +118,24 @@ public struct FlowDecider: Sendable {
             return
         }
         self.init(snapshot: snapshot, rules: current.rules, exempt: current.exempt, resolvers: current.resolvers)
+    }
+
+    // MARK: Pause
+
+    /// Starts the snapshot's pause when its end lies ahead; a missing or past end means not paused.
+    mutating func startPause(now: Date) {
+        suspended = snapshot.pausedUntil.map { $0 > now } ?? false
+    }
+
+    /// Ends a pause whose time has come. A pause never starts again once ended. Returns true when it ended.
+    mutating func endPause(now: Date) -> Bool {
+        guard suspended, snapshot.pausedUntil.map({ $0 <= now }) ?? true else { return false }
+        suspended = false
+        return true
+    }
+
+    private var isEnabled: Bool {
+        snapshot.enabled && !suspended
     }
 
     // MARK: Classification
@@ -154,7 +174,7 @@ public struct FlowDecider: Sendable {
     }
 
     private func baseClass(_ flow: FlowInfo) -> FlowClass {
-        guard snapshot.enabled else { return .unaffected }
+        guard isEnabled else { return .unaffected }
         if let names = flow.ambiguousNames {
             // Possibly going to any of the names: never listed in allow-only mode; in block-listed mode
             // unaffected only when every name is known and none is listed.
@@ -186,7 +206,7 @@ public struct FlowDecider: Sendable {
 
     /// The flow has no name the rules could match, in block-listed mode (shown to the user as a count).
     public func isUndeterminedName(_ flow: FlowInfo, class flowClass: FlowClass) -> Bool {
-        snapshot.enabled && snapshot.mode == .blockListed && !flow.inbound && !flow.hasName
+        isEnabled && snapshot.mode == .blockListed && !flow.inbound && !flow.hasName
             && flow.ambiguousNames == nil
             && (flowClass == .affected || flowClass == .unaffected)
     }
@@ -261,10 +281,13 @@ public struct FlowDecider: Sendable {
     /// Traffic is paused in allow-only mode: every flow that is not exempt must go, including open ones to
     /// listed hosts (a reused connection can carry requests for other sites).
     public func strictPause(now: Date, appLastSeen: Date?) -> Bool {
-        snapshot.enabled && snapshot.mode == .allowOnlyListed && effectivelyBlocked(now: now, appLastSeen: appLastSeen)
+        isEnabled && snapshot.mode == .allowOnlyListed && effectivelyBlocked(now: now, appLastSeen: appLastSeen)
     }
 
     public func effectivelyBlocked(now: Date, appLastSeen: Date?) -> Bool {
+        if suspended {
+            return false
+        }
         if snapshot.blocked {
             return true
         }
