@@ -53,14 +53,7 @@ struct DockItemsView: View {
             }
         }
         .sheet(item: $configuring) { module in
-            SharedDataSettings(
-                module: module,
-                store: store,
-                agenda: monitor.agenda,
-                rates: monitor.rates,
-                weather: monitor.weather,
-                everyday: monitor.everyday
-            )
+            DockCardSettings(module: module, store: store, monitor: monitor)
         }
     }
 
@@ -153,7 +146,7 @@ struct DockItemsView: View {
             .help(folder.name)
         case let .widget(module):
             WidgetTile(module: module, size: Self.tile, monitor: monitor, click: {}, hold: {})
-                .help("\(module.title). \(module.dockClickTitle)")
+                .help("\(module.title). \(module.dockClickTitle(store.settings.dock.cardOptions(for: module)))")
         case let .stack(stack):
             StackTile(stack: stack, files: [], size: Self.tile) {}
                 .help(stack.name)
@@ -181,9 +174,7 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            if [.calendar, .endsIn, .rates, .todos, .weather, .worldClocks].contains(module) {
-                Button(loc("Configure…")) { configuring = module }
-            }
+            Button(loc("Customize card…")) { configuring = module }
             removeButton(item)
         case let .stack(stack):
             StackOptions(stack: stack) { change in update { DockLayout.editing(stack, in: $0, change) } }

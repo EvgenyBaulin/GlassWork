@@ -62,37 +62,6 @@ public struct DeveloperOptionsSection: View {
 
     public var body: some View {
         switch module {
-        case .aiUsage:
-            Section(loc("Usage")) {
-                Picker(loc("Refresh every"), selection: refreshMinutes) {
-                    ForEach([1, 5, 15, 30, 60], id: \.self) { minutes in
-                        Text(loc("\(minutes) min")).tag(minutes)
-                    }
-                }
-            }
-        case .devServers:
-            Section(loc("Open")) {
-                BrowserPicker(selection: option(DeveloperOptions.Key.openIn).flatMap { $0.isEmpty ? nil : $0 }) {
-                    setOption(DeveloperOptions.Key.openIn, $0)
-                }
-            }
-        case .docker:
-            Section(loc("Docker")) {
-                LabeledContent(loc("Command line tool")) {
-                    Text(option(DeveloperOptions.Key.dockerPath) ?? loc("Automatic"))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                HStack {
-                    Button(loc("Choose docker…")) {
-                        DockerBinaryPicker.choose { setOption(DeveloperOptions.Key.dockerPath, $0) }
-                    }
-                    if option(DeveloperOptions.Key.dockerPath) != nil {
-                        Button(loc("Use automatic")) { setOption(DeveloperOptions.Key.dockerPath, nil) }
-                    }
-                }
-            }
         case .ping:
             Section(loc("Host")) {
                 PingHostField(host: option(DeveloperOptions.Key.host) ?? PingHost.fallback) { host in
@@ -102,13 +71,6 @@ public struct DeveloperOptionsSection: View {
         default:
             EmptyView()
         }
-    }
-
-    private var refreshMinutes: Binding<Int> {
-        Binding(
-            get: { DeveloperOptions(settings: store.settings).aiRefreshMinutes },
-            set: { setOption(DeveloperOptions.Key.refreshMinutes, String($0)) }
-        )
     }
 
     private func option(_ key: String) -> String? {

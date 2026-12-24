@@ -97,7 +97,11 @@ final class PanelController {
         guard !wasOpen else { return }
         anchor = window
         show(
-            .module(module), from: nil, view: AnyView(DockWidgetCard(module: module, monitor: model.monitor)),
+            .module(module), from: nil, view: AnyView(DockWidgetCard(
+                module: module,
+                monitor: model.monitor,
+                customize: { [weak self] in self?.model.dock.customizeCard(module) }
+            )),
             screen: NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) },
             maxHeight: room.height
         )

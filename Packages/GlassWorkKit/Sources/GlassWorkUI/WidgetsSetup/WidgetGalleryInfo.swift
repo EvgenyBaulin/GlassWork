@@ -56,10 +56,20 @@ extension WidgetKind {
         case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
              .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
-             .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays:
+             .wordOfDay, .git, .aiUsage, .containers, .devServers, .github, .githubReviews, .githubActions, .photoFrame,
+             .onThisDay, .birthdays, .nowPlaying, .lyrics:
             true
         default:
             false
+        }
+    }
+
+    /// A widget with no choices of its own leads to the page of the feature it shows, where there is one.
+    var featurePageModule: ModuleID? {
+        if hasWidgetOptions { return nil }
+        return switch self {
+        case .yearInDots, .weekend, .progress, .focusTime, .github, .githubReviews, .githubActions, .contributions: nil
+        default: module
         }
     }
 
@@ -148,10 +158,17 @@ extension WidgetKind {
 extension WidgetKind {
     var sharedSettingsModule: ModuleID? {
         switch self {
-        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
+        case .calendarMonth, .upNext, .todayAtAGlance: .calendar
+        case .endsIn: .endsIn
+        case .git: .git
+        case .aiUsage: .aiUsage
+        case .containers: .docker
+        case .devServers: .devServers
+        case .github, .githubReviews, .githubActions: .github
         case .rates: .rates
         case .todo: .todos
         case .weather: .weather
+        case .nowPlaying, .lyrics: .nowPlaying
         case .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock: .worldClocks
         default: nil
         }

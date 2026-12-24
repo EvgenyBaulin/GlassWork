@@ -34,11 +34,11 @@ struct DockHoverLabel: ViewModifier {
 }
 
 enum DockLabelText {
-    static func of(_ item: DockItem, stackTitle: String) -> String {
+    static func of(_ item: DockItem, stackTitle: String, options: DockCardOptions = DockCardOptions()) -> String {
         switch item {
         case let .app(app): app.name
         case let .folder(folder): loc("\(folder.name) · \(folder.apps.count) apps")
-        case let .widget(module): loc("\(module.title) — \(module.dockClickTitle), hold for card")
+        case let .widget(module): loc("\(module.title) — \(module.dockClickTitle(options)), hold for card")
         case .stack: stackTitle
         }
     }

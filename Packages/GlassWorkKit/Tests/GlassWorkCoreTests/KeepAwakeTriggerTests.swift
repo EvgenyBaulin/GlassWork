@@ -43,6 +43,7 @@ struct KeepAwakeTriggerTests {
             ItemOption.keepAwakeWhileAgents: "true",
             ItemOption.keepAwakeWhileBuilding: "true",
             ItemOption.keepAwakeWhileDownloading: "true",
+            "whileScheduled": "true",
             ItemOption.keepAwakeApps: "com.apple.dt.Xcode, com.apple.Safari,,com.apple.dt.Xcode",
             "someFutureKey": "kept",
         ]

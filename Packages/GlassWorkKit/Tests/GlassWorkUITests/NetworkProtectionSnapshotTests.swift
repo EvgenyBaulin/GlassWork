@@ -46,6 +46,12 @@ private enum NetworkProtectionSamples {
     }
 
     static func drawProxyRow(dark: Bool, language: AppLanguage, name: String, testName: String) {
+        let previous = RegionalFormat.settings
+        defer { RegionalFormat.apply(previous) }
+        var regional = RegionalSettings()
+        regional.language = language
+        regional.timeFormat = language == .russian ? .twentyFourHour : .twelveHour
+        RegionalFormat.apply(regional)
         AppLocalization.$override.withValue(language) {
             let page = model(.blocked(.proxyDown))
             snapshotPanel(
@@ -66,6 +72,12 @@ private enum NetworkProtectionSamples {
         language: AppLanguage = .english,
         testName: String
     ) {
+        let previous = RegionalFormat.settings
+        defer { RegionalFormat.apply(previous) }
+        var regional = RegionalSettings()
+        regional.language = language
+        regional.timeFormat = language == .russian ? .twentyFourHour : .twelveHour
+        RegionalFormat.apply(regional)
         AppLocalization.$override.withValue(language) {
             snapshotPanel(
                 NetworkProtectionContent(model: model(), now: now).padding(20).frame(width: 640),

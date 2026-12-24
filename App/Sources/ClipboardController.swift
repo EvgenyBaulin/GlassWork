@@ -5,6 +5,17 @@ import GlassWorkCore
 import GlassWorkUI
 import SwiftUI
 
+extension PasteAccess {
+    /// The Clipboard settings ask through the app's own permission flow.
+    static var app: PasteAccess {
+        PasteAccess(
+            isTrusted: { Accessibility.isTrusted },
+            request: { Task { await PermissionAsker.fix(.accessibility, isNotAsked: false) } },
+            openSettings: { Accessibility.openSettings() }
+        )
+    }
+}
+
 /// Accessibility is needed to press ⌘V in another app and to move another app's windows.
 @MainActor
 enum Accessibility {

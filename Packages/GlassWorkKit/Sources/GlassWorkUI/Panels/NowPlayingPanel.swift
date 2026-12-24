@@ -18,7 +18,7 @@ struct NowPlayingPanel: View {
     var body: some View {
         PanelFrame(
             module: .nowPlaying,
-            subtitle: store.session?.sourceName ?? "",
+            subtitle: store.options.showsSource ? store.session?.sourceName ?? "" : "",
             footerTitle: footerTitle,
             footerAction: footerAction
         ) {
@@ -43,23 +43,28 @@ struct NowPlayingPanel: View {
         let ink = EverydayInk(scheme: scheme)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                ArtworkTile(data: store.artwork, size: 76, radius: 10)
+                if store.options.showsArtwork {
+                    ArtworkTile(data: store.artwork, size: 76, radius: 10)
+                }
                 VStack(alignment: .leading, spacing: 0) {
+                    let scale = store.options.textSize.scale
                     Text(session.track.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 15 * scale, weight: .semibold))
                         .foregroundStyle(ink.strong)
                     if let artist = session.track.artist {
-                        Text(artist).font(.system(size: 12)).foregroundStyle(ink.normal).padding(.top, 4)
+                        Text(artist).font(.system(size: 12 * scale)).foregroundStyle(ink.normal).padding(.top, 4)
                     }
-                    if let album = session.track.album {
-                        Text(album).font(.system(size: 11)).foregroundStyle(ink.faint).padding(.top, 3)
+                    if store.options.showsAlbum, let album = session.track.album {
+                        Text(album).font(.system(size: 11 * scale)).foregroundStyle(ink.faint).padding(.top, 3)
                     }
                 }
                 .lineLimit(1)
                 .padding(.top, 6)
                 Spacer(minLength: 0)
             }
-            progress(session).padding(.top, 13)
+            if store.options.showsProgress {
+                progress(session).padding(.top, 13)
+            }
             transport(session).padding(.top, 12)
         }
     }
@@ -109,14 +114,20 @@ struct NowPlayingPanel: View {
     @ViewBuilder
     private func progress(_ session: NowPlayingSession) -> some View {
         if let fixedNow {
-            PlaybackScrubber(session: session, now: fixedNow, style: .panel, seek: seek)
+            scrubber(session, now: fixedNow)
         } else if session.isPlaying {
             TimelineView(VisibleTimelineSchedule(isVisible: isVisible)) { context in
-                PlaybackScrubber(session: session, now: context.date, style: .panel, seek: seek)
+                scrubber(session, now: context.date)
             }
         } else {
-            PlaybackScrubber(session: session, now: Date(), style: .panel, seek: seek)
+            scrubber(session, now: Date())
         }
+    }
+
+    private func scrubber(_ session: NowPlayingSession, now: Date) -> some View {
+        PlaybackScrubber(
+            session: session, now: now, style: .panel, showsRemaining: store.options.showsRemaining, seek: seek
+        )
     }
 
     private func seek(_ position: TimeInterval) {
@@ -157,6 +168,7 @@ struct PlaybackScrubber: View {
     let session: NowPlayingSession
     let now: Date
     var style = Style.standard
+    var showsRemaining = true
     let seek: (TimeInterval) -> Void
     @State private var hover: Double?
     @State private var dragged: Double?
@@ -168,11 +180,13 @@ struct PlaybackScrubber: View {
         now: Date,
         style: Style = .standard,
         initialHover: Double? = nil,
+        showsRemaining: Bool = true,
         seek: @escaping (TimeInterval) -> Void
     ) {
         self.session = session
         self.now = now
         self.style = style
+        self.showsRemaining = showsRemaining
         self.seek = seek
         _hover = State(initialValue: initialHover)
     }
@@ -185,7 +199,10 @@ struct PlaybackScrubber: View {
                 HStack {
                     Text(PlaybackTime.text(shownPosition(duration)))
                     Spacer()
-                    Text(PlaybackTime.remaining(duration - shownPosition(duration)))
+                    Text(
+                        showsRemaining
+                            ? PlaybackTime.remaining(duration - shownPosition(duration)) : PlaybackTime.text(duration)
+                    )
                 }
                 .font(.system(size: isPanel ? 10 : 11, weight: isPanel ? .regular : .medium))
                 .monospacedDigit()

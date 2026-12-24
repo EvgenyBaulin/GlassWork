@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// One simulated device, as `xcrun simctl list devices --json` reports it.
-public struct SimulatorDevice: Sendable, Equatable, Identifiable {
+public struct SimulatorDevice: Codable, Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
     /// "iOS 26.1", "watchOS 26": the runtime the device runs.
@@ -89,7 +89,15 @@ public enum SimulatorState: Sendable, Equatable {
 @MainActor
 @Observable
 public final class SimulatorStore {
-    public private(set) var state = SimulatorState.unknown
+    private var rawState = SimulatorState.unknown
+    public var displayOptions = DeveloperDisplayOptions()
+    public private(set) var state: SimulatorState {
+        get {
+            if case let .devices(rows) = rawState { return .devices(displayOptions.simulators(rows)) }
+            return rawState
+        }
+        set { rawState = newValue }
+    }
 
     @ObservationIgnored private let runner: ProcessRunning
     @ObservationIgnored private var lastRead = Date.distantPast
@@ -103,6 +111,10 @@ public final class SimulatorStore {
 
     public init(runner: ProcessRunning = ProcessRunner()) {
         self.runner = runner
+    }
+
+    public var rawDevices: [SimulatorDevice] {
+        if case let .devices(rows) = rawState { rows } else { [] }
     }
 
     public var devices: [SimulatorDevice] {

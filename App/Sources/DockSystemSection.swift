@@ -15,11 +15,15 @@ struct DockSystemSection: View {
                 LabeledContent(loc("Auto-hide delay")) {
                     Text(saved.autoHideDelay.map { loc("\($0.formatted()) s") } ?? loc("Not set"))
                 }
-                Button(loc("Restore System Dock…")) { isConfirming = true }
             } else {
                 Text(loc("Nothing saved: GlassWork has not changed the system Dock."))
                     .foregroundStyle(.secondary)
             }
+            if let failure = SystemDockGuard.failure, store.settings.dock.isEnabled {
+                Label(Self.describe(failure), systemImage: "exclamationmark.triangle")
+            }
+            // Always offered: it also brings back a Dock left hidden with nothing saved.
+            Button(loc("Restore System Dock…")) { isConfirming = true }
         } header: {
             Text(loc("System Dock"))
         } footer: {
@@ -33,7 +37,20 @@ struct DockSystemSection: View {
             Button(loc("Restore")) { restore() }
             Button(loc("Cancel"), role: .cancel) {}
         } message: {
-            Text(loc("GlassWork Dock turns off and the system Dock comes back with the settings shown here."))
+            Text(
+                saved == nil
+                    ? loc("GlassWork Dock turns off and the system Dock restarts, visible again if it was left hidden.")
+                    : loc("GlassWork Dock turns off and the system Dock comes back with the settings shown here.")
+            )
+        }
+    }
+
+    private static func describe(_ failure: DockTakeoverResult) -> String {
+        switch failure {
+        case .noWatchdog:
+            loc("The system Dock stays visible: the helper that restores it after a crash could not start.")
+        case .refused, .hidden:
+            loc("The system Dock stays visible: macOS did not let GlassWork hide it.")
         }
     }
 
@@ -47,13 +64,12 @@ struct DockSystemSection: View {
 
     private func restore() {
         if store.settings.dock.isEnabled {
-            // Turning the Dock off closes it, and closing restores the system one.
             store.update { $0.dock.isEnabled = false }
-        } else {
-            SystemDock.restore()
         }
+        // Not left to the Dock closing: the button has to work even when nothing was saved.
+        SystemDock.forceRestore()
         saved = SystemDock.saved
-        // Closing the Dock restores a moment later.
+        // Closing the Dock can finish a moment later.
         Task {
             try? await Task.sleep(for: .milliseconds(600))
             saved = SystemDock.saved

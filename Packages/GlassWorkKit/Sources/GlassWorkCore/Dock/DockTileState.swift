@@ -8,6 +8,8 @@ public struct DockTileState: Equatable, Sendable {
     public var needsAttention: Bool
     /// The app is running with its windows hidden: the icon is dimmed.
     public var isHidden: Bool
+    /// Windows minimised into the app's tile.
+    public var minimizedCount = 0
 
     public init(badge: String? = nil, needsAttention: Bool = false, isHidden: Bool = false) {
         self.badge = badge

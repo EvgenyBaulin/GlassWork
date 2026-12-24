@@ -127,7 +127,7 @@ public final class SettingsStore {
         }
     }
 
-    /// File events are read on the same executor as writes. Exact self-written bytes are ignored.
+    /// File events are read on the same executor as writes. Bytes the store already holds are ignored.
     public func reload() {
         reloadTask?.cancel()
         let version = revision
@@ -141,6 +141,7 @@ public final class SettingsStore {
                     settings = loaded
                 }
                 lastError = nil
+                await persistence.accept()
             } catch {
                 guard !Task.isCancelled, version == revision else { return }
                 lastError = error.localizedDescription

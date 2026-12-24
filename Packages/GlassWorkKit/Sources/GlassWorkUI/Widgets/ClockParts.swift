@@ -56,11 +56,16 @@ struct ClockPlace: Identifiable {
 
     /// The time without AM or PM: "3:47", or "15:47" where the Mac shows 24 hours.
     func digits(at date: Date) -> String {
-        date
-            .formatted(
-                Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
-                    .regional.locale(options.locale(base: RegionalFormat.locale))
-            )
+        Self.digits(at: date, zone: zone, locale: options.locale(base: RegionalFormat.locale))
+    }
+
+    static func digits(at date: Date, zone: TimeZone, locale: Locale) -> String {
+        let text = date.formatted(
+            Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits).locale(locale)
+        )
+        // Some regions pad the hour even on a 12-hour clock; a clock face shows "3:30".
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        return pattern.contains("a") && text.hasPrefix("0") ? String(text.dropFirst()) : text
     }
 
     func hourText(at date: Date) -> String {
@@ -108,6 +113,13 @@ struct ClockPlace: Identifiable {
         String(name.prefix(3)).uppercased()
     }
 
+    /// Whether it is working hours there, in lowercase when it continues a caption.
+    static func workingHoursText(_ working: Bool, opensCaption: Bool) -> String {
+        let phrase = working ? loc("Working hours") : loc("Outside working hours")
+        guard !opensCaption else { return phrase }
+        return phrase.prefix(1).lowercased(with: RegionalFormat.locale) + phrase.dropFirst()
+    }
+
     /// "Today", "Tomorrow" or "Yesterday", with the hours from this Mac when the zone differs.
     func caption(at date: Date) -> String {
         let time = time(at: date)
@@ -126,7 +138,7 @@ struct ClockPlace: Identifiable {
             parts.append("\(sign)\(amount) \(loc("h"))")
         }
         if options.showsWorkingHours {
-            parts.append(options.isWorking(at: date, zone: zone) ? loc("Working hours") : loc("Outside working hours"))
+            parts.append(Self.workingHoursText(options.isWorking(at: date, zone: zone), opensCaption: parts.isEmpty))
         }
         return parts.joined(separator: ", ")
     }
