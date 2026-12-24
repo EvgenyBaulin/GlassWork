@@ -27,7 +27,7 @@ struct KeepAwakeOptionsTests {
 
     @Test func theDefaultsAreAmongTheChoices() {
         let rule = KeepAwakeRule()
-        #expect(KeepAwakeRule.durationChoices.contains(rule.minutes))
+        #expect(rule.durationChoices.contains(rule.minutes))
         #expect(KeepAwakeRule.batteryFloorChoices.contains(rule.batteryFloor))
     }
 }

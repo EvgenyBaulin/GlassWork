@@ -40,7 +40,26 @@ public enum AIAgentProcesses {
         arguments.first.map { !notWorking.contains($0) } ?? true
     }
 
-    public static func isRunning(_ processes: [ProcessCommand]) -> Bool {
-        processes.contains(where: isAgent)
+    public static func isRunning(_ processes: [ProcessCommand], ignoring: Set<String> = []) -> Bool {
+        processes.contains { isAgent($0) && !(name(of: $0).map(ignoring.contains) ?? false) }
     }
+
+    /// The tools that can be left out, by name.
+    public static var names: [String] {
+        agents.sorted()
+    }
+
+    /// Which of the tools a process is, by its program, package folder or version folder.
+    static func name(of process: ProcessCommand) -> String? {
+        let tool = process.tool
+        if agents.contains(tool.name) { return tool.name }
+        let folders = (tool.path + "/" + (process.words.first ?? "")).split(separator: "/").map(String.init)
+        return folders.lazy.compactMap { folder in
+            packageNames[folder] ?? (agents.contains(folder) ? folder : nil)
+        }.first
+    }
+
+    private static let packageNames = [
+        "claude-code": "claude", "gemini-cli": "gemini", "opencode-ai": "opencode", "qwen-code": "qwen",
+    ]
 }

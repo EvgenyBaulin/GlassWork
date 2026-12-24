@@ -32,18 +32,46 @@ struct NowPlayingWidget: View {
         }
     }
 
+    private var show: NowPlayingOptions { data?.display ?? NowPlayingOptions() }
+
+    private func labels(
+        _ data: NowPlayingWidgetData, titleSize: CGFloat = 15, titleLines: Int = 1, album: Bool = true
+    ) -> some View {
+        TrackLabels(
+            track: data.session.track, titleSize: titleSize, titleLines: titleLines,
+            showsAlbum: album && show.showsAlbum, scale: show.textSize.scale
+        )
+    }
+
+    @ViewBuilder
+    private func bar(_ data: NowPlayingWidgetData, showsTimes: Bool = true) -> some View {
+        if show.showsProgress {
+            PlaybackBar(
+                session: data.session, now: now, isSystemTimed: isSystemTimed, showsTimes: showsTimes,
+                showsRemaining: show.showsRemaining
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func art(_ data: NowPlayingWidgetData, size: CGFloat) -> some View {
+        if show.showsArtwork {
+            ArtworkTile(data: data.artwork, size: size)
+        }
+    }
+
     private func small(_ data: NowPlayingWidgetData) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                ArtworkTile(data: data.artwork, size: 78)
+                art(data, size: 78)
                 Spacer()
                 ModuleIcon(.nowPlaying, size: 20)
             }
             Spacer(minLength: 6)
-            TrackLabels(track: data.session.track, titleSize: 13, showsAlbum: false)
+            labels(data, titleSize: 13, album: false)
             Spacer(minLength: 6)
             HStack(spacing: 8) {
-                PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed, showsTimes: false)
+                bar(data, showsTimes: false)
                 Spacer(minLength: 0)
                 maker.button(.toggle, label: TransportGlyph(
                     symbol: data.session.isPlaying ? "pause.fill" : "play.fill",
@@ -55,15 +83,15 @@ struct NowPlayingWidget: View {
 
     private func medium(_ data: NowPlayingWidgetData) -> some View {
         HStack(spacing: 14) {
-            ArtworkTile(data: data.artwork, size: 138)
+            art(data, size: 138)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    TrackLabels(track: data.session.track)
+                    labels(data)
                     Spacer(minLength: 4)
                     ModuleIcon(.nowPlaying, size: 20)
                 }
                 Spacer(minLength: 4)
-                PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
+                bar(data)
                 TransportRow(session: data.session, size: 14, spacing: 14).padding(.top, 4)
             }
         }
@@ -75,13 +103,13 @@ struct NowPlayingWidget: View {
         // A smaller desktop widget keeps two songs coming up by shrinking the cover and the gaps above them.
         let tight = slack.height < -20
         return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
-            MediaHeader(title: loc("Now Playing"), source: data.session.sourceName)
+            MediaHeader(title: loc("Now Playing"), source: show.showsSource ? data.session.sourceName : nil)
             HStack(spacing: 14) {
-                ArtworkTile(data: data.artwork, size: hasQueue ? (tight ? (slack.height < -60 ? 48 : 64) : 96) : 150)
-                TrackLabels(track: data.session.track, titleSize: 17, titleLines: 2)
+                art(data, size: hasQueue ? (tight ? (slack.height < -60 ? 48 : 64) : 96) : 150)
+                labels(data, titleSize: 17, titleLines: 2)
                 Spacer(minLength: 0)
             }
-            PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
+            bar(data)
             TransportRow(session: data.session)
             if !rows.isEmpty {
                 Divider()
@@ -113,11 +141,11 @@ struct NowPlayingWidget: View {
         VStack(alignment: .leading, spacing: 10) {
             MediaHeader(title: loc("Now Playing"))
             HStack(alignment: .top, spacing: 14) {
-                ArtworkTile(data: data.artwork, size: cover)
+                art(data, size: cover)
                 VStack(alignment: .leading, spacing: 0) {
-                    TrackLabels(track: data.session.track, titleSize: 20, titleLines: 3)
+                    labels(data, titleSize: 20, titleLines: 3)
                     Spacer(minLength: 4)
-                    if let source = data.session.sourceName {
+                    if show.showsSource, let source = data.session.sourceName {
                         HStack(spacing: 6) {
                             ModuleIcon(.nowPlaying, size: 18)
                             Text(source).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -126,7 +154,7 @@ struct NowPlayingWidget: View {
                 }
                 .frame(height: cover, alignment: .topLeading)
             }
-            PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
+            bar(data)
             TransportRow(session: data.session)
             Spacer(minLength: 0)
             if let device = data.outputDevice {
@@ -164,7 +192,7 @@ struct NowPlayingWidget: View {
                 }
                 Spacer(minLength: 0)
             }
-            if let album = data.session.track.album {
+            if show.showsAlbum, let album = data.session.track.album {
                 Text(loc("Playing from \(album)")).font(.system(size: 11)).foregroundStyle(.tertiary).lineLimit(1)
             }
         }
@@ -281,9 +309,9 @@ struct LyricsWidget: View {
         let index = current(data)
         return VStack(alignment: .leading, spacing: 6) {
             MediaHeader(title: loc("Lyrics"), symbol: "quote.bubble")
-            Text(lines[index]).font(.system(size: 17, weight: .bold)).lineLimit(3)
+            Text(lines[index]).font(.system(size: 17 * scale, weight: .bold)).lineLimit(3)
             if index + 1 < lines.count {
-                Text(lines[index + 1]).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(2)
+                Text(lines[index + 1]).font(.system(size: 13 * scale)).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 0)
             Text(data.session.track.title).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -299,11 +327,11 @@ struct LyricsWidget: View {
                 current: current(data),
                 before: 1,
                 after: 1,
-                size: 13,
-                currentSize: 16
+                size: 13 * scale,
+                currentSize: 16 * scale
             )
             Spacer(minLength: 0)
-            PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed, showsTimes: false)
+            bar(data, showsTimes: false)
         }
     }
 
@@ -316,11 +344,11 @@ struct LyricsWidget: View {
                 current: current(data),
                 before: 2,
                 after: 4,
-                size: 14,
-                currentSize: 18
+                size: 14 * scale,
+                currentSize: 18 * scale
             )
             Spacer(minLength: 0)
-            PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
+            bar(data)
         }
     }
 
@@ -329,10 +357,10 @@ struct LyricsWidget: View {
             VStack(alignment: .leading, spacing: 10) {
                 MediaHeader(title: loc("Lyrics"), symbol: "quote.bubble")
                 HStack(alignment: .top, spacing: 14) {
-                    ArtworkTile(data: data.artwork, size: 150)
-                    TrackLabels(track: data.session.track, titleSize: 17, titleLines: 3)
+                    art(data, size: 150)
+                    labels(data, titleSize: 17, titleLines: 3)
                 }
-                PlaybackBar(session: data.session, now: now, isSystemTimed: isSystemTimed)
+                bar(data)
                 TransportRow(session: data.session)
                 Spacer(minLength: 0)
                 Text(data.session.lyricStarts.isEmpty ? loc("Lyrics from the player") : loc("Lyrics from LRCLIB"))
@@ -347,8 +375,8 @@ struct LyricsWidget: View {
                     current: current(data),
                     before: 2,
                     after: 5,
-                    size: 15,
-                    currentSize: 19
+                    size: 15 * scale,
+                    currentSize: 19 * scale
                 )
                 Spacer(minLength: 0)
                 Text(
@@ -362,10 +390,41 @@ struct LyricsWidget: View {
         }
     }
 
+    private var show: NowPlayingOptions { data?.display ?? NowPlayingOptions() }
+    private var scale: Double { show.textSize.scale }
+
+    private func labels(
+        _ data: NowPlayingWidgetData, titleSize: CGFloat, titleLines: Int = 1, album: Bool = true
+    ) -> some View {
+        TrackLabels(
+            track: data.session.track, titleSize: titleSize, titleLines: titleLines,
+            showsAlbum: album && show.showsAlbum, scale: scale
+        )
+    }
+
+    @ViewBuilder
+    private func bar(_ data: NowPlayingWidgetData, showsTimes: Bool = true) -> some View {
+        if show.showsProgress {
+            PlaybackBar(
+                session: data.session, now: now, isSystemTimed: isSystemTimed, showsTimes: showsTimes,
+                showsRemaining: show.showsRemaining
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func art(_ data: NowPlayingWidgetData, size: CGFloat) -> some View {
+        if show.showsArtwork {
+            ArtworkTile(data: data.artwork, size: size)
+        }
+    }
+
     private func trackHeader(_ data: NowPlayingWidgetData) -> some View {
         HStack(spacing: 10) {
-            ArtworkTile(data: data.artwork, size: 30, radius: 6)
-            TrackLabels(track: data.session.track, titleSize: 13, showsAlbum: false)
+            if show.showsArtwork {
+                ArtworkTile(data: data.artwork, size: 30, radius: 6)
+            }
+            labels(data, titleSize: 13, album: false)
             Spacer(minLength: 4)
             Image(systemName: "quote.bubble").font(.system(size: 12)).foregroundStyle(Palette.pink)
         }
@@ -421,7 +480,9 @@ private struct NoLyricsFace: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    ArtworkTile(data: data.artwork, size: 30, radius: 6)
+                    if data.display?.showsArtwork ?? true {
+                        ArtworkTile(data: data.artwork, size: 30, radius: 6)
+                    }
                     TrackLabels(track: data.session.track, titleSize: 13, showsAlbum: false)
                     Spacer(minLength: 4)
                 }
