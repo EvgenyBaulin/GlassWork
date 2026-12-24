@@ -38,6 +38,26 @@ public struct GuardSettings: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Bounds exposed by the UI and applied to file edits before timers are scheduled.
+    public mutating func normalizeAdvanced() {
+        intervalAllowed = min(300, max(5, intervalAllowed))
+        intervalBlocked = min(60, max(1, intervalBlocked))
+        quickConfirmDelay = min(10, max(1, quickConfirmDelay))
+        goodChecksToUnblock = min(5, max(1, goodChecksToUnblock))
+        freshnessSeconds = freshnessSeconds.map { min(600, max(15, $0)) }
+    }
+
+    /// Takes only what the advanced controls edit. Never assign a whole edited value instead: the one shown
+    /// while protection is paused for a while says protection is off, and saving it would keep it off.
+    public mutating func applyAdvanced(from edited: GuardSettings) {
+        intervalAllowed = edited.intervalAllowed
+        intervalBlocked = edited.intervalBlocked
+        quickConfirmDelay = edited.quickConfirmDelay
+        goodChecksToUnblock = edited.goodChecksToUnblock
+        freshnessSeconds = edited.freshnessSeconds
+        sources = edited.sources
+    }
+
     /// Settings standing in for a file that exists but cannot be read.
     public static var unreadableFile: GuardSettings {
         var settings = GuardSettings()
@@ -99,6 +119,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
                 freshnessSeconds = (try? container.decode(Int.self, forKey: .freshnessSeconds)) ?? freshnessSeconds
             }
         }
+        normalizeAdvanced()
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -117,7 +138,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         try container.encode(sources, forKey: .sources)
         try container.encode(hideIP, forKey: .hideIP)
         try container.encode(tunnelWatch, forKey: .tunnelWatch)
-        try container.encodeIfPresent(proxyWatch, forKey: .proxyWatch)
+        try container.encode(proxyWatch, forKey: .proxyWatch)
         try container.encode(freshnessSeconds, forKey: .freshnessSeconds) // explicit null when disabled
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(launchAtLogin, forKey: .launchAtLogin)

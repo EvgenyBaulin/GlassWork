@@ -161,4 +161,42 @@ struct NetGuardSessionTests {
         #expect(controller.sessionState.pauseEnds == nil)
         #expect(controller.settings.protectionEnabled)
     }
+
+    /// While paused the shown settings say protection is off; an advanced control must not save that.
+    @Test func advancedEditDuringAPauseKeepsProtectionStored() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let names = try #require(XPCNames(
+            teamIdentifier: "ABCDEFGHIJ",
+            teamPrefix: "ABCDEFGHIJ.",
+            appIdentifier: "io.example.test",
+            appGroup: "ABCDEFGHIJ.io.example.test"
+        ))
+        let url = directory.appending(path: "netguard.json")
+        let store = NetGuardSettingsStore(url: url)
+        store.update { $0.allowedCountries = ["DE"] }
+        let controller = NetGuardController(
+            names: names,
+            store: store,
+            siteLists: SiteListStore(directory: directory.appending(path: "lists"))
+        )
+        controller.restore(.init(pauseEnds: Date().addingTimeInterval(60)))
+        var shown = controller.settings
+        shown.intervalAllowed = 60
+        controller.updateSettings { $0.applyAdvanced(from: shown) }
+        let saved = NetGuardSettingsStore(url: url).settings
+        #expect(saved.protectionEnabled && saved.intervalAllowed == 60)
+        controller.resumeProtection()
+    }
+
+    /// Changing how a source is read must not leave two parsers in the file, which would not decode.
+    @Test func savedSourceParserReplacesTheOldOne() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "netguard-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = NetGuardSettingsStore(url: url)
+        let address = try #require(URL(string: "https://example.com/country"))
+        store.update { $0.sources = [IPSource(url: address, parser: .jsonField("country"))] }
+        store.update { $0.sources = [IPSource(url: address, parser: .plainText)] }
+        #expect(NetGuardSettingsStore(url: url).settings.sources == [IPSource(url: address, parser: .plainText)])
+    }
 }

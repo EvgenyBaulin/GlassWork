@@ -49,7 +49,8 @@ final class SoftwareUpdatesController {
     private func refreshSchedule() {
         let busy = model.hasRunningUpdate || model.store.isChecking
         let due = schedule.nextRunDate(
-            lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+            lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck, moduleEnabled: moduleEnabled,
+            interval: settings.checkInterval
         )
         timer.schedule(at: !stopped && !busy && !settings.enabledSources.isEmpty ? due : nil)
     }
@@ -68,7 +69,7 @@ final class SoftwareUpdatesController {
         guard !model.hasRunningUpdate, !model.store.isChecking, !settings.enabledSources.isEmpty,
               schedule.isDue(
                   at: Date(), lastCheck: model.store.lastCheckDate,
-                  automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+                  automatic: settings.autoCheck, moduleEnabled: moduleEnabled, interval: settings.checkInterval
               )
         else { return }
         let previousCount = model.count

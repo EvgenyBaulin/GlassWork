@@ -47,7 +47,7 @@ public final class UpdatesModel {
         guard !hasRunningUpdate, !store.isChecking else { return }
         if ifDue {
             guard !store.isPaused, store.lastCheckDate.map({
-                Date().timeIntervalSince($0) >= UpdatesStore.checkInterval
+                Date().timeIntervalSince($0) >= store.settings.checkInterval
             }) ?? true else { return }
             await store.checkIfDue()
         } else {

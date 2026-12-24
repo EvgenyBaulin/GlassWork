@@ -9,13 +9,21 @@ struct SharedDataSettings: View {
     let rates: RatesStore?
     var weather: WeatherStore?
     var everyday: EverydayStore?
+    var netGuard: NetGuardController?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             SettingsPageScroll {
                 Text(module.title).font(.title2.weight(.semibold))
-                if module == .rates {
+                if module == .updates {
+                    UpdatesSettingsContent(settings: Binding(
+                        get: { store.settings.updates },
+                        set: { value in store.update { $0.updates = value } }
+                    ))
+                } else if module == .vpn, let netGuard {
+                    NetGuardSettingsSection(controller: netGuard)
+                } else if module == .rates {
                     RatesSettingsContent(
                         settings: Binding(get: { store.settings.rates }, set: { value in
                             store.update { $0.rates = value }

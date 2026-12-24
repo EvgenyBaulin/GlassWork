@@ -11,6 +11,7 @@ public struct NetGuardSettingsSection: View {
     @State private var rulesDraft: String
     @State private var countryToAdd = ""
     @State private var showsLists = false
+    @State private var testDomain = ""
 
     public init(controller: NetGuardController) {
         self.controller = controller
@@ -78,6 +79,14 @@ public struct NetGuardSettingsSection: View {
                 rulesEditor
                     .padding(.vertical, 8)
             }
+            SettingsGroup(loc("Check a domain")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(loc("Domain to check"), text: $testDomain, prompt: Text(verbatim: "example.com"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                    NetGuardRuleCheckView(result: controller.checkRule(host: testDomain, draft: rulesDraft))
+                }.padding(.vertical, 8)
+            }
             SettingsGroup(loc("Pause Sooner")) {
                 SettingsToggleRow(
                     loc("Pause until the first check after a network change or wake"), isOn: binding(\.strictMode)
@@ -86,8 +95,15 @@ public struct NetGuardSettingsSection: View {
                 SettingsToggleRow(loc("Pause when the country can’t be found out"), isOn: binding(\.blockWhenUnknown))
                 SettingsDivider()
                 SettingsToggleRow(loc("Pause when the VPN tunnel disappears"), isOn: binding(\.tunnelWatch))
-                SettingsDivider()
+            }
+            SettingsGroup(loc("Appearance")) {
                 SettingsToggleRow(loc("Hide the IP address"), isOn: binding(\.hideIP))
+            }
+            DisclosureGroup(loc("Advanced")) {
+                NetGuardAdvancedSettings(settings: Binding(
+                    get: { controller.settings },
+                    set: { value in controller.updateSettings { $0.applyAdvanced(from: value) } }
+                ))
             }
         }
     }

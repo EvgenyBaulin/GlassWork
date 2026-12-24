@@ -17,6 +17,10 @@ struct ModuleOptions: View {
         case .todos: TodoListSection(agenda: agenda, store: store)
         case .weather: WeatherSettingsSection(store: store, weather: weather)
         case .worldClocks: WorldClockSettingsSection(store: store, everyday: everyday)
+        case .updates:
+            UpdatesSettingsContent(settings: Binding(
+                get: { store.settings.updates }, set: { value in store.update { $0.updates = value } }
+            ))
         case .rates: RatesOptions(store: store)
         case .clipboard: ClipboardOptions(store: store)
         case .nowPlaying: NowPlayingOptions(store: store)

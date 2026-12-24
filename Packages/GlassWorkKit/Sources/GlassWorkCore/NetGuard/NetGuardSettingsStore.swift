@@ -38,6 +38,7 @@ public final class NetGuardSettingsStore {
     public func update(_ edit: (inout GuardSettings) -> Void) -> GuardSettings {
         var edited = settings
         edit(&edited)
+        edited.normalizeAdvanced()
         // An edit replaces an unreadable file with what the user now sees.
         edited.unreadable = false
         guard edited != settings else { return edited }
@@ -49,7 +50,24 @@ public final class NetGuardSettingsStore {
     private func save() {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(settings) else { return }
+        guard let encoded = try? encoder.encode(settings),
+              var object = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        else { return }
+        let oldData = try? Data(contentsOf: url)
+        let old = oldData.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        if let sources = object["sources"] as? [[String: Any]], let previous = old["sources"] as? [[String: Any]] {
+            object["sources"] = sources.map { row in
+                var merged = SettingsFile.overlay(
+                    row, on: previous.first { $0["url"] as? String == row["url"] as? String } ?? [:]
+                )
+                // One of several cases: merging it with a different old one would not decode.
+                merged["parser"] = row["parser"]
+                return merged
+            }
+        }
+        guard let data = try? JSONSerialization.data(
+            withJSONObject: SettingsFile.overlay(object, on: old), options: [.prettyPrinted, .sortedKeys]
+        ) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
         try? FileManager.default.setAttributes(
