@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class StatusBarController: NSObject, NSMenuItemValidation {
     private unowned let model: AppModel
-    private let hub = makeItem(hubName, length: NSStatusItem.squareLength, position: hubPosition)
+    private var hub = makeHub(at: HiddenBarOrder.hubStart)
     private var items: [ModuleID: ModuleItem] = [:]
     private var barOrder: [ModuleID] = []
     private let hidden = HiddenBarDriver()
@@ -40,12 +40,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         }
     }
 
-    private static let hubName = HiddenBarStatusItems.hubName
-    /// Positions count from the right edge and macOS keeps its own items at about 170 and up, in the same
-    /// units. Starting at the very right puts those items left of the toggle and separators, so hiding covers
-    /// them without moving anything of theirs. The clock and Control Center stay to the right of everything.
-    private static let hubPosition = HiddenBarOrder.hubStart
-
     var hubButton: NSStatusBarButton? {
         hub.button
     }
@@ -59,6 +53,7 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         self.model = model
         super.init()
         configureHub()
+        hiddenItems.onRenewHub = { [weak self] place in self?.renewHub(at: place) }
         hidden.placement = { [weak self] in self?.togglePlacement() }
         hidden.onChange = { [weak self] machine in self?.applyLayout(machine) }
         hiddenItems.onToggle = { [weak self] option in
@@ -134,11 +129,22 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             || items.values.contains { $0.window === window }
     }
 
-    private static func makeItem(_ name: String, length: CGFloat, position: CGFloat) -> NSStatusItem {
+    /// Positions count from the right edge and macOS keeps its own items at about 170 and up, in the same
+    /// units. Starting at the very right puts those items left of the toggle and separators, so hiding covers
+    /// them without moving anything of theirs. The clock and Control Center stay to the right of everything.
+    private static func makeHub(at position: CGFloat) -> NSStatusItem {
+        let name = HiddenBarStatusItems.names.hub
         seedPosition(name, position)
-        let item = NSStatusBar.system.statusItem(withLength: length)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = name
         return item
+    }
+
+    /// The icon under a new name, when the order of the hiding items had to be put right.
+    private func renewHub(at position: CGFloat) {
+        NSStatusBar.system.removeStatusItem(hub)
+        hub = Self.makeHub(at: position)
+        configureHub()
     }
 
     /// Seeds macOS's saved position for a new item. ⌘-dragged items keep the place the user gave them.

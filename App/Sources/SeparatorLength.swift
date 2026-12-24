@@ -53,7 +53,7 @@ final class SeparatorLength {
     }
 
     private var isShown: Bool {
-        guard let window, let screen = window.screen else { return false }
+        guard let window, let screen = window.screen, window.frame.height > 0 else { return false }
         return window.occlusionState.contains(.visible) && window.frame.width < screen.frame.width
     }
 
@@ -72,14 +72,9 @@ final class SeparatorLength {
     }
 
     private func fit() async {
-        var found = anchor
-        for _ in 0 ..< Self.placementAttempts where found == nil {
-            try? await Task.sleep(for: Self.settle)
-            guard !Task.isCancelled else { return }
-            found = anchor
-        }
-        guard let found else { return }
-        let first = guess(for: found) // Already shown at about this length: nothing to do, and nothing to flicker.
+        guard let found = await settledAnchor() else { return }
+        let first = guess(for: found)
+        // Already shown at about this length: nothing to do, and nothing to flicker.
         if item.length > thin, isShown, abs(item.length - first) < HiddenBarFit.step { return }
         var length = first
         var taken = 0
@@ -95,6 +90,21 @@ final class SeparatorLength {
         }
         // Never shown: the menu bar has left the separator out with what was left of it, which is the point.
         item.length = first
+    }
+
+    /// Where the separator ends once the menu bar has laid out. Read at once it is stale: the windows still have
+    /// the places from before the other separator changed its length, and a new item has no place yet. So it is
+    /// read until it says the same twice in a row.
+    private func settledAnchor() async -> Anchor? {
+        var last: Anchor?
+        for _ in 0 ..< Self.placementAttempts {
+            try? await Task.sleep(for: Self.settle)
+            guard !Task.isCancelled else { return nil }
+            let next = anchor
+            if let next, next.edge == last?.edge { return next }
+            last = next
+        }
+        return last
     }
 
     private func guess(for anchor: Anchor) -> CGFloat {

@@ -9,10 +9,12 @@ import GlassWorkUI
 /// the only mark, drawn by an item of its own that never changes length, so it is on screen in every state.
 @MainActor
 final class HiddenBarStatusItems {
-    static let toggleName = "GlassWorkToggle3"
-    static let separatorName = "GlassWorkSeparator3"
-    static let alwaysHiddenName = "GlassWorkAlwaysHiddenSeparator3"
-    static let hubName = "GlassWorkHub3"
+    private static let generationKey = "hiddenBarItemGeneration"
+    /// The names the items are saved under now.
+    static var names: HiddenBarItemNames {
+        HiddenBarItemNames(generation: UserDefaults.standard.integer(forKey: generationKey))
+    }
+
     private static let thin: CGFloat = 10
     /// A wrong order is put right this many times per launch, so a menu bar that ignores the saved places
     /// cannot make the items flicker for ever.
@@ -26,6 +28,8 @@ final class HiddenBarStatusItems {
     private var alwaysHiddenLength: SeparatorLength?
 
     private let hubWindow: () -> NSWindow?
+    /// Creates the GlassWork icon again under its current name, at the place given.
+    var onRenewHub: ((CGFloat) -> Void)?
     /// A click on the toggle; true with Option held.
     var onToggle: ((Bool) -> Void)?
     /// A right click on the toggle.
@@ -88,18 +92,19 @@ final class HiddenBarStatusItems {
     /// saved place only when an item is created.
     private func build(hasAlwaysHidden: Bool, kept: HiddenBarPositions) {
         let places = HiddenBarOrder.repaired(kept, hasAlwaysHidden: hasAlwaysHidden)
-        Self.save(places.toggle, as: Self.toggleName)
-        Self.save(places.separator, as: Self.separatorName)
-        Self.save(places.alwaysHidden, as: Self.alwaysHiddenName)
+        let names = Self.names
+        Self.save(places.toggle, as: names.toggle)
+        Self.save(places.separator, as: names.separator)
+        Self.save(places.alwaysHidden, as: names.alwaysHidden)
         let toggle = makeToggle()
-        let separator = Self.make(Self.separatorName, length: Self.thin)
+        let separator = Self.make(names.separator, length: Self.thin)
         self.toggle = toggle
         self.separator = separator
         separatorLength = SeparatorLength(item: separator, thin: Self.thin) { [weak self] in
             Self.leftEdge(of: self?.toggleWindow)
         }
         if hasAlwaysHidden {
-            let item = Self.make(Self.alwaysHiddenName, length: Self.thin)
+            let item = Self.make(names.alwaysHidden, length: Self.thin)
             alwaysHidden = item
             alwaysHiddenLength = SeparatorLength(item: item, thin: Self.thin) { [weak self] in
                 Self.leftEdge(of: self?.separatorWindow)
@@ -131,12 +136,12 @@ final class HiddenBarStatusItems {
 
     /// Where a separator ends when the item right of it is `window`.
     private static func leftEdge(of window: NSWindow?) -> SeparatorLength.Anchor? {
-        guard let window, window.isVisible, let screen = window.screen else { return nil }
+        guard let window, window.isVisible, window.frame.height > 0, let screen = window.screen else { return nil }
         return (window.frame.minX, screen)
     }
 
     private func makeToggle() -> NSStatusItem {
-        let item = Self.make(Self.toggleName, length: NSStatusItem.variableLength)
+        let item = Self.make(Self.names.toggle, length: NSStatusItem.variableLength)
         item.button?.target = self
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -148,7 +153,9 @@ final class HiddenBarStatusItems {
         if NSApp.currentEvent?.type == .rightMouseUp {
             onMenu?()
         } else {
-            onToggle?(NSApp.currentEvent?.modifierFlags.contains(.option) == true)
+            // A press through Accessibility has no click to carry Option: the keyboard is asked too.
+            let flags = (NSApp.currentEvent?.modifierFlags ?? []).union(NSEvent.modifierFlags)
+            onToggle?(flags.contains(.option))
         }
     }
 
@@ -214,11 +221,12 @@ final class HiddenBarStatusItems {
     }
 
     private func savedPositions() -> HiddenBarPositions {
-        HiddenBarPositions(
-            hub: Self.saved(Self.hubName),
-            toggle: Self.saved(Self.toggleName),
-            separator: Self.saved(Self.separatorName),
-            alwaysHidden: Self.saved(Self.alwaysHiddenName)
+        let names = Self.names
+        return HiddenBarPositions(
+            hub: Self.saved(names.hub),
+            toggle: Self.saved(names.toggle),
+            separator: Self.saved(names.separator),
+            alwaysHidden: Self.saved(names.alwaysHidden)
         )
     }
 
@@ -231,7 +239,8 @@ final class HiddenBarStatusItems {
     // MARK: Keeping order and length
 
     /// The user ⌘-dragged an item across another one, or macOS placed something differently: look once the
-    /// menu bar has settled, and put the order right by creating the items again.
+    /// menu bar has settled, and put the order right by creating the items again under new names: macOS keeps a
+    /// place of its own for a name it has seen, and reads the saved one only for a new name.
     private func checkOrderSoon() {
         guard checking == nil else { return }
         checking = Task { [weak self] in
@@ -245,6 +254,7 @@ final class HiddenBarStatusItems {
     private func checkOrder() {
         guard !isCollapsed, repairs < Self.maxRepairs, let toggle = toggleWindow, let separator = separatorWindow,
               toggle.isVisible, separator.isVisible, toggle.screen != nil, toggle.screen == separator.screen,
+              toggle.frame.height > 0, separator.frame.height > 0,
               separator.frame.width < Self.thin * 3
         else { return }
         let hub = hubWindow().flatMap { $0.isVisible && $0.screen == toggle.screen ? $0.frame.minX : nil }
@@ -257,10 +267,20 @@ final class HiddenBarStatusItems {
         )
         guard !isInOrder else { return }
         repairs += 1
-        // Only the icon keeps its place: the rest is put beside it again.
+        renewItems()
+    }
+
+    /// Creates every item, the GlassWork icon too, under the next generation of names. Only the icon keeps its
+    /// place: the rest is put beside it again.
+    private func renewItems() {
         let hasAlwaysHidden = alwaysHidden != nil
+        // Read before the items go: removing an item forgets its saved place.
+        let kept = HiddenBarPositions(hub: Self.saved(Self.names.hub))
         removeItems()
-        build(hasAlwaysHidden: hasAlwaysHidden, kept: HiddenBarPositions(hub: Self.saved(Self.hubName)))
+        UserDefaults.standard.set(Self.names.generation + 1, forKey: Self.generationKey)
+        let places = HiddenBarOrder.repaired(kept, hasAlwaysHidden: hasAlwaysHidden)
+        onRenewHub?(places.hub ?? HiddenBarOrder.hubStart)
+        build(hasAlwaysHidden: hasAlwaysHidden, kept: places)
     }
 
     /// Wide separators are sized to the room they have, which changes with the displays. Only those events ask

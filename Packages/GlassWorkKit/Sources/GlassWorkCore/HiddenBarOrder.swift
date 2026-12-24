@@ -16,6 +16,36 @@ public struct HiddenBarPositions: Sendable, Equatable {
     }
 }
 
+/// The names macOS saves the items under. A name it has seen keeps the place macOS remembers for it, whatever
+/// is saved, so putting a wrong order right takes the next generation of names.
+public struct HiddenBarItemNames: Sendable, Equatable {
+    /// The first generation macOS 27 has no remembered places for.
+    public static let firstGeneration = 3
+
+    public let generation: Int
+
+    /// `generation` as saved; 0 or anything older than the first one means the first one.
+    public init(generation: Int) {
+        self.generation = max(generation, Self.firstGeneration)
+    }
+
+    public var hub: String {
+        "GlassWorkHub\(generation)"
+    }
+
+    public var toggle: String {
+        "GlassWorkToggle\(generation)"
+    }
+
+    public var separator: String {
+        "GlassWorkSeparator\(generation)"
+    }
+
+    public var alwaysHidden: String {
+        "GlassWorkAlwaysHiddenSeparator\(generation)"
+    }
+}
+
 /// The order the items have to be in, left to right: always-hidden separator, separator, toggle, GlassWork icon.
 public enum HiddenBarOrder {
     /// Where the GlassWork icon starts. Measured on macOS 27: places up to about 170 are all drawn at the same

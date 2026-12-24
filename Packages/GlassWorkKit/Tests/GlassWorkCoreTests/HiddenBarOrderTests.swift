@@ -87,4 +87,21 @@ struct HiddenBarOrderTests {
     @Test func anAlwaysHiddenSeparatorRightOfTheSeparatorFails() {
         #expect(!inOrder(always: 1500))
     }
+
+    @Test("Without a saved generation the names are those of the first one", arguments: [0, 1, 3, -4])
+    func firstGeneration(saved: Int) {
+        let names = HiddenBarItemNames(generation: saved)
+        #expect(names.generation == HiddenBarItemNames.firstGeneration)
+        #expect(names.toggle == "GlassWorkToggle3")
+    }
+
+    @Test("The next generation renames every item")
+    func nextGeneration() {
+        let old = HiddenBarItemNames(generation: 0)
+        let new = HiddenBarItemNames(generation: old.generation + 1)
+        #expect(new.hub == "GlassWorkHub4")
+        #expect(new.toggle == "GlassWorkToggle4")
+        #expect(new.separator == "GlassWorkSeparator4")
+        #expect(new.alwaysHidden == "GlassWorkAlwaysHiddenSeparator4")
+    }
 }
