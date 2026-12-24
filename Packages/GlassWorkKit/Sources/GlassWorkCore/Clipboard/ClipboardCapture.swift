@@ -70,7 +70,7 @@ public enum ClipboardReader {
         at date: Date
     ) -> ClipboardCapture? {
         snapshot(from: pasteboard, app: app, settings: settings).flatMap {
-            process($0, appName: app?.name, at: date)
+            process($0, appName: app?.name, at: date, settings: settings)
         }
     }
 
@@ -83,7 +83,7 @@ public enum ClipboardReader {
         at date: Date
     ) -> Task<ClipboardCapture?, Never>? {
         guard let raw = snapshot(from: pasteboard, app: app, settings: settings) else { return nil }
-        return Task.detached(priority: .utility) { process(raw, appName: app?.name, at: date) }
+        return Task.detached(priority: .utility) { process(raw, appName: app?.name, at: date, settings: settings) }
     }
 
     private enum Raw: Sendable {
@@ -102,26 +102,37 @@ public enum ClipboardReader {
         if let declared = pasteboard.declaredSource(), excluded.contains(declared) { return nil }
         // Finder also offers file names as text; office apps offer pictures of their text.
         let paths = pasteboard.filePaths()
-        if !paths.isEmpty { return .files(paths) }
+        // A type that is not saved is dropped whole: its other forms (file names, pictures of text) are not kept
+        // either.
+        if !paths.isEmpty { return settings.saves(.file) ? .files(paths) : nil }
         if let text = pasteboard.plainText() { return text.isEmpty ? nil : .text(text) }
-        if let hex = pasteboard.colorHex() { return .color(hex) }
-        if let data = pasteboard.imagePNG(limit: imageLimit) { return .png(data) }
+        if let hex = pasteboard.colorHex() { return settings.saves(.color) ? .color(hex) : nil }
+        // Asked before the picture is read, so an unsaved type costs nothing.
+        guard settings.saves(.image) else { return nil }
+        if let data = pasteboard.imagePNG(limit: min(settings.imageByteLimit, imageLimit)) { return .png(data) }
         return pasteboard.imageTIFF().map { .tiff($0) }
     }
 
-    private static func process(_ raw: Raw, appName: String?, at date: Date) -> ClipboardCapture? {
-        switch raw {
+    private static func process(
+        _ raw: Raw, appName: String?, at date: Date, settings: ClipboardSettings
+    ) -> ClipboardCapture? {
+        let limit = min(settings.imageByteLimit, imageLimit)
+        let result: ClipboardCapture? = switch raw {
         case let .files(paths):
             capture(files: paths, appName: appName, at: date)
         case let .text(text): capture(text: text, appName: appName, at: date)
         case let .color(hex): ClipboardCapture(entry: entry(.color, hex, appName, date))
         case let .png(data): imageGate
-            .withLock { _ in autoreleasepool { capture(image: data, appName: appName, at: date) } }
+            .withLock { _ in autoreleasepool { capture(image: data, limit: limit, appName: appName, at: date) } }
         case let .tiff(data):
             imageGate.withLock { _ in
-                autoreleasepool { png(from: data).flatMap { capture(image: $0, appName: appName, at: date) } }
+                autoreleasepool {
+                    png(from: data).flatMap { capture(image: $0, limit: limit, appName: appName, at: date) }
+                }
             }
         }
+        // Links and colors written as text are only known once classified.
+        return result.flatMap { settings.saves($0.entry.kind) ? $0 : nil }
     }
 
     /// Only one picture is decoded or converted at a time, so two quick copies never hold two big bitmaps.
@@ -154,8 +165,8 @@ public enum ClipboardReader {
         return ClipboardCapture(entry: entry(kind(of: text), text, appName, date))
     }
 
-    private static func capture(image: Data, appName: String?, at date: Date) -> ClipboardCapture? {
-        guard image.count <= imageLimit, acceptsImage(image) else { return nil }
+    private static func capture(image: Data, limit: Int, appName: String?, at date: Date) -> ClipboardCapture? {
+        guard image.count <= limit, acceptsImage(image) else { return nil }
         let digest = SHA256.hash(data: image).map { String(format: "%02x", $0) }.joined()
         var entry = ClipboardEntry(
             kind: .image,

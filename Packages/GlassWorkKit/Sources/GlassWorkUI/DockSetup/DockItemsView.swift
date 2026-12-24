@@ -59,7 +59,8 @@ struct DockItemsView: View {
                 agenda: monitor.agenda,
                 rates: monitor.rates,
                 weather: monitor.weather,
-                everyday: monitor.everyday
+                everyday: monitor.everyday,
+                player: monitor.nowPlaying
             )
         }
     }
@@ -181,7 +182,10 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            if [.calendar, .endsIn, .rates, .todos, .weather, .worldClocks].contains(module) {
+            let configurable: [ModuleID] = [
+                .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
+            ]
+            if configurable.contains(module) {
                 Button(loc("Configure…")) { configuring = module }
             }
             removeButton(item)

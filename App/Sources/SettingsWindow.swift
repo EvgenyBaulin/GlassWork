@@ -159,6 +159,7 @@ struct SettingsRoot: View {
             if query.isEmpty {
                 detail
                     .environment(\.settingsHighlight, navigation.openedResult)
+                    .environment(\.pasteAccess, .app)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 SettingsSearchResults(
@@ -376,6 +377,7 @@ struct ModulePane: View {
                     agenda: monitor.agenda,
                     weather: monitor.weather,
                     everyday: monitor.everyday,
+                    player: monitor.nowPlaying,
                     aiUsage: monitor.developer.aiUsage
                 )
                 ModuleOptionRows(module: module, store: store)

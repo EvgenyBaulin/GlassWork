@@ -4,6 +4,23 @@ public enum ClipboardKind: String, Codable, Sendable, CaseIterable {
     case text, link, image, file, color
 }
 
+/// A type's own limits. Zero follows the general ones.
+public struct ClipboardKindRule: Codable, Sendable, Equatable {
+    public var retentionDays = 0
+    public var limit = 0
+
+    public init(retentionDays: Int = 0, limit: Int = 0) {
+        self.retentionDays = retentionDays
+        self.limit = limit
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        retentionDays = try values.decodeIfPresent(Int.self, forKey: .retentionDays) ?? 0
+        limit = try values.decodeIfPresent(Int.self, forKey: .limit) ?? 0
+    }
+}
+
 public struct ClipboardSettings: Codable, Sendable, Equatable {
     /// Bundle identifiers of password managers. Nothing copied while one of them is in front is kept.
     public static let defaultExcludedApps = [
@@ -27,12 +44,42 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
     public var excludedApps = ClipboardSettings.defaultExcludedApps
     /// The menu bar shows the last item instead of the count. Off, so it stays private on shared screens.
     public var showsLastItem = false
+    /// Raw kinds that are not saved. Strings, so a kind from a newer version stays in the file.
+    public var ignoredKinds: [String] = []
+    /// Larger pictures are not saved.
+    public var imageByteLimit = ClipboardReader.imageLimit
+    /// By raw kind. Every kind is written, so a reset is not undone by the older file.
+    public var kindRules = ClipboardSettings.defaultKindRules
+    public static let kindLimits = [10, 25, 50, 100]
+    static var defaultKindRules: [String: ClipboardKindRule] {
+        Dictionary(uniqueKeysWithValues: ClipboardKind.allCases.map { ($0.rawValue, ClipboardKindRule()) })
+    }
 
     public init() {}
 
+    public func saves(_ kind: ClipboardKind) -> Bool {
+        !ignoredKinds.contains(kind.rawValue)
+    }
+
+    public mutating func setSaves(_ kind: ClipboardKind, _ saves: Bool) {
+        ignoredKinds.removeAll { $0 == kind.rawValue }
+        if !saves { ignoredKinds.append(kind.rawValue) }
+    }
+
+    public func rule(for kind: ClipboardKind) -> ClipboardKindRule {
+        kindRules[kind.rawValue] ?? ClipboardKindRule()
+    }
+
+    /// The defaults, with the history left on or off as it was.
+    public func restoringDefaults() -> ClipboardSettings {
+        var result = ClipboardSettings()
+        result.isRecording = isRecording
+        return result
+    }
+
     private enum CodingKeys: String, CodingKey {
         case isRecording, pasteOnClick, retentionDays, historyLimit, byteLimit, pastesPlainByDefault, excludedApps,
-             showsLastItem
+             showsLastItem, ignoredKinds, imageByteLimit, kindRules
     }
 
     public init(from decoder: Decoder) throws {
@@ -46,6 +93,11 @@ public struct ClipboardSettings: Codable, Sendable, Equatable {
         excludedApps = try container.decodeIfPresent([String].self, forKey: .excludedApps)
             ?? Self.defaultExcludedApps
         showsLastItem = try container.decodeIfPresent(Bool.self, forKey: .showsLastItem) ?? false
+        ignoredKinds = (try? container.decodeIfPresent([String].self, forKey: .ignoredKinds)) ?? []
+        imageByteLimit = (try? container.decodeIfPresent(Int.self, forKey: .imageByteLimit))
+            ?? ClipboardReader.imageLimit
+        kindRules = (try? container.decodeIfPresent([String: ClipboardKindRule].self, forKey: .kindRules))
+            ?? Self.defaultKindRules
     }
 }
 
@@ -184,16 +236,25 @@ public struct ClipboardHistory: Codable, Sendable, Equatable {
     /// so pins alone may exceed it.
     @discardableResult
     public mutating func prune(
-        at date: Date, retentionDays: Int, limit: Int = entryLimit, byteLimit: Int = byteLimit
+        at date: Date, retentionDays: Int, limit: Int = entryLimit, byteLimit: Int = byteLimit,
+        rules: [String: ClipboardKindRule] = [:]
     ) -> [ClipboardEntry] {
-        let oldest = date.addingTimeInterval(-Double(retentionDays) * 86400)
         let room = max(limit - pinned.count, 0)
         var kept = 0
+        var keptOfKind: [ClipboardKind: Int] = [:]
         var removed: [ClipboardEntry] = []
         entries.removeAll { entry in
             guard !entry.isPinned else { return false }
-            kept += 1
-            guard entry.date < oldest || kept > room else { return false }
+            let rule = rules[entry.kind.rawValue] ?? ClipboardKindRule()
+            let days = rule.retentionDays > 0 ? rule.retentionDays : retentionDays
+            let ofKind = keptOfKind[entry.kind, default: 0]
+            guard entry.date < date.addingTimeInterval(-Double(days) * 86400) || kept >= room
+                || (rule.limit > 0 && ofKind >= rule.limit)
+            else {
+                kept += 1
+                keptOfKind[entry.kind] = ofKind + 1
+                return false
+            }
             removed.append(entry)
             return true
         }

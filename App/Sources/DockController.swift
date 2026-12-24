@@ -63,6 +63,11 @@ final class DockController {
         self?.window != nil && self?.isRevealed == true
     }
 
+    lazy var minimized = DockMinimizedWatcher(state: state) { [weak self] in
+        self?.place()
+        self?.updateReveal()
+    }
+
     private var cardDismissal: TransientDismissal?
     private lazy var folders = DockFolders { [weak self] in self?.state.files = $0 }
 
@@ -82,8 +87,7 @@ final class DockController {
         }
         if window == nil {
             SystemDockGuard.install()
-            SystemDock.hide()
-            SystemDockGuard.startWatchdog()
+            SystemDockGuard.takeOver()
             isRevealed = !settings.autoHides
             reveal = DockRevealState(isRevealed: isRevealed)
             open()
@@ -178,6 +182,7 @@ final class DockController {
         if !model.pauseReasons.isPaused {
             fullScreen.start()
             tiles.start()
+            minimized.start()
         }
     }
 
@@ -191,6 +196,7 @@ final class DockController {
         autohideWatch = nil
         trash.stop()
         tiles.stop()
+        minimized.stop()
         tooltip.hide()
         fullScreen.stop()
         isFullScreenFront = false
@@ -491,6 +497,8 @@ extension DockController {
         )
         actions.click = { [weak self] app, modifiers in self?.click(app, modifiers: modifiers) }
         actions.trash = trash.actions
+        actions.restoreWindow = { [weak self] in self?.minimized.restore($0) }
+        actions.closeWindow = { [weak self] in self?.minimized.close($0) }
         addFileActions(to: &actions)
         actions.cancelDownload = { [weak self] in self?.folders.cancel($0) }
         actions.windows = { [weak self] in self?.windows(of: $0) ?? [] }
