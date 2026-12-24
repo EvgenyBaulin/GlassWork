@@ -73,12 +73,14 @@ struct MacHealthWidget: View {
                         Text(text(check, compact: true).name).font(.system(size: 11)).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
-                        if check.kind != .heat, check.kind != .memory {
+                        // Heat and memory answer in words, which need the room the indicator would take.
+                        let inWords = check.kind == .heat || check.kind == .memory
+                        if !inWords {
                             HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
                         }
                         value(check, size: 11, compact: true)
                             .minimumScaleFactor(0.7)
-                            .frame(minWidth: 76, alignment: .trailing)
+                            .frame(minWidth: inWords ? 76 : nil, alignment: .trailing)
                             .layoutPriority(1)
                     }
                 }

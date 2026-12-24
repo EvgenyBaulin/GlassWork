@@ -77,6 +77,8 @@ struct BreakTimeline: View {
                         .offset(x: geometry.size.width * selected.start.timeIntervalSince(start) / span)
                 }
             }
+            // The hover target is a point taller than the bar it draws.
+            .frame(height: 8)
             .hoverReadout(
                 initialHover: initialHover.map { CGPoint(x: $0 * geometry.size.width, y: 4) },
                 onHoverChanged: { point, size in
@@ -94,7 +96,8 @@ struct BreakTimeline: View {
                 ).tooltipRow]
             }
         }
-        .frame(height: 7)
+        .frame(height: 8)
+        .padding(.vertical, -0.5)
         .widgetAccentable()
     }
 }
