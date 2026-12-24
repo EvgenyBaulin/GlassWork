@@ -24,12 +24,8 @@ struct DigitalClockWidget: View {
         if options.showsDate { parts.append(dayWord(city)) }
         if options.showsOffset { parts.append(offsetText(cityOffset(city))) }
         if options.showsWorkingHours {
-            parts
-                .append(
-                    options
-                        .isWorking(at: now, zone: city.localOrZone) ? loc("Working hours") :
-                        loc("Outside working hours")
-                )
+            let working = options.isWorking(at: now, zone: city.localOrZone)
+            parts.append(ClockPlace.workingHoursText(working, opensCaption: parts.isEmpty))
         }
         return parts.joined(separator: ", ")
     }

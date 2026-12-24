@@ -198,6 +198,9 @@ struct PanelFrame<Content: View>: View {
                 }
             } label: {
                 Image(systemName: detached ? "pin.slash" : "pin")
+                    .frame(width: 24, height: 24)
+                    .background(.primary.opacity(0.1), in: .rect(cornerRadius: 6))
+                    .contentShape(.rect(cornerRadius: 6))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
