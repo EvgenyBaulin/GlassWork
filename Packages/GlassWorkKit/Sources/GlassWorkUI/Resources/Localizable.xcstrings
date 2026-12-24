@@ -36152,23 +36152,6 @@
         }
       }
     },
-    "outside working hours, after a comma" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "outside working hours"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вне рабочих часов"
-          }
-        }
-      }
-    },
     "p95" : {
       "localizations" : {
         "ru" : {
@@ -36765,23 +36748,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "нед"
-          }
-        }
-      }
-    },
-    "working hours, after a comma" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "working hours"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "рабочие часы"
           }
         }
       }

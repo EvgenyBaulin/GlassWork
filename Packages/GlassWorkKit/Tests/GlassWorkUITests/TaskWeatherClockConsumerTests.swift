@@ -59,13 +59,24 @@ struct TaskWeatherClockConsumerTests {
         let place = ClockPlace.primary(projected)
         let expected = options.timeText(at: instant, zone: city.localOrZone)
         #expect(place.timeText(at: instant) == expected)
-        #expect(place.digits(at: instant) == (format == .twelveHour ? "3:30" : "15:30"))
+        #expect(place.digits(at: instant).hasPrefix(format == .twelveHour ? "3" : "15"))
+        #expect(place.digits(at: instant).hasSuffix("30"))
         #expect((place.dayPeriod(at: instant) != nil) == (format == .twelveHour))
         #expect(ItemContent.worldClocks([city], at: instant, options: options.values).figure == expected)
         #expect(WorldClocksPanel.formatSource(now: instant, options: options)
             .contains(format == .twelveHour ? loc("12-hour") : loc("24-hour")))
         let context = TimeContext(size: .medium, snapshot: projected, now: instant, showsSeconds: false)
         #expect(context.clockOptions.format == format)
+    }
+
+    @Test(arguments: ["en_US", "en_GB", "ru_RU"])
+    func clockDigitsDoNotPadTheTwelveHourClock(identifier: String) throws {
+        let instant = try #require(ISO8601DateFormatter().date(from: "2026-03-08T15:30:00Z"))
+        var components = Locale.Components(identifier: identifier)
+        components.hourCycle = .oneToTwelve
+        #expect(ClockPlace.digits(at: instant, zone: .gmt, locale: Locale(components: components)) == "3:30")
+        components.hourCycle = .zeroToTwentyThree
+        #expect(ClockPlace.digits(at: instant, zone: .gmt, locale: Locale(components: components)) == "15:30")
     }
 
     @Test(arguments: [true, false])

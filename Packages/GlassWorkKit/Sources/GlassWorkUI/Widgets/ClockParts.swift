@@ -56,11 +56,16 @@ struct ClockPlace: Identifiable {
 
     /// The time without AM or PM: "3:47", or "15:47" where the Mac shows 24 hours.
     func digits(at date: Date) -> String {
-        date
-            .formatted(
-                Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
-                    .regional.locale(options.locale(base: RegionalFormat.locale))
-            )
+        Self.digits(at: date, zone: zone, locale: options.locale(base: RegionalFormat.locale))
+    }
+
+    static func digits(at date: Date, zone: TimeZone, locale: Locale) -> String {
+        let text = date.formatted(
+            Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits).locale(locale)
+        )
+        // Some regions pad the hour even on a 12-hour clock; a clock face shows "3:30".
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        return pattern.contains("a") && text.hasPrefix("0") ? String(text.dropFirst()) : text
     }
 
     func hourText(at date: Date) -> String {
@@ -110,8 +115,9 @@ struct ClockPlace: Identifiable {
 
     /// Whether it is working hours there, in lowercase when it continues a caption.
     static func workingHoursText(_ working: Bool, opensCaption: Bool) -> String {
-        if opensCaption { return working ? loc("Working hours") : loc("Outside working hours") }
-        return working ? loc("working hours, after a comma") : loc("outside working hours, after a comma")
+        let phrase = working ? loc("Working hours") : loc("Outside working hours")
+        guard !opensCaption else { return phrase }
+        return phrase.prefix(1).lowercased(with: RegionalFormat.locale) + phrase.dropFirst()
     }
 
     /// "Today", "Tomorrow" or "Yesterday", with the hours from this Mac when the zone differs.
