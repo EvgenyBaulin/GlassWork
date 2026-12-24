@@ -105,7 +105,7 @@ struct ClipboardSettingsContent: View {
                 ))
             }
             SettingsDivider()
-            SettingsRow(loc("Turning a type off stops saving it. What is already in the history stays."))
+            SettingsNote(loc("Turning a type off stops saving it. What is already in the history stays."))
         }
     }
 
@@ -155,7 +155,7 @@ struct ClipboardSettingsContent: View {
                 }
             }
             SettingsDivider()
-            SettingsRow(loc("Stored on this Mac, not encrypted. Pinned items are kept until you delete them."))
+            SettingsNote(loc("Stored on this Mac, not encrypted. Pinned items are kept until you delete them."))
         }
     }
 

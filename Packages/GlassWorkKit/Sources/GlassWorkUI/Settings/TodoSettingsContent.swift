@@ -42,7 +42,7 @@ struct TodoSettingsContent: View {
                         }
                     }
                 } else {
-                    SettingsRow(loc("Allow reminders access in the To-Dos panel to choose lists."))
+                    SettingsNote(loc("Allow reminders access in the To-Dos panel to choose lists."))
                 }
                 SettingsDivider()
                 choice(
@@ -83,10 +83,8 @@ struct TodoSettingsContent: View {
                         ("open", loc("Open items")), ("dueToday", loc("Due today")), ("overdue", loc("Overdue")),
                     ])
                     flag(loc("Hide when all are done"), key: ItemOption.hidesWhenDone)
-                    Text(loc("Flagged means high priority in Reminders."))
-                        .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
-                    Text(loc("Due-date horizons always include overdue items."))
-                        .font(.caption).foregroundStyle(.secondary).padding(.bottom, 6)
+                    SettingsNote(loc("Flagged means high priority in Reminders."))
+                    SettingsNote(loc("Due-date horizons always include overdue items."))
                     Button(loc("Restore task defaults")) { reset() }.padding(.bottom, 8)
                 }.padding(.vertical, 8)
             }

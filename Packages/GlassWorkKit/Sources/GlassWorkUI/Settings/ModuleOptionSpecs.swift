@@ -440,8 +440,8 @@ public extension ModuleOptionSpec {
         typealias Key = ItemOption
         return [
             toggle(
-                .git, DeveloperOptions.Key.autoDiscover, "Auto-discover in ~/Developer", "Искать в ~/Developer сами",
-                fallback: true
+                .git, DeveloperOptions.Key.autoDiscover, "Auto-discover in ~/Developer",
+                "Находить репозитории в ~/Developer автоматически", fallback: true
             ),
             option(
                 .git, DeveloperOptions.Key.searchDepth, "Search depth", "Глубина поиска",

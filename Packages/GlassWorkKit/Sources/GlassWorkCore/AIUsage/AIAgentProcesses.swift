@@ -49,6 +49,17 @@ public enum AIAgentProcesses {
         agents.sorted()
     }
 
+    /// The product name of a tool, for the settings; the program name of a tool that has none here.
+    public static func title(of name: String) -> String {
+        titles[name] ?? name
+    }
+
+    private static let titles = [
+        "claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI", "aider": "Aider",
+        "copilot": "GitHub Copilot CLI", "cursor-agent": "Cursor Agent", "opencode": "OpenCode",
+        "droid": "Droid", "qwen": "Qwen Code", "goose": "Goose",
+    ]
+
     /// Which of the tools a process is, by its program, package folder or version folder.
     static func name(of process: ProcessCommand) -> String? {
         let tool = process.tool
