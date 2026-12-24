@@ -36152,7 +36152,7 @@
         }
       }
     },
-    "outside working hours" : {
+    "outside working hours, after a comma" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -36769,7 +36769,7 @@
         }
       }
     },
-    "working hours" : {
+    "working hours, after a comma" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

@@ -39,6 +39,8 @@ struct TaskWeatherClockSettingsSnapshotTests {
             let view = content(feature: feature, unavailable: unavailable)
                 .padding(24)
                 .frame(width: 720, alignment: .top)
+                // The host can be taller than the content; fill it so no transparent strips show.
+                .frame(maxHeight: .infinity, alignment: .top)
                 .background {
                     ZStack {
                         SetupWallpaper(angle: 135.80693)

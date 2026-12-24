@@ -28,6 +28,7 @@ struct PanelPolishSnapshotTests {
         )
         .padding(24)
         .frame(width: 720)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(MainChrome.windowFill)
         let host = panelSnapshotHost(view, dark: dark)
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))

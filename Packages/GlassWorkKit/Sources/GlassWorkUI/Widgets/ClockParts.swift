@@ -108,6 +108,12 @@ struct ClockPlace: Identifiable {
         String(name.prefix(3)).uppercased()
     }
 
+    /// Whether it is working hours there, in lowercase when it continues a caption.
+    static func workingHoursText(_ working: Bool, opensCaption: Bool) -> String {
+        if opensCaption { return working ? loc("Working hours") : loc("Outside working hours") }
+        return working ? loc("working hours, after a comma") : loc("outside working hours, after a comma")
+    }
+
     /// "Today", "Tomorrow" or "Yesterday", with the hours from this Mac when the zone differs.
     func caption(at date: Date) -> String {
         let time = time(at: date)
@@ -126,12 +132,7 @@ struct ClockPlace: Identifiable {
             parts.append("\(sign)\(amount) \(loc("h"))")
         }
         if options.showsWorkingHours {
-            let working = options.isWorking(at: date, zone: zone)
-            parts.append(
-                parts.isEmpty
-                    ? (working ? loc("Working hours") : loc("Outside working hours"))
-                    : (working ? loc("working hours") : loc("outside working hours"))
-            )
+            parts.append(Self.workingHoursText(options.isWorking(at: date, zone: zone), opensCaption: parts.isEmpty))
         }
         return parts.joined(separator: ", ")
     }
