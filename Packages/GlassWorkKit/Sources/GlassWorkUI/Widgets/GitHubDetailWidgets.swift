@@ -61,7 +61,7 @@ struct ReviewsWidget: View {
                 Spacer(minLength: 0)
                 if let oldest = wait.oldest {
                     Divider()
-                    Text(loc("Oldest wait: \(CompactDuration.format(oldest))"))
+                    Text(loc("Oldest wait: \(CompactDuration.localized(oldest))"))
                         .font(.system(size: 12, weight: .medium))
                     buckets(wait)
                 }
@@ -105,7 +105,7 @@ struct ReviewsWidget: View {
             }
             if size != .small, let age = pull.waitAge(at: now) {
                 Spacer(minLength: 4)
-                Text(CompactDuration.format(age))
+                Text(CompactDuration.localized(age))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
@@ -174,7 +174,7 @@ struct ActionsWidget: View {
     private func totals(_ summary: WorkflowSummary) -> some View {
         HStack(spacing: 10) {
             Text(loc("\(summary.running) running now"))
-                .foregroundStyle(summary.running > 0 ? Palette.orange : .secondary)
+                .foregroundStyle(summary.running > 0 ? Palette.orange.asText : .secondary)
             if size != .small {
                 Text(loc("\(summary.today) today")).foregroundStyle(.secondary)
             }
@@ -206,12 +206,12 @@ struct ActionsWidget: View {
     /// How long a run has been going, or how long it took and when it ended.
     private func timing(_ run: WorkflowRun) -> String? {
         if run.state == .running {
-            return CompactDuration.format(max(now.timeIntervalSince(run.startedAt ?? run.createdAt), 0))
+            return CompactDuration.localized(max(now.timeIntervalSince(run.startedAt ?? run.createdAt), 0))
         }
         guard let duration = run.duration else { return nil }
-        guard let ended = run.completedAt else { return CompactDuration.format(duration) }
-        let ago = CompactDuration.format(max(now.timeIntervalSince(ended), 0))
-        return loc("\(CompactDuration.format(duration)) · \(ago) ago")
+        guard let ended = run.completedAt else { return CompactDuration.localized(duration) }
+        let ago = CompactDuration.localized(max(now.timeIntervalSince(ended), 0))
+        return loc("\(CompactDuration.localized(duration)) · \(ago) ago")
     }
 
     private func successRate(_ rate: Double, summary: WorkflowSummary) -> some View {
@@ -233,7 +233,7 @@ struct ActionsWidget: View {
                 )]
             )
             if let average = summary.averageDuration {
-                Text(loc("Average run \(CompactDuration.format(average))"))
+                Text(loc("Average run \(CompactDuration.localized(average))"))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }

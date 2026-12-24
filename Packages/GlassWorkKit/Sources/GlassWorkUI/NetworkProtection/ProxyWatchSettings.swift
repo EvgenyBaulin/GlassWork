@@ -124,7 +124,7 @@ struct ProxyAlternativeHint: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(NetGuardText.proxyHint(watched: watched, alternative: alternative))
                 .font(.subheadline)
-                .foregroundStyle(Palette.orange)
+                .foregroundStyle(Palette.orange.asText)
                 .fixedSize(horizontal: false, vertical: true)
             Button(loc("Use \(NetGuardText.proxyCandidate(alternative, watched: watched))"), action: use)
                 .buttonStyle(.bordered)

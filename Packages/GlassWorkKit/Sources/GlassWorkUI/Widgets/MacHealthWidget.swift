@@ -247,6 +247,7 @@ struct MacHealthWidget: View {
                 Text(words.name).font(.system(size: titleSize, weight: titleSize == 13 ? .medium : .semibold))
                     .lineLimit(1)
                 Text(words.detail).font(.system(size: detailSize)).foregroundStyle(.tertiary).lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .frame(width: indicatorX, alignment: .leading)
             HealthIndicator(check: check, dot: 8, barWidth: 48, barHeight: 4)
@@ -372,6 +373,6 @@ struct UptimeTitle: View {
             Text(text).lineLimit(1).minimumScaleFactor(0.6)
         }
         .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(Palette.green)
+        .foregroundStyle(Palette.green.asText)
     }
 }

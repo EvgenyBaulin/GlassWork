@@ -156,7 +156,7 @@ struct FanControlForm: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .background(color.opacity(0.2), in: Capsule())
-            .foregroundStyle(color)
+            .foregroundStyle(color.asText)
     }
 }
 

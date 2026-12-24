@@ -375,7 +375,7 @@ struct StackGrid: View {
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
             }
             if files.isEmpty {
                 WidgetEmptyState(symbol: "folder", title: loc("This folder is empty")).frame(height: 120)
@@ -457,7 +457,7 @@ struct DownloadsCard: View {
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
             }
         }
         .keyboardListNavigation(searchField: true, onEscape: close)

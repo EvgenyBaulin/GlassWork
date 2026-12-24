@@ -136,7 +136,7 @@ struct WeatherPanel: View {
             .buttonStyle(.borderedProminent)
             Button(loc("Use a city instead")) { isEditing = true }
                 .buttonStyle(.plain)
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
                 .font(.system(size: 12))
         }
     }

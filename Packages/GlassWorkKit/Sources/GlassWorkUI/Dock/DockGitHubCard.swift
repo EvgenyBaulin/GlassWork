@@ -118,7 +118,7 @@ struct GitHubCard: View {
         .placed(109, y + 4)
         Text(verdict.text)
             .font(.system(size: 12))
-            .foregroundStyle(verdict.tint)
+            .foregroundStyle(verdict.tint.asText)
             .frame(width: 288, alignment: .trailing)
             .placed(15, y)
     }

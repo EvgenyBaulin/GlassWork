@@ -19,7 +19,7 @@ public enum LocalizedFormat {
         let minutes = total % 3600 / 60
         switch total {
         case 86400...: return loc("\(days)d \(hours)h")
-        case 3600...: return loc("\(hours)h \(minutes)m")
+        case 3600...: return minutes == 0 ? loc("\(hours)h") : loc("\(hours)h \(minutes)m")
         case 60...: return loc("\(minutes)m")
         default: return loc("\(total)s")
         }

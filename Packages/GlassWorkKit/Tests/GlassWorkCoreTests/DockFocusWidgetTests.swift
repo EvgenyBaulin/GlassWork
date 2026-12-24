@@ -92,7 +92,7 @@ struct DockFocusWidgetTests {
         log.record(app: "Safari", seconds: 1800, at: now, calendar: calendar)
         let summary = ScreenTimeSummary(log: log, at: now, calendar: calendar)
         #expect(summary.today == 7200)
-        #expect(summary.tileText == "2h 0m")
+        #expect(summary.tileText == "2h")
         #expect(summary.topApps.map(\.name) == ["Xcode", "Safari"])
         #expect(summary.week.days.count == 7)
         #expect(summary.week.total == 10800)

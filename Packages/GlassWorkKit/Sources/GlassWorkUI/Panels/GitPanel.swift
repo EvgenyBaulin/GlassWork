@@ -148,7 +148,7 @@ struct GitPanel: View {
     private func badges(_ status: GitStatus?) -> some View {
         if let status {
             if status.isClean, status.ahead == 0, status.behind == 0, status.operation == nil {
-                Text(loc("Up to date")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.green)
+                Text(loc("Up to date")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.green.asText)
             } else {
                 HStack(spacing: 4) {
                     if let operation = status.operation {

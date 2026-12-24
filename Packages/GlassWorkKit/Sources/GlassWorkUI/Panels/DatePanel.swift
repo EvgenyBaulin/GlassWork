@@ -62,7 +62,7 @@ struct DatePanel: View {
                 .help(loc("Previous month"))
                 .accessibilityLabel(loc("Previous month"))
             Button { offset = 0 } label: {
-                Text(loc("Today")).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.red)
+                Text(loc("Today")).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.red.asText)
             }
             Button { offset += 1 } label: { navigationChevron("chevron.right") }
                 .help(loc("Next month"))
@@ -122,7 +122,7 @@ struct DatePanelGrid: View {
                         Text("\(rows[index].week)")
                             .font(.system(size: 11, weight: .medium))
                             .monospacedDigit()
-                            .foregroundStyle(rows[index].week == currentWeek ? Palette.red : ink.caption)
+                            .foregroundStyle(rows[index].week == currentWeek ? Palette.red.asText : ink.caption)
                             .frame(width: 28, height: 24)
                             .background(ink.strong.opacity(0x0F / 255), in: .rect(cornerRadius: 6))
                         ForEach(row) { cell in

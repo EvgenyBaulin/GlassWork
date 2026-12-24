@@ -74,7 +74,7 @@ struct CountdownPanel: View {
             Text(Self.daysText(left))
                 .font(.system(size: 18, weight: .heavy, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(passed ? ink.caption : isFirst ? Palette.purple : ink.strong)
+                .foregroundStyle(passed ? ink.caption : isFirst ? Palette.purple.asText : ink.strong)
                 .lineLimit(1)
         }
         .frame(height: 32)

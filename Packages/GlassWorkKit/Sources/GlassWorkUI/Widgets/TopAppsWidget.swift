@@ -92,7 +92,7 @@ struct TopAppsWidget: View {
             Text(heading.uppercased())
                 .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.63)
-                .foregroundStyle(tint)
+                .foregroundStyle(tint.asText)
                 .lineLimit(1)
             AppRankRows(
                 processes: rows(ranking),
@@ -117,8 +117,8 @@ struct TopAppsWidget: View {
 
     private var memoryUsage: String {
         guard let memory = snapshot.memory else { return "" }
-        let used = LocalizedFormat.bytes(Double(memory.used))
-        let total = LocalizedFormat.bytes(Double(memory.total))
+        let used = topAppsMemoryText(memory.used)
+        let total = topAppsMemoryText(memory.total)
         return loc("\(used) of \(total)")
     }
 
@@ -219,6 +219,12 @@ struct AppRankRows: View {
         if ranking == .cpu {
             return String(format: "%.1f%%", process.cpu)
         }
-        return LocalizedFormat.bytes(Double(process.memory))
+        return topAppsMemoryText(process.memory)
     }
+}
+
+/// Memory with at most one decimal of a gigabyte: a second one only flickers.
+private func topAppsMemoryText(_ bytes: UInt64) -> String {
+    let value = Double(bytes)
+    return LocalizedFormat.bytes(value < 1e9 ? value : (value / 1e8).rounded() * 1e8)
 }

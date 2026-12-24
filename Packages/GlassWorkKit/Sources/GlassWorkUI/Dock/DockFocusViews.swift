@@ -17,7 +17,7 @@ struct DockCardFrame<Content: View>: View {
                 Text(module.title.uppercased())
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(0.5)
-                    .foregroundStyle(module.tint)
+                    .foregroundStyle(module.tint.asText)
                 Spacer()
             }
             content

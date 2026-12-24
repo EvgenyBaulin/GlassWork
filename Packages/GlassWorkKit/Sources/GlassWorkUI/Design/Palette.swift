@@ -17,6 +17,26 @@ public enum Palette {
     public static let gray = Color(red: 0.557, green: 0.557, blue: 0.576)
 }
 
+public extension Color {
+    /// The colour to write text in (`accent-text/*`): the accent itself in dark, a darker shade that stays readable
+    /// on light glass. A colour without a text shade comes back as it is. Fills, bars and icons keep the accent.
+    var asText: Color {
+        let shade: String? = switch self {
+        case Palette.blue, .blue: "Blue"
+        case Palette.green, .green: "Green"
+        case Palette.purple, .purple: "Purple"
+        case Palette.orange, .orange: "Orange"
+        case Palette.red, .red: "Red"
+        case Palette.cyan, .cyan: "Cyan"
+        case Palette.yellow, .yellow: "Yellow"
+        case Palette.pink, .pink: "Pink"
+        case Palette.teal, .teal: "Teal"
+        default: nil
+        }
+        return shade.map { Color("AccentText/\($0)", bundle: .module) } ?? self
+    }
+}
+
 /// Localized text from this package's string catalog, in the language the app shows now. A view that calls it
 /// is redrawn when that language changes.
 public func loc(_ key: String.LocalizationValue) -> String {

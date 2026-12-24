@@ -123,24 +123,24 @@ struct CommandsWidget: View {
             HStack(spacing: 4) {
                 Text(loc("Running"))
                 if let fixedNow {
-                    Text(CompactDuration.format(fixedNow.timeIntervalSince(start))).monospacedDigit()
+                    Text(CompactDuration.localized(fixedNow.timeIntervalSince(start))).monospacedDigit()
                 } else {
                     // The system counts this up by itself, so the elapsed time is live without a new snapshot.
                     Text(start, style: .timer).monospacedDigit()
                 }
             }
             .font(.system(size: 11, design: .monospaced))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
         } else if let result = snapshot.commandResults[command.id] {
             Text(resultLine(result))
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(color(result))
+                .foregroundStyle(color(result).asText)
                 .lineLimit(1)
         }
     }
 
     private func resultLine(_ result: CommandResult) -> String {
-        let duration = CompactDuration.format(result.duration)
+        let duration = CompactDuration.localized(result.duration)
         if result.wasStopped == true {
             return loc("Stopped · \(duration)")
         }
@@ -155,7 +155,7 @@ struct CommandsWidget: View {
     private func outputBlock(_ text: String, failed: Bool) -> some View {
         Text(text)
             .font(.system(size: 10, design: .monospaced))
-            .foregroundStyle(failed ? Palette.red : .secondary)
+            .foregroundStyle(failed ? Palette.red.asText : .secondary)
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -169,10 +169,11 @@ struct CommandsWidget: View {
             Text(command.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
             Text(command.command)
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
                 .lineLimit(1)
             if let result {
-                Text(resultLine(result)).font(.system(size: 11, design: .monospaced)).foregroundStyle(color(result))
+                Text(resultLine(result)).font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(color(result).asText)
             }
             Divider()
             WidgetSection(title: loc("Output"))

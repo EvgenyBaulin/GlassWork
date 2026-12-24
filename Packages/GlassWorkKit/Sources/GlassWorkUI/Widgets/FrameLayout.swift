@@ -183,7 +183,7 @@ struct FrameText: View {
         Text(text)
             .font(.system(size: size, weight: weight, design: design))
             .tracking(tracking)
-            .foregroundStyle(color)
+            .foregroundStyle(color.asText)
             .placed(x: x, y: y, width: width, alignment: alignment)
     }
 }
@@ -258,6 +258,6 @@ struct ClockSeconds: View {
                 .fixedSize()
             }
             .clipped()
-            .foregroundStyle(color)
+            .foregroundStyle(color.asText)
     }
 }

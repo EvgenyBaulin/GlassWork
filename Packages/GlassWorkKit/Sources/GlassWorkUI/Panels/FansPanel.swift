@@ -86,7 +86,7 @@ struct FansPanelContent: View {
     }
 
     private var valueColor: Color {
-        isMax ? Palette.orange : .primary
+        isMax ? Palette.orange.asText : .primary
     }
 
     var body: some View {
@@ -243,7 +243,7 @@ struct FanCard: View {
                         Spacer()
                         Text(loc("\(Format.rpm(fan.rpm)) rpm"))
                             .font(.system(size: 13, weight: .medium, design: .monospaced))
-                            .foregroundStyle(isMax ? Palette.orange : .primary)
+                            .foregroundStyle(isMax ? Palette.orange.asText : .primary)
                     }
                     Text(loc("min \(Format.rpm(fan.minimum)) · max \(Format.rpm(fan.maximum)) rpm"))
                         .font(.system(size: 10))
@@ -339,7 +339,7 @@ struct FanNoticeBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.orange)
+                .foregroundStyle(Palette.orange.asText)
             Text(message)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

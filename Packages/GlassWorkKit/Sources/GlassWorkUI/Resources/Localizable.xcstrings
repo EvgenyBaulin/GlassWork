@@ -1633,16 +1633,6 @@
         }
       }
     },
-    "%lld h %@ m" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ч %@ мин"
-          }
-        }
-      }
-    },
     "%lld h %lld min" : {
       "localizations" : {
         "ru" : {
@@ -2719,6 +2709,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld д %lld ч"
+          }
+        }
+      }
+    },
+    "%lldh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ч"
           }
         }
       }
@@ -13692,6 +13698,16 @@
         }
       }
     },
+    "%lld in the next 2 months" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld в ближайшие 2 месяца"
+          }
+        }
+      }
+    },
     "From Contacts · People: %lld" : {
       "localizations" : {
         "ru" : {
@@ -23623,16 +23639,6 @@
         }
       }
     },
-    "People: %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Людей: %lld"
-          }
-        }
-      }
-    },
     "Percent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24383,7 +24389,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Давление высокое, приложения сжаты"
+            "value" : "Высокое, приложения сжаты"
           }
         }
       }

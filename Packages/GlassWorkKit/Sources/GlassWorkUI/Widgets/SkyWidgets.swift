@@ -45,7 +45,7 @@ extension ChartSeries {
             title: loc("Daylight"),
             color: Palette.yellow,
             points: history.points
-        ) { CompactDuration.format($0) }
+        ) { CompactDuration.localized($0) }
     }
 }
 
@@ -213,7 +213,7 @@ struct SkyClockWidget: View {
     }
 
     private func daylightText(_ state: SkyState) -> String {
-        loc("Daylight \(state.sun.daylight.map(CompactDuration.format) ?? "—")")
+        loc("Daylight \(state.sun.daylight.map(CompactDuration.localized) ?? "—")")
     }
 
     private var moonText: String {
@@ -229,7 +229,7 @@ struct SkyClockWidget: View {
     @ViewBuilder
     private func countdown(_ state: SkyState) -> some View {
         if let next = state.next {
-            let wait = CompactDuration.format(next.date.timeIntervalSince(now))
+            let wait = CompactDuration.localized(next.date.timeIntervalSince(now))
             Text(next.isSunrise ? loc("Sunrise in \(wait)") : loc("Sunset in \(wait)")).lineLimit(1)
         }
     }
@@ -251,7 +251,7 @@ struct SkyClockWidget: View {
         return VStack(alignment: .leading, spacing: 7) {
             factRow("sunrise", loc("Sunrise"), sunTimeText(state.sun.sunrise))
             factRow("sunset", loc("Sunset"), sunTimeText(state.sun.sunset))
-            factRow("sun.max", loc("Daylight"), state.sun.daylight.map(CompactDuration.format) ?? "—")
+            factRow("sun.max", loc("Daylight"), state.sun.daylight.map(CompactDuration.localized) ?? "—")
             factRow("moon", loc("Moon"), Format.percent(Astronomy.moonIllumination(at: now)))
             Spacer(minLength: 0)
             Text(loc("Tomorrow: sunrise \(sunTimeText(tomorrow.sunrise)), sunset \(sunTimeText(tomorrow.sunset))"))

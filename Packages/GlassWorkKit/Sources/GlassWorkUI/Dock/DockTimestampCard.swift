@@ -68,7 +68,7 @@ struct TimestampCard: View {
             field
             Text(hint)
                 .font(.system(size: 11))
-                .foregroundStyle(isInvalid ? Palette.red : DockUtilityInk.tertiary)
+                .foregroundStyle(isInvalid ? Palette.red.asText : DockUtilityInk.tertiary)
                 .lineLimit(1)
                 .placed(15, 195)
         }

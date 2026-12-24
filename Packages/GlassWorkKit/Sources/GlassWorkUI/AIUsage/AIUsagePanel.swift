@@ -216,7 +216,7 @@ struct AIUsagePanel: View {
                 Text(Format.percent(share))
                     .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(tint)
+                    .foregroundStyle(tint.asText)
             }
             ThinBar(value: share, tint: tint, readout: AIWindowText.breakdown(window, now: now, tint: tint))
                 .padding(.top, 4)
