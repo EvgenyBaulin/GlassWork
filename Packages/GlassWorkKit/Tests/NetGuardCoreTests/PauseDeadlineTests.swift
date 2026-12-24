@@ -41,11 +41,18 @@ struct PauseDeadlineTests {
         #expect(configured)
         // The app is gone: nothing but the timer runs from here on.
         _ = engine.appLeaving(connection: 1, now: start)
-        #expect(open(engine, 1, at: start.addingTimeInterval(30)) == .inspect)
+        // Affected by the rules: the listed host, or in allow-only mode any other one.
+        let host = mode == .blockListed ? listed : FlowInfo(
+            host: "other.test",
+            remoteIP: "203.0.113.6",
+            remotePort: 443
+        )
+        let during = start.addingTimeInterval(30)
+        #expect(engine.newFlow(1, id: UUID(), info: host, token: nil, now: during).action == .inspect)
         #expect(engine.tick(now: start.addingTimeInterval(59)).drops.isEmpty)
         let effects = engine.tick(now: end)
         #expect(effects.drops == [1])
-        #expect(open(engine, 2, at: end) == .drop)
+        #expect(engine.newFlow(2, id: UUID(), info: host, token: nil, now: end).action == .drop)
     }
 
     @Test func storedPauseSurvivesARestartOnlyUntilItsEnd() throws {

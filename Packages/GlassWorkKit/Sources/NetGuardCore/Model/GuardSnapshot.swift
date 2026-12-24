@@ -37,7 +37,7 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         appAbsentPolicy: AppAbsentPolicy,
         dnsResolvers: [String] = [],
         rulesHaveProblems: Bool = false,
-        pausedUntil _: Date? = nil
+        pausedUntil: Date? = nil
     ) {
         schemaVersion = Self.currentSchema
         self.revision = revision
@@ -52,7 +52,7 @@ public struct GuardSnapshot: Codable, Equatable, Sendable {
         self.appAbsentPolicy = appAbsentPolicy
         self.dnsResolvers = dnsResolvers
         self.rulesHaveProblems = rulesHaveProblems
-        pausedUntil = pausedUntil
+        self.pausedUntil = pausedUntil
     }
 
     private enum CodingKeys: String, CodingKey {

@@ -4,6 +4,8 @@ import GlassWorkCore
 import NetGuardCore
 import Testing
 
+@MainActor
+@Suite(.serialized)
 struct NetworkProtectionStatusModelTests {
     private func status(
         _ display: NetGuardDisplay,
@@ -52,6 +54,27 @@ struct NetworkProtectionStatusModelTests {
         #expect(model.kind == .paused)
         #expect(model.tone == .warning)
         #expect(model.title == loc("Paused until \(end.timeText)"))
+    }
+
+    @Test(arguments: [AppLanguage.english, .russian], [TimeFormat.twelveHour, .twentyFourHour])
+    func pauseUsesTheAppsRegionalClock(language: AppLanguage, format: TimeFormat) {
+        let previous = RegionalFormat.settings
+        defer { RegionalFormat.apply(previous) }
+        var regional = RegionalSettings()
+        regional.language = language
+        regional.timeFormat = format
+        RegionalFormat.apply(regional)
+        AppLocalization.$override.withValue(language) {
+            let end = Date(timeIntervalSince1970: 1_800_000_000)
+            let time = end.formatted(Date.FormatStyle(date: .omitted, time: .shortened).regional)
+            let model = status(.off, pauseEnds: end)
+            #expect(model.title == loc("Paused until \(time)"))
+            #expect(RegionalFormat.locale.hourCycle == (format == .twelveHour ? .oneToTwelve : .zeroToTwentyThree))
+            if language == .russian, format == .twentyFourHour {
+                #expect(!model.title.contains("AM"))
+                #expect(!model.title.contains("PM"))
+            }
+        }
     }
 
     @Test func switchedOffIsNeutral() {

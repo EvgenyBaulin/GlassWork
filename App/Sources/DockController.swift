@@ -17,6 +17,7 @@ private final class DockPanel: NSPanel {
 final class DockController {
     unowned let model: AppModel
     let state = DockLiveState()
+    private var cardSettingsWindow: NSWindow?
     var window: NSPanel?
     private var screens: NSObjectProtocol?
     private var workspace: [NSObjectProtocol] = []
@@ -229,12 +230,13 @@ final class DockController {
 
     private func click(_ module: ModuleID) {
         let monitor = model.monitor
-        let context = DockWidgetContext(
+        var context = DockWidgetContext(
             timers: monitor.everyday.data.timers,
             devServers: monitor.developer.devServers,
             events: monitor.agenda.events,
             countsOnClick: CounterState(options: model.store.settings.module(.counter)?.options ?? [:]).countsOnClick
         )
+        context.cardOptions = model.store.settings.dock.cardOptions(for: module)
         switch DockWidgetClick.resolve(module, context: context, at: Date()) {
         case .showCard: toggleCard(module)
         case let .perform(action): model.perform(action)
@@ -465,6 +467,24 @@ extension DockController {
         updateReveal()
     }
 
+    func customizeCard(_ module: ModuleID) {
+        model.closePanels()
+        let window = cardSettingsWindow ?? NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 640),
+            styleMask: [.titled, .closable], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.title = module.title
+        window.contentView = NSHostingView(rootView: DockCardSettings(
+            module: module, store: model.store, monitor: model.monitor,
+            close: { [weak window] in window?.close() }
+        ).environment(\.panelActions, model.actions).appLocale())
+        if cardSettingsWindow == nil { window.center() }
+        cardSettingsWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
     private var actions: DockActions {
         var actions = DockActions(
             open: { [weak self] app in
@@ -495,6 +515,7 @@ extension DockController {
             savePreset: { [weak self] in self?.savePreset() },
             openSettings: { [weak self] in self?.model.showMainWindow(.dock) }
         )
+        actions.customizeWidget = { [weak self] in self?.customizeCard($0) }
         actions.click = { [weak self] app, modifiers in self?.click(app, modifiers: modifiers) }
         actions.trash = trash.actions
         actions.restoreWindow = { [weak self] in self?.minimized.restore($0) }

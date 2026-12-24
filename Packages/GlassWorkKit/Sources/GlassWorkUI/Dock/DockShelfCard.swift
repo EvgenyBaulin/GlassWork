@@ -171,12 +171,28 @@ public struct DockWidgetCard: View {
     private let module: ModuleID
     private let monitor: SystemMonitor
 
-    public init(module: ModuleID, monitor: SystemMonitor) {
+    private let customize: (() -> Void)?
+
+    public init(module: ModuleID, monitor: SystemMonitor, customize: (() -> Void)? = nil) {
         self.module = module
         self.monitor = monitor
+        self.customize = customize
     }
 
     public var body: some View {
+        if let customize {
+            VStack(spacing: 6) {
+                content
+                Button(loc("Customize card…"), action: customize)
+                    .buttonStyle(.borderless)
+                    .padding(.bottom, 10)
+            }
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         switch module {
         case .shelf: DockShelfCard(store: monitor.shelf)
         case .keepAwake: DockKeepAwakeCard(monitor: monitor)

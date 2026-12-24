@@ -65,10 +65,10 @@ struct WorldClockSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                SettingsRow(loc("Search for a time zone")) {
-                    TextField(loc("Search for a time zone"), text: $query).textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 250)
-                }
+                TextField(loc("Search for a time zone"), text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(loc("Search for a time zone"))
+                    .padding(.vertical, 6)
                 ForEach(matches, id: \.self) { zone in
                     SettingsRow(zone.replacing("_", with: " ")) {
                         Button(loc("Add")) {
@@ -111,7 +111,7 @@ struct WorldClockSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show two cities in the menu bar"), key: ItemOption.showsTwoCities, fallback: false)
             }
-            SettingsGroup(loc("Advanced")) {
+            SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                     SettingsRow(loc("Working day starts")) { hourPicker("clockWorkStart", fallback: 9) }
                     SettingsRow(loc("Working day ends")) { hourPicker("clockWorkEnd", fallback: 18) }

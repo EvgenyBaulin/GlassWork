@@ -67,7 +67,7 @@ public struct FilterCore: Sendable {
 
     /// `configured` is the stored marker; nil (written by no version yet) counts as configured when a
     /// snapshot was stored, since snapshots are only stored once the app has run protection.
-    public init(stored: Data?, configured: Bool?, now _: Date = Date()) {
+    public init(stored: Data?, configured: Bool?, now: Date = Date()) {
         let decoded = stored.flatMap { try? JSONDecoder().decode(GuardSnapshot.self, from: $0) }
         let wasConfigured = configured ?? (stored != nil)
         if let decoded {
