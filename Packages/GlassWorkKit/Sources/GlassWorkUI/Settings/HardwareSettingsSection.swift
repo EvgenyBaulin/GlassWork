@@ -114,16 +114,22 @@ public struct HardwareSettingsSection: View {
                 loc("Excluded apps or processes"),
                 caption: loc("Exact name or bundle identifier; one per line.")
             ) {
-                TextField("", text: text(ItemOption.excludedTopApps), axis: .vertical).frame(maxWidth: 250)
+                listField(ItemOption.excludedTopApps)
             }
             SettingsDivider()
             SettingsRow(
                 loc("Pinned apps or processes"),
                 caption: loc("One per line, in display order. Exclusions take priority.")
             ) {
-                TextField("", text: text(ItemOption.pinnedTopApps), axis: .vertical).frame(maxWidth: 250)
+                listField(ItemOption.pinnedTopApps)
             }
         }
+    }
+
+    /// A field of one name per line. The border keeps an empty one visible inside a grouped form.
+    private func listField(_ key: String) -> some View {
+        TextField("", text: text(key), axis: .vertical).textFieldStyle(.roundedBorder).labelsHidden()
+            .frame(maxWidth: 250)
     }
 
     @ViewBuilder private var appearanceContent: some View {

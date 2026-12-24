@@ -64,6 +64,9 @@ struct OptionTableTests {
     /// What each choice must say in Russian. A key can already exist with another meaning: «Down» is a server
     /// that is down, not a download, so checking that a key exists is not enough.
     private static let choiceRussian: [String: String] = [
+        "Average": "Среднее",
+        "Each fan": "Каждый вентилятор",
+        "15 minutes": "15 минут",
         "Now": "Сейчас",
         "1 minute": "1 минуту",
         "5 minutes": "5 минут",
@@ -395,8 +398,15 @@ struct ModuleOptionSnapshotTests {
     }
 
     private func snapshot(_ module: ModuleID, height: CGFloat, name: String, dark: Bool) {
+        let store = store()
+        // As the module's page puts them together: modules with a section of their own have no table rows.
         let view = Form {
-            ModuleOptionRows(module: module, store: store(), showsAdvanced: true)
+            if module == .aiUsage {
+                AIUsageSettingsSection(store: store)
+            } else if DeveloperSettingsSection.modules.contains(module) {
+                DeveloperSettingsSection(module: module, store: store)
+            }
+            ModuleOptionRows(module: module, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
         .frame(width: 620, height: height)
@@ -411,7 +421,7 @@ struct ModuleOptionSnapshotTests {
             ModuleOptionRows(module: .memory, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
-        .frame(width: 620, height: 240)
+        .frame(width: 620, height: 620)
         snapshotPanel(view, name: "memory-share-swap", dark: dark)
     }
 
@@ -423,18 +433,18 @@ struct ModuleOptionSnapshotTests {
             ModuleOptionRows(module: .disk, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
-        .frame(width: 620, height: 200)
+        .frame(width: 620, height: 640)
         snapshotPanel(view, name: "disk-free-percent", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func cpuWithAdvancedOpen(dark: Bool) {
-        snapshot(.cpu, height: 420, name: "cpu", dark: dark)
+        snapshot(.cpu, height: 1100, name: "cpu", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func sensorsWithAdvancedOpen(dark: Bool) {
-        snapshot(.sensors, height: 300, name: "sensors", dark: dark)
+        snapshot(.sensors, height: 900, name: "sensors", dark: dark)
     }
 
     @Test(arguments: [true, false])
@@ -459,12 +469,12 @@ struct ModuleOptionSnapshotTests {
 
     @Test(arguments: [true, false])
     func devServers(dark: Bool) {
-        snapshot(.devServers, height: 260, name: "dev-servers", dark: dark)
+        snapshot(.devServers, height: 620, name: "dev-servers", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func usage(dark: Bool) {
-        snapshot(.aiUsage, height: 180, name: "usage", dark: dark)
+        snapshot(.aiUsage, height: 1100, name: "usage", dark: dark)
     }
 
     private func ejectList(startsConfirming: Bool) -> some View {
@@ -507,6 +517,6 @@ struct ModuleOptionSnapshotTests {
     /// The list comes from the Mac, but only the chosen value shows while the picker is closed.
     @Test(arguments: [true, false])
     func aPickerOfThisMacsDisks(dark: Bool) {
-        snapshot(.disk, height: 180, name: "disk", dark: dark)
+        snapshot(.disk, height: 640, name: "disk", dark: dark)
     }
 }

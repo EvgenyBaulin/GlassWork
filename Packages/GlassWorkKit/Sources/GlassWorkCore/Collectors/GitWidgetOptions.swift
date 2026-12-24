@@ -61,6 +61,7 @@ public struct WidgetGitOptions: Codable, Sendable, Equatable {
     /// The only repository to list; nil lists them all.
     public var path: String?
     public var countsAs = GitToDo.both
+    public var repositoryOrder: [String]?
 
     public init(path: String? = nil, countsAs: GitToDo = .both) {
         self.path = path
@@ -69,8 +70,11 @@ public struct WidgetGitOptions: Codable, Sendable, Equatable {
 
     /// The repositories the widget lists.
     public func shown(in repositories: [GitRepository]) -> [GitRepository] {
-        guard let path else { return repositories }
-        return repositories.filter { $0.path == path }
+        let ordered = repositoryOrder.map { order in
+            order.compactMap { id in repositories.first { $0.path == id } }
+        } ?? repositories
+        guard let path else { return ordered }
+        return ordered.filter { $0.path == path }
     }
 }
 

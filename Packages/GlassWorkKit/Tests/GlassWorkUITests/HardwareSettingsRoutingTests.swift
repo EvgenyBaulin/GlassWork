@@ -18,12 +18,13 @@ struct HardwareSettingsRoutingTests {
         }
     }
 
-    @Test func explicitDefaultsSurviveSaveAndResetKeepsUnknownValues() throws {
+    @Test func aChosenGraphSpanStaysStoredAndResetKeepsUnknownValues() throws {
         var settings = AppSettings()
         let time = try #require(ModuleOptionSpec.rows(for: .battery).first { $0.key == ItemOption.showsBatteryTime })
         time.write(&settings, "false")
         time.write(&settings, "true")
-        #expect(settings.module(.battery)?.options[ItemOption.showsBatteryTime] == "true")
+        #expect(settings.module(.battery)?.options[ItemOption.showsBatteryTime] == nil)
+        time.write(&settings, "false")
         let graph = try #require(ModuleOptionSpec.rows(for: .network).first { $0.key == ItemOption.graphMinutes })
         graph.write(&settings, "5")
         graph.write(&settings, "1")

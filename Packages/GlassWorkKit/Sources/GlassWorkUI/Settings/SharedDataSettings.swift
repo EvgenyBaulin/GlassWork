@@ -3,13 +3,20 @@ import SwiftUI
 
 /// One settings sheet for module options, gallery details and Dock cards.
 struct SharedDataSettings: View {
+    /// The features this sheet has a section for.
+    static let modules: Set<ModuleID> = HardwareDisplayOptions.modules.union([
+        .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake, .aiUsage,
+        .git, .docker, .devServers, .github, .simulators,
+    ])
+
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore?
     let rates: RatesStore?
-    var snapshot: WidgetSnapshot?
     var weather: WeatherStore?
     var everyday: EverydayStore?
+    var player: NowPlayingStore?
+    var snapshot: WidgetSnapshot?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -23,6 +30,10 @@ struct SharedDataSettings: View {
                         sensors: snapshot?.instanceData?.hardware?.sensors ?? snapshot?.sensors,
                         devices: snapshot?.instanceData?.hardware?.devices ?? snapshot?.devices ?? []
                     )
+                } else if module == .aiUsage {
+                    AIUsageSettingsSection(store: store, reading: snapshot?.aiUsage)
+                } else if DeveloperSettingsSection.modules.contains(module) {
+                    DeveloperSettingsSection(module: module, store: store, snapshot: snapshot)
                 } else if module == .rates {
                     RatesSettingsContent(
                         settings: Binding(get: { store.settings.rates }, set: { value in
@@ -35,6 +46,12 @@ struct SharedDataSettings: View {
                     WeatherSettingsSection(store: store, weather: weather)
                 } else if module == .worldClocks {
                     WorldClockSettingsSection(store: store, everyday: everyday)
+                } else if module == .nowPlaying {
+                    NowPlayingSettingsSection(store: store, player: player)
+                } else if module == .clipboard {
+                    ClipboardSettingsSection(store: store)
+                } else if module == .keepAwake, let everyday {
+                    KeepAwakeSettingsSection(store: store, everyday: everyday)
                 } else if module == .todos, let agenda {
                     TodoListSection(agenda: agenda, store: store)
                 } else if let agenda {

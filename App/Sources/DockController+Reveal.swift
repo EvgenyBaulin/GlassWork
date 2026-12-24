@@ -107,10 +107,12 @@ extension DockController {
             expiry?.cancel()
             fullScreen.stop()
             tiles.stop()
+            minimized.stop()
         } else {
             refreshRunning()
             fullScreen.start()
             tiles.start()
+            minimized.start()
         }
         updateReveal()
     }

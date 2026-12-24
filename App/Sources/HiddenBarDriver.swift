@@ -7,7 +7,7 @@ import GlassWorkCore
 /// "Show on hover" is on.
 @MainActor
 final class HiddenBarDriver {
-    /// Where the separator is: the right edge of its item and the screen it is on.
+    /// Where the toggle is: the right edge of its item and the screen it is on.
     struct Placement {
         var separatorMaxX: CGFloat
         var screenMaxY: CGFloat
@@ -76,9 +76,17 @@ final class HiddenBarDriver {
     }
 
     private func deadlineReached() {
-        let command = NSEvent.modifierFlags.contains(.command) || isHeldOpen
-        machine.tick(now: Date(), commandHeld: command, pointerInZone: pointerInZone())
+        let held = NSEvent.modifierFlags.contains(.command) || isHeldOpen || Self.isMenuOpen
+        machine.tick(now: Date(), isHeld: held, pointerInZone: pointerInZone())
         changed()
+    }
+
+    /// Whether any app shows a menu: one opened from the bar must not close under the pointer.
+    private static var isMenuOpen: Bool {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] ?? []
+        return list.contains { ($0[kCGWindowLayer as String] as? Int) == level }
     }
 
     // MARK: Pointer

@@ -271,6 +271,7 @@ final class AppModel {
         charging.settingsChanged()
         statusBar.apply(store.settings)
         monitor.developer.options = DeveloperOptions(settings: store.settings)
+        applyDeveloperDisplayOptions()
         applyWidgetData()
         dock.apply(store.settings.dock)
         windowTiles.apply(store.settings.windowTiles)
@@ -510,6 +511,7 @@ private extension AppModel {
         monitor.agenda.todoOptions = TodoOptions(options: store.settings.module(.todos)?.options ?? [:])
         monitor.agenda.calendarOptions = CalendarOptions(options: store.settings.module(.calendar)?.options ?? [:])
         monitor.ejectOptions = EjectOptions(options: store.settings.module(.eject)?.options ?? [:])
+        monitor.nowPlaying.options = NowPlayingOptions(options: store.settings.module(.nowPlaying)?.options ?? [:])
         applyHardwareChoices()
     }
 

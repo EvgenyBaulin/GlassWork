@@ -23,6 +23,8 @@ struct DockCloseButton: View {
     let size: CGFloat
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
+
     /// How big the circle is for an icon of this size.
     static func diameter(for size: CGFloat) -> CGFloat {
         max(size * 0.34, 16)
@@ -35,10 +37,10 @@ struct DockCloseButton: View {
                 .font(.system(size: diameter * 0.46, weight: .bold))
                 .foregroundStyle(.primary)
                 .frame(width: diameter, height: diameter)
-                // The material keeps the glyph readable over any icon, and in places where glass does not render.
-                .background(.ultraThinMaterial, in: .circle)
-                .overlay(Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5))
+                // An opaque base and an outer border keep the circle visible over pale icons.
+                .background(scheme == .dark ? Color(white: 0.18) : .white, in: .circle)
                 .glassEffect(.regular.interactive(), in: .circle)
+                .overlay(Circle().strokeBorder(.primary.opacity(0.35), lineWidth: 1))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

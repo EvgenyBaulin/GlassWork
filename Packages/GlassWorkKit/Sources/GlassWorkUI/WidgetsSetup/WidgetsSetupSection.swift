@@ -9,6 +9,7 @@ public struct WidgetsSetupSection<Options: View>: View {
     private let rates: RatesStore?
     private let weather: WeatherStore?
     private let everyday: EverydayStore?
+    private let player: NowPlayingStore?
     private let kinds: [WidgetKind]
     private let snapshot: () -> WidgetSnapshot
     private let now: Date?
@@ -31,6 +32,7 @@ public struct WidgetsSetupSection<Options: View>: View {
         rates: RatesStore? = nil,
         weather: WeatherStore? = nil,
         everyday: EverydayStore? = nil,
+        player: NowPlayingStore? = nil,
         kinds: [WidgetKind]? = nil,
         snapshot: @escaping () -> WidgetSnapshot,
         now: Date? = nil,
@@ -45,6 +47,7 @@ public struct WidgetsSetupSection<Options: View>: View {
         self.rates = rates
         self.weather = weather
         self.everyday = everyday
+        self.player = player
         self.kinds = kinds ?? WidgetKind.galleryOrder
         self.snapshot = snapshot
         self.now = now
@@ -116,9 +119,10 @@ public struct WidgetsSetupSection<Options: View>: View {
                         store: store,
                         agenda: agenda,
                         rates: rates,
-                        snapshot: snapshot(),
                         weather: weather,
-                        everyday: everyday
+                        everyday: everyday,
+                        player: player,
+                        snapshot: snapshot()
                     )
                 } else {
                     options()

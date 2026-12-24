@@ -74,7 +74,7 @@ struct HardwareDisplayTests {
         "device_batteryLevelRight":"40%","device_batteryLevelCase":"80%"}}]}]}
         """.utf8)
         let device = try #require(DeviceBatteryReader.parseBluetooth(json).first)
-        #expect(device.id == "aa-bb-cc" && device.charge == 0.4)
+        #expect(device.id == "aa-bb-cc" && device.charge == 0.6)
         #expect(device.leftCharge == 0.6 && device.rightCharge == 0.4 && device.caseCharge == 0.8)
         let restored = try JSONDecoder().decode(DeviceBattery.self, from: JSONEncoder().encode(device))
         #expect(restored == device)

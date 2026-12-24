@@ -67,16 +67,15 @@ public struct AIToolStatusSection: View {
     }
 
     public var body: some View {
-        Section(loc("Tools")) {
+        SettingsGroup(loc("Tools")) {
             if let reading {
                 KeyboardNavigationRows(AITool.allCases) { tool in
-                    row(tool, status: reading.status(of: tool))
+                    row(tool, status: reading.status(of: tool)).padding(.vertical, 6)
+                    SettingsDivider()
                 }
-                Text(loc("Only tools that are found and signed in appear in the menu bar, panel and widgets."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                SettingsRow(loc("Only tools that are found and signed in appear in the menu bar, panel and widgets."))
             } else {
-                Text(loc("Reading usage…")).foregroundStyle(.secondary)
+                SettingsRow(loc("Reading usage…"))
             }
         }
     }

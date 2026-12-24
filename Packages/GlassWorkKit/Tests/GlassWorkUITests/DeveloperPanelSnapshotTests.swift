@@ -17,13 +17,7 @@ func snapshotPanel(
     line: UInt = #line,
     column: UInt = #column
 ) {
-    let scheme: ColorScheme = dark ? .dark : .light
-    let root = view
-        .environment(\.colorScheme, scheme)
-        .background(dark ? Color(white: 0.12) : Color(white: 0.96))
-    let host = NSHostingView(rootView: root)
-    host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-    host.frame = CGRect(origin: .zero, size: host.fittingSize)
+    let host = panelSnapshotHost(view, dark: dark)
     let record = ProcessInfo.processInfo.environment["GW_RECORD_SNAPSHOTS"] != nil
     withSnapshotTesting(record: record ? .all : .missing) {
         assertSnapshot(
@@ -37,6 +31,22 @@ func snapshotPanel(
             column: column
         )
     }
+}
+
+@MainActor
+func panelSnapshotHost(_ view: some View, dark: Bool) -> NSView {
+    let scheme: ColorScheme = dark ? .dark : .light
+    let root = view
+        .environment(\.colorScheme, scheme)
+        .background(dark ? Color(white: 0.12) : Color(white: 0.96))
+    let host = NSHostingView(rootView: root)
+    host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    host.frame = CGRect(origin: .zero, size: host.fittingSize)
+    // Native controls can revise their intrinsic size after their first layout.
+    host.layoutSubtreeIfNeeded()
+    host.setFrameSize(host.fittingSize)
+    host.layoutSubtreeIfNeeded()
+    return host
 }
 
 /// Pixel snapshots depend on the exact macOS and Xcode version, so they run locally only.

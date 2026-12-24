@@ -6,6 +6,8 @@ public struct KeepAwakeRule: Sendable, Equatable {
     public var minutes = 0
     /// Zero never stops for the battery.
     public var batteryFloor = 20
+    /// The quick lengths offered by the settings and the Dock card.
+    public var presets = KeepAwakeRule.defaultPresets
     /// The conditions that turn it on by itself.
     public var triggers = KeepAwakeTriggers()
 
@@ -14,6 +16,7 @@ public struct KeepAwakeRule: Sendable, Equatable {
     public init(options: [String: String]) {
         minutes = max(options.number(ItemOption.keepAwakeMinutes, default: 0), 0)
         batteryFloor = max(options.number(ItemOption.keepAwakeBatteryFloor, default: 20), 0)
+        presets = Self.presets(from: options["presets"])
         triggers = KeepAwakeTriggers(options: options)
     }
 

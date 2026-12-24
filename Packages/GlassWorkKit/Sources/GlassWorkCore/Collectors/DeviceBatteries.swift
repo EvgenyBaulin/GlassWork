@@ -82,8 +82,9 @@ public enum DeviceBatteryReader {
         let left = level(["device_batteryLevelLeft"])
         let right = level(["device_batteryLevelRight"])
         let caseLevel = level(["device_batteryLevelCase"])
+        // The left bud stands for a pair; the other readings count only when it reports nothing.
         guard let charge = level(["device_batteryLevelMain", "device_batteryLevel"])
-            ?? [left, right, caseLevel].compactMap(\.self).min() else { return nil }
+            ?? left ?? [right, caseLevel].compactMap(\.self).min() else { return nil }
         var device = DeviceBattery(
             name: name,
             kind: DeviceBattery.Kind(minorType: info["device_minorType"] as? String, name: name),

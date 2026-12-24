@@ -12,6 +12,14 @@ public struct WidgetInstanceData: Codable, Sendable, Equatable {
     public var month: WidgetCalendarMonth?
     public var currentWeather: WeatherReport?
     public var hardware: HardwareInstanceData?
+    public var containerStatus: String?
+    public var containers: [DockerContainer]?
+    public var servers: [DevServer]?
+    public var github: WidgetGitHub?
+    public var reviews: [PullRequest]?
+    public var runs: [WorkflowRun]?
+    public var simulators: [SimulatorDevice]?
+    public var repositories: [GitRepository]?
     public var reminderLists: [CalendarChoice]?
     public var todoItems: [TodoItem]?
     public var loadedReminderListIDs: Set<String>?
@@ -59,6 +67,13 @@ public struct WidgetCalendarMonth: Codable, Sendable, Equatable {
 /// Nil or empty choices inherit the app's selection. A disappeared source also inherits it as a whole.
 public struct WidgetInstanceSelection: Sendable, Equatable {
     public var hardware = HardwareWidgetSelection()
+    public var containerStatus: String?
+    public var containerIDs: [String] = []
+    public var serverPorts: [String] = []
+    public var remoteRepositoryIDs: [String] = []
+    public var repositoryIDs: [String] = []
+    public var usageToolIDs: [String] = []
+    public var usageWindow: String?
     public var calendarIDs: [String] = []
     public var pairIDs: [String] = []
     public var period: RateHistoryPeriod?
@@ -72,7 +87,7 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
     public init() {}
 
     public func project(_ source: WidgetSnapshot, at date: Date, kind: WidgetKind? = nil) -> WidgetSnapshot {
-        var result = source
+        var result = projectRepositories(projectDeveloper(projectUsage(source)))
         if !calendarIDs.isEmpty, let data = source.instanceData,
            Set(calendarIDs).isSubset(of: Set(data.calendars.map(\.id))),
            Set(calendarIDs).isSubset(of: data.loadedCalendarIDs)
@@ -119,6 +134,19 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
             result.usesSelectedClockCity = true
         }
         return hardware.project(result, at: date, kind: kind)
+    }
+
+    private func projectRepositories(_ source: WidgetSnapshot) -> WidgetSnapshot {
+        var result = source
+        if !repositoryIDs.isEmpty,
+           let rows = source.instanceData?.repositories ?? source.git?.repositories,
+           Set(repositoryIDs).isSubset(of: Set(rows.map(\.path)))
+        {
+            result.git = .repositories(repositoryIDs.compactMap { id in rows.first { $0.path == id } })
+            result.gitOptions = WidgetGitOptions(countsAs: source.gitOptions?.countsAs ?? .both)
+            result.gitOptions?.repositoryOrder = repositoryIDs
+        }
+        return result
     }
 
     public static func eventDays(_ events: [AgendaEvent], in month: Date, calendar: Calendar = .current) -> Set<Int> {

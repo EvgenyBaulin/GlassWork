@@ -34,8 +34,22 @@ extension SystemMonitor {
 extension SystemMonitor {
     /// Extra catalogs are written only for placed kinds and pass through the existing snapshot write gate.
     func addInstanceData(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>) {
-        guard !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth, .weather, .todo]) else { return }
+        guard !kinds.isDisjoint(with: [
+            .upNext,
+            .todayAtAGlance,
+            .calendarMonth,
+            .weather,
+            .todo,
+            .git,
+            .containers,
+            .devServers,
+            .github,
+            .githubReviews,
+            .githubActions,
+        ])
+        else { return }
         var data = WidgetInstanceData()
+        addDeveloperCatalog(to: &data, for: kinds)
         if !kinds.isDisjoint(with: [.upNext, .todayAtAGlance, .calendarMonth]) {
             data.calendars = agenda.calendars
             data.calendarEvents = agenda.widgetEvents

@@ -85,8 +85,8 @@ func option(
         read: { $0.module(module)?.options[key] ?? fallback },
         write: { settings, value in
             settings.update(module) {
-                // Display choices retain explicit defaults so snapshots can distinguish them from legacy layouts.
-                let keepsDefault = HardwareDisplayOptions.displayKeys.contains(key)
+                // An unset graph span leaves each view its own range, so once chosen, the default stays stored.
+                let keepsDefault = key == ItemOption.graphMinutes && $0.options[key] != nil
                 $0.options[key] = value == fallback && !keepsDefault ? nil : value
             }
         }

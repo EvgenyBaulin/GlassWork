@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -278,6 +279,12 @@ public final class DockLiveState {
     public var runningApps: [DockApp] = []
     /// What each stack holds, by folder path. Filled only for stacks in the Dock.
     public var files: [String: [DockFile]] = [:]
+    /// Windows minimised from any app. Empty without Accessibility.
+    public var minimized: [DockMinimizedWindow] = []
+    /// Pictures of those windows by window id, where macOS gives one.
+    public var minimizedPictures: [Int: CGImage] = [:]
+    /// The system's "Minimize windows into application icon".
+    public var minimizesIntoApp = false
 
     public init(settings: DockSettings = DockSettings()) {
         self.settings = settings
@@ -290,20 +297,35 @@ public final class DockLiveState {
             : []
     }
 
-    public var arrangement: DockArrangement {
-        let running = shownRunningApps
-        // Recents that are running already stand in the running section.
-        let recents = settings.showsRecents
-            ? DockRunningSection.without(DockRecents.visible(recentApps, pinned: settings.apps), shown: running)
+    /// Recents that are running already stand in the running section.
+    private var shownRecents: [DockApp] {
+        settings.showsRecents
+            ? DockRunningSection.without(
+                DockRecents.visible(recentApps, pinned: settings.apps),
+                shown: shownRunningApps
+            )
             : []
-        return DockArrangement(
+    }
+
+    /// Minimised windows as drawn: in their own section, or counted on tiles that are on the bar.
+    public var minimizedSection: DockMinimizedSection {
+        let pinned = settings.items.compactMap { item -> String? in
+            if case let .app(app) = item { app.path } else { nil }
+        }
+        let tiles = pinned + (shownRunningApps + shownRecents).map(\.path)
+        return DockMinimizedSection(minimized, intoApp: minimizesIntoApp, tiles: tiles)
+    }
+
+    public var arrangement: DockArrangement {
+        DockArrangement(
             items: settings.items,
             iconSize: settings.iconSize,
             length: available,
             page: page,
             showsTrash: settings.showsTrash,
-            recents: recents,
-            running: running
+            recents: shownRecents,
+            running: shownRunningApps,
+            minimized: minimizedSection.section
         )
     }
 
