@@ -27,6 +27,11 @@ public enum HiddenBarSeparatorLength: Sendable, Equatable {
 public struct HiddenBarLayout: Sendable, Equatable {
     public var separator: HiddenBarSeparatorLength
     public var alwaysHidden: HiddenBarSeparatorLength?
+
+    public init(separator: HiddenBarSeparatorLength, alwaysHidden: HiddenBarSeparatorLength?) {
+        self.separator = separator
+        self.alwaysHidden = alwaysHidden
+    }
 }
 
 /// Where the pointer counts as being at the separator: the menu bar's height, a little either side of it.
@@ -143,15 +148,15 @@ public struct HiddenBarMachine: Sendable, Equatable {
             hoverSince = nil
         } else if isCollapsed {
             hoverSince = hoverSince ?? now
-            tick(now: now, commandHeld: false, pointerInZone: true)
+            tick(now: now, isHeld: false, pointerInZone: true)
         } else if openedByHover {
             collapseAt = now.addingTimeInterval(Double(settings.autoHideSeconds))
         }
     }
 
-    /// Call when `nextDeadline` has come. A collapse waits while ⌘ is held (an item may be mid-drag) and, after
-    /// a hover opening, while the pointer is still at the separator.
-    public mutating func tick(now: Date, commandHeld: Bool, pointerInZone: Bool) {
+    /// Call when `nextDeadline` has come. A collapse waits while `isHeld` (⌘ is down and an item may be mid-drag,
+    /// or a menu from the bar is open) and, after a hover opening, while the pointer is still at the toggle.
+    public mutating func tick(now: Date, isHeld: Bool, pointerInZone: Bool) {
         guard settings.isEnabled else { return }
         if isCollapsed {
             guard settings.showsOnHover, pointerInZone, let since = hoverSince else {
@@ -162,7 +167,7 @@ public struct HiddenBarMachine: Sendable, Equatable {
                 open(.revealed, now: now, byHover: true)
             }
         } else if let due = collapseAt, now >= due {
-            if commandHeld || (openedByHover && pointerInZone) {
+            if isHeld || (openedByHover && pointerInZone) {
                 collapseAt = now.addingTimeInterval(Double(settings.autoHideSeconds))
             } else {
                 close()
