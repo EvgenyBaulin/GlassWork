@@ -92,7 +92,7 @@ public struct IslandInput: Sendable, Equatable {
         keepAwakeEnds = monitor.everyday.keepAwakeEnds
         keepAwakeIncludesDisplay = !monitor.everyday.letsDisplaySleep
         nowPlaying = monitor.nowPlaying.session
-        artwork = monitor.nowPlaying.artwork
+        artwork = monitor.nowPlaying.options.showsArtwork ? monitor.nowPlaying.artwork : nil
         outputDevice = monitor.nowPlaying.outputDevice
         clipboardEntry = monitor.clipboard.history.entries.first
         deviceBatteries = monitor.deviceBatteries

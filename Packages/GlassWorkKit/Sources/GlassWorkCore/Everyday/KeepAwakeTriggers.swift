@@ -2,11 +2,12 @@ import Foundation
 
 /// A condition that keeps the Mac awake by itself while it holds. Each one has its own switch, off by default.
 public enum KeepAwakeTrigger: String, CaseIterable, Sendable {
-    case apps, power, agents, building, downloads
+    case apps, power, agents, building, downloads, schedule
 
     /// The switch in the module's options.
     public var optionKey: String {
         switch self {
+        case .schedule: "whileScheduled"
         case .apps: ItemOption.keepAwakeWhileApps
         case .power: ItemOption.keepAwakeOnPower
         case .agents: ItemOption.keepAwakeWhileAgents
@@ -23,6 +24,7 @@ public enum KeepAwakeReason: Sendable, Equatable {
     case building
     case agents
     case downloading
+    case scheduled
     case power
 }
 
@@ -34,6 +36,7 @@ public struct KeepAwakeConditions: Sendable, Equatable {
     public var isAgentRunning: Bool
     public var isBuilding: Bool
     public var isDownloading: Bool
+    public var isScheduled = false
     /// The battery as read with the rest, so the floor is checked even when nothing else reads it. Nil on a Mac
     /// without one.
     public var battery: BatterySample?
@@ -65,6 +68,13 @@ public struct KeepAwakeTriggers: Sendable, Equatable {
     public var enabled: Set<KeepAwakeTrigger>
     /// Bundle identifiers in the order they were added.
     public var apps: [String]
+    public var schedule = KeepAwakeSchedule()
+    /// Command-line AI tools that do not count.
+    public var ignoredAgents: Set<String> = []
+    /// Groups of build tools that do not count.
+    public var ignoredBuildTools: Set<BuildToolGroup> = []
+    /// Folders watched for downloads; empty means the Downloads folder.
+    public var downloadFolders: [String] = []
 
     public init(enabled: Set<KeepAwakeTrigger> = [], apps: [String] = []) {
         self.enabled = enabled
@@ -74,11 +84,23 @@ public struct KeepAwakeTriggers: Sendable, Equatable {
     public init(options: [String: String]) {
         enabled = Set(KeepAwakeTrigger.allCases.filter { options.flag($0.optionKey, default: false) })
         apps = Self.apps(from: options[ItemOption.keepAwakeApps])
+        schedule = KeepAwakeSchedule(options: options)
+        ignoredAgents = Set(Self.apps(from: options["ignoredAgents"]))
+        ignoredBuildTools = Set(Self.apps(from: options["ignoredBuildTools"]).compactMap(BuildToolGroup.init))
+        downloadFolders = Self.folders(from: options["downloadFolders"])
     }
 
-    /// Nothing to watch: no switch on, or only the apps switch with no app chosen.
+    /// A path may hold a comma, so folders are stored one per line.
+    public static func folders(from text: String?) -> [String] {
+        (text ?? "").split(separator: "\n").map(String.init)
+    }
+
+    /// Nothing to watch: no switch on, only the apps switch with no app chosen, or a schedule with no day.
     public var isEmpty: Bool {
-        enabled.subtracting(apps.isEmpty ? [.apps] : []).isEmpty
+        var active = enabled
+        if apps.isEmpty { active.remove(.apps) }
+        if schedule.days.isEmpty { active.remove(.schedule) }
+        return active.isEmpty
     }
 
     /// The first condition that holds, most specific first, or nil when none does.
@@ -94,6 +116,9 @@ public struct KeepAwakeTriggers: Sendable, Equatable {
         }
         if enabled.contains(.downloads), conditions.isDownloading {
             return .downloading
+        }
+        if enabled.contains(.schedule), conditions.isScheduled {
+            return .scheduled
         }
         if enabled.contains(.power), conditions.isOnPower {
             return .power

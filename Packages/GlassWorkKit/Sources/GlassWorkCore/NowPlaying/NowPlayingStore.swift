@@ -5,7 +5,22 @@ import Observation
 @MainActor
 @Observable
 public final class NowPlayingStore {
-    public private(set) var session: NowPlayingSession?
+    /// What the adapter said, before the player filter.
+    public private(set) var reported: NowPlayingSession?
+    /// What every surface shows: the reported session, unless its player is filtered out.
+    public var session: NowPlayingSession? {
+        reported.flatMap { options.allows($0) ? $0 : nil }
+    }
+
+    public var options = NowPlayingOptions() {
+        didSet {
+            guard options != oldValue else { return }
+            findLyrics()
+            findQueueArtwork()
+            changed()
+        }
+    }
+
     public private(set) var artwork: Data?
     /// Small covers of the songs coming up, by `NowPlayingTrack.artworkKey`.
     public private(set) var queueArtwork: [String: Data] = [:]
@@ -92,7 +107,7 @@ public final class NowPlayingStore {
         generation += 1
         source = nil
         running.stop()
-        session = nil
+        reported = nil
         artwork = nil
         queueArtwork = [:]
         askedArtwork = []
@@ -100,6 +115,8 @@ public final class NowPlayingStore {
     }
 
     public func perform(_ command: NowPlayingCommand, at date: Date = Date()) {
+        // A button must not control a player the user chose not to see.
+        guard reported == nil || session != nil else { return }
         keepRunningUntil = date.addingTimeInterval(Self.commandGrace)
         start(at: date)
         source?.send(command.line)
@@ -136,21 +153,22 @@ public final class NowPlayingStore {
     public func apply(_ event: NowPlayingEvent) {
         failures = 0
         switch event {
-        case let .session(reported):
+        case let .session(report):
             let old = session
-            let new = reported.map(named).map(withFoundLyrics)
-            session = new
+            let oldArtworkID = reported?.artworkID
+            let new = report.map(named).map(withFoundLyrics)
+            reported = new
             hasLoaded = true
             findLyrics()
             findQueueArtwork()
-            if new?.artworkID != old?.artworkID {
+            if new?.artworkID != oldArtworkID {
                 artwork = nil
             }
-            if isDifferent(old, new) {
+            if isDifferent(old, session) {
                 changed()
             }
         case let .artwork(id, data):
-            if id == session?.artworkID {
+            if id == reported?.artworkID {
                 artwork = ArtworkImage.fitted(data)
                 changed()
             } else if let track = queue.first(where: { $0.artworkID == id }), let key = track.artworkKey,
@@ -229,7 +247,7 @@ public final class NowPlayingStore {
     private func received(_ lyrics: FoundLyrics?, from url: URL) {
         guard url == askedLyricsURL, let lyrics else { return }
         foundLyrics = lyrics
-        session = session.map(withFoundLyrics)
+        reported = reported.map(withFoundLyrics)
         changed()
     }
 
@@ -287,7 +305,8 @@ public extension NowPlayingStore {
     var widgetData: NowPlayingWidgetData? {
         session.map {
             NowPlayingWidgetData(
-                session: $0, artwork: artwork, outputDevice: outputDevice, queueArtwork: queueArtwork
+                session: $0, artwork: options.showsArtwork ? artwork : nil, outputDevice: outputDevice,
+                queueArtwork: options.showsArtwork ? queueArtwork : [:], display: options
             )
         }
     }

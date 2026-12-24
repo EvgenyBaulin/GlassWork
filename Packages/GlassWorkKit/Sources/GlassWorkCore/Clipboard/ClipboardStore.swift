@@ -73,7 +73,7 @@ public final class ClipboardStore {
     public func apply(_ new: ClipboardSettings) {
         guard new != settings else { return }
         let retentionChanged = new.retentionDays != settings.retentionDays || new.historyLimit != settings.historyLimit
-            || new.byteLimit != settings.byteLimit
+            || new.byteLimit != settings.byteLimit || new.kindRules != settings.kindRules
         settings = new
         if retentionChanged {
             defersPruning = false
@@ -196,7 +196,8 @@ public final class ClipboardStore {
             at: date,
             retentionDays: settings.retentionDays,
             limit: max(settings.historyLimit, 1),
-            byteLimit: settings.byteLimit
+            byteLimit: settings.byteLimit,
+            rules: settings.kindRules
         )
         forget(removed)
         guard !removed.isEmpty, saveChanges else { return }
