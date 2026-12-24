@@ -582,4 +582,18 @@ extension FanControlModelTests {
         await model.step()
         #expect(installer.client.heartbeats == heartbeats)
     }
+
+    @Test func unrelatedSettingsChangesDoNothingWhileControlIsOff() async {
+        let installer = installed()
+        let store = makeStore { $0.fans.isControlEnabled = false }
+        let model = makeModel(installer: installer, store: store)
+        var sessionChanges = 0
+        model.onSessionChange = { sessionChanges += 1 }
+        store.update { $0.fans.customRPM = 3000 }
+        for _ in 0 ..< 100 {
+            await Task.yield()
+        }
+        #expect(sessionChanges == 0)
+        #expect(installer.client.commands.isEmpty)
+    }
 }

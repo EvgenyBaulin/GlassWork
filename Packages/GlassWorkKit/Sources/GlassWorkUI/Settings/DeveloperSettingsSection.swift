@@ -174,7 +174,9 @@ struct DeveloperSettingsContent: View {
             SettingsRow(source.name) {
                 if ["shownRepositories", "favouriteDevices"].contains(key) {
                     Button { moveUp(source.id, key: key, rows: rows) } label: { Image(systemName: "arrow.up") }
-                        .help(loc("Move up")).disabled(rows.first?.id == source.id)
+                        .help(loc("Move up"))
+                        // A hidden row has no place in the order, so there is nothing to move.
+                        .disabled(rows.first?.id == source.id || !(selected.isEmpty || selected.contains(source.id)))
                 }
                 SetupSwitch(isOn: isShown(source.id, key: key, rows: rows))
             }

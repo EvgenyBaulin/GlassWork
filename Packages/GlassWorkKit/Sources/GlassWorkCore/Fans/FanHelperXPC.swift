@@ -222,8 +222,9 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         reply(fansArmed)
     }
 
-    /// For the helper's own sleep notice: a Mac must never sleep running from its battery while plugged in.
-    /// A paused charge may stay; its long silence limit ends it during a long sleep.
+    /// For the helper's own sleep notice: fans go back to the system, and a Mac must never sleep running from its
+    /// battery while plugged in. A paused charge may stay; its long silence limit ends it during a long sleep.
+    /// Returns false when a fan could not be confirmed in Auto.
     @discardableResult
     public func systemWillSleep() -> Bool {
         stateLock.withLock { sleeping = true }
@@ -231,12 +232,11 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         return queue.sync {
             stateLock.withLock { expiryPending = false }
             fansArmed = !service.restoreAuto()
-            guard !fansArmed else { return false }
-            guard chargingArmed, !chargeOutput.adapterOn, let charging else { return true }
-            if charging.reconnectAdapter() {
+            // The adapter is reconnected even when a fan would not go back.
+            if chargingArmed, !chargeOutput.adapterOn, let charging, charging.reconnectAdapter() {
                 chargeOutput.adapterOn = true
             }
-            return chargeOutput.adapterOn
+            return !fansArmed
         }
     }
 

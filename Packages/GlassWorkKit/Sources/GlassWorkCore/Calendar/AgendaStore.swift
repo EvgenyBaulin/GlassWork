@@ -135,6 +135,11 @@ public final class AgendaStore {
         }
     }
 
+    /// A closed panel does not keep an old failure for its next opening.
+    public func dismissReminderError() {
+        reminderWriteFailed = false
+    }
+
     private func writeReminder(_ write: () throws -> Void) throws {
         do {
             try write()

@@ -10,7 +10,7 @@ public final class DeadlineSMCAccess: FanSMCAccess {
         base: FanSMCAccess,
         timeout: TimeInterval = 5,
         now: @escaping @Sendable () -> TimeInterval = FanClock.now,
-        terminate: @escaping @Sendable () -> Void = { exit(EXIT_FAILURE) }
+        terminate: @escaping @Sendable () -> Void = { _exit(EXIT_FAILURE) }
     ) {
         self.base = base
         deadline = SMCOperationDeadline(timeout: timeout, now: now, terminate: terminate)
@@ -48,19 +48,25 @@ final class SMCOperationDeadline: @unchecked Sendable {
         self.now = now
         self.terminate = terminate
         timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "GlassWork.smc.deadline"))
-        timer.schedule(deadline: .now() + 0.1, repeating: 0.1)
+        // Armed only while an operation runs: an idle daemon must not wake up.
+        timer.schedule(deadline: .distantFuture)
         timer.setEventHandler { [weak self] in self?.check() }
         timer.resume()
     }
 
     deinit { timer.cancel() }
 
-    func begin() { lock.withLock { started = now() } }
+    func begin() {
+        lock.withLock { started = now() }
+        // Repeats in case the first firing lands a moment short of the injected clock's deadline.
+        timer.schedule(deadline: .now() + timeout, repeating: 0.1)
+    }
 
     func end() {
         // Also checks completion: a slow call is a failure even if its reply races the timer.
         check()
         lock.withLock { started = nil }
+        timer.schedule(deadline: .distantFuture)
     }
 
     func check() {

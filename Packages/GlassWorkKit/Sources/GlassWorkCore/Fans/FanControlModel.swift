@@ -80,6 +80,7 @@ public final class FanControlModel {
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var lastPass: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
+    @ObservationIgnored private var wasControlEnabled = false
 
     public init(
         store: SettingsStore,
@@ -97,19 +98,19 @@ public final class FanControlModel {
         observeControlSetting()
     }
 
+    /// Consent can be withdrawn by any settings change: a file edit, a restored backup, an undo.
     private func observeControlSetting() {
-        withObservationTracking {
-            _ = store.settings.fans.isControlEnabled
+        let isEnabled = withObservationTracking {
+            store.settings.fans.isControlEnabled
         } onChange: { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                if !store.settings.fans.isControlEnabled {
-                    stopLoop()
-                    select(.auto)
-                }
-                observeControlSetting()
-            }
+            Task { @MainActor in self?.observeControlSetting() }
         }
+        // Only the withdrawal: other settings changes must not dismiss a notice or create a session change.
+        if wasControlEnabled, !isEnabled {
+            stopLoop()
+            select(.auto)
+        }
+        wasControlEnabled = isEnabled
     }
 
     /// Control needs the helper and the user's consent; everything else is read-only.
@@ -267,7 +268,9 @@ public final class FanControlModel {
 
     private func runStep() async {
         let sample = await readSensors()
-        if !store.settings.fans.isControlEnabled { engine.select(.auto) }
+        if !store.settings.fans.isControlEnabled, engine.mode != .auto || engine.resumeTime != nil {
+            engine.select(.auto)
+        }
         seedCustomTarget(from: sample)
         let commands = engine.step(FanEngineInput(
             time: now(),

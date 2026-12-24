@@ -26,6 +26,7 @@ struct TodosPanel: View {
             request: { Task { await agenda.requestRemindersAccess() } },
             openSettings: { AgendaPrivacy.reminders.map(actions.openURL) }
         )
+        .onDisappear { agenda.dismissReminderError() }
     }
 
     /// The remembered list while it still exists, and the Mac's own pick otherwise.
