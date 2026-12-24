@@ -21,44 +21,41 @@ enum DockFileOps {
         }
     }
 
-    /// An error needs no dialog in the middle of a drag: it is logged and the system beeps.
+    /// An error needs no dialog in the middle of a drag: the system beeps and a note passes over the screen.
     static func report(_ message: String, error: Error? = nil) {
         log.error("\(message, privacy: .public) \(error?.localizedDescription ?? "", privacy: .public)")
         NSSound.beep()
+        AppToast.show([message, error?.localizedDescription].compactMap(\.self).joined(separator: "\n"))
     }
 
-    private static func volume(of url: URL) -> AnyHashable? {
-        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? AnyHashable
-    }
-
-    /// Moves or copies files into a folder, by the keys held at the drop.
-    static func drop(_ urls: [URL], into folder: String, flags: NSEvent.ModifierFlags) {
+    /// Moves or copies files into a folder, by the keys held at the drop. The work runs off the main thread, and
+    /// the folder's tile shows that it is going on.
+    static func drop(_ urls: [URL], into folder: String, flags: NSEvent.ModifierFlags, state: DockLiveState) {
         let target = URL(filePath: folder, directoryHint: .isDirectory)
-        let manager = FileManager.default
-        for url in urls {
-            if url.deletingLastPathComponent().standardizedFileURL == target.standardizedFileURL { continue }
-            if DockFileDrop.isInside(target.path, of: url.path) {
-                report(loc("Can’t put “\(url.lastPathComponent)” into itself."))
-                continue
-            }
-            let operation = DockFileDrop.operation(
-                sameVolume: volume(of: url) == volume(of: target),
-                option: flags.contains(.option),
-                command: flags.contains(.command)
-            )
-            let name = DockFileDrop.uniqueName(url.lastPathComponent) {
-                manager.fileExists(atPath: target.appending(path: $0).path)
-            }
-            let destination = target.appending(path: name)
-            do {
-                switch operation {
-                case .move: try manager.moveItem(at: url, to: destination)
-                case .copy: try manager.copyItem(at: url, to: destination)
-                }
-            } catch {
-                report(loc("Couldn’t put “\(url.lastPathComponent)” into “\(target.lastPathComponent)”."), error: error)
+        let option = flags.contains(.option)
+        let command = flags.contains(.command)
+        state.beginTransfer(into: folder)
+        // Not a task of the cooperative pool: a copy of many gigabytes would hold one of its threads for minutes.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let failures = DockFileDrop.transfer(urls, into: target, option: option, command: command)
+            Task { @MainActor in
+                state.endTransfer(into: folder)
+                report(failures, into: target.lastPathComponent)
             }
         }
+    }
+
+    /// One note for the whole drop: the first file that failed, and how many did.
+    private static func report(_ failures: [DockFileDropFailure], into folder: String) {
+        guard let first = failures.first else { return }
+        var lines = switch first.reason {
+        case .intoItself: [loc("Can’t put “\(first.name)” into itself.")]
+        case let .failed(why): [loc("Couldn’t put “\(first.name)” into “\(folder)”."), why]
+        }
+        if failures.count > 1 {
+            lines.append(loc("Files that failed in total: \(failures.count)"))
+        }
+        report(lines.joined(separator: "\n"))
     }
 
     static func appURL(_ app: DockApp) -> URL {
@@ -91,8 +88,8 @@ extension DockController {
             isDraggingOut = isDragging
             updateReveal()
         }
-        actions.dropFiles = { urls, folder in
-            DockFileOps.drop(urls, into: folder, flags: NSEvent.modifierFlags)
+        actions.dropFiles = { [state] urls, folder in
+            DockFileOps.drop(urls, into: folder, flags: NSEvent.modifierFlags, state: state)
         }
         actions.acceptsFiles = { DockFileOps.accepts($0, $1) }
         actions.openFilesWith = { urls, app in DockFileOps.open(urls, with: app) }

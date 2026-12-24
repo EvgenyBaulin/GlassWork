@@ -121,10 +121,9 @@ actor DockWindowObserver {
         )
     }
 
-    /// One app's windows under one deadline.
+    /// One app's windows.
     private struct Windows: DockWindowSource {
         let root: AXUIElement
-        let deadline = AXDeadline()
 
         init(pid: Int32) {
             root = AXUIElementCreateApplication(pid)
@@ -154,8 +153,9 @@ actor DockWindowObserver {
             return CGRect(origin: origin, size: size)
         }
 
+        /// Each read has its own deadline: one for the whole app made apps with many windows time out every time.
         private func value(_ element: AXUIElement, _ name: String) throws(DockWindowTimeout) -> AnyObject? {
-            guard deadline.allows(element) else { throw DockWindowTimeout() }
+            guard AXDeadline().allows(element) else { throw DockWindowTimeout() }
             var result: CFTypeRef?
             let error = AXUIElementCopyAttributeValue(element, name as CFString, &result)
             if error == .cannotComplete {

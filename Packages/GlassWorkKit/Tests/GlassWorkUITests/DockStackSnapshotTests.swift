@@ -144,6 +144,16 @@ struct DockStackSnapshotTests {
         snapshotPanel(row, name: "tiles", dark: dark)
     }
 
+    @Test(arguments: [true, false])
+    func busyTiles(dark: Bool) {
+        let row = HStack(spacing: 8) {
+            StackTile(stack: documents, files: [], size: 48, isBusy: true) {}
+            StackTile(stack: downloads, files: files, size: 48, isBusy: true) {}
+        }
+        .padding(8)
+        snapshotPanel(row, name: "busy-tiles", dark: dark)
+    }
+
     private func bar(page: Int, available: Double) -> some View {
         var settings = DockSettings()
         settings.iconSize = 48
