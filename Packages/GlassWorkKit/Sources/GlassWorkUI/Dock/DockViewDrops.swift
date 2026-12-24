@@ -13,15 +13,15 @@ extension DockView {
             isLaunching: state.launching.contains(app.path),
             showsIndicator: settings.showsRunningIndicators,
             position: position,
-            tile: DockTileStates.state(
-                for: app,
-                badges: state.badges,
-                attention: state.attention,
-                hidden: state.hidden
-            )
+            tile: tileState(for: app)
         ) { click(app) }
             .contextMenu {
-                DockAppMenu(app: app, actions: actions, folders: settings.folders) { state.openCard = $0 }
+                DockAppMenu(
+                    app: app,
+                    actions: actions,
+                    folders: settings.folders,
+                    minimized: minimizedWindows(of: app)
+                ) { state.openCard = $0 }
             }
         if app.isFinder {
             tile.modifier(fileDrop(onto: app, id: item.id, size: size))

@@ -77,5 +77,11 @@ struct DockTileDecoration: ViewModifier {
                         .offset(x: size * 0.14, y: -size * 0.14)
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                if state.minimizedCount > 0 {
+                    DockMinimizedBadge(count: state.minimizedCount, size: size)
+                        .offset(x: size * 0.1, y: size * 0.06)
+                }
+            }
     }
 }

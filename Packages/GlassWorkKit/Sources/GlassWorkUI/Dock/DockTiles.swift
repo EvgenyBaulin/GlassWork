@@ -133,6 +133,9 @@ enum DockAccessibility {
         if let badge = state.badge {
             parts.append(badge)
         }
+        if state.minimizedCount > 0 {
+            parts.append(loc("Minimized windows: \(state.minimizedCount)"))
+        }
         return parts.joined(separator: ", ")
     }
 }

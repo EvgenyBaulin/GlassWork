@@ -1,10 +1,9 @@
-import Foundation
+import AppKit
 import GlassWorkCore
 
 /// Saves the system Dock's auto-hide settings, hides it, and puts everything back.
 enum SystemDock {
     private static let savedKey = "SystemDockSavedSettings"
-    private static let keys = ["autohide", "autohide-delay"]
     private static var dock: CFString {
         "com.apple.dock" as CFString
     }
@@ -69,18 +68,6 @@ enum SystemDock {
         return Int32(String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    /// Writes this process into the marker: a watchdog left by an earlier run must not undo this run's takeover.
-    static func claimTakeover() {
-        try? FileManager.default.createDirectory(
-            at: markerURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        FileManager.default.createFile(
-            atPath: markerURL.path(percentEncoded: false),
-            contents: Data(String(getpid()).utf8)
-        )
-    }
-
     /// Other processes of the app (the watchdog) read the saved settings, so they go to disk right away.
     static func synchronizeSaved() {
         CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
@@ -90,54 +77,99 @@ enum SystemDock {
         try? FileManager.default.removeItem(at: markerURL)
     }
 
-    static func hide() {
-        claimTakeover()
-        guard UserDefaults.standard.dictionary(forKey: savedKey) == nil else { return }
-        // A key the owner never set stays out of the saved values, so restoring removes it again.
-        var saved: [String: Any] = [:]
-        for key in keys {
-            saved[key] = CFPreferencesCopyAppValue(key as CFString, dock)
-        }
-        UserDefaults.standard.set(saved, forKey: savedKey)
-        synchronizeSaved()
-        write("autohide", true as CFBoolean)
-        write("autohide-delay", 1000.0 as CFNumber)
-        relaunch()
+    private static var takeover: DockTakeover<Preferences> {
+        DockTakeover(store: Preferences())
+    }
+
+    static func hide(watchdogRunning: Bool) -> DockTakeoverResult {
+        takeover.takeOver(pid: getpid(), watchdogRunning: watchdogRunning)
     }
 
     /// Hides the system Dock again if its auto-hide was turned off while GlassWork's Dock has taken over.
     static func keepHidden() {
-        guard hasMarker, saved != nil else { return }
-        CFPreferencesAppSynchronize(dock)
-        guard CFPreferencesCopyAppValue("autohide" as CFString, dock) as? Bool != true else { return }
-        write("autohide", true as CFBoolean)
-        write("autohide-delay", 1000.0 as CFNumber)
-        relaunch()
+        guard hasMarker else { return }
+        takeover.keepHidden()
     }
 
-    static func restore() {
-        clearMarker()
-        guard let saved = UserDefaults.standard.dictionary(forKey: savedKey) else { return }
-        for key in keys {
-            write(key, saved[key] as CFPropertyList?)
+    @discardableResult
+    static func restore() -> Bool {
+        takeover.restore()
+    }
+
+    @discardableResult
+    static func forceRestore() -> Bool {
+        takeover.forceRestore()
+    }
+
+    /// The real preferences, marker file and Dock process behind `DockTakeover`.
+    private struct Preferences: DockPreferencesStore {
+        func read() -> DockHideSettings {
+            CFPreferencesAppSynchronize(SystemDock.dock)
+            return DockHideSettings(
+                autoHides: CFPreferencesCopyAppValue("autohide" as CFString, SystemDock.dock) as? Bool,
+                delay: CFPreferencesCopyAppValue("autohide-delay" as CFString, SystemDock.dock) as? Double
+            )
         }
-        UserDefaults.standard.removeObject(forKey: savedKey)
-        synchronizeSaved()
-        relaunch()
-    }
 
-    private static func write(_ key: String, _ value: CFPropertyList?) {
-        CFPreferencesSetAppValue(key as CFString, value, dock)
-        CFPreferencesAppSynchronize(dock)
-    }
+        func write(_ settings: DockHideSettings) -> Bool {
+            CFPreferencesSetAppValue(
+                "autohide" as CFString, settings.autoHides.map { $0 as CFBoolean }, SystemDock.dock
+            )
+            CFPreferencesSetAppValue(
+                "autohide-delay" as CFString, settings.delay.map { $0 as CFNumber }, SystemDock.dock
+            )
+            return CFPreferencesAppSynchronize(SystemDock.dock)
+        }
 
-    /// The Dock reads these settings only at launch.
-    ///
-    /// Restarted through launchd: a Dock that quits cleanly counts as a successful exit and stays down.
-    private static func relaunch() {
-        let launchctl = Process()
-        launchctl.executableURL = URL(filePath: "/bin/launchctl")
-        launchctl.arguments = ["kickstart", "-k", "gui/\(getuid())/com.apple.Dock.agent"]
-        try? launchctl.run()
+        var original: DockHideSettings? {
+            get {
+                SystemDock.saved.map { DockHideSettings(autoHides: $0.autoHides, delay: $0.autoHideDelay) }
+            }
+            nonmutating set {
+                if let newValue {
+                    // A key the owner never set stays out of the saved values, so restoring removes it again.
+                    var values: [String: Any] = [:]
+                    values["autohide"] = newValue.autoHides
+                    values["autohide-delay"] = newValue.delay
+                    UserDefaults.standard.set(values, forKey: SystemDock.savedKey)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: SystemDock.savedKey)
+                }
+                SystemDock.synchronizeSaved()
+            }
+        }
+
+        func setOwner(_ pid: Int32?) {
+            guard let pid else { return SystemDock.clearMarker() }
+            try? FileManager.default.createDirectory(
+                at: SystemDock.markerURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            FileManager.default.createFile(
+                atPath: SystemDock.markerURL.path(percentEncoded: false),
+                contents: Data(String(pid).utf8)
+            )
+        }
+
+        /// The Dock reads these settings only at launch.
+        ///
+        /// Restarted through launchd: a Dock that quits cleanly counts as a successful exit and stays down. When
+        /// launchd refuses, ending the process by force makes it start the Dock again.
+        func restart() -> Bool {
+            let launchctl = Process()
+            launchctl.executableURL = URL(filePath: "/bin/launchctl")
+            launchctl.arguments = ["kickstart", "-k", "gui/\(getuid())/com.apple.Dock.agent"]
+            // Not `waitUntilExit`, which runs the run loop: this is also called while the app is quitting.
+            let done = DispatchSemaphore(value: 0)
+            launchctl.terminationHandler = { _ in done.signal() }
+            if (try? launchctl.run()) != nil,
+               done.wait(timeout: .now() + 3) == .success,
+               launchctl.terminationStatus == 0
+            {
+                return true
+            }
+            return NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock")
+                .first?.forceTerminate() ?? false
+        }
     }
 }
