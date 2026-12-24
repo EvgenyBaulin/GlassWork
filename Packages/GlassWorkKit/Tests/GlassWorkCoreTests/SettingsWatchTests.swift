@@ -198,13 +198,189 @@ struct SettingsWatchTests {
     /// A read whose result was thrown away must not hide the edit from the next read.
     @Test func aHandEditIsReturnedUntilItIsAccepted() async throws {
         let file = try dockEnabledFile()
-        let persistence = SettingsPersistence(file: file)
+        let persistence = makePersistence(file)
         #expect(try await persistence.loadExternal() == nil)
 
         try writeInPlace(encoded { $0.numberStyle = .precise }, to: file.url)
-        #expect(try await persistence.loadExternal()?.numberStyle == .precise)
-        #expect(try await persistence.loadExternal()?.numberStyle == .precise)
-        await persistence.accept()
+        #expect(try await persistence.loadExternal()?.settings.numberStyle == .precise)
+        let read = try #require(try await persistence.loadExternal())
+        #expect(read.settings.numberStyle == .precise)
+        await persistence.accept(read.data)
         #expect(try await persistence.loadExternal() == nil)
+    }
+
+    /// A later read that was dropped must not be marked as applied by accepting an earlier one.
+    @Test func acceptingAReadDoesNotAcceptALaterOne() async throws {
+        let file = try dockEnabledFile()
+        let persistence = makePersistence(file)
+
+        try writeInPlace(encoded { $0.numberStyle = .precise }, to: file.url)
+        let first = try #require(try await persistence.loadExternal())
+        try writeInPlace(encoded { $0.hiding.autoHideSeconds = 9 }, to: file.url)
+        _ = try await persistence.loadExternal()
+        await persistence.accept(first.data)
+
+        #expect(try await persistence.loadExternal()?.settings.hiding.autoHideSeconds == 9)
+    }
+
+    // MARK: Quitting
+
+    /// Quitting asks whether a save is pending and waits for it.
+    @Test func flushingWritesThePendingChange() async throws {
+        let file = file()
+        let store = SettingsStore(file: file)
+        #expect(!store.hasUnsavedChanges)
+
+        store.update { $0.numberStyle = .precise }
+        #expect(store.hasUnsavedChanges)
+        await store.flush()
+
+        #expect(!store.hasUnsavedChanges)
+        #expect(try file.load()?.numberStyle == .precise)
+    }
+
+    // MARK: Clearing a choice, and rows of a newer version
+
+    private func object(at url: URL) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    @Test func aClearedChoiceStaysClearedAfterReloading() throws {
+        let file = file()
+        var settings = AppSettings()
+        settings.dock.activePreset = "developer"
+        settings.dock.schedule = [DockPresetRule(presetID: "developer", minute: 540)]
+        settings.island.calendarIDs = ["work"]
+        settings.island.weatherPlaceID = 7
+        settings.rates.decimalPlaces = 2
+        settings.rates.barPair = RatePair(base: "EUR", quote: "USD")
+        try file.save(settings)
+
+        settings.dock.activePreset = nil
+        settings.dock.schedule[0].presetID = nil
+        settings.island.calendarIDs = nil
+        settings.island.weatherPlaceID = nil
+        settings.rates.decimalPlaces = nil
+        settings.rates.barPair = nil
+        try file.save(settings)
+
+        let loaded = try #require(try file.load())
+        #expect(loaded.dock.activePreset == nil)
+        #expect(loaded.dock.schedule.map(\.presetID) == [nil])
+        #expect(loaded.island.calendarIDs == nil)
+        #expect(loaded.island.weatherPlaceID == nil)
+        #expect(loaded.rates.decimalPlaces == nil)
+        #expect(loaded.rates.barPair == nil)
+    }
+
+    @Test func modulesOfANewerVersionSurviveSaving() throws {
+        let file = file()
+        try file.save(AppSettings())
+        var json = try object(at: file.url)
+        var modules = try #require(json["modules"] as? [[String: Any]])
+        modules.insert(["id": "fromTheFuture", "mode": "menuBar", "style": "figure", "extra": 3], at: 1)
+        json["modules"] = modules
+        try JSONSerialization.data(withJSONObject: json).write(to: file.url)
+
+        var settings = try #require(try file.load())
+        settings.numberStyle = .precise
+        try file.save(settings)
+        settings.numberStyle = .compact
+        try file.save(settings)
+
+        let rows = try #require(try object(at: file.url)["modules"] as? [[String: Any]])
+        let kept = rows.filter { $0["id"] as? String == "fromTheFuture" }
+        #expect(kept.count == 1)
+        #expect(kept.first?["extra"] as? Int == 3)
+        #expect(rows.count == settings.modules.count + 1)
+    }
+
+    // MARK: A file that cannot be read
+
+    private func makePersistence(_ file: SettingsFile) -> SettingsPersistence {
+        let folder = file.url.deletingLastPathComponent().appending(path: "Backups")
+        return SettingsPersistence(file: file, backups: SettingsBackups(directory: folder))
+    }
+
+    private func brokenFile(_ text: String = "{ \"numberStyle\": \"precise\",, }") throws -> SettingsFile {
+        let file = file()
+        try file.save(AppSettings())
+        try writeInPlace(Data(text.utf8), to: file.url)
+        return file
+    }
+
+    @Test func aFileBrokenAtLaunchIsCopiedAndNotSavedOver() async throws {
+        let file = try brokenFile()
+        let original = try Data(contentsOf: file.url)
+        let store = SettingsStore(file: file)
+
+        store.update { $0.keepsDiagnosticLog = true }
+        await store.flush()
+        store.update { $0.numberStyle = .precise }
+        await store.flush()
+
+        #expect(store.isFileUnreadable)
+        #expect(store.lastError != nil)
+        #expect(try Data(contentsOf: file.url) == original)
+        let copies = store.backups.brokenCopies()
+        #expect(copies.count == 1)
+        #expect(try copies.first.map { try Data(contentsOf: $0) } == original)
+        #expect(store.backups.list().isEmpty)
+    }
+
+    @Test func aBrokenEditIsNotSavedOverByTheNextChange() async throws {
+        let file = file()
+        try file.save(AppSettings())
+        let store = SettingsStore(file: file)
+        store.saveDelay = .zero
+        let broken = Data("{ not json".utf8)
+
+        try writeInPlace(broken, to: file.url)
+        store.update { $0.keepsDiagnosticLog = true }
+        await store.flush()
+        try await waitUntil { store.isFileUnreadable }
+
+        #expect(store.isFileUnreadable)
+        #expect(try Data(contentsOf: file.url) == broken)
+    }
+
+    @Test func resetReplacesABrokenFile() async throws {
+        let file = try brokenFile()
+        let store = SettingsStore(file: file)
+
+        store.replace(with: AppSettings(), backup: false)
+        await store.flush()
+
+        #expect(!store.isFileUnreadable)
+        #expect(store.lastError == nil)
+        #expect(try file.load() == AppSettings())
+        #expect(store.backups.brokenCopies().count == 1)
+    }
+
+    @Test func savingResumesOnceTheFileReadsAgain() async throws {
+        let file = try brokenFile()
+        let store = SettingsStore(file: file)
+
+        try writeInPlace(encoded { $0.numberStyle = .precise }, to: file.url)
+        try await waitUntil { !store.isFileUnreadable }
+        store.update { $0.keepsDiagnosticLog = true }
+        await store.flush()
+
+        #expect(try file.load()?.numberStyle == .precise)
+        #expect(try file.load()?.keepsDiagnosticLog == true)
+    }
+
+    @Test func removingABrokenFileSavesWhatWaited() async throws {
+        let file = try brokenFile()
+        let store = SettingsStore(file: file)
+        store.update { $0.keepsDiagnosticLog = true }
+        await store.flush()
+
+        try FileManager.default.removeItem(at: file.url)
+        try await waitUntil { FileManager.default.fileExists(atPath: file.url.path) }
+        await store.flush()
+
+        #expect(!store.isFileUnreadable)
+        #expect(try file.load()?.keepsDiagnosticLog == true)
     }
 }

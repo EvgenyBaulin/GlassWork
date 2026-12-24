@@ -73,6 +73,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// A change is saved a moment after it is made: quitting waits for that save.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model else { return .terminateNow }
+        // Where the floating windows are is a setting too.
+        model.panels.flushDetached()
+        guard model.store.hasUnsavedChanges else { return .terminateNow }
+        Task {
+            await model.store.flush()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_: Notification) {
         model?.prepareToQuit()
     }

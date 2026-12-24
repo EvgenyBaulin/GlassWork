@@ -3,7 +3,7 @@ import Foundation
 /// Keeps unknown Dock fields attached to their items when migration merges paths or inserts Finder.
 enum SettingsDockOverlay {
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
-        var result = old
+        var result = SettingsFile.removingCleared(from: old, keeping: new)
         for (key, value) in new {
             // These are model-owned path keys. Retaining an old spelling would count its launches again.
             if key == "launchCounts" {
