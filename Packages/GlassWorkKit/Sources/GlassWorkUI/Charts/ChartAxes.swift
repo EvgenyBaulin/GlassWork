@@ -105,7 +105,7 @@ struct ChartAxisLayout {
             .foregroundStyle(.primary.opacity(0.16))
         AxisValueLabel {
             if let plotted = value.as(Double.self), let text = valueLabel(plotted) {
-                Text(text).font(Self.font).monospacedDigit().foregroundStyle(.secondary)
+                Text(text).font(Self.font).monospacedDigit().foregroundStyle(Color.primary.opacity(0.60))
             }
         }
     }
@@ -124,7 +124,7 @@ struct ChartAxisLayout {
                 if let date = value.as(Date.self), let newest {
                     Text(ChartAxes.agoText(newest.timeIntervalSince(date)))
                         .font(Self.font)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary.opacity(0.60))
                 }
             }
         }

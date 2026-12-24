@@ -407,6 +407,7 @@ struct ScreenTimeWeekWidget: View {
 /// The most used apps today and over the week.
 struct MostUsedWidget: View {
     let context: TimeContext
+    var initialHover: CGPoint?
 
     private var log: ScreenTimeLog {
         context.snapshot.screenTime
@@ -464,8 +465,8 @@ struct MostUsedWidget: View {
             case .large:
                 VStack(alignment: .leading, spacing: 8) {
                     title(today)
-                    list(today)
-                    Spacer(minLength: 0)
+                    list(today, fillsHeight: true)
+                        .frame(maxHeight: .infinity)
                 }
             case .extraLarge:
                 HStack(alignment: .top, spacing: 18) {
@@ -502,7 +503,9 @@ struct MostUsedWidget: View {
         )
     }
 
-    private func list(_ apps: [(app: String, seconds: Double)], barWidth: CGFloat = 90) -> some View {
+    private func list(
+        _ apps: [(app: String, seconds: Double)], barWidth: CGFloat = 90, fillsHeight: Bool = false
+    ) -> some View {
         VStack(spacing: 8) {
             ForEach(apps, id: \.app) { item in
                 WidgetAppRow(
@@ -510,8 +513,10 @@ struct MostUsedWidget: View {
                     seconds: item.seconds,
                     peak: apps.first?.seconds ?? 1,
                     tint: Palette.orange,
-                    barWidth: barWidth
+                    barWidth: barWidth,
+                    initialHover: item.app == apps.first?.app ? initialHover : nil
                 )
+                .frame(maxHeight: fillsHeight ? .infinity : nil)
             }
         }
     }

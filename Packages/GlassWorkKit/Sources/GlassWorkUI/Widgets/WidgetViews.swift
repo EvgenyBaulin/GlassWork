@@ -276,6 +276,7 @@ struct TopProcessRows: View {
     var ranking = TopAppsRanking.cpu
     /// False where the row is too narrow for a name and a bar both: the name is what matters.
     var showsBar = true
+    var initialHover: CGPoint?
 
     var body: some View {
         let top = ranked.prefix(limit)
@@ -285,8 +286,13 @@ struct TopProcessRows: View {
                 HStack(spacing: 8) {
                     Text(process.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     if showsBar {
-                        ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.purple)
-                            .frame(minWidth: 0, maxWidth: 90)
+                        ThinBar(
+                            value: value(process) / peak,
+                            tint: ranking == .cpu ? Palette.blue : Palette.purple,
+                            readout: [HoverRow(title: process.name, value: text(process))],
+                            initialHover: process.id == top.first?.id ? initialHover : nil
+                        )
+                        .frame(minWidth: 0, maxWidth: 90)
                     }
                     Text(text(process)).monospacedDigit().frame(width: 56, alignment: .trailing)
                 }
@@ -304,7 +310,7 @@ struct TopProcessRows: View {
     }
 
     private func text(_ process: ProcessUsage) -> String {
-        ranking == .cpu ? String(format: "%.1f%%", process.cpu) : Format.bytes(Double(process.memory))
+        ranking == .cpu ? String(format: "%.1f%%", process.cpu) : LocalizedFormat.bytes(Double(process.memory))
     }
 }
 
