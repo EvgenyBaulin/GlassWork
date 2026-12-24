@@ -20,7 +20,7 @@ enum SystemDockGuard {
         guard !isInstalled else { return }
         isInstalled = true
         // `restore()` does nothing once the settings are back, so running it twice is harmless.
-        atexit { SystemDock.restore() }
+        atexit { _ = SystemDock.restore() }
         // A raw handler cannot call CFPreferences or start a process. A dispatch source runs on the main queue.
         signal(SIGTERM, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -34,9 +34,24 @@ enum SystemDockGuard {
 
     private static var watchdog: Process?
 
+    private static var watchdogRestarts = 0
+    /// Why the system Dock is still on screen next to GlassWork's, if it is.
+    private(set) static var failure: DockTakeoverResult?
+
+    /// Hides the system Dock, once a watchdog is there to give it back.
+    static func takeOver() {
+        let result = SystemDock.hide(watchdogRunning: startWatchdog())
+        failure = result == .hidden ? nil : result
+        if result != .hidden {
+            stopWatchdog()
+        }
+    }
+
     /// Starts the helper that restores the system Dock if this process dies without cleaning up. At most one.
-    static func startWatchdog() {
-        guard watchdog?.isRunning != true, let executable = Bundle.main.executableURL else { return }
+    /// False when it could not be started.
+    private static func startWatchdog() -> Bool {
+        guard watchdog?.isRunning != true else { return true }
+        guard let executable = Bundle.main.executableURL else { return false }
         // Not `ProcessRunner`: that runs a command to completion with a timeout, and this child has to outlive
         // the app's own death, so it is a plain long-lived `Process` with its output discarded.
         let process = Process()
@@ -45,11 +60,31 @@ enum SystemDockGuard {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { ended in
+            let pid = ended.processIdentifier
+            Task { @MainActor in watchdogEnded(pid) }
+        }
         do {
             try process.run()
             watchdog = process
+            return true
         } catch {
             watchdog = nil
+            return false
+        }
+    }
+
+    /// The watchdog died while the system Dock is hidden. It is started again a couple of times; if that fails,
+    /// the system Dock comes back rather than stay hidden with nobody to restore it.
+    private static func watchdogEnded(_ pid: Int32) {
+        // `stopWatchdog` forgets the process first, so one stopped on purpose ends up here unnoticed.
+        guard watchdog?.processIdentifier == pid else { return }
+        watchdog = nil
+        guard SystemDock.hasMarker else { return }
+        watchdogRestarts += 1
+        if watchdogRestarts > 2 || !startWatchdog() {
+            SystemDock.restore()
+            failure = .noWatchdog
         }
     }
 

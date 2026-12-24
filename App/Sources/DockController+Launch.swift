@@ -54,8 +54,11 @@ extension DockController {
     }
 
     private func showLaunches() {
-        if state.launching != tracker.launching {
-            state.launching = tracker.launching
+        // "Animate opening applications" is a system setting; with it off, nothing bounces.
+        let animates = DockSystemOptions.current.animatesLaunches
+        let bouncing = animates ? tracker.launching : []
+        if state.launching != bouncing {
+            state.launching = bouncing
             updateSpace()
         }
         expiry?.cancel()

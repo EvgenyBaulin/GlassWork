@@ -10,6 +10,8 @@ public enum DockSlot: Sendable, Equatable, Identifiable {
     case recent(DockApp)
     /// An app that is running and not pinned.
     case running(DockApp)
+    /// A window minimised from any app.
+    case minimized(DockMinimizedWindow)
 
     public var id: String {
         switch self {
@@ -19,6 +21,7 @@ public enum DockSlot: Sendable, Equatable, Identifiable {
         case .trash: "trash"
         case let .recent(app): "recent-\(app.path)"
         case let .running(app): "running-\(app.path)"
+        case let .minimized(window): "minimized-\(window.id)"
         }
     }
 }
@@ -46,6 +49,7 @@ public struct DockArrangement: Sendable, Equatable {
     /// - Parameter page: The set of widgets wanted. A page that no longer exists falls back to the last one.
     /// - Parameter showsTrash: The Trash goes last, after the stacks.
     /// - Parameter recents: Apps used lately and not pinned, after a divider that follows the apps and widgets.
+    /// - Parameter minimized: Minimised windows, in their own section before the Trash.
     /// - Parameter running: Apps that are running and not pinned, between the pinned apps and the widgets.
     public init(
         items: [DockItem],
@@ -54,13 +58,13 @@ public struct DockArrangement: Sendable, Equatable {
         page: Int = 0,
         showsTrash: Bool = false,
         recents: [DockApp] = [],
-        running: [DockApp] = []
+        running: [DockApp] = [],
+        minimized: [DockMinimizedWindow] = []
     ) {
         let apps = items.filter(\.isAppLike)
         let widgets = items.filter(\.isWidget)
         let stacks = items.filter(\.isStack)
-        let trash = showsTrash ? 1 : 0
-        let extra = trash + recents.count + running.count
+        let extra = (showsTrash ? 1 : 0) + recents.count + running.count + minimized.count
         let fit = Self.fit(
             widgets: widgets,
             fixed: apps.count + stacks.count + extra,
@@ -91,9 +95,16 @@ public struct DockArrangement: Sendable, Equatable {
                 slots.append(.nextPage)
             }
         }
-        // The Trash sits with the stacks, without a divider of its own, as in the system Dock.
-        let tail = stacks.map(DockSlot.item) + (showsTrash ? [.trash] : [])
-        for group in [recents.map(DockSlot.recent), tail] where !group.isEmpty {
+        // The Trash sits with the stacks, without a divider of its own, as in the system Dock. Minimised windows
+        // make a section of their own right before it.
+        let bin: [DockSlot] = showsTrash ? [.trash] : []
+        var groups = [recents.map(DockSlot.recent), stacks.map(DockSlot.item)]
+        if minimized.isEmpty {
+            groups[1] += bin
+        } else {
+            groups.append(minimized.map(DockSlot.minimized) + bin)
+        }
+        for group in groups where !group.isEmpty {
             close()
             slots += group
         }

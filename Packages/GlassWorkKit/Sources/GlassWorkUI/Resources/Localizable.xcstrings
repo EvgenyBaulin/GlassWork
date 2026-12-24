@@ -8642,6 +8642,56 @@
         }
       }
     },
+    "Close %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть «%@»"
+          }
+        }
+      }
+    },
+    "Minimized window of %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнутое окно приложения %@"
+          }
+        }
+      }
+    },
+    "Minimized Windows" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнутые окна"
+          }
+        }
+      }
+    },
+    "Minimized windows: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнутых окон: %lld"
+          }
+        }
+      }
+    },
+    "Restore Window" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развернуть окно"
+          }
+        }
+      }
+    },
     "Close Window" : {
       "localizations" : {
         "ru" : {
@@ -13482,6 +13532,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Генератор"
+          }
+        }
+      }
+    },
+    "Follows the macOS setting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как в настройках macOS"
+          }
+        }
+      }
+    },
+    "GlassWork Dock turns off and the system Dock restarts, visible again if it was left hidden." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock GlassWork выключится, а системный Dock перезапустится и снова появится, если остался скрытым."
+          }
+        }
+      }
+    },
+    "Minimize effect scale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scale"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Простое уменьшение"
+          }
+        }
+      }
+    },
+    "Minimize effect suck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suck"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Засасывание"
+          }
+        }
+      }
+    },
+    "The system Dock stays visible: macOS did not let GlassWork hide it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системный Dock остаётся на экране: macOS не дала GlassWork его скрыть."
+          }
+        }
+      }
+    },
+    "The system Dock stays visible: the helper that restores it after a crash could not start." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системный Dock остаётся на экране: не запустился помощник, который вернул бы его после сбоя."
           }
         }
       }

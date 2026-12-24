@@ -99,6 +99,10 @@ public struct DockActions {
     /// The bar on screen, so that letting go of a tile far from it can take the tile out.
     public var barFrame: () -> CGRect? = { nil }
 
+    /// Brings a minimised window back. Set by the app.
+    public var restoreWindow: (DockMinimizedWindow) -> Void = { _ in }
+    public var closeWindow: (DockMinimizedWindow) -> Void = { _ in }
+
     public init(
         open: @escaping (DockApp) -> Void,
         clickWidget: @escaping (ModuleID) -> Void,
@@ -395,6 +399,10 @@ public struct DockView: View {
             runningTile(app, size: size)
                 .modifier(DockHoverLabel(id: slot.id, text: app.name) { actions.hover?($0) })
                 .transition(reducesMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.5)))
+        case let .minimized(window):
+            minimizedTile(window, size: size)
+                .modifier(DockHoverLabel(id: slot.id, text: window.name) { actions.hover?($0) })
+                .transition(reducesMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.5)))
         case .trash:
             TrashTile(isFull: state.trashIsFull, size: size, position: position) { actions.trash?.open() }
                 .modifier(DockHoverLabel(id: slot.id, text: loc("Trash")) { actions.hover?($0) })
@@ -419,17 +427,16 @@ public struct DockView: View {
             isLaunching: state.launching.contains(app.path),
             showsIndicator: settings.showsRunningIndicators,
             position: position,
-            tile: DockTileStates.state(
-                for: app,
-                badges: state.badges,
-                attention: state.attention,
-                hidden: state.hidden
-            )
+            tile: tileState(for: app)
         ) { click(app) }
             .contextMenu {
-                DockAppMenu(app: app, actions: actions, folders: settings.folders, isPinned: false) {
-                    state.openCard = $0
-                }
+                DockAppMenu(
+                    app: app,
+                    actions: actions,
+                    folders: settings.folders,
+                    isPinned: false,
+                    minimized: minimizedWindows(of: app)
+                ) { state.openCard = $0 }
             }
     }
 
@@ -441,19 +448,18 @@ public struct DockView: View {
             showsIndicator: settings.showsRunningIndicators,
             showsClose: settings.showsCloseButton && actions.commands(app).contains(.quit),
             position: position,
-            tile: DockTileStates.state(
-                for: app,
-                badges: state.badges,
-                attention: state.attention,
-                hidden: state.hidden
-            ),
+            tile: tileState(for: app),
             action: { click(app) },
             quit: { actions.perform(.quit, app) }
         )
         .contextMenu {
-            DockAppMenu(app: app, actions: actions, folders: settings.folders, isPinned: false) {
-                state.openCard = $0
-            }
+            DockAppMenu(
+                app: app,
+                actions: actions,
+                folders: settings.folders,
+                isPinned: false,
+                minimized: minimizedWindows(of: app)
+            ) { state.openCard = $0 }
         }
     }
 
