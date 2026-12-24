@@ -35,6 +35,8 @@ public struct DockWidgetContext: Sendable, Equatable {
     public var timers: [CountdownTimer]
     public var devServers: DevServerReading?
     public var events: [AgendaEvent]
+    /// Resolved by the Dock before dispatching its click.
+    public var cardOptions: DockCardOptions = .init()
     /// The Counter adds one on a click, as its card has it set.
     public var countsOnClick: Bool
 
@@ -68,9 +70,14 @@ public enum DockWidgetClick: Sendable, Equatable {
     public static let joinWindow = 5.0 * 60
 
     public static func resolve(_ module: ModuleID, context: DockWidgetContext, at date: Date) -> DockWidgetClick {
-        switch module {
+        let options = context.cardOptions
+        if options.opensCardOnClick, module.hasDockCard { return .showCard }
+        return switch module {
         case .timers:
-            .perform(context.timers.first.map { .toggleTimer($0.id) } ?? .startTimer(seconds: timerSeconds))
+            .perform(
+                context.timers.first
+                    .map { .toggleTimer($0.id) } ?? .startTimer(seconds: Double(options.timerMinutes) * 60)
+            )
         case .stopwatch: .toggleStopwatch
         case .nowPlaying: .togglePlayback
         case .counter: context.countsOnClick ? .incrementCounter : .showCard

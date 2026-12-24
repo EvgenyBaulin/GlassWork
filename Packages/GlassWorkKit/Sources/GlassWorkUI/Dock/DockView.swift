@@ -72,6 +72,7 @@ public struct DockActions {
     public var applyPreset: (DockPreset) -> Void
     /// Asks for a name and saves the Dock as a preset.
     public var savePreset: () -> Void
+    public var customizeWidget: (ModuleID) -> Void = { _ in }
     public var openSettings: () -> Void
     /// Set by the app; without it the Trash only shows.
     public var trash: DockTrashActions?
@@ -542,6 +543,7 @@ public struct DockView: View {
         }
         .modifier(DockDropHighlight(isTargeted: dropTarget == item.id, size: size))
         .contextMenu {
+            Button(loc("Customize card…")) { actions.customizeWidget(module) }
             Button(loc("Open Card")) { actions.holdWidget(module) }
             Button(loc("Change Size…")) { actions.openSettings() }
             Divider()

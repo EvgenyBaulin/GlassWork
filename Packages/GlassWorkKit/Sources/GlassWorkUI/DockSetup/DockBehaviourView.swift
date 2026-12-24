@@ -53,6 +53,10 @@ struct DockBehaviourView: View {
                 }
             }
             .dockSettingsCard()
+            DockSharedActionsSettings(actions: Binding(
+                get: { dock.sharedCardActions },
+                set: { value in store.update { $0.dock.sharedCardActions = value } }
+            ))
             DockHeading(loc("macOS Dock"))
             DockSettingRow(
                 title: loc("Bring it back if GlassWork stops"),

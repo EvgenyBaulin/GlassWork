@@ -543,7 +543,7 @@ extension AppModel {
         } else if let module, module.isDockOnly {
             showSettingsForDockOnly(module)
         } else if let module {
-            settingsNavigation.selection = .module(module)
+            settingsNavigation.selection = .feature(module)
             mainWindow.show(.menuBar)
         } else {
             mainWindow.show(.settings)

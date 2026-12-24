@@ -11,6 +11,7 @@ struct WidgetDetailPanel: View {
     let onDesktop: Int
     let chooseSize: (WidgetSize) -> Void
     let openOptions: () -> Void
+    @State private var previewSelection = WidgetInstanceSelection()
 
     private var weather: WeatherSettings {
         store.settings.weather
@@ -27,18 +28,42 @@ struct WidgetDetailPanel: View {
                         .foregroundStyle(SetupStyle.note)
                 }
             }
-            WidgetPreview(kind: kind, size: size, snapshot: snapshot, now: now, style: .selected)
+            WidgetPreview(
+                kind: kind,
+                size: size,
+                snapshot: previewSelection.project(snapshot, at: now, kind: kind),
+                now: now,
+                style: .selected
+            )
             sizePicker
             Text(kind.galleryDetail ?? kind.gallerySummary)
                 .font(.system(size: 11.5))
                 .foregroundStyle(Color.primary.opacity(0xB8 / 255))
                 .fixedSize(horizontal: false, vertical: true)
+            if [
+                .calendarMonth,
+                .upNext,
+                .endsIn,
+                .todayAtAGlance,
+                .todo,
+                .rates,
+                .weather,
+                .clock,
+                .numeralsClock,
+                .minimalClock,
+                .flipClock,
+                .digitalClock,
+                .modularClock,
+            ].contains(kind) {
+                WidgetPreviewOptions(kind: kind, snapshot: snapshot, selection: $previewSelection)
+            }
             dataRows
             Text(refreshNote)
                 .font(.system(size: 11))
                 .foregroundStyle(SetupStyle.note)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .onChange(of: kind) { previewSelection = WidgetInstanceSelection() }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .setupCard()
@@ -61,15 +86,9 @@ struct WidgetDetailPanel: View {
             row(loc("Options")) {
                 Button(loc("Open…"), action: openOptions).buttonStyle(.bordered).controlSize(.small)
             }
-            if [.todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock]
-                .contains(kind)
-            {
-                Text(loc("Shared settings apply here. To override one desktop widget, use Edit Widget on the desktop."))
-                    .font(.system(size: 11)).foregroundStyle(SetupStyle.note).fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-            }
+            Text(loc("Shared settings apply here. To override one desktop widget, use Edit Widget on the desktop."))
+                .font(.system(size: 11)).foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

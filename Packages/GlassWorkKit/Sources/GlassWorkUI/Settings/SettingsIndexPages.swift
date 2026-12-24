@@ -240,6 +240,30 @@ extension SettingsIndex {
                 keywords: ["modules", "модули", "order", "порядок"]
             ),
             page("page.widgets", "Widgets", "Виджеты", .widgets, ["Widgets"]),
+            page(
+                "dock.card.customize",
+                "Customize card…",
+                "Настроить карточку…",
+                .dock,
+                ["Dock"],
+                keywords: ["card", "карточка", "настроить"]
+            ),
+            page(
+                "dock.card.inheritance",
+                "Use shared card actions",
+                "Использовать общие действия карточки",
+                .dock,
+                ["Dock"],
+                keywords: ["inherit", "reset", "наследование", "сброс"]
+            ),
+            page(
+                "widgets.preview",
+                "Preview settings",
+                "Настройки предпросмотра",
+                .widgets,
+                ["Widgets"],
+                keywords: ["preview", "предпросмотр", "экземпляр"]
+            ),
             page("page.dock", "Dock", "Dock", .dock, ["Dock"], keywords: ["док"]),
             page("page.fans", "Fans", "Вентиляторы", .fans, ["Fans"], keywords: ["rpm", "обороты", "кулер", "helper"]),
             page("page.curves", "Curves", "Кривые", .fans, ["Fans", "Curves"], keywords: ["кривая", "fan curve"]),
