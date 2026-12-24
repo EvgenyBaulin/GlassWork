@@ -129,7 +129,8 @@ struct FanWatchdogBusyQueueTests {
     /// The real timer and clock: nobody calls `check()`, and the calling thread is stuck inside the SMC.
     @Test func theDeadlineTimerFiresWhileTheCallingThreadIsBlocked() {
         let stuck = StuckSMC()
-        let smc = DeadlineSMCAccess(base: stuck, timeout: 0.05, terminate: { stuck.release.signal() })
+        let release = stuck.release
+        let smc = DeadlineSMCAccess(base: stuck, timeout: 0.05, terminate: { release.signal() })
         _ = smc.write("F0Md", bytes: [0])
         #expect(stuck.wasReleased)
     }
