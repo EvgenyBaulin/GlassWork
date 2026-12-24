@@ -171,25 +171,24 @@ public struct DockWidgetCard: View {
     private let module: ModuleID
     private let monitor: SystemMonitor
 
-    private var store: SettingsStore?
-    @State private var showsSettings = false
+    private let customize: (() -> Void)?
 
-    public init(module: ModuleID, monitor: SystemMonitor, store: SettingsStore? = nil) {
+    public init(module: ModuleID, monitor: SystemMonitor, customize: (() -> Void)? = nil) {
         self.module = module
         self.monitor = monitor
-        self.store = store
+        self.customize = customize
     }
 
     public var body: some View {
-        VStack(spacing: 8) {
-            content
-            if store != nil {
-                Button(loc("Customize card…")) { showsSettings = true }
+        if let customize {
+            VStack(spacing: 6) {
+                content
+                Button(loc("Customize card…"), action: customize)
                     .buttonStyle(.borderless)
+                    .padding(.bottom, 10)
             }
-        }
-        .sheet(isPresented: $showsSettings) {
-            if let store { DockCardSettings(module: module, store: store, monitor: monitor) }
+        } else {
+            content
         }
     }
 

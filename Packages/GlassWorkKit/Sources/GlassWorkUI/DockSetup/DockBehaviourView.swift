@@ -53,10 +53,22 @@ struct DockBehaviourView: View {
                 }
             }
             .dockSettingsCard()
-            DockSharedActionsSettings(actions: Binding(
-                get: { dock.sharedCardActions },
-                set: { value in store.update { $0.dock.sharedCardActions = value } }
-            ))
+            DockHeading(loc("Shared card actions"))
+            VStack(spacing: 0) {
+                DockSettingRow(title: loc("Open card on click"), note: loc("Instead of the quick action")) {
+                    SetupSwitch(isOn: Binding(
+                        get: { dock.sharedCardActions.opensCardOnClick },
+                        set: { value in store.update { $0.dock.sharedCardActions.opensCardOnClick = value } }
+                    ))
+                }
+                DockSettingRow(title: loc("Quick-start timer")) {
+                    TimerMinutesStepper(minutes: Binding(
+                        get: { dock.sharedCardActions.timerMinutes },
+                        set: { value in store.update { $0.dock.sharedCardActions.timerMinutes = value } }
+                    ))
+                }
+            }
+            .dockSettingsCard()
             DockHeading(loc("macOS Dock"))
             DockSettingRow(
                 title: loc("Bring it back if GlassWork stops"),

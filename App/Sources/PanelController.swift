@@ -100,7 +100,7 @@ final class PanelController {
             .module(module), from: nil, view: AnyView(DockWidgetCard(
                 module: module,
                 monitor: model.monitor,
-                store: model.store
+                customize: { [weak self] in self?.model.dock.customizeCard(module) }
             )),
             screen: NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) },
             maxHeight: room.height

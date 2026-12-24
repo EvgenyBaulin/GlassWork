@@ -19,7 +19,15 @@ struct DockLabelTests {
     @Test func aWidgetShowsItsQuickAction() {
         let label = DockLabelText.of(.widget(.timers), stackTitle: "")
         #expect(label.contains(ModuleID.timers.title))
-        #expect(label.contains(ModuleID.timers.dockClickTitle))
+        #expect(label.contains(ModuleID.timers.dockClickTitle()))
+    }
+
+    @Test func aWidgetLabelFollowsItsCardActions() {
+        var options = DockCardOptions()
+        options.timerMinutes = 7
+        #expect(DockLabelText.of(.widget(.timers), stackTitle: "", options: options).contains("7"))
+        options.opensCardOnClick = true
+        #expect(ModuleID.timers.dockClickTitle(options) == ModuleID.counter.dockClickTitle())
     }
 
     @Test func aStackUsesItsTitle() {

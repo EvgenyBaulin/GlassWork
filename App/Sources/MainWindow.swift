@@ -136,13 +136,7 @@ private struct MainWindowContent: View {
                 everyday: model.monitor.everyday,
                 player: model.monitor.nowPlaying,
                 snapshot: { model.monitor.widgetSnapshot(for: Set(WidgetKind.allCases)) },
-                loadDesktopCounts: Self.desktopWidgetCounts,
-                featureOptions: { kind in
-                    AnyView(WidgetsPane(
-                        store: model.store, personal: model.monitor.personal,
-                        activity: model.monitor.activity, kind: kind
-                    ))
-                }
+                loadDesktopCounts: Self.desktopWidgetCounts
             ) {
                 WidgetsPane(store: model.store, personal: model.monitor.personal, activity: model.monitor.activity)
             }

@@ -241,28 +241,12 @@ extension SettingsIndex {
             ),
             page("page.widgets", "Widgets", "Виджеты", .widgets, ["Widgets"]),
             page(
-                "dock.card.customize",
-                "Customize card…",
-                "Настроить карточку…",
+                "dock.card.actions",
+                "Shared card actions",
+                "Общие действия карточек",
                 .dock,
                 ["Dock"],
-                keywords: ["card", "карточка", "настроить"]
-            ),
-            page(
-                "dock.card.inheritance",
-                "Use shared card actions",
-                "Использовать общие действия карточки",
-                .dock,
-                ["Dock"],
-                keywords: ["inherit", "reset", "наследование", "сброс"]
-            ),
-            page(
-                "widgets.preview",
-                "Preview settings",
-                "Настройки предпросмотра",
-                .widgets,
-                ["Widgets"],
-                keywords: ["preview", "предпросмотр", "экземпляр"]
+                keywords: ["card", "click", "timer", "карточка", "нажатие", "таймер"]
             ),
             page("page.dock", "Dock", "Dock", .dock, ["Dock"], keywords: ["док"]),
             page("page.fans", "Fans", "Вентиляторы", .fans, ["Fans"], keywords: ["rpm", "обороты", "кулер", "helper"]),

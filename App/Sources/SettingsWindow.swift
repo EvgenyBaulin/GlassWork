@@ -112,7 +112,7 @@ struct SettingsRoot: View {
             MenuBarSetupSection(
                 store: store,
                 monitor: monitor,
-                openOptions: { navigation.selection = .feature($0) },
+                openOptions: { navigation.selection = .module($0) },
                 openShortcuts: {
                     navigation.selection = .shortcuts
                     openSection(.settings)

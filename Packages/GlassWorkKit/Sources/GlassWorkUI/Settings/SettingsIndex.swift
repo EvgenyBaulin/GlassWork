@@ -5,10 +5,6 @@ import SwiftUI
 public enum SettingsDestination: Hashable, Sendable {
     case general, island, keepAwake, rates, menuBar, widgets, dock, fans, windowTiles, shortcuts, permissions, about
     case module(ModuleID)
-
-    public static func feature(_ module: ModuleID) -> Self {
-        .module(module)
-    }
 }
 
 /// A module's name in both languages, with the other words people use for it.
@@ -239,7 +235,7 @@ public enum SettingsIndex {
                     russian: words.russian,
                     keywords: words.keywords
                 ),
-                destination: .feature(words.module),
+                destination: .module(words.module),
                 path: ["Menu Bar", words.english]
             )
         }
@@ -260,7 +256,7 @@ public enum SettingsIndex {
                     russian: spec.russian,
                     keywords: [module?.english, module?.russian].compactMap(\.self) + choices
                 ),
-                destination: spec.module.map(SettingsDestination.feature) ?? .menuBar,
+                destination: spec.module.map(SettingsDestination.module) ?? .menuBar,
                 path: ["Menu Bar", module?.english ?? "Hub"]
             )
         }

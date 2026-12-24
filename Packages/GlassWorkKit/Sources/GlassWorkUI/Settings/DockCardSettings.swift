@@ -8,6 +8,7 @@ public struct DockCardSettings: View {
     let monitor: SystemMonitor
     var close: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.panelActions) private var actions
     @State private var showsFeature = false
 
     public init(module: ModuleID, store: SettingsStore, monitor: SystemMonitor, close: (() -> Void)? = nil) {
@@ -24,19 +25,40 @@ public struct DockCardSettings: View {
                 DockCardSettingsContent(module: module, options: Binding(
                     get: { store.settings.dock.cardOptions[module.rawValue] ?? DockCardOptions() },
                     set: { value in store.update { $0.dock.cardOptions[module.rawValue] = value } }
-                ), sharedActions: store.settings.dock.sharedCardActions, openFeature: { showsFeature = true })
+                ), sharedActions: store.settings.dock.sharedCardActions, openFeature: openFeature)
             }
             HStack {
                 Spacer()
-                Button(loc("Done")) { if let close { close() } else { dismiss() } }.keyboardShortcut(.defaultAction)
+                Button(loc("Done"), action: finish).keyboardShortcut(.defaultAction)
             }.padding(12)
         }
         .frame(width: 720, height: 640)
         .sheet(isPresented: $showsFeature) {
             SharedDataSettings(
                 module: module, store: store, agenda: monitor.agenda, rates: monitor.rates,
-                weather: monitor.weather, everyday: monitor.everyday, player: monitor.nowPlaying, monitor: monitor
+                weather: monitor.weather, everyday: monitor.everyday, player: monitor.nowPlaying
             )
+        }
+    }
+
+    /// The feature's settings: here when they have a sheet, otherwise on their page of the main window. A card
+    /// with no page keeps its choices inside the card.
+    private var openFeature: (() -> Void)? {
+        if SharedDataSettings.modules.contains(module) {
+            return { showsFeature = true }
+        }
+        guard !module.isDockOnly || [.endpoints, .photoFrame].contains(module) else { return nil }
+        return {
+            finish()
+            actions.openSettings(module)
+        }
+    }
+
+    private func finish() {
+        if let close {
+            close()
+        } else {
+            dismiss()
         }
     }
 }
@@ -46,75 +68,57 @@ struct DockCardSettingsContent: View {
     @Binding var options: DockCardOptions
     var sharedActions = DockCardOptions()
     var openFeature: (() -> Void)?
-    @State var showsAdvanced = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsGroup(loc("What to show")) {
-                SettingsToggleRow(loc("Use shared card actions"), isOn: $options.usesSharedSettings)
+            SettingsGroup(loc("Card actions")) {
+                if module.hasQuickDockAction {
+                    SettingsToggleRow(loc("Use shared card actions"), isOn: $options.usesSharedSettings)
+                    SettingsToggleRow(loc("Open card on click"), isOn: Binding(
+                        get: { effective.opensCardOnClick },
+                        set: { options.opensCardOnClick = $0 }
+                    ))
+                    .disabled(options.usesSharedSettings)
+                }
+                if module == .timers {
+                    SettingsRow(loc("Quick-start timer")) {
+                        TimerMinutesStepper(minutes: Binding(
+                            get: { effective.timerMinutes },
+                            set: { options.timerMinutes = $0 }
+                        ))
+                    }
+                    .disabled(options.usesSharedSettings)
+                }
                 SettingsRow(
-                    options.usesSharedSettings ? loc("Shared card actions") : loc("Actions for this Dock card"),
-                    caption: loc("Holding the tile opens its card. Feature data always uses shared settings.")
+                    module.dockClickTitle(effective),
+                    caption: module.hasDockCard ? loc("Holding the tile opens its card.") : nil
                 )
             }
             SettingsGroup(loc("Data")) {
                 SettingsRow(
                     loc("Shared feature settings"),
-                    caption: loc("Data and appearance are shared with the menu bar, panels and widgets.")
+                    caption: openFeature == nil
+                        ? loc("This card keeps its own choices inside the card.")
+                        : loc("Data and appearance are shared with the menu bar, panels and widgets.")
                 ) {
                     if let openFeature { Button(loc("Customize…"), action: openFeature) }
                 }
             }
-            SettingsGroup(loc("Appearance")) {
-                SettingsRow(loc("Preview")) {
-                    Text(
-                        (options.usesSharedSettings ? sharedActions : options)
-                            .opensCardOnClick ? loc("Open Card") : module.dockClickTitle
-                    )
-                    .foregroundStyle(.secondary)
-                }
-            }
-            SettingsGroup(loc("Advanced")) {
-                DisclosureGroup(loc("Card actions"), isExpanded: $showsAdvanced) {
-                    if module.hasDockCard {
-                        SettingsToggleRow(loc("Open card on click"), isOn: Binding(
-                            get: { effectiveActions.opensCardOnClick },
-                            set: { options.opensCardOnClick = $0 }
-                        ))
-                        .disabled(options.usesSharedSettings)
-                    }
-                    if module == .timers {
-                        SettingsRow(loc("Quick-start timer")) {
-                            Stepper(value: Binding(
-                                get: { effectiveActions.timerMinutes },
-                                set: { options.timerMinutes = $0 }
-                            ), in: 1 ... 1440) {
-                                Text(loc("\(effectiveActions.timerMinutes) min"))
-                            }
-                        }.disabled(options.usesSharedSettings)
-                    }
-                    Button(loc("Use shared settings")) { options = DockCardOptions() }
-                }
-            }
         }
     }
 
-    private var effectiveActions: DockCardOptions {
-        options.usesSharedSettings ? sharedActions : options.resolved
+    private var effective: DockCardOptions {
+        options.usesSharedSettings ? sharedActions : options
     }
 }
 
-struct DockSharedActionsSettings: View {
-    @Binding var actions: DockCardOptions
+struct TimerMinutesStepper: View {
+    @Binding var minutes: Int
 
     var body: some View {
-        SettingsGroup(loc("Shared card actions")) {
-            SettingsToggleRow(loc("Open card on click"), isOn: $actions.opensCardOnClick)
-            SettingsRow(loc("Quick-start timer")) {
-                Stepper(value: $actions.timerMinutes, in: 1 ... 1440) {
-                    Text(loc("\(actions.timerMinutes) min"))
-                }
-            }
+        Stepper(value: $minutes, in: DockCardOptions.timerMinutesRange) {
+            Text(loc("\(minutes) min"))
         }
+        .fixedSize()
     }
 }

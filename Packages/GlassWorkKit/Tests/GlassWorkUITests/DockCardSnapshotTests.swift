@@ -5,21 +5,32 @@ import SwiftUI
 import Testing
 
 @MainActor
+struct WidgetSettingsRouteTests {
+    @Test func everyRouteLeadsSomewhere() {
+        #expect(WidgetKind.weather.featurePageModule == nil)
+        #expect(WidgetKind.fans.featurePageModule == .fans)
+        #expect(WidgetKind.github.featurePageModule == nil)
+        for kind in WidgetKind.allCases where kind.sharedSettingsModule != nil {
+            #expect(SharedDataSettings.modules.contains(kind.sharedSettingsModule ?? .overview))
+            #expect(kind.hasWidgetOptions)
+        }
+    }
+
+    @Test func previewChoicesOnlyForConfigurableWidgets() {
+        #expect(WidgetPreviewOptions.applies(to: .digitalClock))
+        #expect(WidgetPreviewOptions.applies(to: .endsIn))
+        #expect(!WidgetPreviewOptions.applies(to: .nowPlaying))
+        #expect(!WidgetPreviewOptions.applies(to: .fans))
+    }
+}
+
+@MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct DockCardSnapshotTests {
     @Test(arguments: [true, false])
     func settings(dark: Bool) {
         recordDockCard(dark: dark, russian: false)
         recordGalleryPreview(dark: dark, russian: false)
-    }
-
-    @Test func routes() {
-        #expect(SettingsDestination.feature(.rates) == .module(.rates))
-        #expect(SettingsDestination.feature(.keepAwake) == .module(.keepAwake))
-        #expect(SettingsDestination.feature(.weather) == .module(.weather))
-        for kind in WidgetKind.allCases {
-            #expect(kind.hasWidgetOptions)
-        }
     }
 }
 
@@ -41,12 +52,11 @@ private func recordDockCard(dark: Bool, russian: Bool) {
     var options = DockCardOptions()
     options.usesSharedSettings = false
     options.timerMinutes = 7
-    options.opensCardOnClick = true
     AppLocalization.$override.withValue(russian ? .russian : .english) {
         snapshotPanel(
             VStack(spacing: 14) {
-                DockSharedActionsSettings(actions: .constant(options))
-                DockCardSettingsContent(module: .timers, options: .constant(options), showsAdvanced: true)
+                DockCardSettingsContent(module: .timers, options: .constant(options), openFeature: {})
+                DockCardSettingsContent(module: .generator, options: .constant(DockCardOptions()))
             }.padding(24).frame(width: 680)
                 .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
             name: russian ? "card-ru" : "card-en", dark: dark
@@ -68,7 +78,7 @@ private func recordGalleryPreview(dark: Bool, russian: Bool) {
     selection.clockFormat = .twentyFourHour
     AppLocalization.$override.withValue(russian ? .russian : .english) {
         snapshotPanel(
-            VStack {
+            VStack(alignment: .leading) {
                 WidgetPreview(
                     kind: .digitalClock,
                     size: .medium,

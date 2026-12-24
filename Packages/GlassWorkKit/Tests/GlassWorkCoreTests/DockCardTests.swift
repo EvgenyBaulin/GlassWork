@@ -25,8 +25,16 @@ struct DockCardTests {
         #expect(dock.cardOptions(for: .calendar) == DockCardOptions())
         context.cardOptions.opensCardOnClick = true
         #expect(DockWidgetClick.resolve(.timers, context: context, at: .now) == .showCard)
-        dock.resetCard(.timers)
+        dock.cardOptions[ModuleID.timers.rawValue] = DockCardOptions()
         #expect(dock.cardOptions(for: .timers) == DockCardOptions())
+    }
+
+    @Test func timerMinutesAreClamped() throws {
+        for (stored, expected) in [(0, 1), (99999, 1440)] {
+            let data = Data("{\"timerMinutes\":\(stored)}".utf8)
+            let options = try JSONDecoder().decode(DockCardOptions.self, from: data)
+            #expect(options.timerMinutes == expected)
+        }
     }
 
     @Test func resetSaveReloadPreservesUnknownFields() throws {
@@ -39,13 +47,14 @@ struct DockCardTests {
         """
         try Data(jsonText.utf8).write(to: url)
         let file = SettingsFile(url: url)
-        var settings = try #require(file.load())
+        var settings = try #require(try file.load())
         #expect(settings.dock.cardOptions(for: .timers).timerMinutes == 7)
-        settings.dock.resetCard(.timers)
+        settings.dock.cardOptions[ModuleID.timers.rawValue] = DockCardOptions()
         try file.save(settings)
-        let loaded = try #require(file.load())
+        let loaded = try #require(try file.load())
         #expect(loaded.dock.cardOptions(for: .timers) == DockCardOptions())
-        let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let saved = try Data(contentsOf: url)
+        let json = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
         let dock = try #require(json["dock"] as? [String: Any])
         let cards = try #require(dock["cardOptions"] as? [String: [String: Any]])
         #expect(cards["timers"]?["future"] as? Int == 9)
@@ -83,7 +92,7 @@ extension DockCardTests {
         settings.dock.cardOptions[ModuleID.timers.rawValue] = own
         settings.dock.sharedCardActions.timerMinutes = 9
         #expect(settings.dock.cardOptions(for: .timers).timerMinutes == 7)
-        settings.dock.resetCard(.timers)
+        settings.dock.cardOptions[ModuleID.timers.rawValue] = DockCardOptions()
         let copy = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
         #expect(copy.dock.cardOptions(for: .timers).timerMinutes == 9)
         var context = DockWidgetContext()

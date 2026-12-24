@@ -12,10 +12,11 @@ public extension DockPosition {
 }
 
 public extension ModuleID {
-    /// What a click on this widget in the Dock does, for Settings.
-    var dockClickTitle: String {
-        switch self {
-        case .timers: loc("Click: start 25 min")
+    /// What a click on this widget in the Dock does, with its card's actions.
+    func dockClickTitle(_ options: DockCardOptions = DockCardOptions()) -> String {
+        if options.opensCardOnClick, hasDockCard { return loc("Click: open card") }
+        return switch self {
+        case .timers: loc("Click: start \(options.timerMinutes) min")
         case .stopwatch: loc("Click: start or stop")
         case .nowPlaying: loc("Click: play or pause")
         case .devServers: loc("Click: open in browser")
@@ -482,7 +483,11 @@ public struct DockView: View {
         if case let .stack(stack) = item {
             stackTitle = StackTile.title(stack, files: state.files[stack.path] ?? [])
         }
-        return DockLabelText.of(item, stackTitle: stackTitle)
+        var options = DockCardOptions()
+        if case let .widget(module) = item {
+            options = settings.cardOptions(for: module)
+        }
+        return DockLabelText.of(item, stackTitle: stackTitle, options: options)
     }
 
     @ViewBuilder

@@ -15,7 +15,6 @@ public struct WidgetsSetupSection<Options: View>: View {
     private let now: Date?
     private let loadDesktopCounts: (() async -> [WidgetKind: Int])?
     private let options: () -> Options
-    private let featureOptions: ((WidgetKind) -> AnyView)?
     @State private var category = WidgetCategory.all
     @State private var selection: WidgetKind?
     @State private var sizes: [WidgetKind: WidgetSize]
@@ -41,7 +40,6 @@ public struct WidgetsSetupSection<Options: View>: View {
         loadDesktopCounts: (() async -> [WidgetKind: Int])? = nil,
         selection: WidgetKind? = nil,
         sizes: [WidgetKind: WidgetSize] = [:],
-        featureOptions: ((WidgetKind) -> AnyView)? = nil,
         @ViewBuilder options: @escaping () -> Options
     ) {
         self.store = store
@@ -55,7 +53,6 @@ public struct WidgetsSetupSection<Options: View>: View {
         self.now = now
         self.loadDesktopCounts = loadDesktopCounts
         self.options = options
-        self.featureOptions = featureOptions
         _desktopCounts = State(initialValue: desktopCounts)
         _selection = State(initialValue: selection)
         _sizes = State(initialValue: sizes)
@@ -127,11 +124,7 @@ public struct WidgetsSetupSection<Options: View>: View {
                         player: player
                     )
                 } else {
-                    if let selection, let featureOptions {
-                        featureOptions(selection)
-                    } else {
-                        options()
-                    }
+                    options()
                     HStack {
                         Spacer()
                         Button(loc("Done")) { showsOptions = false }.keyboardShortcut(.defaultAction)

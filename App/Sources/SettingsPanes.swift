@@ -6,54 +6,41 @@ struct WidgetsPane: View {
     let store: SettingsStore
     let personal: PersonalWidgetStore
     let activity: ActivityStore
-    var kind: WidgetKind?
     @State private var endpointText = ""
 
     var body: some View {
         Form {
-            if kind == nil { WidgetRefreshSection(store: store) }
-            if shows([.photoFrame, .onThisDay, .birthdays, .skyClock, .daylight]) {
-                PersonalWidgetsSection(store: store, personal: personal)
-            }
-            if kind == nil || kind == .wordOfDay { WordOfDaySection(store: store) }
-            if shows([.screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed]) {
-                ScreenTimeSection(store: store, activity: activity)
-            }
-            if kind == nil || kind == .git { GitWidgetSection(store: store) }
-            if kind == nil || kind == .commands { CommandsSection(store: store, activity: activity) }
-            if kind == nil || kind == .endpoints { endpoints }
-        }
-        .formStyle(.grouped)
-    }
-
-    private func shows(_ kinds: [WidgetKind]) -> Bool {
-        kind.map { kinds.contains($0) } ?? true
-    }
-
-    private var endpoints: some View {
-        Section(loc("Endpoints")) {
-            KeyboardNavigationRows(store.settings.widgets.endpoints) { endpoint in
-                EndpointEditor(endpoint: endpoint) { change in
-                    store.update { settings in
-                        guard let index = settings.widgets.endpoints.firstIndex(where: { $0.id == endpoint.id })
-                        else { return }
-                        if let change {
-                            settings.widgets.endpoints[index] = change
-                        } else {
-                            settings.widgets.endpoints.remove(at: index)
+            WidgetRefreshSection(store: store)
+            PersonalWidgetsSection(store: store, personal: personal)
+            WordOfDaySection(store: store)
+            ScreenTimeSection(store: store, activity: activity)
+            GitWidgetSection(store: store)
+            CommandsSection(store: store, activity: activity)
+            Section(loc("Endpoints")) {
+                KeyboardNavigationRows(store.settings.widgets.endpoints) { endpoint in
+                    EndpointEditor(endpoint: endpoint) { change in
+                        store.update { settings in
+                            guard let index = settings.widgets.endpoints.firstIndex(where: { $0.id == endpoint.id })
+                            else { return }
+                            if let change {
+                                settings.widgets.endpoints[index] = change
+                            } else {
+                                settings.widgets.endpoints.remove(at: index)
+                            }
                         }
                     }
                 }
-            }
-            HStack {
-                TextField("https://", text: $endpointText)
-                Button(loc("Add")) {
-                    guard let url = URL(string: endpointText), url.scheme != nil else { return }
-                    store.update { $0.widgets.endpoints.append(Endpoint(url: url)) }
-                    endpointText = ""
+                HStack {
+                    TextField("https://", text: $endpointText)
+                    Button(loc("Add")) {
+                        guard let url = URL(string: endpointText), url.scheme != nil else { return }
+                        store.update { $0.widgets.endpoints.append(Endpoint(url: url)) }
+                        endpointText = ""
+                    }
                 }
             }
         }
+        .formStyle(.grouped)
     }
 }
 
@@ -235,7 +222,8 @@ private extension DockPane {
                     Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
                     Text(module.title)
                     Spacer()
-                    Text(module.dockClickTitle).font(.caption).foregroundStyle(.secondary)
+                    Text(module.dockClickTitle(store.settings.dock.cardOptions(for: module)))
+                        .font(.caption).foregroundStyle(.secondary)
                     Button { setWidgets(DockLayout.moving(module, by: -1, in: widgets)) } label: {
                         Image(systemName: "chevron.up")
                     }

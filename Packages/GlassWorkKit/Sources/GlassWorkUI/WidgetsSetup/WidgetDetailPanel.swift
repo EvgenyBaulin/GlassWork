@@ -12,6 +12,7 @@ struct WidgetDetailPanel: View {
     let chooseSize: (WidgetSize) -> Void
     let openOptions: () -> Void
     @State private var previewSelection = WidgetInstanceSelection()
+    @Environment(\.panelActions) private var actions
 
     private var weather: WeatherSettings {
         store.settings.weather
@@ -40,21 +41,7 @@ struct WidgetDetailPanel: View {
                 .font(.system(size: 11.5))
                 .foregroundStyle(Color.primary.opacity(0xB8 / 255))
                 .fixedSize(horizontal: false, vertical: true)
-            if [
-                .calendarMonth,
-                .upNext,
-                .endsIn,
-                .todayAtAGlance,
-                .todo,
-                .rates,
-                .weather,
-                .clock,
-                .numeralsClock,
-                .minimalClock,
-                .flipClock,
-                .digitalClock,
-                .modularClock,
-            ].contains(kind) {
+            if WidgetPreviewOptions.applies(to: kind) {
                 WidgetPreviewOptions(kind: kind, snapshot: snapshot, selection: $previewSelection)
             }
             dataRows
@@ -82,13 +69,26 @@ struct WidgetDetailPanel: View {
     @ViewBuilder
     private var dataRows: some View {
         if kind.hasWidgetOptions {
-            Text(loc("Data")).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(SetupStyle.dataTitle)
-            row(loc("Options")) {
-                Button(loc("Open…"), action: openOptions).buttonStyle(.bordered).controlSize(.small)
+            optionsRow(openOptions)
+            if [.todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock]
+                .contains(kind)
+            {
+                Text(loc("Shared settings apply here. To override one desktop widget, use Edit Widget on the desktop."))
+                    .font(.system(size: 11)).foregroundStyle(SetupStyle.note).fixedSize(
+                        horizontal: false,
+                        vertical: true
+                    )
             }
-            Text(loc("Shared settings apply here. To override one desktop widget, use Edit Widget on the desktop."))
-                .font(.system(size: 11)).foregroundStyle(SetupStyle.note)
-                .fixedSize(horizontal: false, vertical: true)
+        } else if let module = kind.featurePageModule {
+            optionsRow { actions.openSettings(module) }
+        }
+    }
+
+    @ViewBuilder
+    private func optionsRow(_ open: @escaping () -> Void) -> some View {
+        Text(loc("Data")).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(SetupStyle.dataTitle)
+        row(loc("Options")) {
+            Button(loc("Open…"), action: open).buttonStyle(.bordered).controlSize(.small)
         }
     }
 

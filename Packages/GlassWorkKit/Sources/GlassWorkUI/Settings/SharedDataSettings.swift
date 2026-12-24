@@ -3,6 +3,11 @@ import SwiftUI
 
 /// Shared feature settings from the gallery and Dock.
 struct SharedDataSettings: View {
+    /// The features this sheet has a section for.
+    static let modules: Set<ModuleID> = [
+        .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
+    ]
+
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore?
@@ -10,7 +15,6 @@ struct SharedDataSettings: View {
     var weather: WeatherStore?
     var everyday: EverydayStore?
     var player: NowPlayingStore?
-    var monitor: SystemMonitor?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -37,18 +41,8 @@ struct SharedDataSettings: View {
                     KeepAwakeSettingsSection(store: store, everyday: everyday)
                 } else if module == .todos, let agenda {
                     TodoListSection(agenda: agenda, store: store)
-                } else if [.calendar, .endsIn].contains(module), let agenda {
+                } else if let agenda {
                     CalendarChoiceSection(agenda: agenda, store: store)
-                } else if ModuleOptionSpec.rows(for: module).isEmpty, let monitor {
-                    DockWidgetCard(module: module, monitor: monitor)
-                } else if ModuleOptionSpec.rows(for: module).isEmpty {
-                    SettingsGroup(loc("Data")) {
-                        SettingsRow(loc("This feature uses shared data and has no additional display options."))
-                    }
-                } else {
-                    Form { ModuleOptionRows(module: module, store: store) }
-                        .formStyle(.grouped)
-                        .frame(minHeight: 450)
                 }
             }
             HStack {

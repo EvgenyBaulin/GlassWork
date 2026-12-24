@@ -12,6 +12,11 @@ public extension ModuleID {
         self != .stopwatch
     }
 
+    /// Whether a click can do something other than opening the card, so the card can be told to open instead.
+    var hasQuickDockAction: Bool {
+        [.timers, .nowPlaying, .counter, .devServers, .calendar, .endsIn].contains(self)
+    }
+
     /// Cards that exist only in the Dock: no menu bar item, Hub tile or panel shortcut.
     var isDockOnly: Bool {
         switch self {
@@ -64,8 +69,6 @@ public enum DockWidgetClick: Sendable, Equatable {
     case incrementCounter
     case open(URL)
 
-    /// What a click starts when no timer is running.
-    public static let timerSeconds = 25.0 * 60
     /// How early a call can be joined from the Dock.
     public static let joinWindow = 5.0 * 60
 

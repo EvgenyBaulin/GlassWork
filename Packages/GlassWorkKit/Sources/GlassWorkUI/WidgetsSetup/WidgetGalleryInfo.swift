@@ -50,8 +50,27 @@ extension WidgetKind {
         }
     }
 
-    /// Every feature has the same route from its gallery detail and Dock card.
-    var hasWidgetOptions: Bool { true }
+    /// Whether the old widget settings hold choices for this widget.
+    var hasWidgetOptions: Bool {
+        switch self {
+        case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
+             .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
+             .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
+             .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays, .nowPlaying, .lyrics:
+            true
+        default:
+            false
+        }
+    }
+
+    /// A widget with no choices of its own leads to the page of the feature it shows, where there is one.
+    var featurePageModule: ModuleID? {
+        if hasWidgetOptions { return nil }
+        return switch self {
+        case .yearInDots, .weekend, .progress, .focusTime, .github, .githubReviews, .githubActions, .contributions: nil
+        default: module
+        }
+    }
 
     /// One line under the name in the gallery.
     var gallerySummary: String {
@@ -145,9 +164,7 @@ extension WidgetKind {
         case .weather: .weather
         case .nowPlaying, .lyrics: .nowPlaying
         case .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock: .worldClocks
-        case .photoFrame, .onThisDay, .birthdays, .wordOfDay, .git, .commands, .endpoints, .skyClock, .daylight,
-             .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed: nil
-        default: module
+        default: nil
         }
     }
 }

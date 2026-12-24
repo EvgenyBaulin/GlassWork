@@ -467,7 +467,7 @@ extension DockController {
         updateReveal()
     }
 
-    private func customizeCard(_ module: ModuleID) {
+    func customizeCard(_ module: ModuleID) {
         model.closePanels()
         let window = cardSettingsWindow ?? NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 720, height: 640),
@@ -478,7 +478,7 @@ extension DockController {
         window.contentView = NSHostingView(rootView: DockCardSettings(
             module: module, store: model.store, monitor: model.monitor,
             close: { [weak window] in window?.close() }
-        ).environment(\.panelActions, model.actions))
+        ).environment(\.panelActions, model.actions).appLocale())
         if cardSettingsWindow == nil { window.center() }
         cardSettingsWindow = window
         NSApp.activate()
