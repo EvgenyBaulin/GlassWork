@@ -75,13 +75,17 @@ struct DeveloperSettingsContent: View {
     @ViewBuilder private var data: some View {
         if let store, [.git, .docker, .devServers].contains(module) {
             SettingsGroup(loc("Data")) {
-                ForEach(ModuleOptionSpec.rows(for: module)) { spec in
+                let specs = ModuleOptionSpec.rows(for: module)
+                ForEach(specs) { spec in
+                    if spec.id != specs.first?.id { SettingsDivider() }
                     specRow(spec, store: store)
-                    if module == .docker { SettingsDivider() }
-                    if module == .git, spec.key == DeveloperOptions.Key.autoDiscover { SettingsDivider() }
                 }
-                if module == .docker { dockerTool(store) }
+                if module == .docker {
+                    SettingsDivider()
+                    dockerTool(store)
+                }
                 if module == .devServers {
+                    SettingsDivider()
                     SettingsRow(loc("Open in")) {
                         BrowserPicker(selection: option(store, DeveloperOptions.Key.openIn)) {
                             set(store, DeveloperOptions.Key.openIn, $0)
@@ -111,6 +115,11 @@ struct DeveloperSettingsContent: View {
                     choices.map { ($0.value, loc(String.LocalizationValue($0.title))) },
                     selection: value
                 )
+            }
+        case let .text(placeholder):
+            SettingsRow(spec.localizedTitle) {
+                TextField("", text: value, prompt: Text(verbatim: placeholder))
+                    .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 260)
             }
         default:
             OptionRow(spec: spec, store: store)

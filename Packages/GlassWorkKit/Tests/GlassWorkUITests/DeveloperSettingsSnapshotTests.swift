@@ -20,13 +20,14 @@ struct DeveloperSettingsSnapshotTests {
                 runtime: "iOS 26.1",
                 isBooted: false
             )]
+            let repositories = (data.git?.repositories ?? []).prefix(2).map(\.path).joined(separator: "\n")
             let view = DeveloperSettingsContent(module: module, values: .constant([
-                "shownRepositories": "/Developer/Website\n/Developer/Library", "containerStatus": "stopped",
+                "shownRepositories": repositories, "containerStatus": "stopped",
                 "containerProjects": "website", "serverProjects": "website", "allowedPorts": "3000\n8080",
                 "githubRepositories": "example/website", "favouriteDevices": "missing-device",
                 "simulatorRuntimes": "iOS 26.1",
             ]), showsAdvanced: true, snapshot: data, store: Self.store())
-                .padding(24).frame(width: 720)
+                .padding(24).frame(width: 720).fixedSize(horizontal: false, vertical: true)
                 .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US"))
             snapshotPanel(view, name: "\(module.rawValue)-\(russian ? "ru" : "en")", dark: dark, testName: "settings")
         }
