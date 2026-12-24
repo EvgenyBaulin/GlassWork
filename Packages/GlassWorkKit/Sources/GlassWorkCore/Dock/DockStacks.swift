@@ -217,17 +217,33 @@ public struct DockFolderReader: Sendable {
         let values = try? url.resourceValues(forKeys: keys)
         let name = url.lastPathComponent
         let isPartial = DockFiles.isPartial(name: name)
+        // Safari's download is a package: its own size and date stay put while the file inside grows.
+        let inside = isPartial && values?.isDirectory == true ? contents(of: url) : nil
         return DockFile(
             path: url.path(percentEncoded: false),
             name: DockFiles.displayName(of: name),
-            size: Int64(values?.fileSize ?? 0),
+            size: inside?.size ?? Int64(values?.fileSize ?? 0),
             added: values?.addedToDirectoryDate ?? values?.creationDate ?? .distantPast,
             // Safari's download is a package, and still counts as a file.
             isFolder: values?.isDirectory == true && !isPartial,
             isDownloading: isPartial,
             progress: isPartial ? DockFiles.progress(fromAttribute: attribute(of: url)) : nil,
-            modified: values?.contentModificationDate,
+            modified: [values?.contentModificationDate, inside?.modified].compactMap(\.self).max(),
             created: values?.creationDate
+        )
+    }
+
+    /// The size and latest write of the files directly inside a folder.
+    private func contents(of folder: URL) -> (size: Int64, modified: Date?) {
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folder,
+            includingPropertiesForKeys: Array(keys)
+        )) ?? []
+        let values = files.compactMap { try? $0.resourceValues(forKeys: keys) }
+        return (
+            values.reduce(0) { $0 + Int64($1.fileSize ?? 0) },
+            values.compactMap(\.contentModificationDate).max()
         )
     }
 

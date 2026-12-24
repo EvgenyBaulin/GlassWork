@@ -9646,6 +9646,16 @@
         }
       }
     },
+    "Copying files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идёт копирование файлов"
+          }
+        }
+      }
+    },
     "Core %lld: %@" : {
       "localizations" : {
         "ru" : {
@@ -12951,6 +12961,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заполнить"
+          }
+        }
+      }
+    },
+    "Files that failed in total: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего не удалось перенести файлов: %lld"
           }
         }
       }
@@ -31141,6 +31161,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переключение звука на них и заряд их батарей"
+          }
+        }
+      }
+    },
+    "The system Dock could not be restored. Choose Restore System Dock in the Dock settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось восстановить системный Dock. Нажмите «Восстановить системный Dock» в настройках Dock."
           }
         }
       }

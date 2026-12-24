@@ -54,6 +54,16 @@ public struct DockMinimizedList: Equatable, Sendable {
     }
 }
 
+/// When an app that did not answer a scan is asked again.
+public enum DockScanRetry {
+    private static let delays: [Duration] = [.seconds(2), .seconds(10), .seconds(30)]
+
+    /// Nil after the last try: a hung app is not polled for ever, and its next notification starts over.
+    public static func delay(afterTimeouts count: Int) -> Duration? {
+        delays.indices.contains(count - 1) ? delays[count - 1] : nil
+    }
+}
+
 /// Where minimised windows show: in their own section, or counted on the app's tile.
 public struct DockMinimizedSection: Equatable, Sendable {
     public var section: [DockMinimizedWindow]

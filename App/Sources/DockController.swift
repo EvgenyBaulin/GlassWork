@@ -70,7 +70,7 @@ final class DockController {
     }
 
     private var cardDismissal: TransientDismissal?
-    private lazy var folders = DockFolders { [weak self] in self?.state.files = $0 }
+    lazy var folders = DockFolders { [weak self] in self?.state.files = $0 }
 
     /// Long enough for icons to settle before the window closes in around them.
     private static let shrinkDelay = Duration.milliseconds(300)
@@ -99,7 +99,7 @@ final class DockController {
         }
         state.settings = settings
         revealTiming = SystemDock.revealTiming
-        watchPointer(!model.pauseReasons.isPaused)
+        folders.setPaused(model.pauseReasons.isPaused)
         folders.watch(settings.foldersToRead)
         refreshRunning()
         refreshRunningApps()
@@ -109,8 +109,7 @@ final class DockController {
 
     /// Runs on quit, and the saved values also restore after a crash on the next launch.
     func restoreSystemDock() {
-        SystemDockGuard.stopWatchdog()
-        SystemDock.restore()
+        SystemDockGuard.restore()
     }
 
     private func open() {
@@ -202,7 +201,7 @@ final class DockController {
         fullScreen.stop()
         isFullScreenFront = false
         coveredDisplays = []
-        watchPointer(false)
+        pointerWatcher.stop()
         cancelRevealWakeup()
         reveal = DockRevealState()
         folders.watch([])
@@ -224,8 +223,10 @@ final class DockController {
         window = nil
         requested = .rest
         space = .rest
-        SystemDockGuard.stopWatchdog()
-        SystemDock.restore()
+        if !SystemDockGuard.restore() {
+            AppToast
+                .show(loc("The system Dock could not be restored. Choose Restore System Dock in the Dock settings."))
+        }
     }
 
     private func click(_ module: ModuleID) {
