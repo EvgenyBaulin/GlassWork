@@ -28,8 +28,8 @@ struct TimeContext {
     func date(_ style: Date.FormatStyle) -> String {
         guard clockOptions.showsDate else { return "" }
         guard snapshot.usesSelectedClockCity == true || !clockOptions.primaryCityID.isEmpty
-        else { return now.formatted(style.regional) }
-        var regional = style.regional
+        else { return now.formatted(style.inAppLanguage) }
+        var regional = style.inAppLanguage
         regional.timeZone = ClockPlace.primary(snapshot).zone
         return now.formatted(regional)
     }
@@ -105,7 +105,7 @@ struct AnalogClockWidget: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(context.longDate).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-            Text(verbatim: "\(loc("Local")) · \(here.utcOffset(at: context.now))")
+            Text(verbatim: ClockPlace.joined(loc("Local"), here.utcOffset(at: context.now)))
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
         }
@@ -187,7 +187,7 @@ struct NumeralsClockWidget: View {
                     orange(weekday)
                     Text(context.date(.dateTime.month(.wide).day())).font(.system(size: 13))
                     Spacer(minLength: 0)
-                    Text(verbatim: "\(here.name) · \(here.utcOffset(at: now))")
+                    Text(verbatim: ClockPlace.joined(here.name, here.utcOffset(at: now)))
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
@@ -207,7 +207,7 @@ struct NumeralsClockWidget: View {
                 if context.cities.isEmpty {
                     NoCitiesHint()
                 }
-                Text(verbatim: "\(context.longDate) · \(here.name)")
+                Text(verbatim: ClockPlace.joined(context.longDate, here.name))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -218,7 +218,7 @@ struct NumeralsClockWidget: View {
                 VStack(alignment: .leading, spacing: 5) {
                     ClockFigure(place: here, now: now, size: 50)
                     orange(context.longDate.uppercased())
-                    Text(verbatim: "\(context.weekAndDay) · \(here.name)")
+                    Text(verbatim: ClockPlace.joined(context.weekAndDay, here.name))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -438,7 +438,7 @@ struct FlipClockWidget: View {
     /// WidgetKit refreshes once a minute, so seconds would be wrong there.
     private var smallCaption: String {
         let date = context.date(.dateTime.month(.abbreviated).day())
-        return context.displaysSeconds ? "\(date) · \(second) \(loc("s"))" : date
+        return context.displaysSeconds ? ClockPlace.joined(date, "\(second) \(loc("s"))") : date
     }
 
     private var weekday: some View {
@@ -492,14 +492,10 @@ struct FlipClockWidget: View {
                     } else {
                         Text(place.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(
-                            verbatim: [place.caption(at: now), place.dayPeriod(at: now)]
-                                .compactMap(\.self)
-                                .joined(separator: " · ")
-                        )
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        Text(verbatim: ClockPlace.joined(place.caption(at: now), place.dayPeriod(at: now)))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
             }

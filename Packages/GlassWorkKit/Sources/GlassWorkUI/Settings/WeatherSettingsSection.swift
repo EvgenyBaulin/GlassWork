@@ -54,10 +54,11 @@ struct WeatherSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                SettingsRow(loc("Search for a city")) {
-                    TextField(loc("Search for a city"), text: $query).textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 250).task(id: query) { await findCities() }
-                }
+                TextField(loc("Search for a city"), text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(loc("Search for a city"))
+                    .padding(.vertical, 6)
+                    .task(id: query) { await findCities() }
                 if searchFailed {
                     SettingsRow(loc("Search is unavailable right now"))
                 }
@@ -116,7 +117,7 @@ struct WeatherSettingsContent: View {
                     ))
                 }
             }
-            SettingsGroup(loc("Advanced")) {
+            SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                     SettingsRow(loc("Refresh every")) {
                         Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {

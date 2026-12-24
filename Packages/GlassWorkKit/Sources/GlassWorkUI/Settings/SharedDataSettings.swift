@@ -5,8 +5,8 @@ import SwiftUI
 struct SharedDataSettings: View {
     /// The features this sheet has a section for.
     static let modules: Set<ModuleID> = [
-        .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
-        .updates, .vpn,
+        .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake, .aiUsage,
+        .git, .docker, .devServers, .github, .simulators, .updates, .vpn,
     ]
 
     let module: ModuleID
@@ -17,6 +17,7 @@ struct SharedDataSettings: View {
     var everyday: EverydayStore?
     var netGuard: NetGuardController?
     var player: NowPlayingStore?
+    var snapshot: WidgetSnapshot?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -30,6 +31,10 @@ struct SharedDataSettings: View {
                     ))
                 } else if module == .vpn, let netGuard {
                     NetGuardSettingsSection(controller: netGuard)
+                } else if module == .aiUsage {
+                    AIUsageSettingsSection(store: store, reading: snapshot?.aiUsage)
+                } else if DeveloperSettingsSection.modules.contains(module) {
+                    DeveloperSettingsSection(module: module, store: store, snapshot: snapshot)
                 } else if module == .rates {
                     RatesSettingsContent(
                         settings: Binding(get: { store.settings.rates }, set: { value in

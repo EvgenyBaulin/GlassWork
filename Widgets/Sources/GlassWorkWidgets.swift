@@ -349,13 +349,13 @@ struct EndpointsKindWidget: Widget {
 
 struct GithubReviewsKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.githubReviews)
+        instanceConfiguration(.githubReviews, intent: RemoteRepositoryWidgetIntent.self)
     }
 }
 
 struct GithubActionsKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.githubActions)
+        instanceConfiguration(.githubActions, intent: RemoteRepositoryWidgetIntent.self)
     }
 }
 
@@ -457,25 +457,25 @@ struct RatesKindWidget: Widget {
 
 struct GitKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.git)
+        instanceConfiguration(.git, intent: GitWidgetIntent.self)
     }
 }
 
 struct DevServersKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.devServers)
+        instanceConfiguration(.devServers, intent: ServerWidgetIntent.self)
     }
 }
 
 struct ContainersKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.containers)
+        instanceConfiguration(.containers, intent: ContainerWidgetIntent.self)
     }
 }
 
 struct AIUsageKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.aiUsage)
+        instanceConfiguration(.aiUsage, intent: UsageWidgetIntent.self)
     }
 }
 
@@ -535,7 +535,7 @@ struct BirthdaysKindWidget: Widget {
 
 struct GitHubKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.github)
+        instanceConfiguration(.github, intent: RemoteRepositoryWidgetIntent.self)
     }
 }
 

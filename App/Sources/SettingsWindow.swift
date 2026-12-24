@@ -378,7 +378,9 @@ struct ModulePane: View {
                     weather: monitor.weather,
                     everyday: monitor.everyday,
                     player: monitor.nowPlaying,
-                    aiUsage: monitor.developer.aiUsage
+                    aiUsage: monitor.developer.aiUsage,
+                    developerSnapshot: DeveloperSettingsSection.modules.contains(module)
+                        ? monitor.widgetSnapshot(for: [.git, .containers, .devServers, .github]) : nil
                 )
                 ModuleOptionRows(module: module, store: store)
             }

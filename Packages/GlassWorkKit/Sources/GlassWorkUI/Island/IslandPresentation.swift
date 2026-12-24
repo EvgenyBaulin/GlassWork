@@ -212,7 +212,8 @@ struct IslandPresentation {
                 }
             }].compactMap(\.self).joined(separator: " · ")
         case let .nowPlaying(session):
-            [session.track.artist, session.track.album].compactMap(\.self).joined(separator: " — ")
+            [session.track.artist, event.context.nowPlayingOptions.showsAlbum ? session.track.album : nil]
+                .compactMap(\.self).joined(separator: " — ")
         case let .copied(entry):
             [entry.appName.map { loc("from \($0)") }, Format.size(Double(entry.byteCount))]
                 .compactMap(\.self).joined(separator: " · ")

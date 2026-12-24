@@ -183,6 +183,7 @@ public struct AIUsageReading: Codable, Sendable, Equatable {
     /// Tools found on this Mac, in display order.
     public let tools: [AIToolUsage]
     public let readAt: Date
+    public var presentation: AIUsagePresentation?
     /// Tools switched off in Settings; they are neither shown nor listed as missing.
     public private(set) var disabled: [AITool]?
     /// The tool the widget was told to lead with. Part of the reading, so the sandboxed widget follows it too.
@@ -207,6 +208,7 @@ public struct AIUsageReading: Codable, Sendable, Equatable {
     /// The same reading over other tools, with everything Settings added to it.
     private func with(tools: [AIToolUsage]) -> AIUsageReading {
         var reading = AIUsageReading(tools: tools, readAt: readAt)
+        reading.presentation = presentation
         reading.warnShare = warnShare
         reading.disabled = disabled
         reading.widgetTool = widgetTool
@@ -296,6 +298,7 @@ public extension AIUsageReading {
             return kept
         }
         var reading = AIUsageReading(tools: merged, readAt: readAt)
+        reading.presentation = presentation
         reading.warnShare = warnShare
         reading.widgetTool = widgetTool
         return reading

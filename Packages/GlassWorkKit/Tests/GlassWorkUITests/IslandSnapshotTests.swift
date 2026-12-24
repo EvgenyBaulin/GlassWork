@@ -461,6 +461,32 @@ struct IslandSnapshotTests {
         }
     }
 
+    /// The Now Playing display options apply to the opened island too.
+    @Test func nowPlayingDisplayOptions() {
+        var display = NowPlayingOptions()
+        display.showsSource = false
+        display.showsAlbum = false
+        display.showsProgress = false
+        display.textSize = .large
+        var input = IslandSamples.input(.nowPlaying)
+        input.nowPlayingOptions = display
+        for dark in [true, false] {
+            let store = IslandStore()
+            store.update(input: input, now: islandNow)
+            store.lifecycle.clicked()
+            render(store, name: "now-playing-options", dark: dark, height: 260)
+        }
+    }
+
+    @Test func nowPlayingSubtitleFollowsTheAlbumOption() {
+        var input = IslandSamples.input(.nowPlaying)
+        input.nowPlayingOptions.showsAlbum = false
+        let store = IslandStore()
+        store.update(input: input, now: islandNow)
+        let subtitles = store.queue.events.map { IslandPresentation(event: $0, now: islandNow).subtitle }
+        #expect(subtitles == ["ZincWolf"])
+    }
+
     @Test func rainChartHover() throws {
         let rain = try #require(IslandRain.reading(from: IslandSamples.rainReport, now: islandNow))
         for dark in [true, false] {

@@ -11,6 +11,7 @@ struct ModuleOptions: View {
     let everyday: EverydayStore
     let player: NowPlayingStore
     let aiUsage: AIUsageReading?
+    var developerSnapshot: WidgetSnapshot?
 
     var body: some View {
         switch module {
@@ -29,9 +30,9 @@ struct ModuleOptions: View {
         case .deviceBatteries: DeviceChoiceSection(store: store)
         case .appearance: AppearanceOptions(store: store)
         case .aiUsage:
-            AIToolStatusSection(reading: aiUsage)
-            AISourceFolderSection(store: store)
-            DeveloperOptionsSection(module: module, store: store)
+            AIUsageSettingsSection(store: store, reading: aiUsage)
+        case _ where DeveloperSettingsSection.modules.contains(module):
+            DeveloperSettingsSection(module: module, store: store, snapshot: developerSnapshot)
         case _ where ModuleID.developerCollected.contains(module):
             DeveloperOptionsSection(module: module, store: store)
         default: EmptyView()

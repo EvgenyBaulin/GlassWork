@@ -56,7 +56,8 @@ extension WidgetKind {
         case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
              .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
-             .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays, .nowPlaying, .lyrics:
+             .wordOfDay, .git, .aiUsage, .containers, .devServers, .github, .githubReviews, .githubActions, .photoFrame,
+             .onThisDay, .birthdays, .nowPlaying, .lyrics:
             true
         default:
             false
@@ -159,6 +160,11 @@ extension WidgetKind {
         switch self {
         case .calendarMonth, .upNext, .todayAtAGlance: .calendar
         case .endsIn: .endsIn
+        case .git: .git
+        case .aiUsage: .aiUsage
+        case .containers: .docker
+        case .devServers: .devServers
+        case .github, .githubReviews, .githubActions: .github
         case .rates: .rates
         case .todo: .todos
         case .weather: .weather

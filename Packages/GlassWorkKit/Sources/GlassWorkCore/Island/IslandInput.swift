@@ -30,6 +30,8 @@ public struct IslandInput: Sendable, Equatable {
     public var clipboardEntry: ClipboardEntry?
     public var artwork: Data?
     public var outputDevice: String?
+    /// Which parts of the track the opened island shows.
+    public var nowPlayingOptions = NowPlayingOptions()
     /// The caller supplies a thumbnail; building events never reads the history folder.
     public var clipboardPreview: Data?
     public var clipboardImageURL: URL?
@@ -94,6 +96,7 @@ public struct IslandInput: Sendable, Equatable {
         nowPlaying = monitor.nowPlaying.session
         artwork = monitor.nowPlaying.options.showsArtwork ? monitor.nowPlaying.artwork : nil
         outputDevice = monitor.nowPlaying.outputDevice
+        nowPlayingOptions = monitor.nowPlaying.options
         clipboardEntry = monitor.clipboard.history.entries.first
         deviceBatteries = monitor.deviceBatteries
         rain = monitor.weather.isActive ? IslandRain.reading(from: monitor.weather.primaryReport, now: Date()) : nil
