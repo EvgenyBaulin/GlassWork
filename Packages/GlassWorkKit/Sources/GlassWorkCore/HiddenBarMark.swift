@@ -1,42 +1,20 @@
-/// Which mark the hiding separator draws.
+/// The one mark the hiding feature draws: the toggle right of the separators.
 ///
-/// Open, the separator draws a double chevron pointing the way the items go. Collapsed, its arrow brings them
-/// back. From macOS 27 the menu bar draws its own double chevron next to the items it left out, and that one
-/// already shows them, so the separator draws nothing there.
-///
-/// Only the separator a click collapses draws a mark. The always-hidden separator is a boundary to drag items
-/// across and never draws one, so the menu bar shows a single control at a time.
+/// It points left while the items are shown (a click hides them) and right while they are hidden (a click
+/// brings them back). The separators draw nothing, so there is never more than one mark.
 public enum HiddenBarMark {
-    /// The two separators GlassWork puts in the menu bar.
-    public enum Separator: Sendable, Equatable {
-        case hidden
-        case alwaysHidden
+    /// Shown items: the arrow of the way they go when hidden.
+    public static let shown = "chevron.left"
+
+    /// Hidden items: the arrow back.
+    public static let hidden = "chevron.right"
+
+    public static func symbol(isCollapsed: Bool) -> String {
+        isCollapsed ? hidden : shown
     }
 
-    /// The mark `separator` draws in `phase`. `systemDrawsMark` as in `symbol(isCollapsed:systemDrawsMark:)`.
-    public static func symbol(
-        for separator: Separator,
-        phase: HiddenBarPhase,
-        systemDrawsMark: Bool
-    ) -> String? {
-        switch separator {
-        case .alwaysHidden: nil
-        case .hidden: symbol(isCollapsed: phase == .collapsed, systemDrawsMark: systemDrawsMark)
-        }
-    }
-
-    public static let hide = "chevron.right.2"
-
-    public static let show = "chevron.left.2"
-
-    /// `systemDrawsMark`: the menu bar draws its own mark for left-out items (macOS 27 and later).
-    public static func symbol(isCollapsed: Bool, systemDrawsMark: Bool) -> String? {
-        guard isCollapsed else { return hide }
-        return systemDrawsMark ? nil : show
-    }
-
-    /// The count drawn at the separator's right end while items are hidden, as "+3". Nothing while they are
-    /// shown, when none are hidden, or when the count is not known.
+    /// The count drawn before the arrow while items are hidden, as "+3". Nothing while they are shown, when
+    /// none are hidden, or when the count is not known.
     public static func count(_ hidden: Int?, isCollapsed: Bool) -> String? {
         guard isCollapsed, let hidden, hidden > 0 else { return nil }
         return hidden > 99 ? "+99" : "+\(hidden)"
