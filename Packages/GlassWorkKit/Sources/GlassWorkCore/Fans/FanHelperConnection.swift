@@ -4,10 +4,12 @@ import Foundation
 public final class FanHelperConnection: FanHelperClient, ChargeHelperClient, @unchecked Sendable {
     // @unchecked: `connection` is immutable and NSXPCConnection is safe to call from any thread.
     private let connection: NSXPCConnection
+    private let replyTimeout: TimeInterval
 
     /// `onLost` fires when the helper goes away, for any reason.
-    public init(connection: NSXPCConnection, onLost: @escaping @Sendable () -> Void) {
+    public init(connection: NSXPCConnection, replyTimeout: TimeInterval = 45, onLost: @escaping @Sendable () -> Void) {
         self.connection = connection
+        self.replyTimeout = replyTimeout
         connection.remoteObjectInterface = NSXPCInterface(with: FanHelperXPC.self)
         connection.invalidationHandler = onLost
         connection.interruptionHandler = onLost
@@ -52,6 +54,11 @@ public final class FanHelperConnection: FanHelperClient, ChargeHelperClient, @un
         await withCheckedContinuation { continuation in
             // XPC calls either the reply or the error handler, but nothing promises it is only one.
             let once = Once { continuation.resume(returning: $0) }
+            // Fan takeover can legitimately retry for 30 s. Every request is still bounded.
+            let timeout = DispatchWorkItem { [connection] in
+                if once.finish(false) { connection.invalidate() }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + replyTimeout, execute: timeout)
             let proxy = connection.remoteObjectProxyWithErrorHandler { _ in once.finish(false) }
             guard let helper = proxy as? FanHelperXPC else {
                 once.finish(false)
@@ -72,7 +79,8 @@ private final class Once: @unchecked Sendable {
         self.handler = handler
     }
 
-    func finish(_ value: Bool) {
+    @discardableResult
+    func finish(_ value: Bool) -> Bool {
         let isFirst = lock.withLock {
             defer { finished = true }
             return !finished
@@ -80,5 +88,6 @@ private final class Once: @unchecked Sendable {
         if isFirst {
             handler(value)
         }
+        return isFirst
     }
 }

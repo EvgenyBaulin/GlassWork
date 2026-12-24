@@ -81,6 +81,7 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
     private let stateLock = NSLock()
     private var watchdogState: FanWatchdog
     private var armed = false
+    private var sleeping = false
     /// The watchdog has found the app silent and fans must go back, whatever commands are still waiting.
     private var expiryPending = false
     private var tickQueued = false
@@ -184,6 +185,10 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         // A message proves the app is alive even while earlier work still holds the queue.
         withWatchdog { $0.contact(at: now()) }
         queue.async { [self] in
+            if stateLock.withLock({ sleeping }), command?.action != .auto {
+                reply(false)
+                return
+            }
             let succeeded = command.map { service.execute($0) } ?? false
             // Stamped again after the work: taking control can block for seconds.
             withWatchdog { $0.contact(at: now()) }
@@ -217,15 +222,26 @@ public final class FanHelperServer: NSObject, NSXPCListenerDelegate, @unchecked 
         reply(fansArmed)
     }
 
-    /// For the helper's own sleep notice: a Mac must never sleep running from its battery while plugged in.
-    /// A paused charge may stay; its long silence limit ends it during a long sleep.
-    public func systemWillSleep() {
-        queue.sync {
-            guard chargingArmed, !chargeOutput.adapterOn, let charging else { return }
-            if charging.reconnectAdapter() {
+    /// For the helper's own sleep notice: fans go back to the system, and a Mac must never sleep running from its
+    /// battery while plugged in. A paused charge may stay; its long silence limit ends it during a long sleep.
+    /// Returns false when a fan could not be confirmed in Auto.
+    @discardableResult
+    public func systemWillSleep() -> Bool {
+        stateLock.withLock { sleeping = true }
+        requestFanRestore()
+        return queue.sync {
+            stateLock.withLock { expiryPending = false }
+            fansArmed = !service.restoreAuto()
+            // The adapter is reconnected even when a fan would not go back.
+            if chargingArmed, !chargeOutput.adapterOn, let charging, charging.reconnectAdapter() {
                 chargeOutput.adapterOn = true
             }
+            return !fansArmed
         }
+    }
+
+    public func systemDidWake() {
+        stateLock.withLock { sleeping = false }
     }
 
     private func clientLeft(_ connection: Int) {

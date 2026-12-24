@@ -58,6 +58,10 @@ extension SystemMonitor {
             data.calendarEvents = agenda.widgetEvents
             data.month = agenda.widgetMonth
             data.loadedCalendarIDs = agenda.loadedWidgetCalendarIDs
+            if kinds.contains(.calendarMonth) {
+                let identifiers = Set(agenda.calendars.filter(agenda.calendarOptions.shows).map(\.id))
+                snapshot.calendarEventDays = agenda.widgetMonth?.days(for: identifiers, at: snapshot.date)
+            }
         }
         if kinds.contains(.todo) {
             data.reminderLists = agenda.reminderLists
