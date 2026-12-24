@@ -14,7 +14,7 @@ struct DigitalClockWidget: View {
 
     private func dateText(_ style: Date.FormatStyle) -> String {
         guard options.showsDate else { return "" }
-        var style = style.regional
+        var style = style.inAppLanguage
         style.timeZone = localZone
         return now.formatted(style)
     }
@@ -178,7 +178,13 @@ struct DigitalClockWidget: View {
         FrameLayout(size: .medium, give: CGSize(width: 8, height: 0)) { shift in
             date(11, tracking: 0.44, y: 18)
             clock(72, x: 16, y: 34, limit: 332 + shift.wide)
-            FrameText(text: "\(localCity) · \(utcText)", x: 16, y: 140 + shift.high, size: 11, color: ink.faint)
+            FrameText(
+                text: ClockPlace.joined(localCity, utcText),
+                x: 16,
+                y: 140 + shift.high,
+                size: 11,
+                color: ink.faint
+            )
             FrameText(
                 text: loc("Day \(Format.percent(dayShare))"), x: 268 + shift.wide, y: 140 + shift.high, size: 11,
                 weight: .semibold,
@@ -235,7 +241,7 @@ struct DigitalClockWidget: View {
             date(12, tracking: 0.48, y: 20)
             clock(116, x: 16, y: 40, limit: 356)
             FrameText(
-                text: weekDay + " · " + localCity, x: 16, y: 200, size: 14, color: ink.normal
+                text: ClockPlace.joined(weekDay, localCity), x: 16, y: 200, size: 14, color: ink.normal
             )
             FrameText(
                 text: loc("Today").uppercased(), x: 16, y: 262 + shift.high, size: 11, weight: .semibold,

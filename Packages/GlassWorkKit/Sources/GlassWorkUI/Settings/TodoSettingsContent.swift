@@ -71,7 +71,7 @@ struct TodoSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show priority"), key: "todoShowPriority")
             }
-            SettingsGroup(loc("Advanced")) {
+            SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                     choice(loc("Completed items"), key: ItemOption.todoCompleted, fallback: "hide", choices: [
                         ("hide", loc("Hide at once")), ("day", loc("Hide after 1 day")), (

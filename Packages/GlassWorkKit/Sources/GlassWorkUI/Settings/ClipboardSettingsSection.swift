@@ -181,7 +181,7 @@ struct ClipboardSettingsContent: View {
     }
 
     private var advanced: some View {
-        SettingsGroup(loc("Advanced")) {
+        SettingsCard {
             DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                 VStack(alignment: .leading, spacing: 0) {
                     kindRows

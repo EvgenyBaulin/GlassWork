@@ -53,6 +53,8 @@ struct DockSetupView: View {
     let store: SettingsStore
     let monitor: SystemMonitor
     let tab: DockTab
+    /// Fixed values for snapshots; the Mac's own otherwise.
+    var system = DockSystemOptions.current
     @State private var isExplaining = false
 
     private var dock: DockSettings {
@@ -66,7 +68,7 @@ struct DockSetupView: View {
             switch tab {
             case .appearance: DockAppearanceView(store: store)
             case .items: DockItemsView(store: store, monitor: monitor)
-            case .behaviour: DockBehaviourView(store: store)
+            case .behaviour: DockBehaviourView(store: store, system: system)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

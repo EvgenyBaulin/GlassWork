@@ -110,7 +110,7 @@ struct KeepAwakeAdvancedSettings: View {
     private var triggers: KeepAwakeTriggers { KeepAwakeTriggers(options: options) }
 
     var body: some View {
-        SettingsGroup(loc("Advanced")) {
+        SettingsCard {
             DisclosureGroup(loc("Advanced"), isExpanded: $isExpanded) {
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }

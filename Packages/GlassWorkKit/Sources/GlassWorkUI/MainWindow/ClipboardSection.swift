@@ -78,6 +78,10 @@ public struct ClipboardSection: View {
                 payloads: store.payloadMatcher
             )
         }
+        // A chosen tab that goes away must not keep filtering.
+        .onChange(of: store.settings.ignoredKinds) {
+            if let kind, !store.settings.saves(kind) { self.kind = nil }
+        }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mainHeaderAccessory {
@@ -172,7 +176,7 @@ public struct ClipboardSection: View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 chip(loc("All"), nil)
-                ForEach(ClipboardKind.allCases, id: \.self) { chip($0.filterTitle, $0) }
+                ForEach(ClipboardKind.allCases.filter(store.settings.saves), id: \.self) { chip($0.filterTitle, $0) }
             }
             .padding(.horizontal, 6)
         }

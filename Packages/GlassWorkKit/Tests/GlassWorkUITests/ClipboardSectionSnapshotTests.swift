@@ -32,6 +32,20 @@ struct ClipboardSectionSnapshotTests {
         return entry
     }
 
+    /// The tabs of types that are no longer saved go away, in the panel and in the main window.
+    @Test(arguments: [true, false])
+    func tabsOfUnsavedTypesAreHidden(dark: Bool) {
+        let store = store()
+        var settings = ClipboardSettings()
+        settings.isRecording = true
+        settings.setSaves(.image, false)
+        settings.setSaves(.file, false)
+        store.apply(settings)
+        let view = ClipboardPanel(store: store, now: now)
+            .environment(\.locale, Locale(identifier: "en_US"))
+        snapshotPanel(view, name: "unsaved-types", dark: dark)
+    }
+
     /// The history of the design: one pinned entry, then one of each kind, newest first.
     private func store(empty: Bool = false) -> ClipboardStore {
         let store = ClipboardStore(folder: sampleFolder())

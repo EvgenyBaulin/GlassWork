@@ -37,8 +37,12 @@ struct DockSetupSnapshotTests {
     private func harness(_ tab: DockTab, isOn: Bool, magnifies: Bool = true, dark: Bool) -> some View {
         VStack(alignment: .trailing, spacing: 16) {
             SetupSegments(options: DockTab.allCases, selection: .constant(tab), title: \.title).padding(.trailing, 10)
-            DockSetupView(store: store(isOn: isOn, magnifies: magnifies), monitor: SystemMonitor(), tab: tab)
-                .frame(width: 632, height: 568, alignment: .top)
+            // The system Dock's options are fixed, so this Mac's own settings do not change the pictures.
+            DockSetupView(
+                store: store(isOn: isOn, magnifies: magnifies), monitor: SystemMonitor(), tab: tab,
+                system: DockSystemOptions()
+            )
+            .frame(width: 632, height: 568, alignment: .top)
         }
         .frame(width: 632, height: 612, alignment: .top)
         .background(

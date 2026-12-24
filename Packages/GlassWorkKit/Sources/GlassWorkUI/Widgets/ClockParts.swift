@@ -108,6 +108,11 @@ struct ClockPlace: Identifiable {
         return "UTC\(sign)\(abs(minutes) / 60)" + (remainder == 0 ? "" : String(format: ":%02d", remainder))
     }
 
+    /// Caption parts with a dot between them. A part hidden by the options leaves no stray separator.
+    static func joined(_ parts: String?...) -> String {
+        parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     /// Three letters for a dial, such as MOS.
     var code: String {
         String(name.prefix(3)).uppercased()
