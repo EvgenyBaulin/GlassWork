@@ -99,6 +99,55 @@ public enum DockFileDrop {
         let folder = folder.hasSuffix("/") ? folder : folder + "/"
         return folder.hasPrefix(source)
     }
+
+    /// Moves or copies files into a folder, by the keys held at the drop, and says what did not make it.
+    ///
+    /// Blocks until the files are there, which can take minutes between volumes: never call it on the main thread.
+    public static func transfer(
+        _ urls: [URL], into folder: URL, option: Bool, command: Bool
+    ) -> [DockFileDropFailure] {
+        let manager = FileManager.default
+        let targetVolume = volume(of: folder)
+        var failures: [DockFileDropFailure] = []
+        for url in urls {
+            if url.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { continue }
+            if isInside(folder.path, of: url.path) {
+                failures.append(DockFileDropFailure(name: url.lastPathComponent, reason: .intoItself))
+                continue
+            }
+            let operation = operation(sameVolume: volume(of: url) == targetVolume, option: option, command: command)
+            let name = uniqueName(url.lastPathComponent) {
+                manager.fileExists(atPath: folder.appending(path: $0).path)
+            }
+            let destination = folder.appending(path: name)
+            do {
+                switch operation {
+                case .move: try manager.moveItem(at: url, to: destination)
+                case .copy: try manager.copyItem(at: url, to: destination)
+                }
+            } catch {
+                let reason = DockFileDropFailure.Reason.failed(error.localizedDescription)
+                failures.append(DockFileDropFailure(name: url.lastPathComponent, reason: reason))
+            }
+        }
+        return failures
+    }
+
+    private static func volume(of url: URL) -> AnyHashable? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? AnyHashable
+    }
+}
+
+/// A file a drop could not put into its folder.
+public struct DockFileDropFailure: Sendable, Equatable {
+    public enum Reason: Sendable, Equatable {
+        case intoItself
+        /// The system's own words for what went wrong.
+        case failed(String)
+    }
+
+    public let name: String
+    public let reason: Reason
 }
 
 /// Where a tile dragged along the bar lands, and when letting go outside takes it out of the Dock.

@@ -10,6 +10,15 @@ public struct DockCardOptions: Codable, Sendable, Equatable {
 
     public init() {}
 
+    /// Leaving the shared actions starts the card from them, so nothing changes until the owner edits it.
+    public mutating func setUsesSharedSettings(_ isShared: Bool, shared: DockCardOptions) {
+        if usesSharedSettings, !isShared {
+            opensCardOnClick = shared.opensCardOnClick
+            timerMinutes = shared.timerMinutes
+        }
+        usesSharedSettings = isShared
+    }
+
     private enum CodingKeys: String, CodingKey {
         case usesSharedSettings, opensCardOnClick, timerMinutes
     }

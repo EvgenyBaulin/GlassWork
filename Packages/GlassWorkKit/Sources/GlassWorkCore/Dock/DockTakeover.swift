@@ -34,6 +34,8 @@ public enum DockTakeoverResult: Equatable, Sendable {
     case noWatchdog
     /// macOS refused to store the settings or to restart the Dock.
     case refused
+    /// The system Dock could not be given back.
+    case notRestored
 }
 
 /// Hides the system Dock and gives it back. The originals are saved once and only dropped after they are back.
@@ -87,6 +89,12 @@ public struct DockTakeover<Store: DockPreferencesStore> {
         guard store.write(original), store.restart() else { return false }
         store.original = nil
         return true
+    }
+
+    /// `restore()` with one more try: macOS now and then refuses to restart the Dock the first time.
+    @discardableResult
+    public func restoreRetrying() -> Bool {
+        restore() || restore()
     }
 
     /// The owner asked for their Dock back. Works with nothing saved too: hidden values are removed, and the Dock

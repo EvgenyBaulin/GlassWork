@@ -96,6 +96,10 @@ enum SystemDock {
         takeover.restore()
     }
 
+    static func restoreRetrying() -> Bool {
+        takeover.restoreRetrying()
+    }
+
     @discardableResult
     static func forceRestore() -> Bool {
         takeover.forceRestore()

@@ -213,6 +213,12 @@ public enum DockAutoHide {
         frame.insetBy(dx: -DockBarLayout.screenGap, dy: -DockBarLayout.screenGap).contains(point)
     }
 
+    /// Whether pointer moves anywhere on screen can change what the Dock does: it hides itself, an app is in full
+    /// screen (which hides it too), or the edge of another display can call it there.
+    public static func needsPointer(autoHides: Bool, displays: [DockRevealDisplay], separateSpaces: Bool) -> Bool {
+        autoHides || displays.contains(where: \.isFullScreen) || (separateSpaces && displays.count > 1)
+    }
+
     /// Whether the Dock should be showing now.
     ///
     /// - Parameter isHeld: Something in the Dock needs it to stay, such as an open card or menu, or a launch.
@@ -285,6 +291,17 @@ public final class DockLiveState {
     public var minimizedPictures: [Int: CGImage] = [:]
     /// The system's "Minimize windows into application icon".
     public var minimizesIntoApp = false
+    /// Drops still being moved or copied, counted by the folder they go into.
+    public private(set) var transfers: [String: Int] = [:]
+
+    public func beginTransfer(into folder: String) {
+        transfers[folder, default: 0] += 1
+    }
+
+    public func endTransfer(into folder: String) {
+        let left = transfers[folder, default: 0] - 1
+        transfers[folder] = left > 0 ? left : nil
+    }
 
     public init(settings: DockSettings = DockSettings()) {
         self.settings = settings

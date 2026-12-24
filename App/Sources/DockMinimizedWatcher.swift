@@ -12,6 +12,8 @@ final class DockMinimizedWatcher {
     private let observer = DockWindowObserver()
     private var list = DockMinimizedList()
     private var scans: [Int32: Task<Void, Never>] = [:]
+    /// Scans in a row that the app did not answer.
+    private var timeouts: [Int32: Int] = [:]
     private var tokens: [(NotificationCenter, NSObjectProtocol)] = []
     private var wasTrusted = false
     private let own = getpid()
@@ -54,6 +56,7 @@ final class DockMinimizedWatcher {
         tokens = []
         scans.values.forEach { $0.cancel() }
         scans = [:]
+        timeouts = [:]
         list.removeAll()
         state.minimized = []
         state.minimizedPictures = [:]
@@ -133,6 +136,7 @@ final class DockMinimizedWatcher {
 
     private func quit(_ pid: Int32) {
         scans.removeValue(forKey: pid)?.cancel()
+        timeouts[pid] = nil
         list.remove(pid: pid)
         let observer = observer
         Task { await observer.detach(pid: pid) }
@@ -141,27 +145,51 @@ final class DockMinimizedWatcher {
 
     /// Notifications come in bursts: one read once they settle.
     private func schedule(_ pid: Int32) {
+        timeouts[pid] = nil
+        scan(pid, after: .milliseconds(150))
+    }
+
+    private func scan(_ pid: Int32, after delay: Duration) {
         scans[pid]?.cancel()
         scans[pid] = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             await self?.scan(pid)
         }
     }
 
     private func scan(_ pid: Int32) async {
-        guard let running = NSRunningApplication(processIdentifier: pid), !running.isTerminated,
-              let app = running.dockApp
-        else { return }
+        // `dockApp` leaves GlassWork out, but its own windows belong in the Dock like any other.
         if pid == own {
-            list.update(pid: pid, windows: ownWindows(app))
-        } else {
-            guard running.activationPolicy == .regular, Accessibility.isTrusted else { return }
-            let found = await observer.scan(pid: pid, app: app)
-            guard !Task.isCancelled else { return }
-            list.update(pid: pid, windows: found)
+            list.update(pid: pid, windows: ownWindows(Self.ownApp))
+            publish()
+            return
         }
+        guard let running = NSRunningApplication(processIdentifier: pid), !running.isTerminated,
+              let app = running.dockApp, Accessibility.isTrusted
+        else { return }
+        let found = await observer.scan(pid: pid, app: app)
+        guard !Task.isCancelled else { return }
+        guard let found else {
+            // What was known stays. A busy app is asked again a few times, then at its next notification.
+            let failures = timeouts[pid, default: 0] + 1
+            timeouts[pid] = failures
+            if let delay = DockScanRetry.delay(afterTimeouts: failures) {
+                scan(pid, after: delay)
+            }
+            return
+        }
+        timeouts[pid] = nil
+        list.update(pid: pid, windows: found)
         publish()
+    }
+
+    private static var ownApp: DockApp {
+        let url = Bundle.main.bundleURL
+        return DockApp(
+            path: url.path(percentEncoded: false),
+            name: NSRunningApplication.current.localizedName ?? url.deletingPathExtension().lastPathComponent
+        )
     }
 
     private func ownWindows(_ app: DockApp) -> [DockMinimizedWindow] {
