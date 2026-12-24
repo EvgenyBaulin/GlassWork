@@ -395,8 +395,15 @@ struct ModuleOptionSnapshotTests {
     }
 
     private func snapshot(_ module: ModuleID, height: CGFloat, name: String, dark: Bool) {
+        let store = store()
+        // As the module's page puts them together: modules with a section of their own have no table rows.
         let view = Form {
-            ModuleOptionRows(module: module, store: store(), showsAdvanced: true)
+            if module == .aiUsage {
+                AIUsageSettingsSection(store: store)
+            } else if DeveloperSettingsSection.modules.contains(module) {
+                DeveloperSettingsSection(module: module, store: store)
+            }
+            ModuleOptionRows(module: module, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
         .frame(width: 620, height: height)
@@ -459,12 +466,12 @@ struct ModuleOptionSnapshotTests {
 
     @Test(arguments: [true, false])
     func devServers(dark: Bool) {
-        snapshot(.devServers, height: 260, name: "dev-servers", dark: dark)
+        snapshot(.devServers, height: 620, name: "dev-servers", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func usage(dark: Bool) {
-        snapshot(.aiUsage, height: 180, name: "usage", dark: dark)
+        snapshot(.aiUsage, height: 1100, name: "usage", dark: dark)
     }
 
     private func ejectList(startsConfirming: Bool) -> some View {
