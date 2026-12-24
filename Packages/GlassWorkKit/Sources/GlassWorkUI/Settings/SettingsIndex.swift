@@ -45,7 +45,7 @@ public struct SettingsResult: Sendable, Identifiable {
 
 public enum SettingsIndex {
     /// Everything search knows: the option table, the modules and the rows that are not in the table.
-    static let all: [SettingsResult] = modules + options + pages
+    static let all: [SettingsResult] = modules + options + pages + detailPages
 
     /// What the search field shows, leaving out modules this Mac does not have.
     @MainActor

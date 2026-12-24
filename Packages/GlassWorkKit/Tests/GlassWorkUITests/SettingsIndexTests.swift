@@ -85,6 +85,18 @@ struct SettingsIndexTests {
         #expect(titles("Birthdays").contains("Birthdays"))
     }
 
+    @Test(arguments: [
+        ("UV index", ModuleID.weather), ("Due within", .todos), ("Main clock city", .worldClocks),
+        ("Player name", .nowPlaying), ("History size", .clipboard),
+    ])
+    func detailedModuleSettingsCanBeFound(query: String, module: ModuleID) {
+        #expect(SettingsIndex.search(query).contains { $0.result.destination == .module(module) })
+    }
+
+    @Test func detailedKeepAwakeSettingsOpenThePage() {
+        #expect(SettingsIndex.search("Download folders").contains { $0.result.destination == .keepAwake })
+    }
+
     @Test func anOptionOpensItsModule() throws {
         let hit = try #require(SettingsIndex.search("Sampling").first?.result)
         #expect(hit.destination == .module(.cpu))

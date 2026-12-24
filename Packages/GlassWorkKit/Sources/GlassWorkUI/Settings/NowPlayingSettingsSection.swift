@@ -126,7 +126,7 @@ struct NowPlayingSettingsContent: View {
                     loc("Hide while paused"), caption: loc("Menu bar only"), isOn: binding(\.hidesPausedItem)
                 )
             }
-            SettingsGroup(loc("Advanced")) {
+            SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(loc("A filtered-out player is treated as if nothing were playing."))

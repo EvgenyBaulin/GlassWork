@@ -15,6 +15,7 @@ public struct IslandContext: Sendable, Equatable {
     public var dockerContext: String?
     public var artwork: Data?
     public var outputDevice: String?
+    public var nowPlayingOptions = NowPlayingOptions()
     public var clipboardPreview: Data?
     public var clipboardImageURL: URL?
 
@@ -36,6 +37,7 @@ public struct IslandContext: Sendable, Equatable {
         }
         artwork = input.artwork
         outputDevice = input.outputDevice
+        nowPlayingOptions = input.nowPlayingOptions
         clipboardPreview = input.clipboardPreview
         clipboardImageURL = input.clipboardImageURL
     }

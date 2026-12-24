@@ -64,6 +64,15 @@ public enum AppLocalization {
     private static let bundles = OSAllocatedUnfairLock<[String: Bundle]>(initialState: [:])
 }
 
+extension Date.FormatStyle {
+    /// Month and weekday names in the language `loc` writes in, with the chosen clock and region.
+    var inAppLanguage: Date.FormatStyle {
+        var style = self
+        style.locale = AppLocalization.locale
+        return style
+    }
+}
+
 public extension View {
     /// Dates and numbers that SwiftUI formats itself follow the app's language and clock. For the root of each
     /// window and panel.

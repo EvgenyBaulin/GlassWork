@@ -7,25 +7,35 @@ struct IslandNowPlaying: View {
     let session: NowPlayingSession
     let actions: IslandActions
 
+    private var show: NowPlayingOptions { presentation.event.context.nowPlayingOptions }
+
     var body: some View {
-        VStack(spacing: 12) {
+        let scale = show.textSize.scale
+        let source = [show.showsSource ? session.sourceName : nil, presentation.event.context.outputDevice]
+            .compactMap(\.self).joined(separator: " · ")
+        return VStack(spacing: 12) {
             HStack(spacing: 12) {
-                ArtworkTile(data: presentation.event.context.artwork, size: 56, artworkID: presentation.artworkID)
+                if show.showsArtwork {
+                    ArtworkTile(data: presentation.event.context.artwork, size: 56, artworkID: presentation.artworkID)
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                    Text(presentation.subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                    Text(
-                        [session.sourceName, presentation.event.context.outputDevice]
-                            .compactMap(\.self).joined(separator: " · ")
-                    )
-                    .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(session.track.title).font(.system(size: 15 * scale, weight: .semibold)).lineLimit(1)
+                    Text(presentation.subtitle)
+                        .font(.system(size: 12 * scale)).foregroundStyle(.secondary).lineLimit(1)
+                    if !source.isEmpty {
+                        Text(source).font(.system(size: 11 * scale)).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
                 if session.isPlaying {
                     IslandLevelBars(tint: presentation.tint)
                 }
             }
-            PlaybackScrubber(session: session, now: presentation.now, seek: actions.seek)
+            if show.showsProgress {
+                PlaybackScrubber(
+                    session: session, now: presentation.now, showsRemaining: show.showsRemaining, seek: actions.seek
+                )
+            }
             TransportRow(session: session, size: 18, spacing: 55)
                 .environment(\.nowPlayingButton, NowPlayingButtonMaker(perform: actions.perform))
                 .accessibilityElement(children: .contain)
