@@ -238,7 +238,7 @@ struct FansWidget: View {
         }
     }
 
-    private func history(height: CGFloat) -> some View {
+    @ViewBuilder private func history(height: CGFloat) -> some View {
         let points = context.snapshot.fanHistory ?? [:]
         let series = fans.prefix(2).enumerated().map { index, fan in
             ChartSeries(
@@ -249,14 +249,21 @@ struct FansWidget: View {
                 format: { loc("\(Format.groupedRPM($0)) rpm") }
             )
         }
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(loc("RPM · last 10 min")).font(.system(size: 10)).foregroundStyle(.secondary)
-            InteractiveChart(
-                series: series,
-                domain: ItemContent.padded(series.flatMap(\.points).map(\.value)),
-                height: height,
-                initialHover: chartHover
-            )
+        if context.snapshot.displayOptions(.fans).showsHistory {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(
+                    context.snapshot.displayOptions(.fans)
+                        .period == nil ? loc("RPM · last 10 min") :
+                        loc("RPM · last \(Int((context.snapshot.displayOptions(.fans).period ?? 600) / 60)) min")
+                )
+                .font(.system(size: 10)).foregroundStyle(.secondary)
+                InteractiveChart(
+                    series: series,
+                    domain: ItemContent.padded(series.flatMap(\.points).map(\.value)),
+                    height: height,
+                    initialHover: chartHover
+                )
+            }
         }
     }
 

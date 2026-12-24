@@ -19,6 +19,14 @@ public struct ModuleOptionRows: View {
     }
 
     public var body: some View {
+        if HardwareDisplayOptions.modules.contains(module) {
+            HardwareSettingsSection(module: module, store: store, showsAdvanced: showsAdvanced)
+        } else {
+            standardRows
+        }
+    }
+
+    @ViewBuilder private var standardRows: some View {
         let rows = ModuleOptionSpec.rows(for: module).filter { row in
             !((module == .calendar && [ItemOption.calendarWindowHours, ItemOption.skipsAllDay].contains(row.key))
                 || (module == .endsIn && row.key == ItemOption.includesAllDay))

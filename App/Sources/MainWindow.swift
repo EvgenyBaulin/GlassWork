@@ -180,7 +180,7 @@ private struct MainWindowContent: View {
         if let item = route.item {
             AppDetail(id: item.id, name: item.title, monitor: model.monitor).id(item.id)
         } else {
-            AppsSection(monitor: model.monitor) { app in
+            AppsSection(monitor: model.monitor, settings: model.store) { app in
                 navigation.go(to: MainRoute(section: .apps, item: .init(id: app.id, title: app.name)))
             }
         }

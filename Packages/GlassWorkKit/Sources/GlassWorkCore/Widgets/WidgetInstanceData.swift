@@ -11,6 +11,7 @@ public struct WidgetInstanceData: Codable, Sendable, Equatable {
     public var weatherPlaces: [WeatherPlace] = []
     public var month: WidgetCalendarMonth?
     public var currentWeather: WeatherReport?
+    public var hardware: HardwareInstanceData?
 
     public init() {}
 
@@ -54,6 +55,7 @@ public struct WidgetCalendarMonth: Codable, Sendable, Equatable {
 
 /// Nil or empty choices inherit the app's selection. A disappeared source also inherits it as a whole.
 public struct WidgetInstanceSelection: Sendable, Equatable {
+    public var hardware = HardwareWidgetSelection()
     public var calendarIDs: [String] = []
     public var pairIDs: [String] = []
     public var period: RateHistoryPeriod?
@@ -102,7 +104,7 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
             result.everyday.cities = clockCityIDs.compactMap { id in source.everyday.cities.first { $0.id == id } }
             result.usesSelectedClockCity = true
         }
-        return result
+        return hardware.project(result, at: date, kind: kind)
     }
 
     public static func eventDays(_ events: [AgendaEvent], in month: Date, calendar: Calendar = .current) -> Set<Int> {

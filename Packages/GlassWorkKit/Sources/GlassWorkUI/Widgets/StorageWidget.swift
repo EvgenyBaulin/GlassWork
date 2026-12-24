@@ -33,7 +33,30 @@ struct StorageWidget: View {
         Array(snapshot.volumes.dropFirst())
     }
 
+    private var figure: DiskFigure {
+        snapshot.displayOptions(.disk).values.choice(ItemOption.diskFigure, default: .free)
+    }
+
     var body: some View {
+        if figure == .activity {
+            DiskActivityWidget(context: TimeContext(
+                size: size,
+                snapshot: snapshot,
+                now: snapshot.date,
+                showsSeconds: false
+            ))
+        } else if figure == .both {
+            VStack {
+                storage
+                Text(
+                    "↓ \(Format.rate(snapshot.diskActivity?.read ?? 0)) · ↑ \(Format.rate(snapshot.diskActivity?.write ?? 0))"
+                )
+                .font(.caption).foregroundStyle(.secondary)
+            }
+        } else { storage }
+    }
+
+    private var storage: some View {
         switch size {
         case .small, .medium: compact
         case .large: large
@@ -41,7 +64,12 @@ struct StorageWidget: View {
         }
     }
 
-    private func ring(diameter: CGFloat, line: CGFloat, figure: CGFloat, unitLine: Bool = false) -> some View {
+    private func ring(
+        diameter: CGFloat,
+        line: CGFloat,
+        figure figureSize: CGFloat,
+        unitLine: Bool = false
+    ) -> some View {
         RingGauge(
             value: main?.freeShare ?? 0,
             tint: Palette.cyan,
@@ -54,14 +82,17 @@ struct StorageWidget: View {
             )
         ) {
             VStack(spacing: 0) {
-                if let main, unitLine {
+                if figure == .freePercent {
+                    Text(main.map { Format.percent($0.freeShare) } ?? "—")
+                        .font(.system(size: figureSize, weight: .semibold, design: .rounded))
+                } else if let main, unitLine {
                     let free = Self.parts(main.free)
-                    Text(free.number).font(.system(size: figure, weight: .heavy, design: .rounded))
-                    Text(loc("\(free.unit) free")).font(.system(size: figure > 30 ? 13 : 11))
+                    Text(free.number).font(.system(size: figureSize, weight: .heavy, design: .rounded))
+                    Text(loc("\(free.unit) free")).font(.system(size: figureSize > 30 ? 13 : 11))
                         .foregroundStyle(.secondary)
                 } else {
                     Text(main.map { Format.bytes(Double($0.free)) } ?? "—")
-                        .font(.system(size: figure, weight: .semibold, design: .rounded))
+                        .font(.system(size: figureSize, weight: .semibold, design: .rounded))
                 }
             }
         }

@@ -18,7 +18,13 @@ struct NetworkWidget: View {
     static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")
 
     private var details: WidgetNetwork { snapshot.networkDetails ?? WidgetNetwork() }
-    private var usesBits: Bool { details.usesBits ?? false }
+    private var display: HardwareDisplayOptions { snapshot.displayOptions(.network) }
+    private var usesBits: Bool { details.usesBits ?? (display.values.choice(
+        ItemOption.rateUnit,
+        default: RateUnit.bytes
+    ) == .bits) }
+    private var direction: NetworkDirection { display.values.choice(ItemOption.networkDirection, default: .both) }
+    private var graphStart: String { loc("\(Int((display.period ?? 300) / 60)) min ago") }
     private var isCompact: Bool { size == .small || size == .medium }
 
     var body: some View {
@@ -90,7 +96,7 @@ struct NetworkWidget: View {
         caption(loc("Upload"), x: 190 + half, y: 58)
         figure(.upload, x: 190 + half, y: 74, number: 30, arrowY: 83)
         chart(details.longer, height: graph(120, least: 60), bars: 31).place(16, 124, width: 332 + wider)
-        axis(loc("5 min ago"), loc("Now"), left: 16, right: 348 + wider, y: 250 + lift)
+        axis(graphStart, loc("Now"), left: 16, right: 348 + wider, y: 250 + lift)
         Rectangle().fill(rule).frame(height: 1).place(16, 272 + lift, width: 332 + wider)
         fact(loc("Local IP"), details.localIP ?? "—", x: 16, y: 284 + lift, width: 332 + wider)
         fact(loc("Today"), todayText, x: 16, y: 310 + lift, width: 332 + wider)
@@ -106,7 +112,7 @@ struct NetworkWidget: View {
         caption(loc("Upload"), x: 196 + half / 2, y: 58)
         figure(.upload, x: 196 + half / 2, y: 74, number: 34, arrowY: 84.2)
         chart(details.longer, height: graph(190, least: 80), bars: 33).place(16, 130, width: 348 + half)
-        axis(loc("5 min ago"), loc("Now"), left: 16, right: 364 + half, y: 330 + lift)
+        axis(graphStart, loc("Now"), left: 16, right: 364 + half, y: 330 + lift)
         Text(
             usesBits
                 ? loc("Bits per second. Settings can switch to bytes.")
@@ -175,6 +181,10 @@ struct NetworkWidget: View {
             }
             .lineLimit(1).place(x + 18, y)
         }
+        .opacity(
+            (direction == .download && self.direction == .upload) ||
+                (direction == .upload && self.direction == .download) ? 0 : 1
+        )
     }
 
     private func fact(_ title: String, _ value: String, x: CGFloat, y: CGFloat, width: CGFloat) -> some View {
@@ -237,24 +247,28 @@ struct NetworkWidget: View {
     }
 
     /// The design draws one bar every 10.6 pt, 7.5 pt wide, with both directions on one scale.
-    private func chart(_ history: WidgetRateHistory, height: CGFloat, bars: Int) -> some View {
-        InteractiveChart(
-            series: [
-                ChartSeries(
-                    id: "download", title: loc("Download"), color: Palette.teal,
-                    points: Self.bucketed(history.download, count: bars), format: rateText
-                ),
-                ChartSeries(
-                    id: "upload", title: loc("Upload"), color: Palette.blue,
-                    points: Self.bucketed(history.upload, count: bars), format: rateText
-                ),
-            ],
-            mirrored: true,
-            height: height,
-            style: .bars(width: 7.5),
-            sharedScale: true,
-            initialHover: chartHover
-        )
+    @ViewBuilder private func chart(_ history: WidgetRateHistory, height: CGFloat, bars: Int) -> some View {
+        if display.showsHistory {
+            InteractiveChart(
+                series: [
+                    ChartSeries(
+                        id: "download", title: loc("Download"), color: Palette.teal,
+                        points: direction == .upload ? [] : Self.bucketed(history.download, count: bars),
+                        format: rateText
+                    ),
+                    ChartSeries(
+                        id: "upload", title: loc("Upload"), color: Palette.blue,
+                        points: direction == .download ? [] : Self.bucketed(history.upload, count: bars),
+                        format: rateText
+                    ),
+                ],
+                mirrored: true,
+                height: height,
+                style: .bars(width: 7.5),
+                sharedScale: true,
+                initialHover: chartHover
+            )
+        }
     }
 
     /// At most `count` points, evenly spaced from the first reading to the last: consecutive readings are averaged,
@@ -302,11 +316,12 @@ struct NetworkWidget: View {
     }
 
     private var todayText: String {
-        NetworkWidget.totals(details.today)
+        snapshot.networkUsesSelectedInterface == true ? loc("Not available for this interface") : NetworkWidget
+            .totals(details.today)
     }
 
     private var peakText: String {
-        "↓ \(usesBits ? Format.bitRate(details.today.peakDownload, style: .precise) : Format.rate(details.today.peakDownload, style: .precise))"
+        snapshot.networkUsesSelectedInterface == true ? "—" : "↓ \(usesBits ? Format.bitRate(details.today.peakDownload, style: .precise) : Format.rate(details.today.peakDownload, style: .precise))"
     }
 
     static func totals(_ day: NetworkDay) -> String {

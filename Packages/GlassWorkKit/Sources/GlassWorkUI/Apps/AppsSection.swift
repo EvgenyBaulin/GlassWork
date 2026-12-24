@@ -105,10 +105,12 @@ public struct AppsSection: View {
     private let hoveredID: AppUsage.ID?
     private let sparklineHover: Date?
     private let sort: AppUsageSort
+    private let settings: SettingsStore?
 
     /// - Parameter now: A fixed moment for tests, and `sort`, `hoveredID` and `sparklineHover` start them in a state.
     public init(
         monitor: SystemMonitor,
+        settings: SettingsStore? = nil,
         now: Date? = nil,
         sort: AppUsageSort = .memory,
         hoveredID: AppUsage.ID? = nil,
@@ -116,6 +118,7 @@ public struct AppsSection: View {
         open: @escaping (AppUsage) -> Void
     ) {
         self.monitor = monitor
+        self.settings = settings
         self.now = now
         self.hoveredID = hoveredID
         self.sparklineHover = sparklineHover
@@ -134,7 +137,8 @@ public struct AppsSection: View {
                 AppsFigures(monitor: monitor)
                 AppsTable(
                     store: monitor.apps, now: now, hoveredID: hoveredID, sparklineHover: sparklineHover,
-                    sort: sort, open: open
+                    sort: sort, settings: settings,
+                    coreCount: monitor.cpuInfo.performanceCores + monitor.cpuInfo.efficiencyCores, open: open
                 )
             }
             .padding(.horizontal, 24)
@@ -185,6 +189,8 @@ private struct AppsTable: View {
     let hoveredID: AppUsage.ID?
     let sparklineHover: Date?
     @State var sort: AppUsageSort
+    let settings: SettingsStore?
+    let coreCount: Int
     let open: (AppUsage) -> Void
     @State private var held: [AppUsage.ID]?
     @Environment(\.windowIsVisible) private var isVisible
@@ -192,13 +198,15 @@ private struct AppsTable: View {
 
     init(
         store: AppUsageStore, now: Date?, hoveredID: AppUsage.ID?, sparklineHover: Date?,
-        sort: AppUsageSort, open: @escaping (AppUsage) -> Void
+        sort: AppUsageSort, settings: SettingsStore?, coreCount: Int, open: @escaping (AppUsage) -> Void
     ) {
         self.store = store
         self.now = now
         self.hoveredID = hoveredID
         self.sparklineHover = sparklineHover
         _sort = State(initialValue: sort)
+        self.settings = settings
+        self.coreCount = coreCount
         self.open = open
     }
 
@@ -206,8 +214,16 @@ private struct AppsTable: View {
         readings.value(isVisible: isVisible) { (store.apps, store.history) }
     }
 
+    private var display: AppDisplayOptions {
+        AppDisplayOptions(options: settings?.settings.module(.cpu)?.options ?? [:])
+    }
+
+    private var resolvedSort: AppUsageSort {
+        settings?.settings.module(.cpu)?.options[ItemOption.appsSort].flatMap(AppUsageSort.init(rawValue:)) ?? sort
+    }
+
     private var apps: [AppUsage] {
-        let sorted = data.apps.sorted(by: sort)
+        let sorted = data.apps.sorted(by: resolvedSort)
         return held.map { sorted.arranged(following: $0) } ?? sorted
     }
 
@@ -238,9 +254,18 @@ private struct AppsTable: View {
     private var header: some View {
         HStack(spacing: Column.spacing) {
             Text(loc("App")).frame(minWidth: Column.nameLeast, maxWidth: Column.name, alignment: .leading)
-            sortButton(loc("CPU"), .cpu).frame(width: Column.cpu, alignment: .trailing)
-            sortButton(loc("Memory"), .memory).frame(width: Column.memory, alignment: .trailing)
-            Text(loc("1 hour")).frame(minWidth: Column.hourLeast, maxWidth: Column.hour, alignment: .leading)
+            if display.columns.contains(.cpu) { sortButton(loc("CPU"), .cpu).frame(
+                width: Column.cpu,
+                alignment: .trailing
+            ) }
+            if display.columns.contains(.memory) { sortButton(loc("Memory"), .memory).frame(
+                width: Column.memory,
+                alignment: .trailing
+            ) }
+            if display.columns.contains(.history) {
+                Text(display.historyMinutes == 60 ? loc("1 hour") : loc("\(display.historyMinutes) minutes"))
+                    .frame(minWidth: Column.hourLeast, maxWidth: Column.hour, alignment: .leading)
+            }
             Spacer().frame(width: Column.quit)
         }
         .font(.system(size: 12))
@@ -252,14 +277,15 @@ private struct AppsTable: View {
     private func sortButton(_ title: String, _ value: AppUsageSort) -> some View {
         Button {
             sort = value
+            settings?.update { $0.update(.cpu) { $0.options[ItemOption.appsSort] = value.rawValue } }
         } label: {
             HStack(spacing: 2) {
                 Text(title)
-                if sort == value {
+                if resolvedSort == value {
                     Image(systemName: "arrow.down").font(.system(size: 9, weight: .semibold))
                 }
             }
-            .fontWeight(sort == value ? .semibold : .regular)
+            .fontWeight(resolvedSort == value ? .semibold : .regular)
             .lineLimit(1)
             .fixedSize()
         }
@@ -267,13 +293,15 @@ private struct AppsTable: View {
     }
 
     private func row(_ app: AppUsage) -> some View {
-        let since = (now ?? Date()).addingTimeInterval(-3600)
+        let since = (now ?? Date()).addingTimeInterval(-Double(display.historyMinutes) * 60)
         let points = AppUsageHistory.thinned(data.history.points(for: app.id, since: since), limit: 30)
-            .map { $0.chartPoint(sort) }
+            .map { $0.chartPoint(resolvedSort) }
         return AppsTableRow(
             app: app,
             points: points,
-            sort: sort,
+            sort: resolvedSort,
+            display: display,
+            coreCount: coreCount,
             startsHovered: app.id == hoveredID,
             sparklineHover: app.id == hoveredID ? sparklineHover : nil
         ) { open(app) }
@@ -284,6 +312,8 @@ private struct AppsTableRow: View {
     let app: AppUsage
     let points: [History<Double>.Point]
     let sort: AppUsageSort
+    let display: AppDisplayOptions
+    let coreCount: Int
     let startsHovered: Bool
     let sparklineHover: Date?
     let open: () -> Void
@@ -303,12 +333,19 @@ private struct AppsTableRow: View {
                     .lineLimit(1)
             }
             .frame(minWidth: Column.nameLeast, maxWidth: Column.name, alignment: .leading)
-            Text(Format.corePercent(app.cpu)).frame(width: Column.cpu, alignment: .trailing)
-            Text(Format.size(Double(app.memory))).frame(width: Column.memory, alignment: .trailing)
-            AppSparkline(points: points, sort: sort, hover: sparklineHover)
+            if display.columns.contains(.cpu) { Text(Format.corePercent(display.values.flag(
+                ItemOption.normalizesCPU,
+                default: false
+            ) ? app.cpu / Double(max(1, coreCount)) : app.cpu)).frame(width: Column.cpu, alignment: .trailing) }
+            if display.columns.contains(.memory) { Text(Format.size(Double(app.memory))).frame(
+                width: Column.memory,
+                alignment: .trailing
+            ) }
+            if display.columns.contains(.history) { AppSparkline(points: points, sort: sort, hover: sparklineHover)
                 .equatable()
                 .frame(minWidth: Column.hourLeast, maxWidth: Column.hour)
                 .frame(height: 24)
+            }
             // Keeps the column when there is no button, or the row would not line up with the others.
             Color.clear
                 .frame(width: Column.quit, height: 1)

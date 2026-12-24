@@ -16,7 +16,11 @@ extension AppModel {
         input.levels = islandFeeds.levels
         input.downloads = islandFeeds.downloads
         if let batteries = islandFeeds.deviceBatteries {
-            input.deviceBatteries = batteries
+            input
+                .deviceBatteries = HardwareDisplayOptions(
+                    options: store.settings.module(.deviceBatteries)?
+                        .options ?? [:]
+                ).devices(batteries)
         }
         input.build = buildWatcher.reading
         input.focus = focusWatcher.reading

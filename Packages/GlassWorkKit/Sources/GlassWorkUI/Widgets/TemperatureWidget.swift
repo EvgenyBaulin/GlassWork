@@ -6,8 +6,16 @@ struct TemperatureWidget: View {
     let snapshot: WidgetSnapshot
     var chartHover: Date?
 
-    private var sample: SensorSample? {
-        snapshot.sensors
+    private var sample: SensorSample? { snapshot.sensors }
+    private var choice: SensorChoice {
+        snapshot.temperatureSource.flatMap(SensorChoice.init(rawValue:)) ?? .averageCPU
+    }
+
+    private var listedSample: SensorSample? {
+        guard var sample else { return nil }
+        let groups = SensorGroupOptions(options: snapshot.displayOptions(.sensors).values)
+        sample.readings = sample.readings.filter { groups.shows($0.group) }
+        return sample
     }
 
     private var hasHistory: Bool {
@@ -86,9 +94,9 @@ struct TemperatureWidget: View {
     private func summary(figure: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             WidgetHeader(title: loc("Temperature"), symbol: "thermometer.medium", tint: Palette.red)
-            Text(sample?.averageCPU.map(Format.temperature) ?? "—")
+            Text(sample?.celsius(for: choice).map(Format.temperature) ?? "—")
                 .font(.system(size: figure, weight: .semibold, design: .rounded))
-            Text(loc("avg CPU")).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(choice.title).font(.system(size: 12)).foregroundStyle(.secondary)
             if let rpm = sample?.averageFanRPM {
                 Label(loc("\(Format.groupedRPM(rpm)) rpm avg"), systemImage: ModuleID.fans.symbol)
                     .font(.system(size: 12, weight: .medium))
@@ -115,8 +123,13 @@ struct TemperatureWidget: View {
 
     private func list(columns: Int) -> some View {
         GeometryReader { geometry in
-            if let sample {
-                WidgetSensorList(sample: sample, columns: columns, height: max(0, geometry.size.height - 14))
+            if let sample = listedSample {
+                WidgetSensorList(
+                    sample: sample,
+                    columns: columns,
+                    height: max(0, geometry.size.height - 14),
+                    showsKeys: snapshot.displayOptions(.sensors).values.flag(ItemOption.showsSensorKeys, default: true)
+                )
             }
         }
     }

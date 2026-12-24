@@ -105,7 +105,7 @@ public struct WidgetsSetupSection<Options: View>: View {
         .sheet(isPresented: $showsOptions) {
             VStack(spacing: 0) {
                 if let module = selection?.sharedSettingsModule {
-                    SharedDataSettings(module: module, store: store, agenda: agenda, rates: rates)
+                    SharedDataSettings(module: module, store: store, agenda: agenda, rates: rates, snapshot: snapshot())
                 } else {
                     options()
                 }

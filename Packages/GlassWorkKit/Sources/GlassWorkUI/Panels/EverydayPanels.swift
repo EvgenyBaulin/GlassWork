@@ -140,9 +140,11 @@ struct DeviceBatteriesPanel: View {
     var body: some View {
         let options = actions.moduleOptions(.deviceBatteries)
         DeviceBatteriesPanelContent(
-            devices: monitor.deviceBatteries,
+            devices: HardwareDisplayOptions(options: options)
+                .devices(monitor.knownDeviceBatteries.isEmpty ? monitor.deviceBatteries : monitor.knownDeviceBatteries),
             hasRead: monitor.hasReadDevices,
-            alertBelow: Double(options.number(ItemOption.warnBelow, default: 20)) / 100
+            alertBelow: Double(options.number(ItemOption.warnBelow, default: 20)) / 100,
+            display: HardwareDisplayOptions(options: options)
         )
         // Only in the Hub nothing else reads the devices, so showing the panel asks for one read.
         .task { await monitor.readDevices() }
@@ -155,10 +157,11 @@ struct DeviceBatteriesPanelContent: View {
     let hasRead: Bool
     /// The level the menu bar item turns red below.
     var alertBelow = 0.2
+    var display = HardwareDisplayOptions()
 
     var body: some View {
         PanelFrame(module: .deviceBatteries, subtitle: devices.count > 1 ? loc("Lowest first") : "") {
-            DeviceBatteryList(devices: devices, hasRead: hasRead, alertBelow: alertBelow)
+            DeviceBatteryList(devices: devices, hasRead: hasRead, alertBelow: alertBelow, display: display)
         }
     }
 }
@@ -168,6 +171,7 @@ struct DeviceBatteryList: View {
     let devices: [DeviceBattery]
     let hasRead: Bool
     var alertBelow = 0.2
+    var display = HardwareDisplayOptions()
 
     var body: some View {
         if !hasRead {
@@ -180,15 +184,15 @@ struct DeviceBatteryList: View {
                 .font(.system(size: 12))
         }
         VStack(alignment: .leading, spacing: 12) {
-            KeyboardNavigationRows(devices.sorted { $0.charge < $1.charge }) { device in
+            KeyboardNavigationRows(display.devices(devices)) { device in
                 row(device)
             }
         }
     }
 
     /// Red below the alert level, orange while still low, green otherwise.
-    private func tint(_ charge: Double) -> Color {
-        if charge < alertBelow {
+    private func tint(_ charge: Double, warning: Double) -> Color {
+        if charge < warning {
             return Palette.red
         }
         return charge < 0.3 ? Palette.orange : Palette.green
@@ -205,20 +209,37 @@ struct DeviceBatteryList: View {
                 HStack(alignment: .center, spacing: 4) {
                     VStack(alignment: .leading, spacing: 1.5) {
                         Text(device.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(device.isCharging ? loc("Charging") : loc("Connected"))
+                        if display
+                            .showsState
+                        {
+                            Text(
+                                device.isConnected == false ? loc("Disconnected") : device
+                                    .isCharging ? loc("Charging") : loc("Connected")
+                            )
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                        }
+                        if display.showsComponents { DeviceComponents(device: device) }
                     }
                     Spacer(minLength: 4)
-                    if device.isCharging {
+                    if display.showsState, device.isCharging {
                         PanelGlyph(kind: .bolt, box: 14, color: Palette.green)
                     }
                     Text(Format.percent(device.charge))
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(tint(device.charge))
+                        .foregroundStyle(tint(
+                            device.charge,
+                            warning: display.values.isEmpty ? alertBelow : display.warning(for: device)
+                        ))
                 }
-                ThinBar(value: device.charge, tint: tint(device.charge)).padding(.top, 6)
+                ThinBar(
+                    value: device.charge,
+                    tint: tint(
+                        device.charge,
+                        warning: display.values.isEmpty ? alertBelow : display.warning(for: device)
+                    )
+                ).padding(.top, 6)
             }
         }
     }

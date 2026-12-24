@@ -9,7 +9,7 @@ struct DevicesWidget: View {
     private static let bluetooth = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")
 
     private var devices: [DeviceBattery] {
-        context.snapshot.devices ?? []
+        context.snapshot.displayOptions(.deviceBatteries).devices(context.snapshot.devices ?? [])
     }
 
     var body: some View {
@@ -32,6 +32,8 @@ struct DevicesWidget: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(Format.percent(device.charge)).font(.widgetFigure(20)).monospacedDigit()
                                 Text(device.name).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                                if context.snapshot.displayOptions(.deviceBatteries)
+                                    .showsComponents { DeviceComponents(device: device) }
                             }
                         }
                     }
@@ -50,6 +52,8 @@ struct DevicesWidget: View {
                                     design: .rounded
                                 ))
                                 Text(device.name).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                                if context.snapshot.displayOptions(.deviceBatteries)
+                                    .showsComponents { DeviceComponents(device: device) }
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -84,7 +88,7 @@ struct DevicesWidget: View {
     }
 
     private func tint(_ device: DeviceBattery) -> Color {
-        if device.charge < 0.2 {
+        if device.charge < context.snapshot.displayOptions(.deviceBatteries).warning(for: device) {
             return Palette.red
         }
         return device.charge < 0.3 ? Palette.orange : Palette.green
@@ -125,6 +129,14 @@ struct DevicesWidget: View {
                     Spacer()
                     Text(Format.percent(device.charge)).font(.system(size: 13, weight: .bold)).monospacedDigit()
                 }
+                if context.snapshot.displayOptions(.deviceBatteries)
+                    .showsComponents { DeviceComponents(device: device) }
+                if context.snapshot.displayOptions(.deviceBatteries).showsState,
+                   device.isCharging || device.isConnected == false
+                {
+                    Text(device.isCharging ? loc("Charging") : loc("Disconnected")).font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 ThinBar(value: device.charge, tint: tint(device))
             }
         }
@@ -137,6 +149,7 @@ struct DevicesWidget: View {
                 Text(Format.percent(device.charge)).font(.widgetFigure(20)).monospacedDigit()
             }
             Text(device.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            if context.snapshot.displayOptions(.deviceBatteries).showsComponents { DeviceComponents(device: device) }
         }
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)

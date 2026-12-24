@@ -111,34 +111,36 @@ struct DiskActivityWidget: View {
         }
     }
 
-    private func chart(_ history: WidgetDiskHistory?, height: CGFloat, barWidth: CGFloat) -> some View {
-        InteractiveChart(
-            series: [
-                ChartSeries(
-                    id: "read",
-                    title: loc("Read"),
-                    color: Palette.cyan,
-                    points: history?.read ?? [],
-                    format: { Format.rate($0, style: .precise) }
-                ),
-                ChartSeries(
-                    id: "write",
-                    title: loc("Write"),
-                    color: Palette.blue,
-                    points: history?.write ?? [],
-                    format: { Format.rate($0, style: .precise) }
-                ),
-            ],
-            mirrored: true,
-            height: height,
-            style: .bars(width: barWidth),
-            initialHover: chartHover
-        )
+    @ViewBuilder private func chart(_ history: WidgetDiskHistory?, height: CGFloat, barWidth: CGFloat) -> some View {
+        if context.snapshot.displayOptions(.disk).showsHistory {
+            InteractiveChart(
+                series: [
+                    ChartSeries(
+                        id: "read",
+                        title: loc("Read"),
+                        color: Palette.cyan,
+                        points: history?.read ?? [],
+                        format: { Format.rate($0, style: .precise) }
+                    ),
+                    ChartSeries(
+                        id: "write",
+                        title: loc("Write"),
+                        color: Palette.blue,
+                        points: history?.write ?? [],
+                        format: { Format.rate($0, style: .precise) }
+                    ),
+                ],
+                mirrored: true,
+                height: height,
+                style: .bars(width: barWidth),
+                initialHover: chartHover
+            )
+        }
     }
 
     private var axis: some View {
         HStack {
-            Text(loc("5 min ago"))
+            Text(loc("\(Int((context.snapshot.displayOptions(.disk).period ?? 300) / 60)) min ago"))
             Spacer()
             Text(loc("now"))
         }

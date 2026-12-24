@@ -2,6 +2,7 @@ import Foundation
 
 /// Related readings available to an expanded card. Missing values stay hidden.
 public struct IslandContext: Sendable, Equatable {
+    public var hardwareOptions: [String: [String: String]] = [:]
     public var nextEvent: AgendaEvent?
     public var fanRPM: Double?
     public var isOverheated = false
@@ -20,6 +21,7 @@ public struct IslandContext: Sendable, Equatable {
     public init() {}
 
     public init(input: IslandInput, now: Date) {
+        hardwareOptions = input.hardwareOptions
         nextEvent = EndsInState(events: input.calendarEvents, at: now).next
         fanRPM = input.sensors?.fans.map(\.rpm).max()
         isOverheated = input.sensors?.averageCPU.map { $0 >= Double(input.alerts.highTemperature) } ?? false

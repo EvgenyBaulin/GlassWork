@@ -5,6 +5,7 @@ import SwiftUI
 struct AccessoryBatteries: View {
     let size: WidgetSize
     let devices: [DeviceBattery]
+    var display = HardwareDisplayOptions()
     @Environment(\.colorScheme) private var scheme
 
     private var ink: WidgetInk {
@@ -12,7 +13,7 @@ struct AccessoryBatteries: View {
     }
 
     private var sorted: [DeviceBattery] {
-        devices.sorted { $0.charge < $1.charge }
+        display.devices(devices)
     }
 
     var body: some View {
@@ -49,7 +50,7 @@ struct AccessoryBatteries: View {
     }
 
     private func bar(_ device: DeviceBattery, x: CGFloat, y: CGFloat, width: CGFloat) -> some View {
-        ThinBar(value: device.charge, tint: device.charge < 0.2 ? Palette.red : Palette.green)
+        ThinBar(value: device.charge, tint: device.charge < display.warning(for: device) ? Palette.red : Palette.green)
             .frame(width: width, height: 4)
             .offset(x: x, y: y)
     }
@@ -80,7 +81,9 @@ struct AccessoryBatteries: View {
     }
 
     private var accessoriesCaption: String {
-        loc("Accessories · \(devices.count), lowest first")
+        display.values[ItemOption.deviceOrder]?
+            .isEmpty == false ? loc("Accessories · \(devices.count)") :
+            loc("Accessories · \(devices.count), lowest first")
     }
 
     /// How many rows of a list the height allows: whole rows only, a few points either way change nothing.
@@ -104,7 +107,9 @@ struct AccessoryBatteries: View {
                     width: 138 + shift.wide
                 )
                 FrameText(
-                    text: loc("Lowest accessory"), x: 16, y: 140 + shift.high, size: 12, color: ink.normal,
+                    text: display.values[ItemOption.deviceOrder]?
+                        .isEmpty == false ? loc("Selected accessory") : loc("Lowest accessory"), x: 16,
+                    y: 140 + shift.high, size: 12, color: ink.normal,
                     width: 138 + shift.wide
                 )
             }
@@ -133,7 +138,7 @@ struct AccessoryBatteries: View {
                 FrameText(
                     text: device.name, x: 208, y: y, size: 13, weight: .medium, color: ink.strong, width: 90
                 )
-                if device.isCharging {
+                if display.showsState, device.isCharging {
                     bolt(x: 296 + shift.wide, y: y + 2)
                 }
                 FrameText(
@@ -177,7 +182,7 @@ struct AccessoryBatteries: View {
                 glyph(device, size: 14).offset(x: 16, y: y + 1)
                 HStack(spacing: 8) {
                     Text(device.name).font(.system(size: 13, weight: .medium)).foregroundStyle(ink.strong)
-                    if device.isCharging {
+                    if display.showsState, device.isCharging {
                         Image("AccessoryBolt11", bundle: .module).frame(width: 11, height: 11)
                     }
                 }
@@ -188,7 +193,9 @@ struct AccessoryBatteries: View {
                     text: percent(device), x: 288 + shift.wide, y: y, size: 13, weight: .semibold, color: ink.strong,
                     width: 60, alignment: .trailing
                 )
-                bar(device, x: 16, y: y + 21, width: 332 + shift.wide)
+                if display.showsComponents {
+                    DeviceComponents(device: device).frame(width: 240, alignment: .leading).offset(x: 36, y: y + 16)
+                } else { bar(device, x: 16, y: y + 21, width: 332 + shift.wide) }
             }
             footer(shift)
         }
@@ -247,10 +254,19 @@ struct AccessoryBatteries: View {
                     text: device.name, x: 444, y: y, size: 14, weight: .medium, color: ink.strong,
                     width: 240 + shift.wide
                 )
-                FrameText(
-                    text: device.isCharging ? loc("Charging") : loc("Connected"), x: 444, y: y + 19, size: 12,
-                    color: device.isCharging ? Palette.green : ink.normal, width: 240 + shift.wide
-                )
+                if display.showsComponents {
+                    DeviceComponents(device: device).frame(width: 240 + shift.wide, alignment: .leading).offset(
+                        x: 444,
+                        y: y + 19
+                    )
+                } else if display.showsState {
+                    FrameText(
+                        text: device.isConnected == false ? loc("Disconnected") : device
+                            .isCharging ? loc("Charging") : loc("Connected"),
+                        x: 444, y: y + 19, size: 12,
+                        color: device.isCharging ? Palette.green : ink.normal, width: 240 + shift.wide
+                    )
+                }
                 FrameText(
                     text: percent(device), x: 664 + shift.wide, y: y + 1, size: 18, weight: .heavy, design: .rounded,
                     color: ink.strong, width: 80, alignment: .trailing

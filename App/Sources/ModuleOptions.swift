@@ -18,7 +18,7 @@ struct ModuleOptions: View {
         case .clipboard: ClipboardOptions(store: store)
         case .nowPlaying: NowPlayingOptions(store: store)
         case .sunMoon: SunPlaceSection(store: store)
-        case .deviceBatteries: DeviceChoiceSection(store: store)
+        case .deviceBatteries: EmptyView()
         case .appearance: AppearanceOptions(store: store)
         case .aiUsage:
             AIToolStatusSection(reading: aiUsage)

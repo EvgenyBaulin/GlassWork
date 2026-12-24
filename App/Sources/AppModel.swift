@@ -83,6 +83,7 @@ final class AppModel {
     var wasFilterOff = false
     /// Widgets in the system's desktop layer, as WidgetKit last reported them.
     private var systemWidgetKinds: Set<WidgetKind> = []
+    var widgetBatteryUsesAccessories = false
 
     init(updates: UpdateController) {
         self.updates = updates
@@ -335,6 +336,7 @@ final class AppModel {
         demand.gpu = demand.gpu || everything || modes.contains(.gpu)
         demand.sensors = demand.sensors || everything || isSettingsOpen || modes.contains(.sensors)
             || modes.contains(.fans) || store.settings.alerts.isEnabled
+        configureHardwareWidgetDemand(&demand, placed: placed, modes: modes)
         demand.sensorDetail = everything || isSettingsOpen ? .live : demand.sensorDetail
         demand.processes = demand.processes || everything
         // Only the menu bar and the Dock: slower metrics read at their own pace (owner's table, 2026-11-16).
@@ -348,6 +350,7 @@ final class AppModel {
             .union(docked.intersection(ModuleID.developerCollected))
         // Only on request: the module is in the Hub by default, and the read may raise a Bluetooth prompt.
         demand.devices = placed.contains(.devices) || modes.contains(.deviceBatteries)
+            || (placed.contains(.battery) && (!HardwareAvailability.current.hasBattery || widgetBatteryUsesAccessories))
         (demand.timeMachine, demand.networkApps) = (placed.contains(.timeMachine), placed.contains(.network))
         demand.nowPlaying = wantsNowPlaying
         demand.simulators = docked.contains(.simulators)

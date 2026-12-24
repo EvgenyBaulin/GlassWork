@@ -217,7 +217,7 @@ struct ActivityKindWidget: Widget {
 
 struct BatteryKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.battery)
+        instanceConfiguration(.battery, intent: DevicesWidgetIntent.self)
     }
 }
 
@@ -241,25 +241,25 @@ struct DigitalClockKindWidget: Widget {
 
 struct StorageKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.storage)
+        instanceConfiguration(.storage, intent: StorageWidgetIntent.self)
     }
 }
 
 struct TemperatureKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.temperature)
+        instanceConfiguration(.temperature, intent: TemperatureWidgetIntent.self)
     }
 }
 
 struct TopAppsKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.topApps)
+        instanceConfiguration(.topApps, intent: TopAppsWidgetIntent.self)
     }
 }
 
 struct NetworkKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.network)
+        instanceConfiguration(.network, intent: NetworkWidgetIntent.self)
     }
 }
 
@@ -481,7 +481,7 @@ struct AIUsageKindWidget: Widget {
 
 struct DevicesKindWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.devices)
+        instanceConfiguration(.devices, intent: DevicesWidgetIntent.self)
     }
 }
 

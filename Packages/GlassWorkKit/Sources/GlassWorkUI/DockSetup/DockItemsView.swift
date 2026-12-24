@@ -53,7 +53,13 @@ struct DockItemsView: View {
             }
         }
         .sheet(item: $configuring) { module in
-            SharedDataSettings(module: module, store: store, agenda: monitor.agenda, rates: monitor.rates)
+            SharedDataSettings(
+                module: module,
+                store: store,
+                agenda: monitor.agenda,
+                rates: monitor.rates,
+                snapshot: monitor.widgetSnapshot(for: Set(WidgetKind.allCases))
+            )
         }
     }
 
@@ -174,7 +180,7 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            if [.calendar, .endsIn, .rates].contains(module) {
+            if [.calendar, .endsIn, .rates].contains(module) || HardwareDisplayOptions.modules.contains(module) {
                 Button(loc("Configure…")) { configuring = module }
             }
             removeButton(item)

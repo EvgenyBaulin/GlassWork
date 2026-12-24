@@ -148,7 +148,7 @@ public struct WidgetFace: View {
     ) {
         self.kind = kind
         self.size = size
-        self.snapshot = snapshot
+        self.snapshot = snapshot.applyingHardwareHistory(at: now)
         self.now = now
         self.showsSeconds = showsSeconds
     }
@@ -221,26 +221,54 @@ struct ActivityWidget: View {
     }
 
     private var rings: [Ring] {
-        [
-            Ring(title: loc("CPU"), value: snapshot.cpu?.total ?? 0, tint: Palette.blue),
-            Ring(title: loc("Memory"), value: snapshot.memory?.usedShare ?? 0, tint: Palette.green),
-            Ring(title: loc("GPU"), value: snapshot.gpu?.device ?? 0, tint: Palette.purple),
-        ]
+        let values = snapshot.displayOptions(.overview).values
+        var result: [Ring] = []
+        if values.flag(ItemOption.showsCPU, default: true) { result.append(Ring(
+            title: loc("CPU"),
+            value: snapshot.cpu?.total ?? 0,
+            tint: Palette.blue
+        )) }
+        if values.flag(ItemOption.showsMemory, default: true) { result.append(Ring(
+            title: loc("Memory"),
+            value: snapshot.memory?.usedShare ?? 0,
+            tint: Palette.green
+        )) }
+        if values.flag(ItemOption.showsGPU, default: true) { result.append(Ring(
+            title: loc("GPU"),
+            value: snapshot.gpu?.device ?? 0,
+            tint: Palette.purple
+        )) }
+        if values.flag(ItemOption.showsDisk, default: false) { result.append(Ring(
+            title: loc("Disk"),
+            value: snapshot.volumes.first.map { 1 - $0.freeShare } ?? 0,
+            tint: Palette.cyan
+        )) }
+        return result
     }
 
     var body: some View {
         switch size {
         case .small:
-            ring(rings[0], diameter: 112).frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let first = rings.first {
+                ring(first, diameter: 112).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Text(loc("No metrics selected")).foregroundStyle(.secondary)
+            }
         case .medium:
-            HStack(spacing: 14) { ForEach(rings, id: \.title) { ring($0, diameter: 92) } }
+            HStack(spacing: 14) { ForEach(rings, id: \.title) { ring($0, diameter: rings.count > 3 ? 68 : 92) } }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .large, .extraLarge:
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 14) { ForEach(rings, id: \.title) { ring($0, diameter: 92) } }
+                HStack(spacing: 14) { ForEach(rings, id: \.title) { ring($0, diameter: rings.count > 3 ? 68 : 92) } }
                     .frame(maxWidth: .infinity)
                 Divider()
-                TopProcessRows(processes: snapshot.topUsage, limit: size == .large ? 5 : 8)
+                let options = snapshot.topAppsOptions ?? TopAppsOptions(options: snapshot.displayOptions(.cpu).values)
+                TopProcessRows(
+                    processes: options.ranked(snapshot, limit: size == .large ? 5 : 8),
+                    limit: size == .large ? 5 : 8,
+                    ranking: options.ranking,
+                    preservesOrder: true
+                )
             }
         }
     }
@@ -268,10 +296,11 @@ struct TopProcessRows: View {
     var ranking = TopAppsRanking.cpu
     /// False where the row is too narrow for a name and a bar both: the name is what matters.
     var showsBar = true
+    var preservesOrder = false
 
     var body: some View {
         let top = ranked.prefix(limit)
-        let peak = max(top.first.map(value) ?? 1, ranking == .cpu ? 0.1 : 1)
+        let peak = max(top.map(value).max() ?? 1, ranking == .cpu ? 0.1 : 1)
         VStack(spacing: 6) {
             ForEach(Array(top)) { process in
                 HStack(spacing: 8) {
@@ -288,7 +317,7 @@ struct TopProcessRows: View {
     }
 
     private var ranked: [ProcessUsage] {
-        processes.sorted { value($0) > value($1) }
+        preservesOrder ? processes : processes.sorted { value($0) > value($1) }
     }
 
     private func value(_ process: ProcessUsage) -> Double {
@@ -305,21 +334,41 @@ struct BatteryWidget: View {
     let snapshot: WidgetSnapshot
 
     var body: some View {
-        if let battery = snapshot.battery {
+        if snapshot.batteryUsesAccessories == true {
+            DevicesWidget(context: TimeContext(size: size, snapshot: snapshot, now: snapshot.date, showsSeconds: false))
+        } else if let battery = snapshot.battery {
             VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: battery.isCharging ? "battery.100percent.bolt" : "battery.75percent")
-                    .font(.system(size: 34))
-                    .foregroundStyle(tint(battery))
+                Image(
+                    systemName: battery.isCharging && snapshot.displayOptions(.battery)
+                        .showsState ? "battery.100percent.bolt" : "battery.75percent"
+                )
+                .font(.system(size: 34))
+                .foregroundStyle(tint(battery))
                 Spacer()
-                Text(Format.percent(battery.charge))
-                    .font(.system(size: 40, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                Text(status(battery))
+                Text(
+                    snapshot.displayOptions(.battery).values.choice(
+                        ItemOption.batteryFigure,
+                        default: BatteryFigure.charge
+                    ) == .timeLeft
+                        ? BatteryPanelContent.timeText(battery) : Format.percent(battery.charge)
+                )
+                .font(.system(size: 40, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                if snapshot.displayOptions(.battery).showsState { Text(status(battery))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(battery.isCharging ? Palette.green : .secondary)
+                }
+                if size != .small, snapshot.displayOptions(.battery).values[ItemOption.showsBatteryTime] == "true" {
+                    Text(BatteryPanelContent.timeText(battery)).font(.caption).foregroundStyle(.secondary)
+                }
+                if size != .small, snapshot.displayOptions(.battery).values[ItemOption.showsBatteryHealth] == "true",
+                   let health = battery.health
+                {
+                    Text(BatteryPanelContent.healthText(health)).font(.caption).foregroundStyle(.secondary)
+                }
             }
         } else if let devices = snapshot.devices, !devices.isEmpty {
-            AccessoryBatteries(size: size, devices: devices)
+            AccessoryBatteries(size: size, devices: devices, display: snapshot.displayOptions(.deviceBatteries))
         } else {
             Text(loc("This Mac has no battery")).foregroundStyle(.secondary)
         }

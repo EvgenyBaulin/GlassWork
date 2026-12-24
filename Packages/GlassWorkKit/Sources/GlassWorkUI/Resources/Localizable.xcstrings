@@ -1,6 +1,890 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "CPU is measured per core; normalization divides it by the logical core count.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "CPU is measured per core; normalization divides it by the logical core count."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "За 100% принята загрузка одного ядра. При нормализации значение делится на число логических ядер."
+        }
+      }
+    }
+  },
+  "Apps: CPU column": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Apps: CPU column"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Приложения: столбец CPU"
+        }
+      }
+    }
+  },
+  "Apps: memory column": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Apps: memory column"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Приложения: столбец памяти"
+        }
+      }
+    }
+  },
+  "Apps: history column": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Apps: history column"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Приложения: столбец графика"
+        }
+      }
+    }
+  },
+  "Apps history period": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Apps history period"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Период графика приложений"
+        }
+      }
+    }
+  },
+  "Fan speeds": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Fan speeds"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Скорость вентиляторов"
+        }
+      }
+    }
+  },
+  "Last %lld min": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Last %lld min"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "За последние %lld мин"
+        }
+      }
+    }
+  },
+  "RPM · last %lld min": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "RPM · last %lld min"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "об/мин · за последние %lld мин"
+        }
+      }
+    }
+  },
+  "Memory pressure · last %lld min": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Memory pressure · last %lld min"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Нагрузка на память · за последние %lld мин"
+        }
+      }
+    }
+  },
+  "Accessories · %lld": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Accessories · %lld"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Аксессуары · %lld"
+        }
+      }
+    }
+  },
+  "Selected accessory": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Selected accessory"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Выбранный аксессуар"
+        }
+      }
+    }
+  },
+  "Individual processes show current readings; averaging applies to apps with their helpers.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Individual processes show current readings; averaging applies to apps with their helpers."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Для отдельных процессов показаны текущие значения. Усредняются только приложения вместе с их вспомогательными процессами."
+        }
+      }
+    }
+  },
+  "Individual processes; helpers have separate rows.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Individual processes; helpers have separate rows."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Отдельные процессы, включая вспомогательные."
+        }
+      }
+    }
+  },
+  "Show history": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show history"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать график"
+        }
+      }
+    }
+  },
+  "Show GPU": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show GPU"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать графический процессор"
+        }
+      }
+    }
+  },
+  "Show battery state": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show battery state"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать состояние зарядки"
+        }
+      }
+    }
+  },
+  "Show remaining time": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show remaining time"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать оставшееся время"
+        }
+      }
+    }
+  },
+  "Show battery health": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show battery health"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать состояние аккумулятора"
+        }
+      }
+    }
+  },
+  "Show left, right and case": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show left, right and case"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать левый, правый и кейс"
+        }
+      }
+    }
+  },
+  "Hide disconnected accessories": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Hide disconnected accessories"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Скрывать отключённые аксессуары"
+        }
+      }
+    }
+  },
+  "Show individual processes": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Show individual processes"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Показывать отдельные процессы"
+        }
+      }
+    }
+  },
+  "Normalize CPU to all cores": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Normalize CPU to all cores"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Считать загрузку от всех ядер"
+        }
+      }
+    }
+  },
+  "Apps page sorting": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Apps page sorting"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Сортировка на странице приложений"
+        }
+      }
+    }
+  },
+  "These choices apply to all views. Edit a desktop widget to override its sources.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "These choices apply to all views. Edit a desktop widget to override its sources."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Общие настройки для всех представлений. Источники отдельного виджета можно выбрать в его настройках на рабочем столе."
+        }
+      }
+    }
+  },
+  "Excluded apps or processes": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Excluded apps or processes"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Исключённые приложения и процессы"
+        }
+      }
+    }
+  },
+  "Exact name or bundle identifier; one per line.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Exact name or bundle identifier; one per line."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Точное имя или идентификатор приложения, по одному в строке."
+        }
+      }
+    }
+  },
+  "Pinned apps or processes": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Pinned apps or processes"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Закреплённые приложения и процессы"
+        }
+      }
+    }
+  },
+  "One per line, in display order. Exclusions take priority.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "One per line, in display order. Exclusions take priority."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "По одному в строке, в порядке показа. Исключения имеют приоритет."
+        }
+      }
+    }
+  },
+  "Disconnected accessories show their last reading from this session.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Disconnected accessories show their last reading from this session."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Для отключённых аксессуаров показан последний заряд за этот сеанс."
+        }
+      }
+    }
+  },
+  "CPU is a percentage of one core. Normalization divides it by the number of logical cores.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "CPU is a percentage of one core. Normalization divides it by the number of logical cores."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "За 100% принята загрузка одного ядра. При нормализации значение делится на число логических ядер."
+        }
+      }
+    }
+  },
+  "Reset display settings": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Reset display settings"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Сбросить настройки отображения"
+        }
+      }
+    }
+  },
+  "More options": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "More options"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Дополнительные параметры"
+        }
+      }
+    }
+  },
+  "Temperature source": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Temperature source"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Источник температуры"
+        }
+      }
+    }
+  },
+  "Hottest CPU": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Hottest CPU"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Самое горячее ядро CPU"
+        }
+      }
+    }
+  },
+  "Average CPU": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Average CPU"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Средняя температура CPU"
+        }
+      }
+    }
+  },
+  "Average GPU": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Average GPU"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Средняя температура GPU"
+        }
+      }
+    }
+  },
+  "Average SoC": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Average SoC"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Средняя температура SoC"
+        }
+      }
+    }
+  },
+  "Case": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Case"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Кейс"
+        }
+      }
+    }
+  },
+  "Disconnected": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Disconnected"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Отключено"
+        }
+      }
+    }
+  },
+  "No metrics selected": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "No metrics selected"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Не выбраны показатели"
+        }
+      }
+    }
+  },
+  "Not available for this interface": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Not available for this interface"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Нет данных по этому интерфейсу"
+        }
+      }
+    }
+  },
+  "By CPU": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "By CPU"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "По загрузке CPU"
+        }
+      }
+    }
+  },
+  "Widget temperature": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Widget temperature"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Температура в виджете"
+        }
+      }
+    }
+  },
+  "Widget storage": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Widget storage"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Диски в виджете"
+        }
+      }
+    }
+  },
+  "Widget network": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Widget network"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Сеть в виджете"
+        }
+      }
+    }
+  },
+  "Widget accessories": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Widget accessories"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Аксессуары в виджете"
+        }
+      }
+    }
+  },
+  "Widget top apps": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Widget top apps"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Топ приложений в виджете"
+        }
+      }
+    }
+  },
+  "Choose accessories in display order. Leave empty to use app settings.": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Choose accessories in display order. Leave empty to use app settings."
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Выберите аксессуары в порядке показа. Пустой список использует общие настройки."
+        }
+      }
+    }
+  },
+  "Network interface": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Network interface"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Сетевой интерфейс"
+        }
+      }
+    }
+  },
+  "Accessory": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Accessory"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Аксессуар"
+        }
+      }
+    }
+  },
+  "Ranking": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Ranking"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Сортировка"
+        }
+      }
+    }
+  },
+  "Rows": {
+    "extractionState": "manual",
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Rows"
+        }
+      },
+      "ru": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Строки"
+        }
+      }
+    }
+  },
 "What to show": {
     "extractionState": "manual",
     "localizations": {

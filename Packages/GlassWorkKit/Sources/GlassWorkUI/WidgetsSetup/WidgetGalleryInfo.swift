@@ -52,6 +52,7 @@ extension WidgetKind {
 
     /// Whether the old widget settings hold choices for this widget.
     var hasWidgetOptions: Bool {
+        if sharedSettingsModule != nil { return true }
         switch self {
         case .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
@@ -149,6 +150,15 @@ extension WidgetKind {
         switch self {
         case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
         case .rates: .rates
+        case .activity: .overview
+        case .macHealth: .memory
+        case .storage, .diskActivity: .disk
+        case .temperature: .sensors
+        case .topApps: .cpu
+        case .network: .network
+        case .devices: .deviceBatteries
+        case .battery: .battery
+        case .fans: .fans
         default: nil
         }
     }

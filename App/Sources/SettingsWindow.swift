@@ -371,7 +371,16 @@ struct ModulePane: View {
             }
             Group {
                 ModuleOptions(module: module, store: store, agenda: monitor.agenda, aiUsage: monitor.developer.aiUsage)
-                ModuleOptionRows(module: module, store: store)
+                if HardwareDisplayOptions.modules.contains(module) {
+                    HardwareSettingsSection(
+                        module: module,
+                        store: store,
+                        sensors: monitor.sensors,
+                        devices: monitor.knownDeviceBatteries
+                    )
+                } else {
+                    ModuleOptionRows(module: module, store: store)
+                }
             }
             .disabled(lacksBattery)
             if module == .battery, hasBattery, let chargeControl {
@@ -379,13 +388,6 @@ struct ModulePane: View {
                     NSWorkspace.shared
                         .open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
                 }
-            }
-            if module == .sensors {
-                SensorsMenuBarSection(selection: sensor, sample: monitor.sensors)
-                SensorGroupsSection(store: store)
-            }
-            if module == .fans {
-                FansMenuBarSection(showsEachFan: showsEachFan)
             }
             if module == .vpn, let netGuard = monitor.netGuard {
                 Section { LiveNetworkProtectionRow(controller: netGuard) }
@@ -396,23 +398,6 @@ struct ModulePane: View {
 
     private var options: [String: String] {
         store.settings.module(module)?.options ?? [:]
-    }
-
-    private var sensor: Binding<SensorChoice> {
-        Binding(
-            get: { .shown(by: options) },
-            set: { value in store.update { $0.update(module) { $0.options[ModuleOption.sensor] = value.rawValue } } }
-        )
-    }
-
-    private var showsEachFan: Binding<Bool> {
-        Binding(
-            get: { options[ModuleOption.fanFigure] == ModuleOption.eachFan },
-            set: { value in
-                let figure = value ? ModuleOption.eachFan : "average"
-                store.update { $0.update(module) { $0.options[ModuleOption.fanFigure] = figure } }
-            }
-        )
     }
 }
 

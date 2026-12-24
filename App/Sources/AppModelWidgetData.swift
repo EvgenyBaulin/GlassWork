@@ -101,7 +101,14 @@ extension AppModel {
                 && $0.widgetConfigurationIntent(of: WeatherWidgetIntent.self)?.selection.weatherCityID
                 == WeatherPlace.currentLocationID
         }
-        let changed = monitor.weather.widgetUsesCurrentLocation != usesLocation
+        let accessories = widgets.contains {
+            $0.kind == WidgetKind.battery.rawValue
+                && !($0.widgetConfigurationIntent(of: DevicesWidgetIntent.self)?.selection.hardware.deviceIDs ?? [])
+                .isEmpty
+        }
+        let changed = monitor.weather
+            .widgetUsesCurrentLocation != usesLocation || widgetBatteryUsesAccessories != accessories
+        widgetBatteryUsesAccessories = accessories
         monitor.weather.widgetUsesCurrentLocation = usesLocation
         return changed
     }
