@@ -1,6 +1,5 @@
 import AppKit
 import GlassWorkCore
-import GlassWorkUI
 import SwiftUI
 
 /// A folder to look in when the tools' files are not in the home folder. Only the app reads it: the widget

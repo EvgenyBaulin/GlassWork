@@ -117,7 +117,8 @@ public struct WidgetsSetupSection<Options: View>: View {
                         agenda: agenda,
                         rates: rates,
                         weather: weather,
-                        everyday: everyday
+                        everyday: everyday,
+                        snapshot: snapshot()
                     )
                 } else {
                     options()

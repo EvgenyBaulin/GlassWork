@@ -19,6 +19,11 @@ extension AppModel {
     /// Dock-only widgets have no page of their own: the Endpoints list and the Photo Frame folder are edited with the
     /// widgets.
     func showSettingsForDockOnly(_ module: ModuleID) {
+        if [.github, .simulators].contains(module) {
+            settingsNavigation.selection = .module(module)
+            showMainWindow(.menuBar)
+            return
+        }
         settingsNavigation.selection = [.endpoints, .photoFrame].contains(module) ? .widgets : .dock
         showMainWindow(.settings)
     }

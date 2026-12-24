@@ -168,6 +168,7 @@ enum ShelfDrop {
 
 /// The card a Dock widget opens: its panel, except where the Dock has a shape of its own.
 public struct DockWidgetCard: View {
+    @Environment(\.panelActions) private var actions
     private let module: ModuleID
     private let monitor: SystemMonitor
 
@@ -177,14 +178,21 @@ public struct DockWidgetCard: View {
     }
 
     public var body: some View {
-        switch module {
-        case .shelf: DockShelfCard(store: monitor.shelf)
-        case .keepAwake: DockKeepAwakeCard(monitor: monitor)
-        case .sound: DockSoundCard(monitor: monitor)
-        case .micCamera: DockMicCameraCard(monitor: monitor)
-        case .photoFrame: DockPhotoFrameCard(monitor: monitor)
-        case .mirror: DockMirrorCard()
-        default: ModulePanel(module: module, monitor: monitor)
+        Group {
+            switch module {
+            case .shelf: DockShelfCard(store: monitor.shelf)
+            case .keepAwake: DockKeepAwakeCard(monitor: monitor)
+            case .sound: DockSoundCard(monitor: monitor)
+            case .micCamera: DockMicCameraCard(monitor: monitor)
+            case .photoFrame: DockPhotoFrameCard(monitor: monitor)
+            case .mirror: DockMirrorCard()
+            default: ModulePanel(module: module, monitor: monitor)
+            }
+        }
+        .contextMenu {
+            if DeveloperSettingsSection.modules.contains(module) || module == .aiUsage {
+                Button(loc("Configure…")) { actions.openSettings(module) }
+            }
         }
     }
 }

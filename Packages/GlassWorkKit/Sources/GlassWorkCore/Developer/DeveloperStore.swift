@@ -9,9 +9,24 @@ import Observation
 @Observable
 public final class DeveloperStore {
     public private(set) var aiUsage: AIUsageReading?
-    public private(set) var git: GitReading?
-    public private(set) var devServers: DevServerReading?
-    public private(set) var docker: DockerReading?
+    public private(set) var rawGit: GitReading?
+    public private(set) var git: GitReading? {
+        get { rawGit.map { options.gitDisplay.git($0) } }
+        set { rawGit = newValue }
+    }
+
+    public private(set) var rawDevServers: DevServerReading?
+    public private(set) var devServers: DevServerReading? {
+        get { rawDevServers.map { options.devServersDisplay.servers($0) } }
+        set { rawDevServers = newValue }
+    }
+
+    public private(set) var rawDocker: DockerReading?
+    public private(set) var docker: DockerReading? {
+        get { rawDocker.map { options.dockerDisplay.docker($0) } }
+        set { rawDocker = newValue }
+    }
+
     public private(set) var dockerInventory: DockerInventory?
     @ObservationIgnored private var dockerRead: Task<Void, Never>?
     public private(set) var dockerContexts: [DockerContext] = []
@@ -167,7 +182,7 @@ public final class DeveloperStore {
             store.aiUsage = value.keepingKnown(from: store.aiUsage)
                 .excluding(store.options.aiDisabledTools)
                 .warning(at: store.options.usageWarnShare)
-                .choosingWidgetTool(store.options.aiWidgetTool)
+                .choosingWidgetTool(store.options.aiWidgetTool).presenting(store.options.usagePresentation)
         }
     }
 
@@ -175,7 +190,7 @@ public final class DeveloperStore {
     public func restore(aiUsage saved: AIUsageReading?) {
         guard aiUsage == nil, let saved else { return }
         aiUsage = saved.excluding(options.aiDisabledTools).warning(at: options.usageWarnShare)
-            .choosingWidgetTool(options.aiWidgetTool)
+            .choosingWidgetTool(options.aiWidgetTool).presenting(options.usagePresentation)
     }
 
     private func readGit() {
@@ -196,19 +211,19 @@ public final class DeveloperStore {
               date.timeIntervalSince(lastChangeRead) >= Self.gitChangeInterval
         else { return }
         lastChangeRead = date
-        let changed = git?.repositories.filter { changedRepositories.contains($0.path) } ?? []
+        let changed = rawGit?.repositories.filter { changedRepositories.contains($0.path) } ?? []
         changedRepositories = []
         let collector = GitCollector(runner: runner, home: home, locate: locateGit)
         load(.git) {
             await collector.refresh(changed)
         } apply: { store, fresh in
-            store.git = store.git?.updating(fresh)
+            store.git = store.rawGit?.updating(fresh)
         }
     }
 
     private func watchRepositories() {
         // Only what could be read: FSEvents in a protected folder GlassWork may not open would also ask.
-        let paths = git?.repositories.filter { $0.problem == nil }.map(\.path).sorted() ?? []
+        let paths = rawGit?.repositories.filter { $0.problem == nil }.map(\.path).sorted() ?? []
         gitWatcher.watch(paths) { [weak self] changed in
             Task { @MainActor in self?.repositoriesChanged(changed) }
         }
@@ -349,7 +364,7 @@ public final class DeveloperStore {
         }
         ping.follow(intervalSeconds: options.pingIntervalSeconds)
         aiUsage = aiUsage?.excluding(options.aiDisabledTools).warning(at: options.usageWarnShare)
-            .choosingWidgetTool(options.aiWidgetTool)
+            .choosingWidgetTool(options.aiWidgetTool).presenting(options.usagePresentation)
         if options.aiDisabledTools != old.aiDisabledTools || options.aiSourceFolder != old.aiSourceFolder {
             lastRead[.aiUsage] = nil
         }

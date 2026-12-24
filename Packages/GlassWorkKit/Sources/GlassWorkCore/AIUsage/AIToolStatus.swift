@@ -49,7 +49,7 @@ public extension AIUsageReading {
 public extension AIUsageReading {
     /// What the widget lists: the shown tools, with the tool chosen for the widget first.
     var widgetTools: [AIToolUsage] {
-        let shown = shownTools
+        let shown = (presentation ?? AIUsagePresentation()).apply(shownTools)
         guard let chosen = widgetTool, let index = shown.firstIndex(where: { $0.tool == chosen }) else {
             return shown
         }

@@ -17,13 +17,29 @@ public final class ActivityStore {
     public private(set) var endpointsOffline = false
     public private(set) var endpointChecks: [UUID: [EndpointCheck]] = [:]
     /// The addresses of the last round of checks, for the Dock's Endpoints card.
+    public var displayOptions = DeveloperDisplayOptions()
     public private(set) var watchedEndpoints: [Endpoint] = []
-    public private(set) var reviews: [PullRequest] = []
+    public private(set) var rawReviews: [PullRequest] = []
+    public private(set) var reviews: [PullRequest] {
+        get { rawReviews.filter { displayOptions.includes(repository: $0.repository) } }
+        set { rawReviews = newValue }
+    }
+
     public private(set) var reviewedDays: [ReviewDay]?
-    public private(set) var runs: [WorkflowRun] = []
+    public private(set) var rawRuns: [WorkflowRun] = []
+    public private(set) var runs: [WorkflowRun] {
+        get { rawRuns.filter { displayOptions.includes(repository: $0.repository) } }
+        set { rawRuns = newValue }
+    }
+
     public private(set) var contributions: [ContributionDay] = []
     public private(set) var contributionSummary: ContributionSummary?
-    public private(set) var github: WidgetGitHub?
+    public private(set) var rawGitHub: WidgetGitHub?
+    public private(set) var github: WidgetGitHub? {
+        get { rawGitHub.map { displayOptions.github($0) } }
+        set { rawGitHub = newValue }
+    }
+
     /// Why the GitHub widgets have nothing to show, when they do not.
     public private(set) var githubAccess: WidgetGitHub.Access = .ready
     /// False when `gh` is missing or not signed in.

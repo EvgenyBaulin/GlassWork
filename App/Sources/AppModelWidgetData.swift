@@ -73,6 +73,8 @@ final class DictionaryCatalog {
 extension AppModel {
     /// What the widgets take from module settings: the rate unit of Network and the ranking of Top Apps.
     func addModuleOptions(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>) {
+        let order = monitor.developer.options.gitDisplay.repositories
+        snapshot.gitOptions?.repositoryOrder = order.isEmpty ? nil : order
         if kinds.contains(.network) {
             let options = store.settings.module(.network)?.options ?? [:]
             snapshot.networkDetails?.usesBits = options.choice(ItemOption.rateUnit, default: RateUnit.bytes) == .bits
@@ -108,5 +110,14 @@ extension AppModel {
         let changed = monitor.weather.widgetUsesCurrentLocation != usesLocation
         monitor.weather.widgetUsesCurrentLocation = usesLocation
         return changed
+    }
+}
+
+extension AppModel {
+    func applyDeveloperDisplayOptions() {
+        monitor.activity
+            .displayOptions = DeveloperDisplayOptions(options: store.settings.module(.github)?.options ?? [:])
+        monitor.simulators
+            .displayOptions = DeveloperDisplayOptions(options: store.settings.module(.simulators)?.options ?? [:])
     }
 }

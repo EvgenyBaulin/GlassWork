@@ -9,13 +9,18 @@ struct SharedDataSettings: View {
     let rates: RatesStore?
     var weather: WeatherStore?
     var everyday: EverydayStore?
+    var snapshot: WidgetSnapshot?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             SettingsPageScroll {
                 Text(module.title).font(.title2.weight(.semibold))
-                if module == .rates {
+                if module == .aiUsage {
+                    AIUsageSettingsSection(store: store, reading: snapshot?.aiUsage)
+                } else if DeveloperSettingsSection.modules.contains(module) {
+                    DeveloperSettingsSection(module: module, store: store, snapshot: snapshot)
+                } else if module == .rates {
                     RatesSettingsContent(
                         settings: Binding(get: { store.settings.rates }, set: { value in
                             store.update { $0.rates = value }

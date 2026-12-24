@@ -56,7 +56,8 @@ extension WidgetKind {
         case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
              .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
              .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
-             .wordOfDay, .git, .photoFrame, .onThisDay, .birthdays:
+             .wordOfDay, .git, .aiUsage, .containers, .devServers, .github, .githubReviews, .githubActions, .photoFrame,
+             .onThisDay, .birthdays:
             true
         default:
             false
@@ -149,6 +150,11 @@ extension WidgetKind {
     var sharedSettingsModule: ModuleID? {
         switch self {
         case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
+        case .git: .git
+        case .aiUsage: .aiUsage
+        case .containers: .docker
+        case .devServers: .devServers
+        case .github, .githubReviews, .githubActions: .github
         case .rates: .rates
         case .todo: .todos
         case .weather: .weather
