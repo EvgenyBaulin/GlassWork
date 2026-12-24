@@ -153,6 +153,8 @@ public struct DockSettings: Codable, Sendable, Equatable {
     public var showsCloseButton = true
     /// The Downloads tile hands out the newest finished file when dragged.
     public var dragsNewestDownload = true
+    public var sharedCardActions = DockCardOptions()
+    public var cardOptions: [String: DockCardOptions] = [:]
     public var items: [DockItem] = [.app(.finder)]
     /// Turning the Dock on hides the system one, so this is explained once before it happens.
     public var hasSeenIntro = false
@@ -182,7 +184,7 @@ extension DockSettings {
     private enum CodingKeys: String, CodingKey {
         case isEnabled, position, iconSize, magnifies, magnifiedSize, autoHides, showsRecents, showsTrash, items
         case showsRunningIndicators, showsRunningApps, showsCloseButton, dragsNewestDownload
-        case hasSeenIntro, activePreset, presets, followsSchedule, schedule
+        case hasSeenIntro, activePreset, presets, followsSchedule, schedule, cardOptions, sharedCardActions
     }
 
     /// An item this version cannot read is skipped, so the rest of the Dock survives it.
@@ -218,6 +220,8 @@ extension DockSettings {
         presets = try container.decodeIfPresent([DockPreset].self, forKey: .presets) ?? presets
         followsSchedule = try container.decodeIfPresent(Bool.self, forKey: .followsSchedule) ?? followsSchedule
         schedule = (try? container.decodeIfPresent([DockPresetRule].self, forKey: .schedule)) ?? schedule
+        sharedCardActions = try container.decodeIfPresent(DockCardOptions.self, forKey: .sharedCardActions) ?? .init()
+        cardOptions = try container.decodeIfPresent([String: DockCardOptions].self, forKey: .cardOptions) ?? [:]
         normalize()
     }
 }

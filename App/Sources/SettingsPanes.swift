@@ -222,7 +222,8 @@ private extension DockPane {
                     Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
                     Text(module.title)
                     Spacer()
-                    Text(module.dockClickTitle).font(.caption).foregroundStyle(.secondary)
+                    Text(module.dockClickTitle(store.settings.dock.cardOptions(for: module)))
+                        .font(.caption).foregroundStyle(.secondary)
                     Button { setWidgets(DockLayout.moving(module, by: -1, in: widgets)) } label: {
                         Image(systemName: "chevron.up")
                     }
