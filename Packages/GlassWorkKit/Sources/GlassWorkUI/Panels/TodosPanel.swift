@@ -14,9 +14,10 @@ struct TodosPanel: View {
             lists: agenda.reminderLists.filter(\.isEditable),
             destination: destination(agenda, options),
             options: options,
+            hasWriteError: agenda.reminderWriteFailed,
             now: Date(),
-            toggle: { agenda.setCompleted($0, $1) },
-            add: { agenda.addTodo(title: $0, listID: $1) },
+            toggle: { try agenda.setCompleted($0, $1) },
+            add: { try agenda.addTodo(title: $0, listID: $1) },
             pickList: { id in
                 actions.updateSettings { settings in
                     settings.update(.todos) { $0.options[ItemOption.todoNewItemList] = id }
@@ -25,6 +26,7 @@ struct TodosPanel: View {
             request: { Task { await agenda.requestRemindersAccess() } },
             openSettings: { AgendaPrivacy.reminders.map(actions.openURL) }
         )
+        .onDisappear { agenda.dismissReminderError() }
     }
 
     /// The remembered list while it still exists, and the Mac's own pick otherwise.
@@ -46,15 +48,16 @@ struct TodosPanelContent: View {
     let lists: [CalendarChoice]
     let destination: String?
     var options = TodoOptions()
+    var hasWriteError = false
     let now: Date
-    let toggle: (TodoItem, Bool) -> Void
-    let add: (String, String?) -> Void
+    let toggle: (TodoItem, Bool) throws -> Void
+    let add: (String, String?) throws -> Void
     var pickList: (String) -> Void = { _ in }
     let request: () -> Void
     var openSettings: (() -> Void)?
     /// Nil until the user picks one, so the Settings choice applies until then.
     @State private var pickedFilter: TodoFilter?
-    @State private var draft = ""
+    @State private var edit = TodoEditState()
     @State private var undoItem: TodoItem?
     @Environment(\.panelActions) private var actions
     @Environment(\.colorScheme) private var scheme
@@ -81,8 +84,9 @@ struct TodosPanelContent: View {
                 list(options.limited(items + (filter == .all ? available.filter(\.isCompleted) : []))).padding(.top, 3)
                 if let undoItem {
                     UndoToast(message: loc("Completed")) {
-                        toggle(undoItem, false)
-                        self.undoItem = nil
+                        if edit.perform({ try toggle(undoItem, false) }) {
+                            self.undoItem = nil
+                        }
                     }
                     // Restarts for each new item, and stops by itself if the panel closes.
                     .task(id: undoItem.id) {
@@ -93,6 +97,10 @@ struct TodosPanelContent: View {
                     }
                 }
                 addField
+                if edit.hasError || hasWriteError {
+                    Text(loc("Couldn’t save reminder. Try again."))
+                        .font(.system(size: 12)).foregroundStyle(Palette.red)
+                }
             } else {
                 AccessRequest(
                     title: loc("See your reminders here"),
@@ -120,8 +128,9 @@ struct TodosPanelContent: View {
     }
 
     private func activate(_ item: TodoItem) {
-        toggle(item, !item.isCompleted)
-        undoItem = item.isCompleted ? nil : item
+        if edit.perform({ try toggle(item, !item.isCompleted) }) {
+            undoItem = item.isCompleted ? nil : item
+        }
     }
 
     private func row(_ item: TodoItem) -> some View {
@@ -153,13 +162,11 @@ struct TodosPanelContent: View {
         return HStack(spacing: 8) {
             HStack(spacing: 6) {
                 EverydayGlyph(name: "TodosPlus", width: 16, height: 16, box: 16)
-                TextField("", text: $draft, prompt: Text(prompt).foregroundStyle(ink.strong.opacity(0x66 / 255)))
+                TextField("", text: $edit.draft, prompt: Text(prompt).foregroundStyle(ink.strong.opacity(0x66 / 255)))
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .onSubmit {
-                        guard !draft.isEmpty else { return }
-                        add(draft, destinationList?.id)
-                        draft = ""
+                        edit.submit { try add($0, destinationList?.id) }
                     }
                 Text(verbatim: "↵").font(.system(size: 11)).foregroundStyle(ink.strong.opacity(0x4D / 255))
             }
