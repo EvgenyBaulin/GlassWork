@@ -44,9 +44,9 @@ public enum AIAgentProcesses {
         processes.contains { isAgent($0) && !(name(of: $0).map(ignoring.contains) ?? false) }
     }
 
-    /// The tools that can be left out, by name.
+    /// The tools that can be left out, by program name, in the order of their product names.
     public static var names: [String] {
-        agents.sorted()
+        agents.sorted { title(of: $0).lowercased() < title(of: $1).lowercased() }
     }
 
     /// The product name of a tool, for the settings; the program name of a tool that has none here.

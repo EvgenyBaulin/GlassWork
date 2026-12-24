@@ -113,12 +113,15 @@ struct WorldClockSettingsContent: View {
             }
             SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    SettingsRow(loc("Working day starts")) { hourPicker("clockWorkStart", fallback: 9) }
-                    SettingsRow(loc("Working day ends")) { hourPicker("clockWorkEnd", fallback: 18) }
-                    SettingsNote(loc("Working hours follow each city's local time and daylight saving time."))
-                    SettingsNote(loc("System widgets may update seconds less often."))
-                    Button(loc("Restore clock defaults")) { values = WorldClockOptions.resetting(values) }
-                        .padding(.bottom, 8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsRow(loc("Working day starts")) { hourPicker("clockWorkStart", fallback: 9) }
+                        SettingsRow(loc("Working day ends")) { hourPicker("clockWorkEnd", fallback: 18) }
+                        SettingsNote(loc("Working hours follow each city's local time and daylight saving time."))
+                        SettingsNote(loc("System widgets may update seconds less often."))
+                        Button(loc("Restore clock defaults")) { values = WorldClockOptions.resetting(values) }
+                            .padding(.bottom, 8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }.padding(.vertical, 8)
             }
         }
