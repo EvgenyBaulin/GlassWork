@@ -64,6 +64,15 @@ extension WidgetKind {
         }
     }
 
+    /// A widget with no choices of its own leads to the page of the feature it shows, where there is one.
+    var featurePageModule: ModuleID? {
+        if hasWidgetOptions { return nil }
+        return switch self {
+        case .yearInDots, .weekend, .progress, .focusTime, .github, .githubReviews, .githubActions, .contributions: nil
+        default: module
+        }
+    }
+
     /// One line under the name in the gallery.
     var gallerySummary: String {
         switch self {
@@ -149,7 +158,8 @@ extension WidgetKind {
 extension WidgetKind {
     var sharedSettingsModule: ModuleID? {
         switch self {
-        case .calendarMonth, .upNext, .endsIn, .todayAtAGlance: .calendar
+        case .calendarMonth, .upNext, .todayAtAGlance: .calendar
+        case .endsIn: .endsIn
         case .git: .git
         case .aiUsage: .aiUsage
         case .containers: .docker

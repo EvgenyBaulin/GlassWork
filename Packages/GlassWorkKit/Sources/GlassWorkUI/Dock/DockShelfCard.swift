@@ -168,31 +168,39 @@ enum ShelfDrop {
 
 /// The card a Dock widget opens: its panel, except where the Dock has a shape of its own.
 public struct DockWidgetCard: View {
-    @Environment(\.panelActions) private var actions
     private let module: ModuleID
     private let monitor: SystemMonitor
 
-    public init(module: ModuleID, monitor: SystemMonitor) {
+    private let customize: (() -> Void)?
+
+    public init(module: ModuleID, monitor: SystemMonitor, customize: (() -> Void)? = nil) {
         self.module = module
         self.monitor = monitor
+        self.customize = customize
     }
 
     public var body: some View {
-        Group {
-            switch module {
-            case .shelf: DockShelfCard(store: monitor.shelf)
-            case .keepAwake: DockKeepAwakeCard(monitor: monitor)
-            case .sound: DockSoundCard(monitor: monitor)
-            case .micCamera: DockMicCameraCard(monitor: monitor)
-            case .photoFrame: DockPhotoFrameCard(monitor: monitor)
-            case .mirror: DockMirrorCard()
-            default: ModulePanel(module: module, monitor: monitor)
+        if let customize {
+            VStack(spacing: 6) {
+                content
+                Button(loc("Customize card…"), action: customize)
+                    .buttonStyle(.borderless)
+                    .padding(.bottom, 10)
             }
+        } else {
+            content
         }
-        .contextMenu {
-            if DeveloperSettingsSection.modules.contains(module) || module == .aiUsage {
-                Button(loc("Configure…")) { actions.openSettings(module) }
-            }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch module {
+        case .shelf: DockShelfCard(store: monitor.shelf)
+        case .keepAwake: DockKeepAwakeCard(monitor: monitor)
+        case .sound: DockSoundCard(monitor: monitor)
+        case .micCamera: DockMicCameraCard(monitor: monitor)
+        case .photoFrame: DockPhotoFrameCard(monitor: monitor)
+        case .mirror: DockMirrorCard()
+        default: ModulePanel(module: module, monitor: monitor)
         }
     }
 }

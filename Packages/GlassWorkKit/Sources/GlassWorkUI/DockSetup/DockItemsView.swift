@@ -53,20 +53,7 @@ struct DockItemsView: View {
             }
         }
         .sheet(item: $configuring) { module in
-            SharedDataSettings(
-                module: module,
-                store: store,
-                agenda: monitor.agenda,
-                rates: monitor.rates,
-                weather: monitor.weather,
-                everyday: monitor.everyday,
-                player: monitor.nowPlaying,
-                snapshot: monitor.widgetSnapshot(for: [.git, .containers, .devServers, .github])
-            )
-            .task {
-                // The devices are otherwise read only while their tile is wanted.
-                if module == .simulators { await monitor.simulators.refresh() }
-            }
+            DockCardSettings(module: module, store: store, monitor: monitor)
         }
     }
 
@@ -159,7 +146,7 @@ struct DockItemsView: View {
             .help(folder.name)
         case let .widget(module):
             WidgetTile(module: module, size: Self.tile, monitor: monitor, click: {}, hold: {})
-                .help("\(module.title). \(module.dockClickTitle)")
+                .help("\(module.title). \(module.dockClickTitle(store.settings.dock.cardOptions(for: module)))")
         case let .stack(stack):
             StackTile(stack: stack, files: [], size: Self.tile) {}
                 .help(stack.name)
@@ -187,13 +174,7 @@ struct DockItemsView: View {
             Button(loc("Ungroup")) { update { DockLayout.ungroup(folder, in: $0) } }
             removeButton(item)
         case let .widget(module):
-            let configurable: [ModuleID] = [
-                .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
-                .aiUsage,
-            ]
-            if configurable.contains(module) || DeveloperSettingsSection.modules.contains(module) {
-                Button(loc("Configure…")) { configuring = module }
-            }
+            Button(loc("Customize card…")) { configuring = module }
             removeButton(item)
         case let .stack(stack):
             StackOptions(stack: stack) { change in update { DockLayout.editing(stack, in: $0, change) } }
