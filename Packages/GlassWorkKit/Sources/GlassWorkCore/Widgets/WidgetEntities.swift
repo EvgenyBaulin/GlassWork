@@ -232,3 +232,59 @@ public struct WidgetClockQuery: EntityQuery {
         return identifiers.map { id in options.first { $0.id == id } ?? WidgetClockEntity(unavailableID: id) }
     }
 }
+
+public struct WidgetTodoListEntity: AppEntity {
+    public static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Reminder list")
+    public static let defaultQuery = WidgetTodoListQuery()
+    public var id: String
+    public var name: String
+    public var detail: String
+    public var isUnavailable = false
+    public var color: String
+
+    public init(_ choice: CalendarChoice) {
+        id = choice.id
+        name = choice.title
+        detail = choice.account
+        color = choice.color
+    }
+
+    private var calendarImage: DisplayRepresentation.Image? {
+        CalendarColorImage.data(hex: color).map { DisplayRepresentation.Image(data: $0, isTemplate: false) }
+    }
+
+    init(unavailableID: String) {
+        id = unavailableID
+        isUnavailable = true
+        name = ""
+        detail = ""
+        color = ""
+    }
+
+    public var displayRepresentation: DisplayRepresentation {
+        if isUnavailable {
+            DisplayRepresentation(title: "Use app settings", subtitle: "Source is no longer available")
+        } else {
+            DisplayRepresentation(title: "\(name)", subtitle: "\(detail)", image: calendarImage)
+        }
+    }
+}
+
+/// Reads only the shared snapshot. Missing IDs stay in the intent so a partial deletion falls back as a whole.
+public struct WidgetTodoListQuery: EntityQuery {
+    private var store: SnapshotStore
+
+    public init() { store = SnapshotStore() }
+
+    public init(store: SnapshotStore) { self.store = store }
+
+    public func suggestedEntities() async throws -> [WidgetTodoListEntity] {
+        guard let snapshot = store.read(WidgetSnapshot.self, for: WidgetSnapshot.key) else { return [] }
+        return (snapshot.instanceData?.reminderLists ?? []).map(WidgetTodoListEntity.init)
+    }
+
+    public func entities(for identifiers: [String]) async throws -> [WidgetTodoListEntity] {
+        let options = try await suggestedEntities()
+        return identifiers.map { id in options.first { $0.id == id } ?? WidgetTodoListEntity(unavailableID: id) }
+    }
+}

@@ -105,6 +105,16 @@ enum SystemDock {
         relaunch()
     }
 
+    /// Hides the system Dock again if its auto-hide was turned off while GlassWork's Dock has taken over.
+    static func keepHidden() {
+        guard hasMarker, saved != nil else { return }
+        CFPreferencesAppSynchronize(dock)
+        guard CFPreferencesCopyAppValue("autohide" as CFString, dock) as? Bool != true else { return }
+        write("autohide", true as CFBoolean)
+        write("autohide-delay", 1000.0 as CFNumber)
+        relaunch()
+    }
+
     static func restore() {
         clearMarker()
         guard let saved = UserDefaults.standard.dictionary(forKey: savedKey) else { return }

@@ -252,7 +252,7 @@ private struct HiddenBarIconButton: View {
                 .contentShape(.rect(cornerRadius: 7))
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .onHover { inside in if isHovered != inside { isHovered = inside } }
         .help(help)
         .accessibilityLabel(help)
     }

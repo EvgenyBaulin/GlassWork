@@ -71,7 +71,7 @@ public final class MenuBarItemRenderer {
 
     /// Current value, the range seen since the first reading kept and one line of context.
     public func tooltip() -> String {
-        let content = ItemContent.content(module, monitor: monitor, style: .precise)
+        let content = ItemContent.content(module, monitor: monitor, style: .precise, options: options)
         if module == .fans { return fansTooltip() }
         var extremes: ItemTooltip.Extremes?
         if let metric = content.metric {

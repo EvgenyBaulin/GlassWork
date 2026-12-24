@@ -28,7 +28,19 @@ public final class AgendaStore {
     public var outlook: [AgendaEvent] { calendarOptions.apply(to: loadedOutlook, at: Date()) }
     /// False until the first read of events has finished, so a panel can tell "loading" from "no events".
     public private(set) var eventsLoaded = false
-    public private(set) var todos: [TodoItem] = []
+    private var loadedTodos: [TodoItem] = []
+    public var todos: [TodoItem] { todoOptions.arranged(loadedTodos, now: Date()) }
+    public var widgetTodos: [TodoItem] { loadedTodos }
+    public private(set) var loadedWidgetListIDs: Set<String> = []
+    @ObservationIgnored private var widgetListIDs: Set<String> = []
+    @ObservationIgnored private var reminderLoad = 0
+
+    public func configureTaskWidgets(listIDs: Set<String>) {
+        guard listIDs != widgetListIDs else { return }
+        widgetListIDs = listIDs
+        if remindersAccess == .granted { loadReminders() }
+    }
+
     /// Every calendar on the Mac, shown or not.
     public private(set) var calendars: [CalendarChoice] = []
     /// Every Reminders list on the Mac, shown or not.
@@ -36,7 +48,7 @@ public final class AgendaStore {
     /// The list the Reminders app puts a new item in.
     public private(set) var defaultListID: String?
 
-    @ObservationIgnored public var todoOptions = TodoOptions() {
+    public var todoOptions = TodoOptions() {
         didSet {
             if todoOptions != oldValue, remindersAccess == .granted {
                 loadReminders()
@@ -275,10 +287,15 @@ public final class AgendaStore {
         let all = store.calendars(for: .reminder)
         reminderLists = all.map(Self.listChoice).sorted { ($0.account, $0.title) < ($1.account, $1.title) }
         defaultListID = store.defaultCalendarForNewReminders()?.calendarIdentifier
-        let shown = all.filter { todoOptions.shows(Self.listChoice($0)) }
+        reminderLoad += 1
+        let generation = reminderLoad
+        loadedWidgetListIDs = []
+        let shown = all
+            .filter { todoOptions.shows(Self.listChoice($0)) || widgetListIDs.contains($0.calendarIdentifier) }
+        let listIDs = Set(shown.map(\.calendarIdentifier))
         // An empty list would mean every list to EventKit, as nil does not.
         guard !shown.isEmpty else {
-            todos = []
+            loadedTodos = []
             return
         }
         let predicate = store.predicateForIncompleteReminders(
@@ -288,7 +305,10 @@ public final class AgendaStore {
         )
         store.fetchReminders(matching: predicate) { [weak self] reminders in
             let items = (reminders ?? []).map(Self.todoItem)
-            Task { @MainActor in self?.addCompleted(to: items) }
+            Task { @MainActor in
+                guard let self, self.reminderLoad == generation else { return }
+                self.addCompleted(to: items, listIDs: listIDs, generation: generation)
+            }
         }
     }
 
@@ -303,21 +323,23 @@ public final class AgendaStore {
     }
 
     /// The same access covers ticked reminders, so this asks for nothing new.
-    private func addCompleted(to open: [TodoItem]) {
+    private func addCompleted(to open: [TodoItem], listIDs: Set<String>, generation: Int) {
         guard let seconds = todoOptions.completed.seconds else {
-            todos = todoOptions.arranged(open, now: Date())
+            loadedTodos = open
+            loadedWidgetListIDs = listIDs
             return
         }
         let predicate = store.predicateForCompletedReminders(
             withCompletionDateStarting: Date().addingTimeInterval(-seconds),
             ending: nil,
-            calendars: store.calendars(for: .reminder).filter { todoOptions.shows(Self.listChoice($0)) }
+            calendars: store.calendars(for: .reminder).filter { listIDs.contains($0.calendarIdentifier) }
         )
         store.fetchReminders(matching: predicate) { [weak self] reminders in
             let done = (reminders ?? []).map(Self.todoItem)
             Task { @MainActor in
-                guard let self else { return }
-                self.todos = self.todoOptions.arranged(open + done, now: Date())
+                guard let self, self.reminderLoad == generation else { return }
+                self.loadedTodos = open + done
+                self.loadedWidgetListIDs = listIDs
             }
         }
     }
@@ -332,7 +354,8 @@ public final class AgendaStore {
             isFlagged: TodoPriority(reminders: reminder.priority) == .high,
             isCompleted: reminder.isCompleted,
             completedAt: reminder.completionDate,
-            priority: reminder.priority > 0 ? reminder.priority : nil
+            priority: reminder.priority > 0 ? reminder.priority : nil,
+            listID: reminder.calendar?.calendarIdentifier
         )
     }
 

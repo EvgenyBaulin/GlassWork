@@ -147,6 +147,12 @@ public struct DockSettings: Codable, Sendable, Equatable {
     public var showsTrash = true
     /// The dot under an app that is running.
     public var showsRunningIndicators = true
+    /// Apps that are running and not pinned, after the pinned apps.
+    public var showsRunningApps = true
+    /// A close button on a running app's tile while the pointer is over it.
+    public var showsCloseButton = true
+    /// The Downloads tile hands out the newest finished file when dragged.
+    public var dragsNewestDownload = true
     public var items: [DockItem] = [.app(.finder)]
     /// Turning the Dock on hides the system one, so this is explained once before it happens.
     public var hasSeenIntro = false
@@ -175,7 +181,7 @@ public struct DockSettings: Codable, Sendable, Equatable {
 extension DockSettings {
     private enum CodingKeys: String, CodingKey {
         case isEnabled, position, iconSize, magnifies, magnifiedSize, autoHides, showsRecents, showsTrash, items
-        case showsRunningIndicators
+        case showsRunningIndicators, showsRunningApps, showsCloseButton, dragsNewestDownload
         case hasSeenIntro, activePreset, presets, followsSchedule, schedule
     }
 
@@ -202,6 +208,10 @@ extension DockSettings {
         showsTrash = try container.decodeIfPresent(Bool.self, forKey: .showsTrash) ?? showsTrash
         showsRunningIndicators = try container.decodeIfPresent(Bool.self, forKey: .showsRunningIndicators)
             ?? showsRunningIndicators
+        showsRunningApps = try container.decodeIfPresent(Bool.self, forKey: .showsRunningApps) ?? showsRunningApps
+        showsCloseButton = try container.decodeIfPresent(Bool.self, forKey: .showsCloseButton) ?? showsCloseButton
+        dragsNewestDownload = try container.decodeIfPresent(Bool.self, forKey: .dragsNewestDownload)
+            ?? dragsNewestDownload
         items = try container.decodeIfPresent([LossyItem].self, forKey: .items)?.compactMap(\.value) ?? items
         hasSeenIntro = try container.decodeIfPresent(Bool.self, forKey: .hasSeenIntro) ?? hasSeenIntro
         activePreset = try container.decodeIfPresent(String.self, forKey: .activePreset)

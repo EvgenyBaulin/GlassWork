@@ -6,18 +6,25 @@ struct ClockPlace: Identifiable {
     let id: String
     let name: String
     let zone: TimeZone
+    var options = WorldClockOptions()
 
     /// The Mac's own zone first, then the saved cities, so a clock always has something to show.
     static func list(_ snapshot: WidgetSnapshot, includesLocal: Bool = true) -> [ClockPlace] {
+        let options = snapshot.worldClockOptions ?? WorldClockOptions()
         let cities = snapshot.everyday.cities.compactMap { city in
-            city.zone.map { ClockPlace(id: city.id, name: city.name, zone: $0) }
+            city.zone.map { ClockPlace(
+                id: city.id, name: options.showsLabels ? options.label(for: city) : "", zone: $0, options: options
+            ) }
         }
-        return (includesLocal && snapshot.usesSelectedClockCity != true ? [local] : []) + cities
+        return (includesLocal && snapshot.usesSelectedClockCity != true ? [local(options: options)] : []) + cities
     }
 
     static func primary(_ snapshot: WidgetSnapshot) -> ClockPlace {
         if snapshot.usesSelectedClockCity == true, let city = list(snapshot, includesLocal: false).first { return city }
-        return .local
+        let options = snapshot.worldClockOptions ?? WorldClockOptions()
+        if let city = list(snapshot, includesLocal: false)
+            .first(where: { $0.id == options.primaryCityID }) { return city }
+        return local(options: options)
     }
 
     static var local: ClockPlace {
@@ -26,12 +33,25 @@ struct ClockPlace: Identifiable {
         return ClockPlace(id: "local", name: name ?? loc("Local"), zone: zone)
     }
 
+    private static func local(options: WorldClockOptions) -> ClockPlace {
+        var place = local
+        place.options = options
+        if let label = options.labels[place.zone.identifier], !label.isEmpty { place = ClockPlace(
+            id: place.id,
+            name: label,
+            zone: place.zone,
+            options: options
+        ) }
+        if !options.showsLabels { place = ClockPlace(id: place.id, name: "", zone: place.zone, options: options) }
+        return place
+    }
+
     func time(at date: Date) -> ClockTime {
         ClockTime(date: date, timeZone: zone)
     }
 
     func timeText(at date: Date) -> String {
-        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: zone).regional)
+        options.timeText(at: date, zone: zone)
     }
 
     /// The time without AM or PM: "3:47", or "15:47" where the Mac shows 24 hours.
@@ -39,33 +59,48 @@ struct ClockPlace: Identifiable {
         date
             .formatted(
                 Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits)
-                    .regional
+                    .regional.locale(options.locale(base: RegionalFormat.locale))
             )
     }
 
     func hourText(at date: Date) -> String {
-        date.formatted(Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).regional)
+        date
+            .formatted(
+                Date.FormatStyle(timeZone: zone).hour(.defaultDigits(amPM: .omitted)).regional
+                    .locale(options.locale(base: RegionalFormat.locale))
+            )
     }
 
     func minuteText(at date: Date) -> String {
-        date.formatted(Date.FormatStyle(timeZone: zone).minute(.twoDigits).regional)
+        date
+            .formatted(
+                Date.FormatStyle(timeZone: zone).minute(.twoDigits).regional
+                    .locale(options.locale(base: RegionalFormat.locale))
+            )
     }
 
     /// "AM" or "PM"; nil where the Mac shows 24 hours.
     func dayPeriod(at date: Date) -> String? {
-        let format = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: RegionalFormat.locale) ?? ""
+        let format = DateFormatter.dateFormat(
+            fromTemplate: "j",
+            options: 0,
+            locale: options.locale(base: RegionalFormat.locale)
+        ) ?? ""
         guard format.contains("a") else { return nil }
         let formatter = DateFormatter()
         formatter.timeZone = zone
+        formatter.locale = options.locale(base: RegionalFormat.locale)
         formatter.dateFormat = "a"
         return formatter.string(from: date)
     }
 
     /// "UTC+3".
     func utcOffset(at date: Date) -> String {
-        let hours = Double(zone.secondsFromGMT(for: date)) / 3600
-        let sign = hours < 0 ? "−" : "+"
-        return "UTC\(sign)\(abs(hours).formatted(.number.precision(.fractionLength(0 ... 1))))"
+        guard options.showsOffset else { return "" }
+        let minutes = zone.secondsFromGMT(for: date) / 60
+        let sign = minutes < 0 ? "−" : "+"
+        let remainder = abs(minutes) % 60
+        return "UTC\(sign)\(abs(minutes) / 60)" + (remainder == 0 ? "" : String(format: ":%02d", remainder))
     }
 
     /// Three letters for a dial, such as MOS.
@@ -75,18 +110,25 @@ struct ClockPlace: Identifiable {
 
     /// "Today", "Tomorrow" or "Yesterday", with the hours from this Mac when the zone differs.
     func caption(at date: Date) -> String {
-        guard id != Self.local.id else { return loc("Local") }
         let time = time(at: date)
-        let day = switch time.dayOffset {
-        case 1: loc("Tomorrow")
-        case -1: loc("Yesterday")
-        default: loc("Today")
+        var parts: [String] = []
+        if options.showsDate {
+            parts
+                .append(
+                    id == Self.local.id ? loc("Local") : time.dayOffset > 0 ? loc("Tomorrow") : time
+                        .dayOffset < 0 ? loc("Yesterday") : loc("Today")
+                )
         }
-        guard time.hoursFromReference != 0 else { return day }
-        let hours = time.hoursFromReference
-        let sign = hours > 0 ? "+" : "−"
-        let amount = abs(hours).formatted(.number.precision(.fractionLength(0 ... 1)))
-        return "\(day), \(sign)\(amount) \(loc("h"))"
+        if options.showsOffset, time.hoursFromReference != 0 {
+            let hours = time.hoursFromReference
+            let sign = hours > 0 ? "+" : "−"
+            let amount = abs(hours).formatted(.number.precision(.fractionLength(0 ... 1)))
+            parts.append("\(sign)\(amount) \(loc("h"))")
+        }
+        if options.showsWorkingHours {
+            parts.append(options.isWorking(at: date, zone: zone) ? loc("Working hours") : loc("Outside working hours"))
+        }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -220,7 +262,7 @@ struct PlaceDial: View {
             AnalogDial(
                 time: place.time(at: now),
                 numerals: numerals,
-                showsSeconds: showsSeconds,
+                showsSeconds: place.options.seconds.resolves(showsSeconds),
                 shadesByDaylight: true
             )
             Text(place.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
@@ -242,6 +284,10 @@ struct ClockFigure: View {
             Text(place.digits(at: now))
                 .font(.system(size: size, weight: weight, design: .rounded))
                 .monospacedDigit()
+            if place.options.seconds == .show {
+                Text(String(format: ":%02d", place.time(at: now).second))
+                    .font(.system(size: max(size * 0.36, 10), weight: .medium)).monospacedDigit()
+            }
             if let period = place.dayPeriod(at: now) {
                 Text(period).font(.system(size: max(size * 0.36, 10), weight: .medium)).opacity(0.7)
             }

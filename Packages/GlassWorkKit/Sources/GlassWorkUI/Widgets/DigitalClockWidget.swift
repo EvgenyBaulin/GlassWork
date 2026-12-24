@@ -9,6 +9,31 @@ struct DigitalClockWidget: View {
     /// False in WidgetKit, where the seconds are a running timer text.
     var showsSeconds = true
     var localZone = TimeZone.current
+    var options = WorldClockOptions()
+    var primaryLabel: String?
+
+    private func dateText(_ style: Date.FormatStyle) -> String {
+        guard options.showsDate else { return "" }
+        var style = style.regional
+        style.timeZone = localZone
+        return now.formatted(style)
+    }
+
+    private func caption(_ city: WorldCity) -> String {
+        var parts: [String] = []
+        if options.showsDate { parts.append(dayWord(city)) }
+        if options.showsOffset { parts.append(offsetText(cityOffset(city))) }
+        if options.showsWorkingHours {
+            parts
+                .append(
+                    options
+                        .isWorking(at: now, zone: city.localOrZone) ? loc("Working hours") :
+                        loc("Outside working hours")
+                )
+        }
+        return parts.joined(separator: ", ")
+    }
+
     @Environment(\.colorScheme) private var scheme
 
     private var calendar: Calendar {
@@ -45,7 +70,7 @@ struct DigitalClockWidget: View {
             ? Date.FormatStyle().weekday(.wide).month(.wide).day()
             : Date.FormatStyle().weekday(.wide)
         return FrameText(
-            text: now.formatted(style.regional).uppercased(), x: 16, y: y, size: pointSize, weight: .semibold,
+            text: dateText(style).uppercased(), x: 16, y: y, size: pointSize, weight: .semibold,
             color: dateTint, tracking: tracking
         )
     }
@@ -63,13 +88,15 @@ struct DigitalClockWidget: View {
     }
 
     private func clockLine(_ fontSize: CGFloat) -> some View {
-        let parts = now.timeParts(using: RegionalFormat.settings, timeZone: localZone)
+        let parts = now.timeParts(using: options.regional, timeZone: localZone)
         return HStack(alignment: .lastTextBaseline, spacing: 4) {
             Text(parts.time)
                 .font(.system(size: fontSize, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(ink.strong)
-            ClockSeconds(now: now, isLive: !showsSeconds, size: fontSize * 0.45, color: ink.faint)
+            if options.seconds != .hide {
+                ClockSeconds(now: now, isLive: !showsSeconds, size: fontSize * 0.45, color: ink.faint)
+            }
             if let period = parts.period {
                 Text(period)
                     .font(.system(size: fontSize * 0.18, weight: .semibold))
@@ -81,7 +108,9 @@ struct DigitalClockWidget: View {
     }
 
     private var localCity: String {
-        localZone.identifier.split(separator: "/").last.map { String($0).replacing("_", with: " ") }
+        guard options.showsLabels else { return "" }
+        if let primaryLabel { return primaryLabel }
+        return localZone.identifier.split(separator: "/").last.map { String($0).replacing("_", with: " ") }
             ?? localZone.identifier
     }
 
@@ -94,6 +123,7 @@ struct DigitalClockWidget: View {
     }
 
     private var utcText: String {
+        guard options.showsOffset else { return "" }
         let minutes = localZone.secondsFromGMT(for: now) / 60
         let sign = minutes < 0 ? "−" : "+"
         let rest = abs(minutes) % 60
@@ -105,7 +135,7 @@ struct DigitalClockWidget: View {
     }
 
     private func cityTime(_ city: WorldCity) -> (time: String, period: String?) {
-        now.timeParts(using: RegionalFormat.settings, timeZone: city.localOrZone)
+        now.timeParts(using: options.regional, timeZone: city.localOrZone)
     }
 
     /// Today, tomorrow or yesterday where the city is, against the day it is here.
@@ -133,16 +163,15 @@ struct DigitalClockWidget: View {
     /// The small size keeps its own layout: weekday, time and date.
     private var small: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
+            Text(dateText(.dateTime.weekday(.wide)).uppercased())
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.orange)
-            Text(now, style: .time)
-                .environment(\.locale, RegionalFormat.locale)
+            Text(options.timeText(at: now, zone: localZone))
                 .font(.system(size: 38, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            Text(now.formatted(.dateTime.day().month(.wide)))
+            Text(dateText(.dateTime.day().month(.wide)))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -183,9 +212,17 @@ struct DigitalClockWidget: View {
             ForEach(Array(cities.prefix(3).enumerated()), id: \.element.id) { index, city in
                 let y = 204 + CGFloat(index) * (52 + max(shift.high, 0) / 3)
                 let time = cityTime(city)
-                FrameText(text: city.name, x: 16, y: y, size: 14, weight: .semibold, color: ink.strong, width: 180)
                 FrameText(
-                    text: "\(dayWord(city)), \(offsetText(cityOffset(city)))", x: 16, y: y + 19, size: 11,
+                    text: options.showsLabels ? options.label(for: city) : "",
+                    x: 16,
+                    y: y,
+                    size: 14,
+                    weight: .semibold,
+                    color: ink.strong,
+                    width: 180
+                )
+                FrameText(
+                    text: caption(city), x: 16, y: y + 19, size: 11,
                     color: ink.faint, width: 180
                 )
                 FrameText(
@@ -221,7 +258,8 @@ struct DigitalClockWidget: View {
                 let time = cityTime(city)
                 FramePlate(x: x, y: y, width: slot.width, height: slot.height, ink: ink)
                 FrameText(
-                    text: city.name, x: x + 12, y: y + 12, size: 13, weight: .semibold, color: ink.strong,
+                    text: options.showsLabels ? options.label(for: city) : "", x: x + 12, y: y + 12, size: 13,
+                    weight: .semibold, color: ink.strong,
                     width: slot.width - 24
                 )
                 FrameText(
@@ -229,7 +267,15 @@ struct DigitalClockWidget: View {
                     color: ink.strong, width: slot.width - 24
                 )
                 FrameText(
-                    text: [time.period, offsetText(cityOffset(city))].compactMap(\.self).joined(separator: " · "),
+                    text: [
+                        time.period,
+                        options.showsOffset ? offsetText(cityOffset(city)) : nil,
+                        options
+                            .showsWorkingHours ?
+                            (options
+                                .isWorking(at: now, zone: city.localOrZone) ? loc("Working hours") :
+                                loc("Outside working hours")) : nil,
+                    ].compactMap(\.self).joined(separator: " · "),
                     x: x + 12, y: y + 80, size: 11, color: ink.normal, width: slot.width - 24
                 )
             }
@@ -237,6 +283,7 @@ struct DigitalClockWidget: View {
     }
 
     private var weekDay: String {
+        guard options.showsDate else { return "" }
         let week = calendar.component(.weekOfYear, from: now)
         let day = calendar.ordinality(of: .day, in: .year, for: now) ?? 1
         return loc("Week \(week) · Day \(day)")

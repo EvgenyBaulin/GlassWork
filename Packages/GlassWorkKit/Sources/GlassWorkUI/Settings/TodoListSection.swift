@@ -16,14 +16,14 @@ public struct TodoListSection: View {
     }
 
     public var body: some View {
-        TodoListChoices(
+        TodoSettingsContent(
             access: agenda.remindersAccess,
             lists: agenda.reminderLists,
-            options: options
-        ) { list, isShown in
-            let value = options.stored(after: list, isShown: isShown)
-            store.update { $0.update(.todos) { $0.options[ItemOption.hiddenTodoLists] = value } }
-        }
+            values: Binding(
+                get: { store.settings.module(.todos)?.options ?? [:] },
+                set: { value in store.update { $0.update(.todos) { $0.options = value } } }
+            )
+        )
     }
 }
 

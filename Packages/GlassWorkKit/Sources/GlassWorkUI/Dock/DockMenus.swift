@@ -34,6 +34,8 @@ struct DockAppMenu: View {
     let actions: DockActions
     /// The Dock's folders. Nil inside a folder's card, where the app is not on the bar and has no Options.
     var folders: [AppFolder]?
+    /// False for an app that is only running or was used lately: Keep in Dock then pins it.
+    var isPinned = true
     /// Opens a card by item id, for a folder that has just been made.
     var openCard: (String) -> Void = { _ in }
 
@@ -43,7 +45,11 @@ struct DockAppMenu: View {
             button(loc("Open"), .open)
         }
         if let folders, !app.isFinder {
-            options(folders)
+            if isPinned {
+                options(folders)
+            } else {
+                Button(loc("Keep in Dock")) { actions.update { DockLayout.pinning(app, in: $0) } }
+            }
             Divider()
         }
         if commands.contains(.showAllWindows) {
@@ -59,7 +65,7 @@ struct DockAppMenu: View {
             }
             Divider()
         }
-        if folders == nil || app.isFinder {
+        if folders == nil || app.isFinder || !isPinned {
             button(loc("Show in Finder"), .showInFinder)
         }
         if commands.contains(.quit) {
@@ -90,7 +96,16 @@ struct DockAppMenu: View {
     /// only be set by writing to the system or by scripting System Events, which raises a prompt.
     private func options(_ folders: [AppFolder]) -> some View {
         Menu(loc("Options")) {
-            Toggle(loc("Keep in Dock"), isOn: Binding(get: { true }, set: { _ in remove() }))
+            Toggle(loc("Keep in Dock"), isOn: Binding(
+                get: { isPinned },
+                set: { keep in
+                    if keep {
+                        actions.update { DockLayout.pinning(app, in: $0) }
+                    } else {
+                        remove()
+                    }
+                }
+            ))
             button(loc("Show in Finder"), .showInFinder)
             Divider()
             Menu(loc("Add to Folder")) {

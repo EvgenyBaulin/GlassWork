@@ -145,7 +145,7 @@ struct WeatherPanel: View {
     private var forecast: some View {
         banner
         if let shown {
-            WeatherForecast(report: shown, isStale: store.isStale)
+            WeatherForecast(report: shown, isStale: store.isStale, options: store.settings.options)
         } else if store.status == .loading || store.status == .idle {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 40)
         }
@@ -192,11 +192,18 @@ struct WeatherPanel: View {
 struct WeatherForecast: View {
     let report: WeatherReport
     var isStale = false
+    var options = WeatherOptions()
     @State private var hoveredDay: Date?
 
-    init(report: WeatherReport, isStale: Bool = false, hoveredDay: Date? = nil) {
+    init(
+        report: WeatherReport,
+        isStale: Bool = false,
+        hoveredDay: Date? = nil,
+        options: WeatherOptions = WeatherOptions()
+    ) {
         self.report = report
         self.isStale = isStale
+        self.options = options
         _hoveredDay = State(initialValue: hoveredDay)
     }
 
@@ -206,8 +213,8 @@ struct WeatherForecast: View {
             if !isStale {
                 details
             }
-            hours
-            if !isStale {
+            if options.hourCount(capacity: 7) > 0 { hours }
+            if !isStale, options.dayCount(capacity: 7) > 0 {
                 days
             }
         }
@@ -221,7 +228,7 @@ struct WeatherForecast: View {
             }
             Spacer(minLength: 0)
             WeatherGlyph(condition: report.current.condition, isDay: report.current.isDay, size: 30)
-            Text(Format.degrees(report.current.temperature))
+            Text(options.degrees(report.current.temperature))
                 .font(.system(size: 46, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -235,18 +242,21 @@ struct WeatherForecast: View {
 
     private var conditionLine: String {
         guard let today = report.days.first else { return report.current.condition.title }
-        let high = Format.degrees(today.high)
-        let low = Format.degrees(today.low)
+        let high = options.degrees(today.high)
+        let low = options.degrees(today.low)
         return "\(report.current.condition.title) · \(loc("H \(high)  L \(low)"))"
     }
 
     private var details: some View {
         HStack(alignment: .top) {
-            detail(loc("Feels"), Format.degrees(report.current.feelsLike))
-            detail(loc("Wind"), Format.windSpeed(report.current.windSpeed))
-            detail(loc("Humidity"), Format.percent(report.current.humidity / 100))
+            if options.showsPrecipitation, let amount = report.hours.first?.precipitation {
+                detail(loc("Precipitation"), options.precipitationText(amount))
+            }
+            if options.showsFeelsLike { detail(loc("Feels"), options.degrees(report.current.feelsLike)) }
+            if options.showsWind { detail(loc("Wind"), options.windSpeed(report.current.windSpeed)) }
+            if options.showsHumidity { detail(loc("Humidity"), Format.percent(report.current.humidity / 100)) }
             let index = Int(report.current.uvIndex.rounded())
-            detail(loc("UV"), "\(index) \(UVLevel(index: report.current.uvIndex).title)")
+            if options.showsUV { detail(loc("UV"), "\(index) \(UVLevel(index: report.current.uvIndex).title)") }
         }
     }
 
@@ -261,7 +271,7 @@ struct WeatherForecast: View {
     private var hours: some View {
         HStack(spacing: 0) {
             KeyboardNavigationRows(
-                Array(report.hours.prefix(7).enumerated()),
+                Array(report.hours.prefix(options.hourCount(capacity: 7)).enumerated()),
                 id: \.element.id,
                 columns: 7
             ) { index, hour in
@@ -270,7 +280,7 @@ struct WeatherForecast: View {
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                     WeatherGlyph(condition: hour.condition, isDay: hour.isDay, size: 18).padding(.top, 8)
-                    Text(Format.degrees(hour.temperature))
+                    Text(options.degrees(hour.temperature))
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.top, 10)
                 }
@@ -291,12 +301,15 @@ struct WeatherForecast: View {
 
     private var days: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc("7-day forecast").uppercased())
+            Text((options.dayCount(capacity: 7) == 7 ? loc("7-day forecast") : loc("Daily forecast")).uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(0.4)
                 .foregroundStyle(.secondary)
             VStack(spacing: 10) {
-                KeyboardNavigationRows(Array(report.days.enumerated()), id: \.element.id) { index, day in
+                KeyboardNavigationRows(
+                    Array(report.days.prefix(options.dayCount(capacity: 7)).enumerated()),
+                    id: \.element.id
+                ) { index, day in
                     dayRow(day, isToday: index == 0)
                         .zIndex(hoveredDay == day.date ? 1 : 0)
                 }
@@ -311,7 +324,7 @@ struct WeatherForecast: View {
                 .frame(width: 48, alignment: .leading)
                 .lineLimit(1)
             WeatherGlyph(condition: day.condition, isDay: true, size: 16)
-            Text(Format.degrees(day.low))
+            Text(options.degrees(day.low))
                 .font(.system(size: 12))
                 .foregroundStyle(.primary.opacity(0.5))
                 .frame(width: 34, alignment: .trailing)
@@ -322,7 +335,7 @@ struct WeatherForecast: View {
                 current: isToday ? report.current.temperature : nil,
                 isDimmed: hoveredDay != nil && hoveredDay != day.date
             )
-            Text(Format.degrees(day.high))
+            Text(options.degrees(day.high))
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: 28, alignment: .trailing)
         }
@@ -344,8 +357,8 @@ struct WeatherForecast: View {
         return ChartTooltip(
             date: day.date,
             rows: [
-                .init(id: "high", title: loc("Highest"), value: Format.degrees(day.high), color: Palette.orange),
-                .init(id: "low", title: loc("Lowest"), value: Format.degrees(day.low), color: Palette.cyan),
+                .init(id: "high", title: loc("Highest"), value: options.degrees(day.high), color: Palette.orange),
+                .init(id: "low", title: loc("Lowest"), value: options.degrees(day.low), color: Palette.cyan),
             ],
             dateStyle: style
         )
@@ -447,7 +460,7 @@ struct WeatherLocations: View {
             if let report {
                 Image(systemName: report.current.condition.symbol(isDay: report.current.isDay))
                     .foregroundStyle(report.current.condition.tint)
-                Text(Format.degrees(report.current.temperature))
+                Text(store.settings.options.degrees(report.current.temperature))
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
             }
