@@ -429,13 +429,13 @@ struct ChartTooltip: View {
         VStack(alignment: .leading, spacing: 3) {
             if let date, let total {
                 Text("\(heading ?? date.formatted(dateStyle)) · \(total)")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.primary.opacity(0.60))
                     .monospacedDigit()
             }
             ForEach(rows) { row in
                 HStack(spacing: 5) {
                     Circle().fill(row.color).frame(width: 6, height: 6)
-                    Text(row.title).foregroundStyle(.secondary)
+                    Text(row.title).foregroundStyle(Color.primary.opacity(0.60))
                     Spacer(minLength: 8)
                     Text(row.value).fontWeight(.semibold).monospacedDigit()
                 }
@@ -443,7 +443,7 @@ struct ChartTooltip: View {
             }
             if let date, total == nil {
                 Text(date.formatted(dateStyle))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.primary.opacity(0.60))
                     .monospacedDigit()
             }
         }
@@ -504,6 +504,7 @@ public struct ThinBar: View {
     private let height: CGFloat
     private let readout: [HoverRow]
     private let initialHover: CGPoint?
+    @State private var isHovered: Bool
 
     public init(
         value: Double,
@@ -517,13 +518,22 @@ public struct ThinBar: View {
         self.height = height
         self.readout = readout
         self.initialHover = initialHover
+        _isHovered = State(initialValue: initialHover != nil)
     }
 
     public var body: some View {
         if readout.isEmpty {
             bar
         } else {
-            bar.hoverReadout(initialHover: initialHover) { _, _ in readout.map(\.tooltipRow) }
+            bar
+                .overlay {
+                    if isHovered {
+                        Capsule().strokeBorder(Color.primary.opacity(0.60), lineWidth: 1)
+                    }
+                }
+                .hoverReadout(initialHover: initialHover, onHoverChanged: { point, _ in
+                    isHovered = point != nil
+                }) { _, _ in readout.map(\.tooltipRow) }
         }
     }
 

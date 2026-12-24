@@ -33,7 +33,7 @@ struct CalendarMonthWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(now.formatted(.dateTime.month(.wide)).uppercased())
+            Text(now.formatted(.dateTime.month(.wide).regional).uppercased())
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.red)
             MonthGrid(month: now, eventDays: eventDays, cellHeight: cellHeight)

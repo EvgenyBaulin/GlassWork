@@ -213,6 +213,7 @@ struct CategoryDonut<Center: View>: View {
 /// Time since the last rest. GlassWork only reminds; it never locks the Mac.
 struct BreaksWidget: View {
     let context: TimeContext
+    var timelineHover: CGFloat?
 
     private var day: ScreenDay? {
         context.snapshot.screenTime.today(context.now)
@@ -355,23 +356,12 @@ struct BreaksWidget: View {
 
     /// The day as one bar: focus in purple, breaks in green, from the first session until now.
     private func timeline(_ stats: ScreenBreakStats) -> some View {
-        let start = day?.sessions.first?.start ?? context.now
-        let span = max(context.now.timeIntervalSince(start), 1)
-        return GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.purple)
-                ForEach(stats.breaks, id: \.start) { item in
-                    Rectangle()
-                        .fill(Palette.green)
-                        .frame(width: max(geometry.size.width * item.duration / span, 2))
-                        .offset(x: geometry.size.width * item.start.timeIntervalSince(start) / span)
-                        .help(WidgetDuration.range(item.start, item.end))
-                }
-            }
-            .clipShape(.capsule)
-        }
-        .frame(height: 7)
-        .widgetAccentable()
+        BreakTimeline(
+            start: day?.sessions.first?.start ?? context.now,
+            end: context.now,
+            breaks: stats.breaks,
+            initialHover: timelineHover
+        )
     }
 
     @ViewBuilder

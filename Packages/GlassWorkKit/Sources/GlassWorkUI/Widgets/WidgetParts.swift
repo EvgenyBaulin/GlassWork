@@ -251,13 +251,18 @@ struct WidgetAppRow: View {
     let peak: Double
     let tint: Color
     var barWidth: CGFloat = 90
+    var initialHover: CGPoint?
 
     var body: some View {
         HStack(spacing: 8) {
             WidgetAppBadge(app: app)
             Text(app).font(.system(size: 12, weight: .medium)).lineLimit(1)
             Spacer(minLength: 6)
-            ThinBar(value: seconds / max(peak, 1), tint: tint).frame(width: barWidth)
+            ThinBar(
+                value: seconds / max(peak, 1), tint: tint,
+                readout: [HoverRow(title: app, value: CompactDuration.localized(seconds), color: tint)],
+                initialHover: initialHover
+            ).frame(width: barWidth)
             Text(WidgetDuration.short(seconds))
                 .font(.system(size: 12, weight: .semibold))
                 .monospacedDigit()

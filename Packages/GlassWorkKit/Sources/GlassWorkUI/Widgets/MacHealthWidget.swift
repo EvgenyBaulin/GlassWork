@@ -69,13 +69,17 @@ struct MacHealthWidget: View {
             Spacer(minLength: 0)
             VStack(spacing: 4) {
                 ForEach(report.checks.prefix(3)) { check in
-                    HStack(spacing: 0) {
-                        Text(text(check, compact: true).name).font(.system(size: 12)).foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
-                        Spacer(minLength: 4)
-                        value(check, size: 12, compact: true)
+                    HStack(spacing: 4) {
+                        Text(text(check, compact: true).name).font(.system(size: 11)).foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                        if check.kind != .heat, check.kind != .memory {
+                            HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
+                        }
+                        value(check, size: 11, compact: true)
+                            .minimumScaleFactor(0.7)
+                            .frame(minWidth: 76, alignment: .trailing)
+                            .layoutPriority(1)
                     }
                 }
             }

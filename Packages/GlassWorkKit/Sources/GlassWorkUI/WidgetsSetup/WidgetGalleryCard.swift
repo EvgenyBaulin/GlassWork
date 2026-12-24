@@ -28,7 +28,8 @@ struct WidgetGalleryCard: View {
                 .foregroundStyle(Color.primary.opacity(0x9E / 255))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(height: 28, alignment: .topLeading)
             WidgetSizeChips(selection: size, choose: chooseSize)
             Spacer(minLength: 0)
         }
