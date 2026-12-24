@@ -36,8 +36,13 @@ public struct DockCardSettings: View {
         .sheet(isPresented: $showsFeature) {
             SharedDataSettings(
                 module: module, store: store, agenda: monitor.agenda, rates: monitor.rates,
-                weather: monitor.weather, everyday: monitor.everyday, player: monitor.nowPlaying
+                weather: monitor.weather, everyday: monitor.everyday, player: monitor.nowPlaying,
+                snapshot: monitor.widgetSnapshot(for: [.git, .containers, .devServers, .github])
             )
+            .task {
+                // The devices are otherwise read only while their tile is wanted.
+                if module == .simulators { await monitor.simulators.refresh() }
+            }
         }
     }
 

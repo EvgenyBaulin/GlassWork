@@ -121,7 +121,8 @@ public struct WidgetsSetupSection<Options: View>: View {
                         rates: rates,
                         weather: weather,
                         everyday: everyday,
-                        player: player
+                        player: player,
+                        snapshot: snapshot()
                     )
                 } else {
                     options()

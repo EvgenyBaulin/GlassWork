@@ -42,14 +42,15 @@ public extension AIUsageReading {
 
     /// The tools to list outside Settings, in display order.
     var shownTools: [AIToolUsage] {
-        tools.filter(\.status.isShownOutsideSettings)
+        let shown = tools.filter(\.status.isShownOutsideSettings)
+        return presentation?.sorted(shown) ?? shown
     }
 }
 
 public extension AIUsageReading {
     /// What the widget lists: the shown tools, with the tool chosen for the widget first.
     var widgetTools: [AIToolUsage] {
-        let shown = shownTools
+        let shown = (presentation ?? AIUsagePresentation()).apply(shownTools)
         guard let chosen = widgetTool, let index = shown.firstIndex(where: { $0.tool == chosen }) else {
             return shown
         }

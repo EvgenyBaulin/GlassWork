@@ -20,7 +20,8 @@ public struct ModuleOptionRows: View {
 
     public var body: some View {
         let rows = ModuleOptionSpec.rows(for: module).filter { row in
-            guard module != .todos, module != .worldClocks else { return false }
+            guard module != .aiUsage, module != .todos, module != .worldClocks,
+                  !DeveloperSettingsSection.modules.contains(module) else { return false }
             return !((module == .calendar && [ItemOption.calendarWindowHours, ItemOption.skipsAllDay].contains(row.key))
                 || (module == .endsIn && row.key == ItemOption.includesAllDay))
         }

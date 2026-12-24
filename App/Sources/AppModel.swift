@@ -270,6 +270,7 @@ final class AppModel {
         charging.settingsChanged()
         statusBar.apply(store.settings)
         monitor.developer.options = DeveloperOptions(settings: store.settings)
+        applyDeveloperDisplayOptions()
         applyWidgetData()
         dock.apply(store.settings.dock)
         windowTiles.apply(store.settings.windowTiles)

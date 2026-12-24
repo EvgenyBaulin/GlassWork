@@ -74,16 +74,16 @@ struct AIUsageToolChoiceTests {
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct AIUsageSettingsSnapshotTests {
+    /// The module's page with what only the app has: a settings store and the statuses of the tools.
     @Test(arguments: [true, false])
     func settingsRows(dark: Bool) {
         let folder = FileManager.default.temporaryDirectory.appending(path: "GlassWorkRows-\(UUID().uuidString)")
         let store = SettingsStore(file: SettingsFile(url: folder.appending(path: "settings.json")))
-        store.update { $0.update(.aiUsage) { $0.options[AIUsageOption.enabledKey(.geminiCLI)] = "false" } }
-        let view = Form {
-            ModuleOptionRows(module: .aiUsage, store: store, showsAdvanced: true)
-        }
-        .formStyle(.grouped)
-        .frame(width: 620, height: 560)
+        let reading = AIUsageReading(tools: [usage(.claudeCode, 0.43), usage(.codex, 0.7)], readAt: now)
+        let view = AIUsageSettingsContent(values: .constant([:]), store: store, reading: reading)
+            .padding(24)
+            .frame(width: 620)
+            .fixedSize(horizontal: false, vertical: true)
         snapshotPanel(view, name: "ai-usage-settings", dark: dark)
     }
 
@@ -99,9 +99,9 @@ struct AIUsageSettingsSnapshotTests {
             readAt: now
         )
         .excluding([.droid])
-        let view = Form { AIToolStatusSection(reading: reading) }
-            .formStyle(.grouped)
-            .frame(width: 620, height: 520)
+        let view = AIToolStatusSection(reading: reading)
+            .padding(24)
+            .frame(width: 620)
         snapshotPanel(view, name: "ai-usage-tool-status", dark: dark)
     }
 

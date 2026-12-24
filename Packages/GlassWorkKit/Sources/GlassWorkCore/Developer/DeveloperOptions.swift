@@ -27,6 +27,7 @@ public struct DeveloperOptions: Sendable, Equatable {
     /// The share of a limit that counts as nearly used up.
     public var usageWarnShare = AIUsageReading.alertShare
     public var aiRefreshMinutes = 5
+    public var usagePresentation = AIUsagePresentation()
     /// Tools of the usage module switched off in Settings.
     public var aiDisabledTools: Set<AITool> = []
     /// The tool the widget leads with; nil is the first one found.
@@ -47,6 +48,9 @@ public struct DeveloperOptions: Sendable, Equatable {
     public var devServerOpener: String?
     /// The docker binary picked by hand; nil looks in the usual folders.
     public var dockerPath: String?
+    public var gitDisplay = DeveloperDisplayOptions()
+    public var dockerDisplay = DeveloperDisplayOptions()
+    public var devServersDisplay = DeveloperDisplayOptions()
 
     public init() {}
 
@@ -57,10 +61,14 @@ public struct DeveloperOptions: Sendable, Equatable {
         let ping = settings.module(.ping)?.options ?? [:]
         pingIntervalSeconds = min(max(ping.number(Key.pingInterval, default: 30), 5), 600)
         pingTimeoutSeconds = min(max(ping.number(Key.pingTimeout, default: 2), 1), 10)
+        gitDisplay = DeveloperDisplayOptions(options: settings.module(.git)?.options ?? [:])
+        dockerDisplay = DeveloperDisplayOptions(options: settings.module(.docker)?.options ?? [:])
+        devServersDisplay = DeveloperDisplayOptions(options: settings.module(.devServers)?.options ?? [:])
         let servers = settings.module(.devServers)?.options ?? [:]
         devServerSeconds = min(max(servers.number(Key.devServerSeconds, default: 30), 5), 600)
         devServerOpener = servers[Key.openIn].flatMap { $0.isEmpty ? nil : $0 }
         devServerRule = DevServerRule(range: servers[Key.devServerPorts], ignored: servers[Key.devServerIgnore])
+        usagePresentation = AIUsagePresentation(options: settings.module(.aiUsage)?.options ?? [:])
         aiDisabledTools = AIUsageOption.disabledTools(settings.module(.aiUsage)?.options ?? [:])
         usageWarnShare = AIUsageOption.warnShare(settings.module(.aiUsage)?.options ?? [:])
         aiWidgetTool = AIUsageOption.chosenWidgetTool(settings.module(.aiUsage)?.options ?? [:])
