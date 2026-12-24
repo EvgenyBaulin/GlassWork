@@ -46,7 +46,7 @@ struct ModularClockWidget: View {
         var style = abbreviated
             ? Date.FormatStyle().weekday(.abbreviated).month(.abbreviated).day()
             : Date.FormatStyle().weekday(.wide).month(.wide).day()
-        style = style.regional
+        style = style.inAppLanguage
         style.timeZone = localZone
         return now.formatted(style).uppercased()
     }

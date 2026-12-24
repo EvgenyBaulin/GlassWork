@@ -319,6 +319,10 @@ struct ClipboardPanel: View {
             )
         }
         .onDisappear { tracker.clear() }
+        // A chosen tab that goes away must not keep filtering.
+        .onChange(of: store.settings.ignoredKinds) {
+            if let kind, !store.settings.saves(kind) { self.kind = nil }
+        }
         .task(id: ClipboardSearchRequest(query: query, kind: kind, revision: store.revision)) {
             await searchState.update(
                 history: store.history,
@@ -385,7 +389,9 @@ struct ClipboardPanel: View {
     private func chips(padding: CGFloat) -> some View {
         HStack(spacing: 6) {
             chip(loc("All"), nil, padding: padding)
-            ForEach(ClipboardKind.allCases, id: \.self) { chip($0.filterTitle, $0, padding: padding) }
+            ForEach(ClipboardKind.allCases.filter(store.settings.saves), id: \.self) {
+                chip($0.filterTitle, $0, padding: padding)
+            }
         }
         .fixedSize()
     }

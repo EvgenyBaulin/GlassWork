@@ -105,6 +105,44 @@ struct TaskWeatherClockConsumerTests {
         }
     }
 
+    @Test(.enabled(if: AppLocalization.available.contains("ru")))
+    func clockDatesAreWrittenInTheAppLanguage() {
+        let snapshot = WidgetSnapshot(date: now)
+        let context = TimeContext(size: .medium, snapshot: snapshot, now: now, showsSeconds: false)
+        AppLocalization.$override.withValue(.russian) {
+            #expect(context.longDate.range(of: "\\p{Cyrillic}", options: .regularExpression) != nil)
+        }
+        AppLocalization.$override.withValue(.english) {
+            #expect(context.longDate.range(of: "\\p{Cyrillic}", options: .regularExpression) == nil)
+        }
+    }
+
+    @Test func hiddenCaptionPartsLeaveNoSeparator() {
+        #expect(ClockPlace.joined("", "UTC+9") == "UTC+9")
+        #expect(ClockPlace.joined("Tokyo", "") == "Tokyo")
+        #expect(ClockPlace.joined("Tokyo", nil, "UTC+9") == "Tokyo · UTC+9")
+        #expect(ClockPlace.joined("", nil).isEmpty)
+    }
+
+    @Test(
+        .enabled(if: AppLocalization.available.contains("ru")),
+        .enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil),
+        arguments: [true, false]
+    )
+    func digitalClockWithoutLabelsInRussian(dark: Bool) {
+        var snapshot = WidgetSnapshot(date: now)
+        snapshot.worldClockOptions = WorldClockOptions(options: [
+            "clockShowLabels": "false", "clockFormat": "twentyFourHour", "clockPrimaryCity": "Asia/Tokyo",
+        ])
+        snapshot.everyday.cities = [WorldCity(name: "Tokyo", timeZone: "Asia/Tokyo")]
+        AppLocalization.$override.withValue(.russian) {
+            widgetSnapshot(
+                WidgetFace(kind: .digitalClock, size: .medium, snapshot: snapshot, now: now, showsSeconds: false),
+                size: .medium, dark: dark, named: "digital-ru-\(dark ? "dark" : "light")"
+            )
+        }
+    }
+
     @Test func configuredClockDatesUseCityTimeAcrossMidnightAndHandleMissingCity() throws {
         let instant = try #require(ISO8601DateFormatter().date(from: "2026-03-08T23:30:00Z"))
         var snapshot = WidgetSnapshot(date: instant)

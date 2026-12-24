@@ -102,11 +102,19 @@ struct NowPlayingWidget: View {
         let rows = hasQueue ? data.session.queue.prefix(queueRows) : []
         // A smaller desktop widget keeps two songs coming up by shrinking the cover and the gaps above them.
         let tight = slack.height < -20
+        // Without a cover or a queue the track takes the free height instead of leaving the lower half empty.
+        let isTextOnly = !show.showsArtwork && !hasQueue
         return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
             MediaHeader(title: loc("Now Playing"), source: show.showsSource ? data.session.sourceName : nil)
+            if isTextOnly {
+                Spacer(minLength: 0)
+            }
             HStack(spacing: 14) {
                 art(data, size: hasQueue ? (tight ? (slack.height < -60 ? 48 : 64) : 96) : 150)
-                labels(data, titleSize: 17, titleLines: 2)
+                labels(data, titleSize: isTextOnly ? 30 : 17, titleLines: isTextOnly ? 3 : 2)
+                Spacer(minLength: 0)
+            }
+            if isTextOnly {
                 Spacer(minLength: 0)
             }
             bar(data)
@@ -120,7 +128,9 @@ struct NowPlayingWidget: View {
                     QueueRow(track: track, artwork: data.queueArtwork[track.artworkKey ?? ""])
                 }
             }
-            Spacer(minLength: 0)
+            if !isTextOnly {
+                Spacer(minLength: 0)
+            }
         }
     }
 
