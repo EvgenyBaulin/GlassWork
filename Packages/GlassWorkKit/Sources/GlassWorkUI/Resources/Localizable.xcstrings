@@ -28084,6 +28084,16 @@
         }
       }
     },
+    "settings.json can’t be read, so changes are not being saved. A copy is in the Backups folder next to it. Fix the file or reset the settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удаётся прочитать settings.json, поэтому изменения не сохраняются. Копия лежит в папке Backups рядом с ним. Исправьте файл или сбросьте настройки."
+          }
+        }
+      }
+    },
     "Share" : {
       "localizations" : {
         "ru" : {

@@ -19,7 +19,6 @@ final class HiddenBarStatusItems {
     /// A wrong order is put right this many times per launch, so a menu bar that ignores the saved places
     /// cannot make the items flicker for ever.
     private static let maxRepairs = 3
-    private static let minRefitGap: TimeInterval = 10
 
     private(set) var toggle: NSStatusItem?
     private(set) var separator: NSStatusItem?
@@ -40,9 +39,8 @@ final class HiddenBarStatusItems {
     private var count: Int?
     private var repairs = 0
     private var checking: Task<Void, Never>?
-    private var refitting: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
-    private var lastRefit = Date.distantPast
+    private var refits = RefitThrottle()
 
     init(hubWindow: @escaping () -> NSWindow?) {
         self.hubWindow = hubWindow
@@ -285,14 +283,13 @@ final class HiddenBarStatusItems {
 
     /// Wide separators are sized to the room they have, which changes with the displays. Only those events ask
     /// for it, never a change of the menu bar itself: our own change of a length is one, and it would loop.
-    /// At most one fitting per `minRefitGap`.
+    /// `RefitThrottle` limits how often, and puts off what comes too soon.
     func refitSoon() {
-        guard refitting == nil, Date().timeIntervalSince(lastRefit) > Self.minRefitGap else { return }
-        refitting = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self else { return }
-            refitting = nil
-            lastRefit = Date()
+        guard let delay = refits.request(at: Date()) else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard let self else { return }
+            refits.fired(at: Date())
             separatorLength?.refit()
             alwaysHiddenLength?.refit()
             // Never without its mark: the item is shown again if macOS dropped it.
