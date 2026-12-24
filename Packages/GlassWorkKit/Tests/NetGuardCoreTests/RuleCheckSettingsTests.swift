@@ -4,7 +4,6 @@ import Testing
 
 struct RuleCheckSettingsTests {
     @Test func defaultAndDamagedSettings() {
-        #expect(GuardSettings.decode(Data("{}".utf8)) == GuardSettings())
         for key in ["protectionEnabled", "allowedCountries", "mode", "rulesText"] {
             #expect(GuardSettings.decode(Data("{\"\(key)\":null}".utf8)).unreadable)
         }
@@ -104,6 +103,29 @@ struct RuleCheckSettingsTests {
         #expect(machine.trafficBlocked)
         let snapshot = machine.snapshot(revision: 1, exemptHosts: [])
         #expect(snapshot.blocked && snapshot.mode == .allowOnlyListed && snapshot.rules.isEmpty)
+    }
+
+    /// A stored file without a protected field is damaged: a default in its place would open traffic.
+    @Test(arguments: ["protectionEnabled", "allowedCountries", "mode", "rulesText"])
+    func missingCriticalFieldFailsClosed(key: String) throws {
+        var stored = GuardSettings()
+        stored.allowedCountries = ["DE"]
+        stored.rulesText = "domain:example.com"
+        let encoded = try JSONEncoder().encode(stored)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object[key] = nil
+        let settings = try GuardSettings.decode(JSONSerialization.data(withJSONObject: object))
+        #expect(settings.unreadable && GuardStateMachine.isEnabled(settings))
+        var machine = GuardStateMachine(settings: settings)
+        let now = Date(timeIntervalSince1970: 1000)
+        _ = machine.handle(.started, now: now)
+        let snapshot = machine.snapshot(revision: 1, exemptHosts: [])
+        #expect(snapshot.blocked && snapshot.mode == .allowOnlyListed && snapshot.rules.isEmpty)
+    }
+
+    @Test func savedDefaultsHaveEveryCriticalField() throws {
+        let settings = try GuardSettings.decode(JSONEncoder().encode(GuardSettings()))
+        #expect(!settings.unreadable && settings == GuardSettings())
     }
 
     @Test func advancedEditsTouchNothingElse() {

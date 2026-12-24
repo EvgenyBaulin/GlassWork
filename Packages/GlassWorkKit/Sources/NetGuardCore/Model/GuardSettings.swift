@@ -72,9 +72,10 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         case listRefreshMinutes, proxyOnlyNetwork
     }
 
-    /// Lenient for most fields: a missing or invalid value falls back to that field's default. A present but
-    /// invalid value of a field that decides what is protected (on/off, countries, mode, rules) cannot be
-    /// replaced by a default without opening traffic, so it marks the settings `unreadable`.
+    /// Decodes a stored file (new settings come from `init()`). Lenient for most fields: a missing or invalid
+    /// value falls back to that field's default. A missing or invalid field that decides what is protected
+    /// (on/off, countries, mode, rules) cannot be replaced by a default without opening traffic, so it marks
+    /// the settings `unreadable`; every saved file has all four.
     public init(from decoder: Decoder) throws {
         self.init()
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -83,7 +84,6 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         }
         var damaged = false
         func critical<T: Decodable>(_ key: CodingKeys, _ current: T) -> T {
-            guard container.contains(key) else { return current }
             guard let value = try? container.decode(T.self, forKey: key) else {
                 damaged = true
                 return current

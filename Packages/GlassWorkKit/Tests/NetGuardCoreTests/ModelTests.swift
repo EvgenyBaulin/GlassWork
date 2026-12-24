@@ -27,8 +27,12 @@ struct ModelTests {
     }
 
     @Test func oldFileWithoutListIntervalDecodesWithTheDefault() {
-        let old = Data(#"{"protectionEnabled": false, "rulesText": "domain:a.com", "futureKey": 1}"#.utf8)
+        let old = Data(#"""
+        {"protectionEnabled": false, "allowedCountries": [], "mode": "blockListed",
+         "rulesText": "domain:a.com", "futureKey": 1}
+        """#.utf8)
         let settings = GuardSettings.decode(old)
+        #expect(!settings.unreadable)
         #expect(settings.protectionEnabled == false)
         #expect(settings.rulesText == "domain:a.com")
         #expect(settings.listRefreshMinutes == 60)
@@ -65,8 +69,9 @@ struct ModelTests {
     }
 
     @Test func missingKeysUseDefaults() {
-        let json = #"{"allowedCountries":["DE"],"mode":"allowOnlyListed"}"#
+        let json = #"{"protectionEnabled":true,"allowedCountries":["DE"],"mode":"allowOnlyListed","rulesText":""}"#
         let settings = GuardSettings.decode(Data(json.utf8))
+        #expect(!settings.unreadable)
         #expect(settings.allowedCountries == ["DE"])
         #expect(settings.mode == .allowOnlyListed)
         #expect(settings.freshnessSeconds == 60)
@@ -74,7 +79,10 @@ struct ModelTests {
     }
 
     @Test func unknownPolicyFallsBackButUnknownModeIsUnreadable() {
-        let lenient = GuardSettings.decode(Data(#"{"allowedCountries":["DE"],"appAbsentPolicy":"bar"}"#.utf8))
+        let lenient = GuardSettings.decode(Data(#"""
+        {"protectionEnabled":true,"allowedCountries":["DE"],"mode":"blockListed","rulesText":"",
+         "appAbsentPolicy":"bar"}
+        """#.utf8))
         #expect(lenient.appAbsentPolicy == .block)
         #expect(lenient.allowedCountries == ["DE"])
         #expect(!lenient.unreadable)
@@ -97,7 +105,9 @@ struct ModelTests {
         ] {
             #expect(GuardSettings.decode(Data(json.utf8)).unreadable, "\(json)")
         }
-        #expect(!GuardSettings.decode(Data(#"{"intervalAllowed":"x"}"#.utf8)).unreadable)
+        #expect(!GuardSettings.decode(Data(#"""
+        {"protectionEnabled":true,"allowedCountries":[],"mode":"blockListed","rulesText":"","intervalAllowed":"x"}
+        """#.utf8)).unreadable)
     }
 
     @Test func unreadableIsNotWrittenBack() throws {
