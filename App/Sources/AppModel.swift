@@ -507,6 +507,7 @@ private extension AppModel {
         monitor.agenda.todoOptions = TodoOptions(options: store.settings.module(.todos)?.options ?? [:])
         monitor.agenda.calendarOptions = CalendarOptions(options: store.settings.module(.calendar)?.options ?? [:])
         monitor.ejectOptions = EjectOptions(options: store.settings.module(.eject)?.options ?? [:])
+        monitor.nowPlaying.options = NowPlayingOptions(options: store.settings.module(.nowPlaying)?.options ?? [:])
         applyHardwareChoices()
     }
 

@@ -168,16 +168,6 @@ public final class NetGuardController {
         log.info("netguard: started")
     }
 
-    /// Checks the current editor draft locally without publishing it to the filter.
-    public func checkRule(host: String, draft: String) -> RuleCheck {
-        var value = settings
-        value.rulesText = draft
-        return RuleCheck(
-            host: host, settings: value, lists: siteLists.expansions(forRules: draft),
-            listProblems: siteLists.expansionProblems(forRules: draft)
-        )
-    }
-
     /// The single entry point for settings changes from the UI.
     public func updateSettings(_ edit: (inout GuardSettings) -> Void) {
         let old = store.settings

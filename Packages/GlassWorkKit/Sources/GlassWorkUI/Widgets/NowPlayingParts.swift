@@ -123,6 +123,8 @@ struct PlaybackBar: View {
     /// True in WidgetKit.
     var isSystemTimed = false
     var showsTimes = true
+    /// The right time counts down; otherwise it is the length of the track.
+    var showsRemaining = true
 
     private var liveRange: ClosedRange<Date>? {
         guard isSystemTimed, let end = session.endDate(from: now), end > now else { return nil }
@@ -163,12 +165,19 @@ struct PlaybackBar: View {
             if let range = liveRange {
                 Text(timerInterval: range, countsDown: false)
                 Spacer()
-                Text(timerInterval: now ... range.upperBound, countsDown: true)
-                    .multilineTextAlignment(.trailing)
+                if showsRemaining {
+                    Text(timerInterval: now ... range.upperBound, countsDown: true)
+                        .multilineTextAlignment(.trailing)
+                } else {
+                    Text(PlaybackTime.text(duration))
+                }
             } else {
                 Text(PlaybackTime.text(session.position(at: now)))
                 Spacer()
-                Text(PlaybackTime.remaining(duration - session.position(at: now)))
+                Text(
+                    showsRemaining
+                        ? PlaybackTime.remaining(duration - session.position(at: now)) : PlaybackTime.text(duration)
+                )
             }
         }
         .font(.system(size: 11, weight: .medium))
@@ -203,17 +212,19 @@ struct TrackLabels: View {
     var titleSize: CGFloat = 15
     var titleLines = 1
     var showsAlbum = true
+    var scale = 1.0
 
     var body: some View {
+        let title = titleSize * scale
         VStack(alignment: .leading, spacing: 2) {
             Text(track.title)
-                .font(.system(size: titleSize, weight: .semibold))
+                .font(.system(size: title, weight: .semibold))
                 .lineLimit(titleLines)
             if let artist = track.artist {
-                Text(artist).font(.system(size: titleSize * 0.8)).foregroundStyle(.secondary).lineLimit(1)
+                Text(artist).font(.system(size: title * 0.8)).foregroundStyle(.secondary).lineLimit(1)
             }
             if showsAlbum, let album = track.album {
-                Text(album).font(.system(size: titleSize * 0.72)).foregroundStyle(.tertiary).lineLimit(1)
+                Text(album).font(.system(size: title * 0.72)).foregroundStyle(.tertiary).lineLimit(1)
             }
         }
     }

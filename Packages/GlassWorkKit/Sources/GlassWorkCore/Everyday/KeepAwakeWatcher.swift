@@ -56,13 +56,10 @@ public final class KeepAwakeWatcher {
     }
 
     private func scan() async {
-        let enabled = triggers.enabled
+        let watched = triggers
+        let enabled = watched.enabled
         let processes = await Task.detached(priority: .utility) {
-            ProcessScan.read(
-                agents: enabled.contains(.agents),
-                building: enabled.contains(.building),
-                downloads: enabled.contains(.downloads)
-            )
+            ProcessScan.read(watched)
         }.value
         guard !Task.isCancelled else { return }
         var conditions = KeepAwakeConditions(battery: processes.battery)
@@ -70,6 +67,7 @@ public final class KeepAwakeWatcher {
         conditions.isBuilding = building.update(processes.isBuilding)
         conditions.isAgentRunning = agents.update(processes.isAgentRunning)
         conditions.isDownloading = processes.isDownloading
+        conditions.isScheduled = enabled.contains(.schedule) && watched.schedule.contains(Date())
         if enabled.contains(.apps) {
             conditions.runningApps = Self.runningApps(among: Set(triggers.apps))
         }
@@ -93,17 +91,22 @@ private struct ProcessScan: Sendable {
     var isDownloading = false
     var battery: BatterySample?
 
-    static func read(agents: Bool, building: Bool, downloads: Bool) -> ProcessScan {
+    static func read(_ triggers: KeepAwakeTriggers) -> ProcessScan {
+        let agents = triggers.enabled.contains(.agents)
+        let building = triggers.enabled.contains(.building)
         var scan = ProcessScan(battery: BatteryReader.sample())
-        if downloads, let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
-            scan.isDownloading = DownloadsFolder.isDownloading(in: folder, at: Date())
+        if triggers.enabled.contains(.downloads) {
+            let folders = triggers.downloadFolders.isEmpty
+                ? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)
+                : triggers.downloadFolders.map { URL(filePath: $0, directoryHint: .isDirectory) }
+            scan.isDownloading = folders.contains { DownloadsFolder.isDownloading(in: $0, at: Date()) }
         }
         guard agents || building else { return scan }
         let commands = ProcessCommands.running { name in
             (agents && AIAgentProcesses.wantsWords(name)) || (building && BuildTools.wantsWords(name))
         }
-        scan.isAgentRunning = agents && AIAgentProcesses.isRunning(commands)
-        scan.isBuilding = building && BuildTools.isBuilding(commands)
+        scan.isAgentRunning = agents && AIAgentProcesses.isRunning(commands, ignoring: triggers.ignoredAgents)
+        scan.isBuilding = building && BuildTools.isBuilding(commands, ignoring: triggers.ignoredBuildTools)
         return scan
     }
 }

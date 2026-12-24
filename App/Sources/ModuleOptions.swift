@@ -9,6 +9,7 @@ struct ModuleOptions: View {
     let agenda: AgendaStore
     let weather: WeatherStore
     let everyday: EverydayStore
+    let player: NowPlayingStore
     let aiUsage: AIUsageReading?
 
     var body: some View {
@@ -22,8 +23,8 @@ struct ModuleOptions: View {
                 get: { store.settings.updates }, set: { value in store.update { $0.updates = value } }
             ))
         case .rates: RatesOptions(store: store)
-        case .clipboard: ClipboardOptions(store: store)
-        case .nowPlaying: NowPlayingOptions(store: store)
+        case .clipboard: ClipboardSettingsSection(store: store)
+        case .nowPlaying: NowPlayingSettingsSection(store: store, player: player)
         case .sunMoon: SunPlaceSection(store: store)
         case .deviceBatteries: DeviceChoiceSection(store: store)
         case .appearance: AppearanceOptions(store: store)
@@ -69,55 +70,6 @@ private struct AppearanceOptions: View {
     }
 }
 
-private struct NowPlayingOptions: View {
-    let store: SettingsStore
-
-    private var options: [String: String] {
-        store.settings.module(.nowPlaying)?.options ?? [:]
-    }
-
-    private func set(_ key: String, _ value: String) {
-        store.update { $0.update(.nowPlaying) { $0.options[key] = value } }
-    }
-
-    private var maxWidth: Binding<Double> {
-        Binding(
-            get: { options[ModuleOption.maxWidth].flatMap(Double.init) ?? ModuleOption.defaultMaxWidth },
-            set: { set(ModuleOption.maxWidth, String(Int($0))) }
-        )
-    }
-
-    private var hidesWhenIdle: Binding<Bool> {
-        Binding(
-            get: { options[ModuleOption.hideWhenIdle] != "false" },
-            set: { set(ModuleOption.hideWhenIdle, $0 ? "true" : "false") }
-        )
-    }
-
-    private var findsLyrics: Binding<Bool> {
-        Binding(
-            get: { options[ModuleOption.onlineLyrics] != "false" },
-            set: { set(ModuleOption.onlineLyrics, $0 ? "true" : "false") }
-        )
-    }
-
-    var body: some View {
-        Section(loc("Now Playing")) {
-            LabeledContent(loc("Max width")) {
-                HStack {
-                    Slider(value: maxWidth, in: 80 ... 400, step: 10)
-                    Text(loc("\(Int(maxWidth.wrappedValue)) pt")).monospacedDigit().foregroundStyle(.secondary)
-                }
-            }
-            Toggle(loc("Hide when nothing is playing"), isOn: hidesWhenIdle)
-            Toggle(isOn: findsLyrics) {
-                Text(loc("Find lyrics online"))
-                Text(loc("For the Lyrics widget. Sends the song, artist and album to lrclib.net."))
-            }
-        }
-    }
-}
-
 private struct RatesOptions: View {
     let store: SettingsStore
 
@@ -144,81 +96,5 @@ private struct RatesOptions: View {
                 ForEach(RatesSettings.decimalChoices, id: \.self) { Text("\($0)").tag($0) }
             }
         }
-    }
-}
-
-private struct ClipboardOptions: View {
-    let store: SettingsStore
-    @State private var newApp = ""
-
-    private func binding<Value>(_ path: WritableKeyPath<ClipboardSettings, Value>) -> Binding<Value> {
-        Binding(
-            get: { store.settings.clipboard[keyPath: path] },
-            set: { value in store.update { $0.clipboard[keyPath: path] = value } }
-        )
-    }
-
-    /// Asks macOS for Accessibility only when the switch goes on.
-    private var pasteOnClick: Binding<Bool> {
-        Binding(
-            get: { store.settings.clipboard.pasteOnClick },
-            set: { value in
-                store.update { $0.clipboard.pasteOnClick = value }
-                if value, !Accessibility.isTrusted {
-                    Task { await PermissionAsker.fix(.accessibility, isNotAsked: false) }
-                }
-            }
-        )
-    }
-
-    var body: some View {
-        Section(loc("History")) {
-            Toggle(loc("Keep a clipboard history"), isOn: binding(\.isRecording))
-            Stepper(value: binding(\.retentionDays), in: 1 ... 365) {
-                Text(loc("Keep for \(store.settings.clipboard.retentionDays) days"))
-            }
-            Picker(loc("History size"), selection: binding(\.historyLimit)) {
-                ForEach(ClipboardSettings.historyLimits, id: \.self) { Text(loc("\($0) items")).tag($0) }
-            }
-            Toggle(loc("Show the last item in the menu bar"), isOn: binding(\.showsLastItem))
-            Text(loc("Stored on this Mac, not encrypted. Pinned items are kept until you delete them."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        Section(loc("Pasting")) {
-            Toggle(loc("Paste on click"), isOn: pasteOnClick)
-            Toggle(loc("Paste as plain text by default"), isOn: binding(\.pastesPlainByDefault))
-            if store.settings.clipboard.pasteOnClick, !Accessibility.isTrusted {
-                LabeledContent(loc("Needs Accessibility")) {
-                    Button(loc("Open System Settings")) { Accessibility.openSettings() }
-                }
-            }
-        }
-        Section(loc("Never record from these apps")) {
-            KeyboardNavigationRows(store.settings.clipboard.excludedApps, id: \.self, activate: { app in
-                store.update { $0.clipboard.excludedApps.removeAll { $0 == app } }
-            }) { app in
-                HStack {
-                    Text(app).font(.system(size: 12, design: .monospaced))
-                    Spacer()
-                    Button(loc("Remove")) {
-                        store.update { $0.clipboard.excludedApps.removeAll { $0 == app } }
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                }
-            }
-            HStack {
-                TextField(loc("Bundle identifier"), text: $newApp).onSubmit(addApp)
-                Button(loc("Add"), action: addApp).disabled(newApp.isEmpty)
-            }
-        }
-    }
-
-    private func addApp() {
-        let app = newApp.trimmingCharacters(in: .whitespaces)
-        guard !app.isEmpty, !store.settings.clipboard.excludedApps.contains(app) else { return }
-        store.update { $0.clipboard.excludedApps.append(app) }
-        newApp = ""
     }
 }

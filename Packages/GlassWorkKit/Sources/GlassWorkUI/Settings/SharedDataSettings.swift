@@ -10,6 +10,7 @@ struct SharedDataSettings: View {
     var weather: WeatherStore?
     var everyday: EverydayStore?
     var netGuard: NetGuardController?
+    var player: NowPlayingStore?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -35,6 +36,12 @@ struct SharedDataSettings: View {
                     WeatherSettingsSection(store: store, weather: weather)
                 } else if module == .worldClocks {
                     WorldClockSettingsSection(store: store, everyday: everyday)
+                } else if module == .nowPlaying {
+                    NowPlayingSettingsSection(store: store, player: player)
+                } else if module == .clipboard {
+                    ClipboardSettingsSection(store: store)
+                } else if module == .keepAwake, let everyday {
+                    KeepAwakeSettingsSection(store: store, everyday: everyday)
                 } else if module == .todos, let agenda {
                     TodoListSection(agenda: agenda, store: store)
                 } else if let agenda {

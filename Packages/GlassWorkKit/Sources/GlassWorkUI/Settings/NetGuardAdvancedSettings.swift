@@ -7,65 +7,86 @@ struct NetGuardAdvancedSettings: View {
 
     var body: some View {
         // No heading of its own: the disclosure above it is already called "Advanced".
-        SettingsCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(
-                    loc(
-                        """
-                        Shorter intervals use more network requests. Traffic pauses on the first bad \
-                        check; confirmations only delay resuming.
-                        """
-                    )
-                )
-                .font(.caption).foregroundStyle(.secondary)
-                seconds(loc("Check while allowed"), value: $settings.intervalAllowed, range: 5 ... 300)
-                seconds(loc("Check while paused"), value: $settings.intervalBlocked, range: 1 ... 60)
-                seconds(loc("Confirmation delay"), value: $settings.quickConfirmDelay, range: 1 ... 10)
-                LabeledContent(loc("Good checks before resuming")) {
-                    Stepper(value: $settings.goodChecksToUnblock, in: 1 ... 5) {
-                        Text("\(settings.goodChecksToUnblock)").monospacedDigit()
-                    }.fixedSize()
-                }
-                Toggle(loc("Pause when country checks become stale"), isOn: Binding(
-                    get: { settings.freshnessSeconds != nil },
-                    set: { settings.freshnessSeconds = $0 ? 60 : nil }
-                ))
-                if settings.freshnessSeconds != nil {
-                    seconds(loc("Country check freshness"), value: Binding(
-                        get: { settings.freshnessSeconds ?? 60 }, set: { settings.freshnessSeconds = $0 }
-                    ), range: 15 ... 600)
-                }
-                Text(
-                    loc(
-                        """
-                        If GlassWork stops responding, the filter pauses traffic when this time \
-                        expires. Turning this off removes that safeguard.
-                        """
-                    )
-                )
-                .font(.caption).foregroundStyle(.secondary)
-                if let freshness = settings.freshnessSeconds, freshness <= settings.intervalAllowed {
-                    Text(loc("Freshness is shorter than the check interval. Traffic may pause between checks."))
-                        .font(.caption).foregroundStyle(Palette.orange)
-                }
-                Text(loc("Country check sources")).font(.headline)
-                ForEach(settings.sources.indices, id: \.self) { index in
-                    Toggle(
-                        settings.sources[index].url.host() ?? settings.sources[index].url.absoluteString,
-                        isOn: $settings.sources[index].enabled
-                    )
-                }
-                if !NetGuardText.hasEnoughSources(settings) {
-                    Text(NetGuardText.tooFewSources).font(.caption).foregroundStyle(Palette.orange)
-                }
-            }.padding(.vertical, 8)
+        VStack(alignment: .leading, spacing: 14) {
+            checks
+            sources
         }
     }
 
+    private var checks: some View {
+        SettingsCard {
+            SettingsRow(
+                loc("Check interval"),
+                caption: loc(
+                    """
+                    Shorter intervals use more network requests. Traffic pauses on the first bad \
+                    check; confirmations only delay resuming.
+                    """
+                )
+            )
+            SettingsDivider()
+            seconds(loc("Check while allowed"), value: $settings.intervalAllowed, range: 5 ... 300)
+            SettingsDivider()
+            seconds(loc("Check while paused"), value: $settings.intervalBlocked, range: 1 ... 60)
+            SettingsDivider()
+            seconds(loc("Confirmation delay"), value: $settings.quickConfirmDelay, range: 1 ... 10)
+            SettingsDivider()
+            stepper(
+                loc("Good checks before resuming"), value: $settings.goodChecksToUnblock, range: 1 ... 5,
+                text: "\(settings.goodChecksToUnblock)"
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                loc("Pause when country checks become stale"),
+                caption: loc(
+                    """
+                    If GlassWork stops responding, the filter pauses traffic when this time \
+                    expires. Turning this off removes that safeguard.
+                    """
+                ),
+                isOn: Binding(
+                    get: { settings.freshnessSeconds != nil },
+                    set: { settings.freshnessSeconds = $0 ? 60 : nil }
+                )
+            )
+            if let freshness = settings.freshnessSeconds {
+                SettingsDivider()
+                seconds(loc("Country check freshness"), value: Binding(
+                    get: { freshness }, set: { settings.freshnessSeconds = $0 }
+                ), range: 15 ... 600)
+                if freshness <= settings.intervalAllowed {
+                    warning(loc("Freshness is shorter than the check interval. Traffic may pause between checks."))
+                }
+            }
+        }
+    }
+
+    private var sources: some View {
+        SettingsGroup(loc("Country check sources")) {
+            ForEach(settings.sources.indices, id: \.self) { index in
+                SettingsToggleRow(
+                    settings.sources[index].url.host() ?? settings.sources[index].url.absoluteString,
+                    isOn: $settings.sources[index].enabled
+                )
+            }
+            if !NetGuardText.hasEnoughSources(settings) {
+                warning(NetGuardText.tooFewSources)
+            }
+        }
+    }
+
+    private func warning(_ text: String) -> some View {
+        SettingsRow(text, systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange)
+    }
+
     private func seconds(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        LabeledContent(title) {
+        stepper(title, value: value, range: range, text: loc("\(value.wrappedValue) s"))
+    }
+
+    private func stepper(_ title: String, value: Binding<Int>, range: ClosedRange<Int>, text: String) -> some View {
+        SettingsRow(title) {
             Stepper(value: value, in: range) {
-                Text(loc("\(value.wrappedValue) s")).monospacedDigit()
+                Text(text).monospacedDigit()
             }.fixedSize()
         }
     }

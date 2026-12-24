@@ -54,7 +54,27 @@ public enum BuildTools {
         return false
     }
 
-    public static func isBuilding(_ processes: [ProcessCommand]) -> Bool {
-        processes.contains(where: isBuilding)
+    public static func isBuilding(_ processes: [ProcessCommand], ignoring: Set<BuildToolGroup> = []) -> Bool {
+        processes.contains { isBuilding($0) && !ignoring.contains(BuildToolGroup(of: $0)) }
+    }
+}
+
+/// Build tools the user can leave out together.
+public enum BuildToolGroup: String, CaseIterable, Sendable {
+    case apple, rust, javascript, other
+
+    private static let appleTools: Set<String> = [
+        "xcodebuild", "swift-build", "swift-frontend", "swiftc", "clang", "clang++", "ld", "ld64",
+    ]
+    private static let rustTools: Set<String> = ["cargo", "rustc"]
+    private static let javascriptTools = BuildTools.unlessWatching
+        .union(BuildTools.withBuildWord.subtracting(["docker"]))
+
+    public init(of process: ProcessCommand) {
+        let names = [process.name, process.tool.name]
+        self = names.contains(where: Self.appleTools.contains) ? .apple
+            : names.contains(where: Self.rustTools.contains) ? .rust
+            : names.contains(where: Self.javascriptTools.contains) ? .javascript
+            : .other
     }
 }

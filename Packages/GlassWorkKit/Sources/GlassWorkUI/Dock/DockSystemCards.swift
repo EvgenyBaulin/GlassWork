@@ -32,14 +32,6 @@ enum DockSystemText {
         case let .automatic(reason): KeepAwakeText.reason(reason)
         }
     }
-
-    static func title(_ duration: KeepAwakeDuration) -> String {
-        switch duration {
-        case .quarterHour: loc("15 min")
-        case .hour: loc("1 hour")
-        case .untilOff: loc("Until off")
-        }
-    }
 }
 
 /// What a Sound or Mic & Camera tile shows: it changes with the state, so a camera in use stands out.
@@ -114,7 +106,8 @@ struct DockKeepAwakeCard: View {
                 blockers: blockers,
                 stoppable: stoppable
             ),
-            onSelect: { everyday.startKeepAwake(minutes: $0.minutes) },
+            presets: everyday.keepAwakeRule.presets,
+            onSelect: { everyday.startKeepAwake(minutes: $0) },
             onSwitch: { isOn in
                 if isOn != everyday.isKeepingAwake {
                     everyday.toggleKeepAwake()
@@ -141,7 +134,8 @@ struct DockKeepAwakeCardContent: View {
     let state: KeepAwakeCardState
     var locale = Locale.current
     var timeZone = TimeZone.current
-    var onSelect: (KeepAwakeDuration) -> Void = { _ in }
+    var presets = KeepAwakeRule.defaultPresets
+    var onSelect: (Int?) -> Void = { _ in }
     var onSwitch: (Bool) -> Void = { _ in }
     var onStop: (Int32) -> Void = { _ in }
 
@@ -187,10 +181,10 @@ struct DockKeepAwakeCardContent: View {
     }
 
     private var durations: some View {
-        HStack(spacing: 8) {
-            ForEach(KeepAwakeDuration.allCases, id: \.self) { duration in
-                Button { onSelect(duration) } label: {
-                    Text(DockSystemText.title(duration))
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            ForEach(presets.map(Optional.some) + [nil], id: \.self) { minutes in
+                Button { onSelect(minutes) } label: {
+                    Text(KeepAwakeText.length(minutes))
                         .font(.system(size: 12, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background(.quaternary, in: .capsule)

@@ -127,4 +127,84 @@ struct SettingsWatchTests {
         #expect(store.lastError == nil)
         #expect(store.settings.numberStyle == .precise)
     }
+
+    /// Other parts of the app create and delete files next to settings.json, and each such event makes
+    /// the store read the file again while a change may still be waiting to be saved.
+    private func touchSibling(of file: SettingsFile) async throws {
+        let sibling = file.url.deletingLastPathComponent().appending(path: "dock-takeover.marker")
+        try Data("1".utf8).write(to: sibling)
+        try await Task.sleep(for: .milliseconds(100))
+        try FileManager.default.removeItem(at: sibling)
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
+    private func dockEnabledFile() throws -> SettingsFile {
+        let file = file()
+        var settings = AppSettings()
+        settings.dock.isEnabled = true
+        try file.save(settings)
+        return file
+    }
+
+    @Test func aSiblingFileEventDoesNotRevertAPendingChange() async throws {
+        let file = try dockEnabledFile()
+        let store = SettingsStore(file: file)
+        store.saveDelay = .seconds(2)
+
+        store.update { $0.dock.isEnabled = false }
+        try await touchSibling(of: file)
+        await store.flush()
+
+        #expect(!store.settings.dock.isEnabled)
+        #expect(try file.load()?.dock.isEnabled == false)
+    }
+
+    @Test func aSiblingFileEventKeepsAChangeMadeAfterAHandEdit() async throws {
+        let file = try dockEnabledFile()
+        let store = SettingsStore(file: file)
+        var edited = try #require(try file.load())
+        edited.numberStyle = .precise
+        try writeInPlace(JSONEncoder().encode(edited), to: file.url)
+        try await waitUntil { store.settings.numberStyle == .precise }
+        store.saveDelay = .seconds(2)
+
+        store.update { $0.dock.isEnabled = false }
+        try await touchSibling(of: file)
+        await store.flush()
+
+        #expect(!store.settings.dock.isEnabled)
+        #expect(store.settings.numberStyle == .precise)
+        #expect(try file.load()?.dock.isEnabled == false)
+        #expect(try file.load()?.numberStyle == .precise)
+    }
+
+    @Test func aHandEditWinsOverAPendingChange() async throws {
+        let file = try dockEnabledFile()
+        let store = SettingsStore(file: file)
+        store.saveDelay = .seconds(30)
+        store.update { $0.dock.isEnabled = false }
+
+        var edited = try #require(try file.load())
+        edited.numberStyle = .precise
+        try writeInPlace(JSONEncoder().encode(edited), to: file.url)
+        try await waitUntil { store.settings.numberStyle == .precise }
+        await store.flush()
+
+        #expect(store.settings.dock.isEnabled)
+        #expect(store.settings.numberStyle == .precise)
+        #expect(try file.load() == edited)
+    }
+
+    /// A read whose result was thrown away must not hide the edit from the next read.
+    @Test func aHandEditIsReturnedUntilItIsAccepted() async throws {
+        let file = try dockEnabledFile()
+        let persistence = SettingsPersistence(file: file)
+        #expect(try await persistence.loadExternal() == nil)
+
+        try writeInPlace(encoded { $0.numberStyle = .precise }, to: file.url)
+        #expect(try await persistence.loadExternal()?.numberStyle == .precise)
+        #expect(try await persistence.loadExternal()?.numberStyle == .precise)
+        await persistence.accept()
+        #expect(try await persistence.loadExternal() == nil)
+    }
 }

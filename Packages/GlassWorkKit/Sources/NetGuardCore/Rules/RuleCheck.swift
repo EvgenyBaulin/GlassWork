@@ -15,7 +15,7 @@ public struct RuleCheck: Equatable, Sendable {
         listProblems: Bool = false
     ) {
         let candidate = HostNormalizer.normalize(input)
-        let name = candidate.flatMap { value in
+        let name = candidate.flatMap { value -> String? in
             guard !value.contains(where: \.isWhitespace), !value.contains(":"), !value.contains("/"),
                   value.utf8.count <= 253 else { return nil }
             return value

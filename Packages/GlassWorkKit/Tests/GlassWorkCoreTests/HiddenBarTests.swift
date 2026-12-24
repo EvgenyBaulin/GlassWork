@@ -49,9 +49,9 @@ struct HiddenBarTests {
         var machine = machine(seconds: 5)
         machine.toggle(option: false, now: start)
         #expect(machine.nextDeadline == start.addingTimeInterval(5))
-        machine.tick(now: start.addingTimeInterval(4), commandHeld: false, pointerInZone: false)
+        machine.tick(now: start.addingTimeInterval(4), isHeld: false, pointerInZone: false)
         #expect(machine.phase == .revealed)
-        machine.tick(now: start.addingTimeInterval(5), commandHeld: false, pointerInZone: false)
+        machine.tick(now: start.addingTimeInterval(5), isHeld: false, pointerInZone: false)
         #expect(machine.phase == .collapsed)
     }
 
@@ -59,7 +59,7 @@ struct HiddenBarTests {
         var machine = machine(seconds: 5)
         machine.toggle(option: false, now: start)
         let due = start.addingTimeInterval(5)
-        machine.tick(now: due, commandHeld: true, pointerInZone: false)
+        machine.tick(now: due, isHeld: true, pointerInZone: false)
         #expect(machine.phase == .revealed)
         #expect(machine.nextDeadline == due.addingTimeInterval(5))
     }
@@ -123,9 +123,9 @@ struct HiddenBarTests {
         machine.pointerMoved(inZone: true, now: start)
         #expect(machine.phase == .collapsed)
         #expect(machine.nextDeadline == start.addingTimeInterval(0.6))
-        machine.tick(now: start.addingTimeInterval(0.5), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(0.5), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .collapsed)
-        machine.tick(now: start.addingTimeInterval(0.6), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(0.6), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .revealed)
     }
 
@@ -134,7 +134,7 @@ struct HiddenBarTests {
         machine.pointerMoved(inZone: true, now: start)
         machine.pointerMoved(inZone: false, now: start.addingTimeInterval(0.1))
         #expect(machine.nextDeadline == nil)
-        machine.tick(now: start.addingTimeInterval(1), commandHeld: false, pointerInZone: false)
+        machine.tick(now: start.addingTimeInterval(1), isHeld: false, pointerInZone: false)
         #expect(machine.phase == .collapsed)
     }
 
@@ -148,29 +148,29 @@ struct HiddenBarTests {
     @Test func hoverIsIgnoredWhenOff() {
         var machine = machine(hover: false)
         machine.pointerMoved(inZone: true, now: start)
-        machine.tick(now: start.addingTimeInterval(5), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(5), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .collapsed)
     }
 
     @Test func aHoverOpeningStaysWhileThePointerStaysAndCollapsesAfterLeaving() {
         var machine = machine(hover: true, delay: .short, seconds: 5)
         machine.pointerMoved(inZone: true, now: start)
-        machine.tick(now: start.addingTimeInterval(0.3), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(0.3), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .revealed)
         // Still at the separator when the timeout comes: it waits.
-        machine.tick(now: start.addingTimeInterval(5.3), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(5.3), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .revealed)
         machine.pointerMoved(inZone: true, now: start.addingTimeInterval(8))
         #expect(machine.nextDeadline == start.addingTimeInterval(13))
         // Left: the timeout from the last move runs out.
-        machine.tick(now: start.addingTimeInterval(13), commandHeld: false, pointerInZone: false)
+        machine.tick(now: start.addingTimeInterval(13), isHeld: false, pointerInZone: false)
         #expect(machine.phase == .collapsed)
     }
 
     @Test func aClickOpeningCollapsesEvenWithThePointerAtTheSeparator() {
         var machine = machine(hover: true, seconds: 5)
         machine.toggle(option: false, now: start)
-        machine.tick(now: start.addingTimeInterval(5), commandHeld: false, pointerInZone: true)
+        machine.tick(now: start.addingTimeInterval(5), isHeld: false, pointerInZone: true)
         #expect(machine.phase == .collapsed)
     }
 
