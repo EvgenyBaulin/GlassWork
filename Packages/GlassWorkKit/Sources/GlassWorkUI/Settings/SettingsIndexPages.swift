@@ -240,6 +240,14 @@ extension SettingsIndex {
                 keywords: ["modules", "модули", "order", "порядок"]
             ),
             page("page.widgets", "Widgets", "Виджеты", .widgets, ["Widgets"]),
+            page(
+                "dock.card.actions",
+                "Shared card actions",
+                "Общие действия карточек",
+                .dock,
+                ["Dock"],
+                keywords: ["card", "click", "timer", "карточка", "нажатие", "таймер"]
+            ),
             page("page.dock", "Dock", "Dock", .dock, ["Dock"], keywords: ["док"]),
             page("page.fans", "Fans", "Вентиляторы", .fans, ["Fans"], keywords: ["rpm", "обороты", "кулер", "helper"]),
             page("page.curves", "Curves", "Кривые", .fans, ["Fans", "Curves"], keywords: ["кривая", "fan curve"]),

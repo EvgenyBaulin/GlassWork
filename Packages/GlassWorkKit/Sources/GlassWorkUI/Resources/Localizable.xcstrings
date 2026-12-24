@@ -1,6 +1,25 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Shared card actions" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Shared card actions"}}, "ru": {"stringUnit": {"state": "translated", "value": "Общие действия карточек"}}}} ,
+    "The selected source is unavailable. Shared settings are shown." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "The selected source is unavailable. Shared settings are shown."}}, "ru": {"stringUnit": {"state": "translated", "value": "Выбранный источник недоступен. Показаны данные из общих настроек."}}}} ,
+    "This card keeps its own choices inside the card." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "This card keeps its own choices inside the card."}}, "ru": {"stringUnit": {"state": "translated", "value": "Свои настройки этой карточки находятся в ней самой."}}}} ,
+    "Holding the tile opens its card." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Holding the tile opens its card."}}, "ru": {"stringUnit": {"state": "translated", "value": "Удерживайте значок, чтобы открыть карточку."}}}} ,
+    "Instead of the quick action" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Instead of the quick action"}}, "ru": {"stringUnit": {"state": "translated", "value": "Вместо быстрого действия"}}}} ,
+    "Only this preview changes." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Only this preview changes."}}, "ru": {"stringUnit": {"state": "translated", "value": "Меняется только предпросмотр."}}}} ,
+    "Reset preview" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Reset preview"}}, "ru": {"stringUnit": {"state": "translated", "value": "Сбросить предпросмотр"}}}} ,
+    "As in settings" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "As in settings"}}, "ru": {"stringUnit": {"state": "translated", "value": "Как в настройках"}}}} ,
+    "City" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "City"}}, "ru": {"stringUnit": {"state": "translated", "value": "Город"}}}} ,
+    "Customize card…" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Customize card…"}}, "ru": {"stringUnit": {"state": "translated", "value": "Настроить карточку…"}}}} ,
+    "Customize…" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Customize…"}}, "ru": {"stringUnit": {"state": "translated", "value": "Настроить…"}}}} ,
+    "Use shared card actions" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Use shared card actions"}}, "ru": {"stringUnit": {"state": "translated", "value": "Использовать общие действия карточки"}}}} ,
+    "Card actions" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Card actions"}}, "ru": {"stringUnit": {"state": "translated", "value": "Действия карточки"}}}} ,
+    "Open card on click" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Open card on click"}}, "ru": {"stringUnit": {"state": "translated", "value": "Открывать карточку по нажатию"}}}} ,
+    "Quick-start timer" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Quick-start timer"}}, "ru": {"stringUnit": {"state": "translated", "value": "Быстрый запуск таймера"}}}} ,
+    "Shared feature settings" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Shared feature settings"}}, "ru": {"stringUnit": {"state": "translated", "value": "Общие настройки функции"}}}} ,
+    "Data and appearance are shared with the menu bar, panels and widgets." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Data and appearance are shared with the menu bar, panels and widgets."}}, "ru": {"stringUnit": {"state": "translated", "value": "Данные и оформление общие для строки меню, панелей и виджетов."}}}} ,
+    "Preview settings" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Preview settings"}}, "ru": {"stringUnit": {"state": "translated", "value": "Настройки предпросмотра"}}}} ,
+    "Filter" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Filter"}}, "ru": {"stringUnit": {"state": "translated", "value": "Фильтр"}}}} ,
     "A filtered-out player is treated as if nothing were playing." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Отфильтрованный плеер считается так, будто ничего не играет." } } } },
     "A low battery turns it off first. Then your own switch wins. Among the conditions: apps, building, AI tools, downloads, schedule, power." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сначала действует выключение по низкому заряду. Затем ваш переключатель. Среди условий по порядку: приложения, сборка, ИИ-инструменты, загрузки, расписание, питание." } } } },
     "AI tools that count" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Какие ИИ-инструменты учитывать" } } } },
@@ -8581,12 +8600,12 @@
         }
       }
     },
-    "Click: start 25 min" : {
+    "Click: start %lld min" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Клик: запустить на 25 мин"
+            "value" : "Клик: запустить на %lld мин"
           }
         }
       }

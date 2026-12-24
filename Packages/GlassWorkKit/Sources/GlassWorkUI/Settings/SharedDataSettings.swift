@@ -3,6 +3,11 @@ import SwiftUI
 
 /// Shared feature settings from the gallery and Dock.
 struct SharedDataSettings: View {
+    /// The features this sheet has a section for.
+    static let modules: Set<ModuleID> = [
+        .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake,
+    ]
+
     let module: ModuleID
     let store: SettingsStore
     let agenda: AgendaStore?
