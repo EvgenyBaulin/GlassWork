@@ -50,6 +50,19 @@ struct DockRunningSnapshotTests {
         snapshotPanel(tile, name: "close-hovered", dark: dark)
     }
 
+    @Test(arguments: [true, false], [24.0, 48.0, 96.0])
+    func closeButtonOverAPaleIcon(dark: Bool, size: Double) {
+        let tile = RoundedRectangle(cornerRadius: 10)
+            .fill(.white)
+            .frame(width: size, height: size)
+            .overlay(alignment: .topLeading) {
+                DockCloseButton(name: "Sample", size: size, action: {})
+                    .offset(x: -4, y: -4)
+            }
+            .padding(14)
+        snapshotPanel(tile, name: "pale-icon-\(Int(size))", dark: dark)
+    }
+
     @Test(arguments: [true, false])
     func tileAtRestHasNoCloseButton(dark: Bool) {
         let tile = RunningTile(app: running[0], size: 48, forcedHover: false, action: {}, quit: {}).padding(14)

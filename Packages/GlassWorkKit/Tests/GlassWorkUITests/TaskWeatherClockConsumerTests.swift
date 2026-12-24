@@ -47,6 +47,64 @@ struct TaskWeatherClockConsumerTests {
         #expect(context.weekAndDay.isEmpty)
     }
 
+    @Test(arguments: [TimeFormat.twelveHour, .twentyFourHour])
+    func clockConsumersRespectBothFormats(format: TimeFormat) throws {
+        let instant = try #require(ISO8601DateFormatter().date(from: "2026-03-08T15:30:00Z"))
+        let city = WorldCity(name: "London", timeZone: "Europe/London")
+        let options = WorldClockOptions(options: ["clockFormat": format.rawValue, "clockPrimaryCity": city.id])
+        var snapshot = WidgetSnapshot(date: instant)
+        snapshot.everyday.cities = [city]
+        snapshot.worldClockOptions = options
+        let projected = WidgetInstanceSelection().project(snapshot, at: instant, kind: .clock)
+        let place = ClockPlace.primary(projected)
+        let expected = options.timeText(at: instant, zone: city.localOrZone)
+        #expect(place.timeText(at: instant) == expected)
+        #expect(place.digits(at: instant).hasPrefix(format == .twelveHour ? "3" : "15"))
+        #expect(place.digits(at: instant).hasSuffix("30"))
+        #expect((place.dayPeriod(at: instant) != nil) == (format == .twelveHour))
+        #expect(ItemContent.worldClocks([city], at: instant, options: options.values).figure == expected)
+        #expect(WorldClocksPanel.formatSource(now: instant, options: options)
+            .contains(format == .twelveHour ? loc("12-hour") : loc("24-hour")))
+        let context = TimeContext(size: .medium, snapshot: projected, now: instant, showsSeconds: false)
+        #expect(context.clockOptions.format == format)
+    }
+
+    @Test(arguments: ["en_US", "en_GB", "ru_RU"])
+    func clockDigitsDoNotPadTheTwelveHourClock(identifier: String) throws {
+        let instant = try #require(ISO8601DateFormatter().date(from: "2026-03-08T15:30:00Z"))
+        var components = Locale.Components(identifier: identifier)
+        components.hourCycle = .oneToTwelve
+        #expect(ClockPlace.digits(at: instant, zone: .gmt, locale: Locale(components: components)) == "3:30")
+        components.hourCycle = .zeroToTwentyThree
+        #expect(ClockPlace.digits(at: instant, zone: .gmt, locale: Locale(components: components)) == "15:30")
+    }
+
+    @Test(arguments: [true, false])
+    func clockCaptionUsesSentenceCase(working: Bool) {
+        AppLocalization.$override.withValue(.english) {
+            var options = WorldClockOptions()
+            options.showsDate = true
+            options.showsOffset = false
+            options.showsWorkingHours = true
+            options.workStart = working ? 0 : 1
+            options.workEnd = working ? 23 : 1
+            let place = ClockPlace(id: "test", name: "Test", zone: .gmt, options: options)
+            #expect(place.caption(at: now) == "Today, " + (working ? "working hours" : "outside working hours"))
+        }
+        if AppLocalization.available.contains("ru") {
+            AppLocalization.$override.withValue(.russian) {
+                var options = WorldClockOptions()
+                options.showsDate = true
+                options.showsOffset = false
+                options.showsWorkingHours = true
+                options.workStart = working ? 0 : 1
+                options.workEnd = working ? 23 : 1
+                let place = ClockPlace(id: "test", name: "Test", zone: .gmt, options: options)
+                #expect(place.caption(at: now) == "Сегодня, " + (working ? "рабочие часы" : "вне рабочих часов"))
+            }
+        }
+    }
+
     @Test func configuredClockDatesUseCityTimeAcrossMidnightAndHandleMissingCity() throws {
         let instant = try #require(ISO8601DateFormatter().date(from: "2026-03-08T23:30:00Z"))
         var snapshot = WidgetSnapshot(date: instant)
