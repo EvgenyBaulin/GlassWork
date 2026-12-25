@@ -47,14 +47,36 @@ struct HardwareDisplaySnapshotTests {
         AppLocalization.$override.withValue(russian ? .russian : .english) {
             let content = HardwareSettingsSection(
                 module: module, store: store, sensors: sample.sensors,
-                devices: empty ? [] : sample.instanceData?.hardware?.devices ?? [], showsAdvanced: true
+                devices: empty ? [] : sample.instanceData?.hardware?.devices ?? [], showsAdvanced: true,
+                layout: .cards
             )
             snapshotPanel(
                 // Small switches make the sensor page measure differently from run to run, so its height is fixed.
-                content.padding(20).frame(width: 720).frame(height: module == .sensors ? 818 : nil, alignment: .top)
+                content.padding(20).frame(width: 720).frame(height: module == .sensors ? 870 : nil, alignment: .top)
                     .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
                 name: "\(module.rawValue)-\(empty ? "empty" : "configured")-\(russian ? "ru" : "en")",
                 dark: dark, testName: "settings"
+            )
+        }
+    }
+
+    /// The sections as a module page shows them: top-level sections of its grouped form, Advanced closed.
+    func page(module: ModuleID, dark: Bool, russian: Bool) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SettingsStore(file: SettingsFile(url: directory.appending(path: "settings.json")))
+        if module == .cpu { store.update { $0.update(.cpu) { $0.options[ItemOption.topAppsProcesses] = "true" } } }
+        AppLocalization.$override.withValue(russian ? .russian : .english) {
+            let form = Form {
+                HardwareSettingsSection(module: module, store: store, sensors: HardwareDisplaySamples.snapshot.sensors)
+            }
+            .formStyle(.grouped)
+            .scrollIndicators(.never)
+            snapshotPanel(
+                form.frame(width: 680, height: 1100, alignment: .top)
+                    .background(MainChrome.windowFill)
+                    .environment(\.locale, Locale(identifier: russian ? "ru_RU" : "en_US")),
+                name: "\(module.rawValue)-\(russian ? "ru" : "en")", dark: dark, testName: "page"
             )
         }
     }
@@ -91,6 +113,9 @@ struct HardwareDisplaySnapshotTests {
     @Test(arguments: kinds, [true, false])
     func widgets(kind: WidgetKind, dark: Bool) { widget(kind: kind, dark: dark, russian: false) }
 
+    @Test(arguments: [ModuleID.cpu, .sensors], [true, false])
+    func pages(module: ModuleID, dark: Bool) { page(module: module, dark: dark, russian: false) }
+
     @Test(arguments: [true, false])
     func noAccessories(dark: Bool) throws { try settings(
         module: .deviceBatteries,
@@ -115,6 +140,11 @@ struct HardwareDisplayRussianSnapshotTests {
     @Test(arguments: HardwareDisplaySnapshotTests.kinds, [true, false])
     func widgets(kind: WidgetKind, dark: Bool) {
         HardwareDisplaySnapshotTests().widget(kind: kind, dark: dark, russian: true)
+    }
+
+    @Test(arguments: [ModuleID.cpu, .sensors], [true, false])
+    func pages(module: ModuleID, dark: Bool) {
+        HardwareDisplaySnapshotTests().page(module: module, dark: dark, russian: true)
     }
 
     @Test(arguments: [true, false])

@@ -388,6 +388,15 @@ struct ItemOptionTests {
     }
 }
 
+struct RareOptionCountTests {
+    @Test func oneRareOptionIsSingular() {
+        AppLocalization.$override.withValue(.english) {
+            #expect(loc("\(1) rarely needed options") == "1 rarely needed option")
+            #expect(loc("\(2) rarely needed options") == "2 rarely needed options")
+        }
+    }
+}
+
 /// Pixel snapshots depend on the exact macOS and Xcode version, so they run locally only.
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
@@ -421,7 +430,7 @@ struct ModuleOptionSnapshotTests {
             ModuleOptionRows(module: .memory, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
-        .frame(width: 620, height: 620)
+        .frame(width: 620, height: 900)
         snapshotPanel(view, name: "memory-share-swap", dark: dark)
     }
 
@@ -433,18 +442,18 @@ struct ModuleOptionSnapshotTests {
             ModuleOptionRows(module: .disk, store: store, showsAdvanced: true)
         }
         .formStyle(.grouped)
-        .frame(width: 620, height: 640)
+        .frame(width: 620, height: 1000)
         snapshotPanel(view, name: "disk-free-percent", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func cpuWithAdvancedOpen(dark: Bool) {
-        snapshot(.cpu, height: 1100, name: "cpu", dark: dark)
+        snapshot(.cpu, height: 1500, name: "cpu", dark: dark)
     }
 
     @Test(arguments: [true, false])
     func sensorsWithAdvancedOpen(dark: Bool) {
-        snapshot(.sensors, height: 900, name: "sensors", dark: dark)
+        snapshot(.sensors, height: 1350, name: "sensors", dark: dark)
     }
 
     @Test(arguments: [true, false])
@@ -517,6 +526,6 @@ struct ModuleOptionSnapshotTests {
     /// The list comes from the Mac, but only the chosen value shows while the picker is closed.
     @Test(arguments: [true, false])
     func aPickerOfThisMacsDisks(dark: Bool) {
-        snapshot(.disk, height: 640, name: "disk", dark: dark)
+        snapshot(.disk, height: 1000, name: "disk", dark: dark)
     }
 }
