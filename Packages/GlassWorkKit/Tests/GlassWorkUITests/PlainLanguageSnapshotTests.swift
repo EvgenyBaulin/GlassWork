@@ -78,6 +78,51 @@ struct PlainLanguageSnapshotTests {
         }
     }
 
+    /// After "Open Settings": only now is there something to wait for.
+    @Test(arguments: languages)
+    func dockAccessibilityWaiting(language: AppLanguage, dark: Bool) {
+        photograph("dock-access-waiting", language, dark) {
+            DockFirstRunView(
+                isTrusted: { false }, startingAt: .accessibility, waiting: true, proceed: {}, cancel: {}
+            )
+        }
+    }
+
+    /// The presets as the app offers them, each with its line.
+    @Test(arguments: languages)
+    func dockPresets(language: AppLanguage, dark: Bool) {
+        let presets = DockPresetID.allCases.map { DockPresets.builtIn($0, exists: { _ in false }) }
+        photograph("dock-presets", language, dark) {
+            DockFirstRunView(presets: presets, isTrusted: { true }, startingAt: .preset, proceed: {}, cancel: {})
+        }
+    }
+
+    /// The history off and empty: one state with the way to turn it on.
+    @Test(arguments: languages)
+    func clipboardOff(language: AppLanguage, dark: Bool) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ClipboardStore(folder: folder)
+        photograph("clipboard-off", language, dark) {
+            ClipboardPanel(store: store, now: now).frame(width: 340)
+        }
+    }
+
+    /// "Count on the icon" on: the picture of the menu bar shows the arrow with a count.
+    @Test(arguments: languages)
+    func hiddenCountInPreview(language: AppLanguage, dark: Bool) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SettingsStore(file: SettingsFile(url: folder.appending(path: "settings.json")))
+        store.update {
+            $0.hiding.isEnabled = true
+            $0.hiding.showsHiddenCount = true
+        }
+        photograph("hidden-count", language, dark) {
+            page(MenuBarOptionsView(store: store, monitor: SystemMonitor(), now: now, openShortcuts: {}))
+        }
+    }
+
     @Test(arguments: languages)
     func dockIntroduction(language: AppLanguage, dark: Bool) {
         photograph("dock-intro", language, dark) {

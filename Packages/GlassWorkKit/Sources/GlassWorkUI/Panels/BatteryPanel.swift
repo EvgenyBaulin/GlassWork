@@ -75,8 +75,9 @@ struct BatteryPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .battery,
-            subtitle: display.showsState ? (battery?.isOnAC == true ? loc("Power Adapter") : loc("On battery")) : "",
-            footerTitle: loc("Battery Settings…"),
+            // Without a battery there is no power source to name and nothing to set up in System Settings.
+            subtitle: battery.map { display.showsState ? Self.sourceText($0) : "" } ?? "",
+            footerTitle: battery == nil ? nil : loc("Battery Settings…"),
             footerAction: {
                 actions.openURL(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
             }
@@ -96,6 +97,10 @@ struct BatteryPanelContent: View {
                     .frame(maxWidth: .infinity, minHeight: 80)
             }
         }
+    }
+
+    private static func sourceText(_ battery: BatterySample) -> String {
+        battery.isOnAC ? loc("Power Adapter") : loc("On battery")
     }
 
     /// The ring is 72 pt with a 7 pt stroke; the time starts 16 pt to its right and 4 pt below its top.

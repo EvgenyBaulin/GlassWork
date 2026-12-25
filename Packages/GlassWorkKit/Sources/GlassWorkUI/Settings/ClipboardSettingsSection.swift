@@ -87,6 +87,10 @@ struct ClipboardSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // First: nothing else on the page matters while the history is off.
+            SettingsCard {
+                SettingsToggleRow(loc("Keep a clipboard history"), isOn: $settings.isRecording)
+            }
             show
             data
             appearance
@@ -111,8 +115,6 @@ struct ClipboardSettingsContent: View {
 
     private var data: some View {
         SettingsGroup(loc("Data")) {
-            SettingsToggleRow(loc("Keep a clipboard history"), isOn: $settings.isRecording)
-            SettingsDivider()
             SettingsRow(loc("Keep for")) {
                 Stepper(value: $settings.retentionDays, in: 1 ... 365) {
                     Text(loc("\(settings.retentionDays) days"))
