@@ -127,10 +127,26 @@ enum SettingsPageSamples {
                     isInstalled: false, lastBuild: nil, nextCheck: Coverage.now, nextBuild: nil
                 ),
                 hasLog: false, usesLocalBuild: false, viewLog: {}
-            ) {}
+            ) {
+                softwareUpdates
+            }
             DiagnosticLogSection(
                 isOn: .constant(false), path: "~/Library/Logs/GlassWork.log", size: 0, reveal: {}, send: {}
             )
+        }
+    }
+
+    /// The rows the app's `SoftwareUpdatesSection` puts under the Updates heading, before the first check.
+    @ViewBuilder
+    private static var softwareUpdates: some View {
+        SettingsToggleRow(loc("Check for updates automatically"), isOn: .constant(true))
+        SettingsDivider()
+        SettingsRow(loc("Last update check")) {
+            Text(loc("Never")).font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+        SettingsDivider()
+        SettingsButtonRow {
+            SettingsButton(loc("Check Now")) {}
         }
     }
 
