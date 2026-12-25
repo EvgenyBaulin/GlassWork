@@ -21,15 +21,15 @@ struct DockItemsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             card(
-                title: loc("Apps and folders"),
-                note: loc("Drag to reorder. Drop an icon on another for a folder.")
+                title: loc("Apps and app groups"),
+                note: loc("Drag to reorder. Drop one app on another to group them.")
             ) {
-                Button { newFolder() } label: { addLabel(loc("New app folder")) }.buttonStyle(.plain)
+                Button { newFolder() } label: { addLabel(loc("New app group")) }.buttonStyle(.plain)
                 Button { addApp() } label: { addLabel(loc("Add app")) }.buttonStyle(.plain)
             } content: {
                 grid(items.filter { Self.kind($0) == 0 }, kind: 0)
                 if let folder = store.settings.dock.folders.first(where: { $0.id == selectedFolder }) {
-                    TextField(loc("Folder name"), text: Binding(
+                    TextField(loc("Group name"), text: Binding(
                         get: { folder.name },
                         set: { name in update { DockLayout.rename(folder: folder.id, to: name, in: $0) } }
                     ))
@@ -40,13 +40,15 @@ struct DockItemsView: View {
             }
             card(
                 title: loc("Widgets"),
-                note: loc("A click runs the quick action, holding opens the card.")
+                note: store.settings.dock.sharedCardActions.opensCardOnClick
+                    ? loc("A click on a widget opens its card.")
+                    : loc("A click runs the quick action, holding opens the card.")
             ) {
                 addWidgetMenu
             } content: {
                 grid(items.filter { Self.kind($0) == 1 }, kind: 1)
             }
-            card(title: loc("Next to the Trash"), note: loc("Folders and stacks.")) {
+            card(title: loc("Next to the Trash"), note: loc("Folders from your disk, such as Downloads.")) {
                 addFolderMenu
             } content: {
                 grid(items.filter { Self.kind($0) == 2 }, kind: 2, endsWithTrash: true)
@@ -205,7 +207,7 @@ struct DockItemsView: View {
                         app,
                         onto: other,
                         in: current,
-                        making: DockLayout.newFolder(named: loc("New Folder"), in: current)
+                        making: DockLayout.newFolder(named: loc("New group"), in: current)
                     )
                 case let .folder(folder):
                     return DockLayout.drop(app, into: folder, in: current)
@@ -222,7 +224,7 @@ struct DockItemsView: View {
 
     private func newFolder() {
         store.update { settings in
-            selectedFolder = DockLayout.insertNewFolder(named: loc("New Folder"), into: &settings.dock.items).id
+            selectedFolder = DockLayout.insertNewFolder(named: loc("New group"), into: &settings.dock.items).id
         }
         isNaming = true
     }
@@ -251,7 +253,7 @@ struct DockItemsView: View {
                 .disabled(store.settings.dock.stacks.contains(where: \.isDownloads))
             Button(loc("Add Folder…")) { chooseFolder() }
         } label: {
-            addLabel(loc("Add folder"))
+            addLabel(loc("Add folder from disk"))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

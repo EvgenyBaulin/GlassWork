@@ -71,7 +71,7 @@ struct IslandClipboardPreview: View {
             Text(caption).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 8) {
                 IslandCapsule(title: entry.isPinned ? loc("Unpin") : loc("Pin")) { actions.pin(entry.id) }
-                IslandCapsule(title: loc("History ⇧⌘V"), tint: Palette.teal, action: actions.openHistory)
+                IslandCapsule(title: loc("All history"), tint: Palette.teal, action: actions.openHistory)
             }
         }
         .task(id: entry.id) {

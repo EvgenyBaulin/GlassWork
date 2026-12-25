@@ -119,9 +119,12 @@ struct TimersPanel: View {
         return VStack(alignment: .leading, spacing: 6) {
             EverydayCaps(title: loc("Pomodoro"))
             HStack {
-                Text(state.map { loc("\($0.round) of \(session.roundsPerSet)") } ?? loc("Not started"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(EverydayInk(scheme: scheme).normal)
+                Text(
+                    state.map { loc("\($0.round) of \(session.roundsPerSet)") }
+                        ?? loc("\(session.focusMinutes) min of work, \(session.shortBreakMinutes) min of rest")
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(EverydayInk(scheme: scheme).normal)
                 Spacer()
                 Button(session.isRunning ? loc("action.stop") : loc("Start")) { store.togglePomodoro() }
                     .buttonStyle(EverydayButtonStyle(kind: .secondary))

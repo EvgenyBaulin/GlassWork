@@ -331,8 +331,9 @@ struct DockRevealTests {
         #expect(DockRevealTiming(timeModifier: 0).animation(reduceMotion: true) == .immediate)
     }
 
-    @Test func autoHideShortcutHasTheSystemKeysAndCanBeReassigned() throws {
-        #expect(ShortcutAction.dockAutoHide.defaultShortcut == GlobalShortcut([.option, .command], .letterD))
+    @Test func autoHideShortcutStartsUnsetAndCanBeAssigned() throws {
+        // ⌥⌘D is the system Dock's own auto-hide key.
+        #expect(ShortcutAction.dockAutoHide.defaultShortcut == nil)
         var settings = ShortcutSettings()
         let alternative = GlobalShortcut([.control, .option], .letterD)
         settings.set(.dockAutoHide, to: alternative)

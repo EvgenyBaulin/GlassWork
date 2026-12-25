@@ -105,7 +105,8 @@ public final class WeatherStore {
     }
 
     public func search(_ query: String) async throws -> [WeatherPlace] {
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        // City names come back in the app's language, not only the system's.
+        let language = RegionalFormat.locale.language.languageCode?.identifier ?? "en"
         guard let url = OpenMeteo.searchURL(for: query, language: language) else { return [] }
         return try await OpenMeteo.places(from: fetcher.data(from: url))
     }

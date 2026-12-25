@@ -16,6 +16,12 @@ struct IslandEventSettings: View {
             .fixedSize()
         }
         SettingsDivider()
+        SettingsToggleRow(loc("Show in the compact island"), isOn: Binding(
+            get: { settings.compactMutedEvents.allows(selectedKind) },
+            set: { settings.compactMutedEvents.set(selectedKind, allowed: $0) }
+        ))
+        .disabled(!settings.mutedEvents.allows(selectedKind))
+        SettingsDivider()
         SettingsRow(loc("Priority"), caption: loc("Lower numbers appear first")) {
             Stepper(value: priority, in: 0 ... 30) {
                 Text(priority.wrappedValue, format: .number).monospacedDigit()

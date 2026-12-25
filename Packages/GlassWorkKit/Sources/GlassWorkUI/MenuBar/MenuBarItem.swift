@@ -98,6 +98,8 @@ public struct ItemContent {
     public var prefix: String?
     /// Replaces the module's short label in the Labelled style.
     public var label: String?
+    /// The figure with the glyph marks of `MenuBarArrowText`, drawn in the bar instead of `figure`.
+    var markedFigure: String?
     /// Drawn after the figure, in its own color.
     public var accent: ItemAccent?
     /// Graph points for modules that do not come from the system monitor.

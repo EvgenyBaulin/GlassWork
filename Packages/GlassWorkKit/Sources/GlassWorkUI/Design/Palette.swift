@@ -215,29 +215,29 @@ public extension ModuleID {
     /// Short label for the Labelled style, shown in tiny vertical capitals.
     var shortLabel: String {
         switch self {
-        case .updates: "UPD"
-        case .overview: "ALL"
-        case .cpu: "CPU"
-        case .memory: "MEM"
-        case .disk: "SSD"
-        case .network: "NET"
-        case .battery: "BAT"
-        case .gpu: "GPU"
-        case .sensors: "TMP"
-        case .fans: "FAN"
-        case .uptime: "UP"
-        case .aiUsage: "AI"
+        case .updates: loc("short.updates")
+        case .overview: loc("short.overview")
+        case .cpu: loc("short.cpu")
+        case .memory: loc("short.memory")
+        case .disk: loc("short.disk")
+        case .network: loc("short.network")
+        case .battery: loc("short.battery")
+        case .gpu: loc("short.gpu")
+        case .sensors: loc("short.sensors")
+        case .fans: loc("short.fans")
+        case .uptime: loc("short.uptime")
+        case .aiUsage: loc("short.ai")
         case .git: "GIT"
         case .devServers: "DEV"
-        case .docker: "CTR"
-        case .ping: "PING"
+        case .docker: loc("short.docker")
+        case .ping: loc("short.ping")
         case .vpn: "VPN"
-        case .wifi: "SIG"
-        case .weather: "WTH"
-        case .rates: "FX"
-        case .nowPlaying: "NOW"
-        case .clipboard: "CLP"
-        case .shelf: "SHF"
+        case .wifi: "WIFI"
+        case .weather: loc("short.weather")
+        case .rates: loc("short.rates")
+        case .nowPlaying: loc("short.nowPlaying")
+        case .clipboard: loc("short.clipboard")
+        case .shelf: loc("short.shelf")
         default: ""
         }
     }

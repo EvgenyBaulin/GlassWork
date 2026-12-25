@@ -43,7 +43,7 @@ public struct MenuBarOptionsView: View {
                     message: loc("How the list opens, and when an item shows by itself."),
                     restore: nil
                 )
-                Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold))
+                Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
                 VStack(spacing: 0) {
                     row(loc("Open with")) {
                         SetupChip(title: hiding.wrappedValue.showsOnHover ? loc("Hover") : loc("Click")) {
@@ -65,7 +65,7 @@ public struct MenuBarOptionsView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 3)
                 .setupCard()
-                Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold))
+                Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
                 VStack(spacing: 0) {
                     row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
                     row(loc("VPN"), note: loc("When it connects")) { SetupSwitch(isOn: hiding.peeksOnVPN) }
@@ -108,7 +108,7 @@ public struct MenuBarOptionsView: View {
     /// The key combination, which the Shortcuts page changes.
     private func shortcutChip(_ action: ShortcutAction) -> some View {
         Button(action: openShortcuts) {
-            Text(store.settings.shortcuts.shortcut(for: action)?.label ?? loc("Not set"))
+            Text(store.settings.shortcuts.shortcut(for: action)?.shownLabel ?? loc("Not set"))
                 .font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 9)
                 .frame(height: 24)

@@ -422,6 +422,8 @@ struct WidgetTile: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                    // Long words shrink before they reach the edges of the tile.
+                    .padding(.horizontal, size * 0.08)
             }
         }
     }

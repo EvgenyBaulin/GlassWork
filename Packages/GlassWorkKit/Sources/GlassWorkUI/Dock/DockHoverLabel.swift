@@ -38,8 +38,16 @@ enum DockLabelText {
         switch item {
         case let .app(app): app.name
         case let .folder(folder): loc("\(folder.name) · \(folder.apps.count) apps")
-        case let .widget(module): loc("\(module.title) — \(module.dockClickTitle(options)), hold for card")
+        case let .widget(module): widget(module, options: options)
         case .stack: stackTitle
         }
+    }
+
+    /// Holding is only worth naming when a click does something else than open the card.
+    private static func widget(_ module: ModuleID, options: DockCardOptions) -> String {
+        let click = module.dockClickTitle(options)
+        return click == loc("Click: open card")
+            ? "\(module.title) — \(click)"
+            : loc("\(module.title) — \(click), hold for card")
     }
 }

@@ -63,8 +63,8 @@ public struct WidgetsSetupSection<Options: View>: View {
     }
 
     public var body: some View {
-        let data = snapshot()
         let date = now ?? .now
+        let data = snapshot().filledForGallery(now: date, words: sampleWords)
         GeometryReader { proxy in
             let width = max(0, proxy.size.width - 48)
             VStack(alignment: .leading, spacing: 10) {
@@ -98,7 +98,7 @@ public struct WidgetsSetupSection<Options: View>: View {
                         snapshot: data,
                         now: date
                     )
-                    Text(loc("The gallery scrolls for the rest of the widgets."))
+                    Text(loc("Scroll down to see the other widgets."))
                         .font(.system(size: 10.5))
                         .foregroundStyle(SetupStyle.note)
                 }
@@ -140,6 +140,13 @@ public struct WidgetsSetupSection<Options: View>: View {
         }
     }
 
+    private var sampleWords: WidgetSampleWords {
+        WidgetSampleWords(
+            city: loc("gallery.city"), event: loc("gallery.event"), reminder: loc("gallery.reminder"),
+            song: loc("gallery.song"), artist: loc("gallery.artist")
+        )
+    }
+
     private func size(of kind: WidgetKind) -> WidgetSize {
         sizes[kind] ?? kind.galleryDefaultSize
     }
@@ -158,6 +165,9 @@ public struct WidgetsSetupSection<Options: View>: View {
                 HStack(spacing: 10) { instructions }
                 VStack(alignment: .leading, spacing: 8) { instructions }
             }
+            Text(loc("This is a catalog with example figures. To add a widget, follow the steps above."))
+                .font(.system(size: 11.5))
+                .fixedSize(horizontal: false, vertical: true)
             Text(loc("Sizes: S — small, M — medium, L — large, XL — extra large."))
                 .font(.system(size: 10.5))
                 .foregroundStyle(SetupStyle.note)

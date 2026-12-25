@@ -176,7 +176,7 @@ struct TimeMachineWidget: View {
     var body: some View {
         switch context.snapshot.timeMachine?.state {
         case nil:
-            WidgetEmptyState(symbol: "clock.arrow.circlepath", title: loc("Checking…"), tint: Palette.green)
+            WidgetChecking(symbol: "clock.arrow.circlepath", tint: Palette.green)
         case .notConfigured:
             message(
                 symbol: "exclamationmark.triangle.fill",

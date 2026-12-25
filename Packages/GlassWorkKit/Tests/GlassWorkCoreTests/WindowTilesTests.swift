@@ -518,7 +518,7 @@ struct GlobalShortcutTests {
     }
 
     @Test func reservedLabelsReadAsInTheApp() {
-        #expect(GlobalShortcut.reserved.map(\.label) == ["⌃⌥Space", "⇧⌘V", "⇧⌘2", "⌃⌥Q", "⌃⌥H"])
+        #expect(GlobalShortcut.reserved.map(\.label) == ["⌃⌥Space", "⌃⌥V", "⇧⌘2", "⌃⌥Q", "⌃⌥H"])
     }
 
     @Test func everyTileShortcutIsDifferent() {

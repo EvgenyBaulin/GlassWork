@@ -4,10 +4,10 @@ import SwiftUI
 public extension SensorChoice {
     var title: String {
         switch self {
-        case .averageCPU: loc("avg CPU")
-        case .hottestCPU: loc("max CPU core")
-        case .averageGPU: loc("avg GPU")
-        case .averageSoC: loc("avg SoC")
+        case .averageCPU: loc("Average CPU temperature")
+        case .hottestCPU: loc("Hottest CPU core")
+        case .averageGPU: loc("Average GPU temperature")
+        case .averageSoC: loc("Average chip temperature")
         case let .sensor(key): key
         }
     }
@@ -186,10 +186,14 @@ struct FanSafetyRow: View {
     }
 
     var body: some View {
-        Label(text, systemImage: symbol)
-            .font(.system(size: 12))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 33, alignment: .leading)
+        // A column of one width for the icons, so the sentences start at the same place.
+        HStack(spacing: 8) {
+            Image(systemName: symbol).frame(width: 18)
+            Text(text)
+        }
+        .font(.system(size: 12))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 33, alignment: .leading)
     }
 }

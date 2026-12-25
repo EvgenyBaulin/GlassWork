@@ -216,11 +216,14 @@ public struct SessionRestoreSection: View {
 
     public var body: some View {
         SettingsGroup(loc("Session")) {
-            SettingsRow(loc("After GlassWork restarts")) {
+            SettingsRow(
+                loc("Bring back timers and modes after a restart"),
+                caption: behavior == .withUndo ? loc("You have 10 seconds to undo it") : nil
+            ) {
                 SettingsPopUp([
-                    (SessionRestoreBehavior.withUndo, loc("Restore with undo (10 s)")),
-                    (SessionRestoreBehavior.silently, loc("Restore silently")),
-                    (SessionRestoreBehavior.never, loc("Don’t restore")),
+                    (SessionRestoreBehavior.withUndo, loc("Yes, with Undo")),
+                    (SessionRestoreBehavior.silently, loc("Yes, without asking")),
+                    (SessionRestoreBehavior.never, loc("No")),
                 ], selection: $behavior)
             }
         }

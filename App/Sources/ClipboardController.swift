@@ -94,7 +94,7 @@ private struct SystemPasteboard: PasteboardReading {
     }
 }
 
-/// Watches the pasteboard, puts entries back on it and owns the ⇧⌘V panel.
+/// Watches the pasteboard, puts entries back on it and owns the quick paste panel.
 ///
 /// Nothing here touches the general pasteboard until recording is turned on: macOS shows an access
 /// alert for programmatic reads, so that moment has to be the user's choice.

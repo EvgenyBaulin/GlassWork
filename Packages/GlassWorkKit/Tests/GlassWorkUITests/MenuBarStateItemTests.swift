@@ -23,8 +23,8 @@ struct MenuBarStateItemTests {
 
     @Test func severalTimersShowTheCountAndTheSoonest() {
         let item = ItemContent.timers([timer(900), timer(252)], at: now, options: [:])
-        #expect(item.figure == "2 · 4:12")
-        #expect(item.template.hasPrefix("2 · "))
+        #expect(item.figure == "4:12 +1")
+        #expect(item.template.hasSuffix(" +1"))
     }
 
     @Test func everyTimerIsAnOptionAndCapsAtThree() {
@@ -47,7 +47,7 @@ struct MenuBarStateItemTests {
 
     @Test func aRunningTimerCountsBeforeAPausedOne() {
         let item = ItemContent.timers([timer(60, paused: true), timer(900)], at: now, options: [:])
-        #expect(item.figure == "2 · 15:00")
+        #expect(item.figure == "15:00 +1")
         #expect(!item.isDimmed)
     }
 

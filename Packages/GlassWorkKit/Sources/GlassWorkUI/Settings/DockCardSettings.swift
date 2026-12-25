@@ -102,7 +102,8 @@ struct DockCardSettingsContent: View {
                 }
                 SettingsRow(
                     module.dockClickTitle(effective),
-                    caption: module.hasDockCard ? loc("Holding the tile opens its card.") : nil
+                    caption: module.hasDockCard && module.dockClickTitle(effective) != loc("Click: open card")
+                        ? loc("Holding the tile opens its card.") : nil
                 )
             }
             SettingsGroup(loc("Data")) {

@@ -43,7 +43,7 @@ struct FanCurvesForm: View {
     var body: some View {
         SettingsPageScroll {
             SettingsCard { header }
-            SettingsGroup(loc("Presets")) { presets }
+            SettingsGroup(loc("Modes")) { presets }
             SettingsCard { editor.padding(.vertical, 10) }
             SettingsGroup(loc("Points")) {
                 FanPointsTable(

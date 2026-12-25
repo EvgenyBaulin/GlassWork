@@ -315,7 +315,8 @@ struct ItemOptionTests {
         #expect(ItemContent.overview(monitor, options: [:]).figure == "— —")
         let oneOnly = [ItemOption.showsMemory: "false"]
         #expect(ItemContent.overview(monitor, options: oneOnly).figure == "—")
-        #expect(ItemContent.overview(monitor, options: oneOnly).template == "100%")
+        // The template keeps room for the glyph that says whose number it is.
+        #expect(ItemContent.overview(monitor, options: oneOnly).template == "\u{E000}100%")
         let nothing = [ItemOption.showsCPU: "false", ItemOption.showsMemory: "false"]
         #expect(ItemContent.overview(monitor, options: nothing).figure == "—")
     }
