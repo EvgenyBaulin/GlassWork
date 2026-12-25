@@ -178,6 +178,33 @@ enum MenuBarAllowanceReader {
     }
 }
 
+/// The Shortcuts page, told whether Text Capture may read the screen yet.
+struct ShortcutsSettingsPane: View {
+    let store: SettingsStore
+    let shortcuts: ShortcutCenter
+    @State private var isGranted = true
+    @State private var isAsked = false
+
+    var body: some View {
+        ShortcutsPane(
+            store: store,
+            refused: shortcuts.refused,
+            screenRecording: isGranted ? .granted : isAsked ? .needsRestart : .missing,
+            allowScreenRecording: {
+                isAsked = true
+                Task { await PermissionAsker.fix(.screenRecording, isNotAsked: false) }
+            },
+            restart: AppRelauncher.relaunch
+        ) { shortcuts.setRecording($0) }
+            .task {
+                while !Task.isCancelled {
+                    isGranted = CGPreflightScreenCaptureAccess()
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
+    }
+}
+
 struct PermissionsPane: View {
     let store: SettingsStore
     let monitor: SystemMonitor

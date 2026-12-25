@@ -29,7 +29,7 @@ public struct ModePicker: View {
             set: { value in store.update { $0.update(module) { $0.mode = value } } }
         )) {
             Text(loc("In menu bar")).tag(ModuleMode.menuBar)
-            Text(loc("Hub only")).tag(ModuleMode.hubOnly)
+            Text(loc("List only")).tag(ModuleMode.hubOnly)
             Text(loc("Off")).tag(ModuleMode.off)
         }
         .labelsHidden()

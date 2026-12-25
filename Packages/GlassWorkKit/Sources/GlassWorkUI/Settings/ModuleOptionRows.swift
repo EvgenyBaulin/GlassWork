@@ -116,7 +116,7 @@ public struct HubOptionRows: View {
     }
 
     public var body: some View {
-        Section(loc("Hub")) {
+        Section(loc("GlassWork list")) {
             ForEach(ModuleOptionSpec.hubOptions) { OptionRow(spec: $0, store: store) }
         }
     }

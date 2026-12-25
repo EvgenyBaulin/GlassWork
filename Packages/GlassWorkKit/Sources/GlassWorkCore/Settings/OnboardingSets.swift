@@ -2,7 +2,8 @@ import Foundation
 
 /// A group of modules the welcome offers to switch on together.
 public enum OnboardingSet: String, CaseIterable, Sendable, Identifiable {
-    case developer, day, mac
+    /// In the order the welcome lists them: what everyone needs first.
+    case mac, day, developer
 
     public var id: String {
         rawValue
@@ -16,9 +17,10 @@ public enum OnboardingSet: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// Every module of the group, so the sets follow the module list as it grows.
+    /// Every module of the group, so the sets follow the module list as it grows. Software updates stays out:
+    /// the card for this Mac does not mention it.
     public var modules: [ModuleID] {
-        ModuleID.allCases.filter { $0.group == group }
+        ModuleID.allCases.filter { $0.group == group && $0 != .updates }
     }
 
     /// Modules that go to the menu bar. The rest of the group goes to the Hub.
