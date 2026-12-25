@@ -27,25 +27,14 @@ struct DiskPanelContent: View {
             footerTitle: loc("Open Disk Utility"),
             footerAction: { actions.openApp("com.apple.DiskUtility") }
         ) {
-            // With no volumes, the header's divider is the only one needed.
-            if !volumes.isEmpty {
-                KeyboardNavigationRows(volumes) { volume in
-                    row(volume)
-                }
-                Divider()
+            KeyboardNavigationRows(volumes) { volume in
+                row(volume)
             }
-<<<<<<< HEAD
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
-                    Spacer(minLength: 8)
-                    Text(loc("R \(DiskText.rate(activity?.read ?? 0)) · W \(DiskText.rate(activity?.write ?? 0))"))
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-=======
-            Divider()
             if HardwareDisplayOptions(options: actions.moduleOptions(.disk)).showsHistory {
+                // With no volumes, the header's divider is the only one needed.
+                if !volumes.isEmpty {
+                    Divider()
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
@@ -74,7 +63,6 @@ struct DiskPanelContent: View {
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .padding(.top, 6)
->>>>>>> origin/main
                 }
             }
         }
