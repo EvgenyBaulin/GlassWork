@@ -4,7 +4,8 @@ import Foundation
 extension SystemMonitor {
     func addHistories(to snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>, at date: Date) {
         if kinds.contains(.fans) {
-            let since = date.addingTimeInterval(-600)
+            let options = HardwareDisplayOptions(options: hardwareOptions[ModuleID.fans.rawValue] ?? [:])
+            let since = date.addingTimeInterval(-(options.period ?? 600))
             snapshot.fanHistory = fanHistories.mapValues { history in
                 history.points(in: .hour, now: date).filter { $0.date >= since }
             }
@@ -12,10 +13,6 @@ extension SystemMonitor {
         if kinds.contains(.macHealth) {
             snapshot.memoryHistory = histories[.memory]?.points(in: .hour, now: date)
             snapshot.memoryPressureHistory = histories[.memoryPressure]?.points(in: .hour, now: date)
-        }
-        // The history follows the menu bar's chosen sensor; the widget's figure is the CPU average.
-        if kinds.contains(.temperature), temperatureSource == .averageCPU {
-            snapshot.temperatureHistory = histories[.temperature]?.points(in: .hour, now: date)
         }
     }
 
@@ -113,21 +110,31 @@ extension SystemMonitor {
         snapshot.topAppsAverages = nil
         guard options.averageOver != .now else { return }
         let averaged = apps.averaged(over: options.averageOver, at: snapshot.date)
-        let candidates = averaged.sorted(by: .cpu).prefix(12) + averaged.sorted(by: .memory).prefix(12)
+        let eligible = averaged
+            .filter { !options.excluded.contains($0.bundleID ?? $0.name) && !options.excluded.contains($0.name) }
+        let candidates = eligible.sorted(by: .cpu).prefix(64) + eligible.sorted(by: .memory).prefix(64)
         var seen = Set<AppUsage.ID>()
         snapshot.topAppsAverages = candidates.filter { seen.insert($0.id).inserted }.map {
-            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+            ProcessUsage(bundleID: $0.bundleID, pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
         }
     }
 
     /// The busiest processes and apps, by CPU and by memory, for Activity and Top Apps.
     func addRankings(to snapshot: inout WidgetSnapshot) {
-        snapshot.processes = Array(processes.sorted { $0.cpu > $1.cpu }.prefix(12))
-        snapshot.apps = apps.apps.sorted(by: .cpu).prefix(12).map {
-            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
+        let options = TopAppsOptions(options: hardwareOptions[ModuleID.cpu.rawValue] ?? [:])
+        var rawOptions = options
+        rawOptions.normalizesCPU = false
+        let cpu = rawOptions.project(processes, limit: 64)
+        rawOptions.ranking = .memory
+        let memory = rawOptions.project(processes, limit: 64)
+        var seen = Set<Int32>()
+        snapshot.processes = (cpu + memory).filter { seen.insert($0.pid).inserted }
+        let appRows = apps.apps.map {
+            ProcessUsage(bundleID: $0.bundleID, pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
         }
-        snapshot.memoryApps = apps.apps.sorted(by: .memory).prefix(12).map {
-            ProcessUsage(pid: $0.pid, name: $0.name, cpu: $0.cpu, memory: $0.memory)
-        }
+        rawOptions.ranking = .cpu
+        snapshot.apps = rawOptions.project(appRows, limit: 128)
+        rawOptions.ranking = .memory
+        snapshot.memoryApps = rawOptions.project(appRows, limit: 128)
     }
 }

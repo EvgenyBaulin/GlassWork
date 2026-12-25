@@ -52,15 +52,13 @@ extension WidgetKind {
 
     /// Whether the old widget settings hold choices for this widget.
     var hasWidgetOptions: Bool {
+        if sharedSettingsModule != nil { return true }
         switch self {
-        case .todo, .weather, .clock, .numeralsClock, .minimalClock, .flipClock, .digitalClock, .modularClock,
-             .calendarMonth, .upNext, .endsIn, .todayAtAGlance, .rates,
-             .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
-             .wordOfDay, .git, .aiUsage, .containers, .devServers, .github, .githubReviews, .githubActions, .photoFrame,
-             .onThisDay, .birthdays, .nowPlaying, .lyrics:
-            true
+        case .screenTime, .screenTimeWeek, .categories, .breaks, .appTime, .mostUsed, .commands, .endpoints,
+             .wordOfDay, .photoFrame, .onThisDay, .birthdays:
+            return true
         default:
-            false
+            return false
         }
     }
 
@@ -166,6 +164,15 @@ extension WidgetKind {
         case .devServers: .devServers
         case .github, .githubReviews, .githubActions: .github
         case .rates: .rates
+        case .activity: .overview
+        case .macHealth: .memory
+        case .storage, .diskActivity: .disk
+        case .temperature: .sensors
+        case .topApps: .cpu
+        case .network: .network
+        case .devices: .deviceBatteries
+        case .battery: .battery
+        case .fans: .fans
         case .todo: .todos
         case .weather: .weather
         case .nowPlaying, .lyrics: .nowPlaying

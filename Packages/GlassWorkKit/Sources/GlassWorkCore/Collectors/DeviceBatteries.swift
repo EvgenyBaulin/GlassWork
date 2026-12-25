@@ -2,9 +2,14 @@ import Foundation
 
 public struct DeviceBattery: Codable, Sendable, Equatable, Identifiable {
     public var id: String {
-        name
+        hardwareID ?? name
     }
 
+    public var hardwareID: String?
+    public var isConnected: Bool?
+    public var leftCharge: Double?
+    public var rightCharge: Double?
+    public var caseCharge: Double?
     public var name: String
     public var kind: Kind
     public var charge: Double
@@ -20,7 +25,7 @@ public struct DeviceBattery: Codable, Sendable, Equatable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, kind, charge, isCharging
+        case name, kind, charge, isCharging, hardwareID, isConnected, leftCharge, rightCharge, caseCharge
     }
 
     public init(from decoder: Decoder) throws {
@@ -28,6 +33,11 @@ public struct DeviceBattery: Codable, Sendable, Equatable, Identifiable {
         name = try values.decode(String.self, forKey: .name)
         kind = try values.decode(Kind.self, forKey: .kind)
         charge = try values.decode(Double.self, forKey: .charge)
+        hardwareID = try values.decodeIfPresent(String.self, forKey: .hardwareID)
+        isConnected = try values.decodeIfPresent(Bool.self, forKey: .isConnected)
+        leftCharge = try values.decodeIfPresent(Double.self, forKey: .leftCharge)
+        rightCharge = try values.decodeIfPresent(Double.self, forKey: .rightCharge)
+        caseCharge = try values.decodeIfPresent(Double.self, forKey: .caseCharge)
         // Snapshots written before the flag existed have no such key.
         isCharging = try values.decodeIfPresent(Bool.self, forKey: .isCharging) ?? false
     }
@@ -64,21 +74,34 @@ public enum DeviceBatteryReader {
     }
 
     private static func device(name: String, info: [String: Any]) -> DeviceBattery? {
-        let keys = ["device_batteryLevelMain", "device_batteryLevel", "device_batteryLevelLeft"]
-        guard let text = keys.lazy.compactMap({ info[$0] as? String }).first,
-              let percent = Double(text.replacing("%", with: ""))
-        else { return nil }
-        return DeviceBattery(
+        func level(_ keys: [String]) -> Double? {
+            keys.lazy.compactMap { info[$0] as? String }.compactMap {
+                Double($0.replacing("%", with: ""))
+            }.first.map { min(1, max(0, $0 / 100)) }
+        }
+        let left = level(["device_batteryLevelLeft"])
+        let right = level(["device_batteryLevelRight"])
+        let caseLevel = level(["device_batteryLevelCase"])
+        // The left bud stands for a pair; the other readings count only when it reports nothing.
+        guard let charge = level(["device_batteryLevelMain", "device_batteryLevel"])
+            ?? left ?? [right, caseLevel].compactMap(\.self).min() else { return nil }
+        var device = DeviceBattery(
             name: name,
             kind: DeviceBattery.Kind(minorType: info["device_minorType"] as? String, name: name),
-            charge: percent / 100
+            charge: charge
         )
+        device.hardwareID = (info["device_address"] as? String).flatMap { $0.isEmpty ? nil : $0.lowercased() }
+        device.isConnected = true
+        device.leftCharge = left
+        device.rightCharge = right
+        device.caseCharge = caseLevel
+        return device
     }
 
     /// A device is charging when its charge rose since the last read, and stays so until it drops.
     public static func marking(_ devices: [DeviceBattery], previous: [DeviceBattery]) -> [DeviceBattery] {
         devices.map { device in
-            guard let before = previous.first(where: { $0.name == device.name }) else { return device }
+            guard let before = previous.first(where: { $0.id == device.id }) else { return device }
             var marked = device
             marked.isCharging = device.charge > before.charge + 0.001
                 || (before.isCharging && device.charge >= before.charge - 0.001)

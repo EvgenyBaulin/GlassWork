@@ -12,6 +12,14 @@ public extension SystemMonitor {
         let reader = deviceReader
         if let read = await AsyncTimeout.run(after: deviceReadTimeout, { await reader() }) {
             deviceBatteries = DeviceBatteryReader.marking(read, previous: deviceBatteries)
+            let connected = Set(deviceBatteries.map(\.id))
+            let away = knownDeviceBatteries.filter { !connected.contains($0.id) }.map { device in
+                var result = device
+                result.isConnected = false
+                result.isCharging = false
+                return result
+            }
+            knownDeviceBatteries = Array((deviceBatteries + away).prefix(64))
         }
         hasReadDevices = true
     }
