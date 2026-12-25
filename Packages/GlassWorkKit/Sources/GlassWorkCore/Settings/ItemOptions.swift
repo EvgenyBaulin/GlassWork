@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reading `ModuleSettings.options`. A missing or unreadable entry means the default, so defaults are never stored.
+/// Reads `ModuleSettings.options`, falling back when an entry is missing.
 public extension [String: String] {
     func flag(_ key: String, default fallback: Bool) -> Bool {
         self[key].map { $0 == "true" } ?? fallback
@@ -19,6 +19,26 @@ public extension [String: String] {
 
 /// Keys of the options the Settings rows write.
 public enum ItemOption {
+    public static let showsHistory = "showHistory"
+    public static let showsBatteryState = "showBatteryState"
+    public static let showsBatteryTime = "showBatteryTime"
+    public static let showsBatteryHealth = "showBatteryHealth"
+    public static let showsDeviceComponents = "showDeviceComponents"
+    public static let hidesDisconnectedDevices = "hideDisconnectedDevices"
+    public static let deviceOrder = "deviceOrder"
+    public static let deviceWarningPrefix = "deviceWarning:"
+    public static let seenDeviceIDs = "seenDeviceIDs"
+    public static let deviceNamePrefix = "deviceName:"
+    public static let excludedTopApps = "excludedTopApps"
+    public static let pinnedTopApps = "pinnedTopApps"
+    public static let topAppsProcesses = "topAppsProcesses"
+    public static let normalizesCPU = "normalizeCPU"
+    public static let appsSort = "appsSort"
+    public static let appsHistoryMinutes = "appsHistoryMinutes"
+    public static let appsShowsCPU = "appsShowsCPU"
+    public static let appsShowsMemory = "appsShowsMemory"
+    public static let appsShowsHistory = "appsShowsHistory"
+    public static let showsGPU = "showGPU"
     public static let showsCPU = "showCPU"
     public static let showsMemory = "showMemory"
     public static let showsDisk = "showDisk"

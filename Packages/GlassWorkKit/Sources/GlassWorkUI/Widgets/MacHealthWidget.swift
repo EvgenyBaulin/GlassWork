@@ -212,21 +212,31 @@ struct MacHealthWidget: View {
                 Text(since(boot)).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
                     .padding(.top, 4)
             }
-            Text(loc("Memory pressure · last hour").uppercased())
+            if snapshot.displayOptions(.memory).showsHistory {
+                Text(
+                    (snapshot.displayOptions(.memory).period
+                        .map { loc("Memory pressure · last \(Int($0 / 60)) min") } ??
+                        loc("Memory pressure · last hour"))
+                        .uppercased()
+                )
                 .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.63)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .padding(.top, 22)
-            pressureChart(report, height: plan.chartHeight).padding(.top, 5)
-            HStack {
-                Text(loc("1 h ago"))
-                Spacer()
-                Text(loc("Now"))
+                pressureChart(report, height: plan.chartHeight).padding(.top, 5)
+                HStack {
+                    Text(
+                        snapshot.displayOptions(.memory).period
+                            .map { loc("\(Int($0 / 60)) min ago") } ?? loc("1 h ago")
+                    )
+                    Spacer()
+                    Text(loc("Now"))
+                }
+                .font(.system(size: 10))
+                .foregroundStyle(.tertiary)
+                .padding(.top, 6)
             }
-            .font(.system(size: 10))
-            .foregroundStyle(.tertiary)
-            .padding(.top, 6)
             Spacer(minLength: 0)
             if plan.showsSuggestion {
                 suggestion(report)
@@ -247,7 +257,7 @@ struct MacHealthWidget: View {
                 Text(words.name).font(.system(size: titleSize, weight: titleSize == 13 ? .medium : .semibold))
                     .lineLimit(1)
                 Text(words.detail).font(.system(size: detailSize)).foregroundStyle(.tertiary).lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.75)
             }
             .frame(width: indicatorX, alignment: .leading)
             HealthIndicator(check: check, dot: 8, barWidth: 48, barHeight: 4)
@@ -271,21 +281,23 @@ struct MacHealthWidget: View {
         loc("Checked \(LocalizedFormat.relative(snapshot.date, to: now))")
     }
 
-    private func pressureChart(_ report: MacHealthReport, height: CGFloat) -> some View {
+    @ViewBuilder private func pressureChart(_ report: MacHealthReport, height: CGFloat) -> some View {
         let tint = (check(.memory, in: report)?.level ?? .normal).tint
         let points = snapshot.memoryPressureHistory ?? snapshot.memoryHistory ?? []
-        return InteractiveChart(
-            series: [ChartSeries(
-                id: "pressure",
-                title: loc("Memory"),
-                color: tint,
-                points: points,
-                format: { Format.percent($0) }
-            )],
-            domain: 0 ... 1,
-            height: height,
-            initialHover: chartHover
-        )
+        if snapshot.displayOptions(.memory).showsHistory {
+            InteractiveChart(
+                series: [ChartSeries(
+                    id: "pressure",
+                    title: loc("Memory"),
+                    color: tint,
+                    points: points,
+                    format: { Format.percent($0) }
+                )],
+                domain: 0 ... 1,
+                height: height,
+                initialHover: chartHover
+            )
+        }
     }
 
     @ViewBuilder
@@ -357,7 +369,10 @@ struct UptimeWidget: View {
             Spacer()
             if let memory = snapshot.memory {
                 InfoRow(title: loc("Memory"), value: Format.percent(memory.usedShare))
-                InfoRow(title: loc("Swap used"), value: LocalizedFormat.bytes(Double(memory.swapUsed)))
+                if snapshot.displayOptions(.memory).values.flag(ItemOption.showsSwap, default: true) { InfoRow(
+                    title: loc("Swap used"),
+                    value: LocalizedFormat.bytes(Double(memory.swapUsed))
+                ) }
             }
         }
     }

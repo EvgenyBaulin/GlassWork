@@ -57,9 +57,10 @@ public struct MacHealthReport: Equatable, Sendable {
         checks = [
             Self.heat(snapshot.sensors),
             Self.memory(snapshot.memory),
-            Self.swap(snapshot.memory),
+            snapshot.displayOptions(.memory).values.flag(ItemOption.showsSwap, default: true) ? Self
+                .swap(snapshot.memory) : nil,
             Self.disk(snapshot.volumes),
-            Self.battery(snapshot.battery),
+            snapshot.displayOptions(.battery).showsHealth ? Self.battery(snapshot.battery) : nil,
             Self.timeMachine(snapshot.timeMachine, now: now),
         ].compactMap(\.self)
     }

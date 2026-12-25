@@ -141,6 +141,21 @@ public struct ItemContent {
         style: NumberStyle,
         options: [String: String] = [:]
     ) -> ItemContent {
+        var result = baseContent(module, monitor: monitor, style: style, options: options)
+        if HardwareDisplayOptions.modules.contains(module) {
+            let display = HardwareDisplayOptions(options: options)
+            if let period = display.period { result.graphSpan = period }
+            if !display.showsHistory { result.metric = nil; result.values = [] }
+        }
+        return result
+    }
+
+    private static func baseContent(
+        _ module: ModuleID,
+        monitor: SystemMonitor,
+        style: NumberStyle,
+        options: [String: String] = [:]
+    ) -> ItemContent {
         switch module {
         case .updates: updates(
                 count: monitor.softwareUpdates.count, checked: monitor.softwareUpdates.store.lastCheckDate,
@@ -170,7 +185,10 @@ public struct ItemContent {
         case .todos: todos(monitor.agenda, at: Date(), options: options)
         case .eject:
             eject(monitor.ejectableVolumes, activity: EjectActivity.shared, options: options)
-        case .deviceBatteries: deviceBatteries(monitor.deviceBatteries, options: options)
+        case .deviceBatteries: deviceBatteries(
+                monitor.knownDeviceBatteries.isEmpty ? monitor.deviceBatteries : monitor.knownDeviceBatteries,
+                options: options
+            )
         case .keepAwake: keepAwake(monitor.everyday)
         case .notes: notes(monitor.everyday.data.note)
         case .colours: colours(monitor.everyday)
@@ -236,7 +254,8 @@ public struct ItemContent {
     }
 
     private static func sensors(_ monitor: SystemMonitor, options: [String: String]) -> ItemContent {
-        let choice = SensorChoice.shown(by: options)
+        let requested = SensorChoice.shown(by: options)
+        let choice = monitor.sensors?.celsius(for: requested) == nil ? SensorChoice.averageCPU : requested
         let celsius = monitor.sensors?.celsius(for: choice)
         return ItemContent(
             figure: "\(choice.menuPrefix) \(celsius.map(Format.temperature) ?? "—")",

@@ -10,6 +10,7 @@ struct BatteryPanel: View {
         BatteryPanelContent(
             battery: monitor.battery,
             apps: monitor.apps.apps,
+            display: HardwareDisplayOptions(options: actions.moduleOptions(.battery)),
             charging: chargingState,
             chargingActions: chargingActions
         )
@@ -48,6 +49,7 @@ struct BatteryPanel: View {
 struct BatteryPanelContent: View {
     let battery: BatterySample?
     let apps: [AppUsage]
+    var display = HardwareDisplayOptions()
     var charging: ChargingPanelState?
     var chargingActions = ChargingPanelActions()
     @Environment(\.panelActions) private var actions
@@ -73,7 +75,7 @@ struct BatteryPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .battery,
-            subtitle: battery?.isOnAC == true ? loc("Power Adapter") : loc("On battery"),
+            subtitle: display.showsState ? (battery?.isOnAC == true ? loc("Power Adapter") : loc("On battery")) : "",
             footerTitle: loc("Battery Settings…"),
             footerAction: {
                 actions.openURL(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
@@ -109,11 +111,12 @@ struct BatteryPanelContent: View {
             }
             .frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 3) {
-                Text(Self.timeText(battery)).font(.system(size: 16, weight: .semibold))
-                Text(Self.caption(battery, status: status(battery)))
+                if display.showsTime { Text(Self.timeText(battery)).font(.system(size: 16, weight: .semibold)) }
+                if display.showsState { Text(Self.caption(battery, status: status(battery)))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.top, 4)
             Spacer(minLength: 0)
@@ -174,10 +177,10 @@ struct BatteryPanelContent: View {
 
     private func details(_ battery: BatterySample) -> some View {
         VStack(spacing: 0) {
-            if let health = battery.health {
+            if display.showsHealth, let health = battery.health {
                 InfoRow(title: loc("Health"), value: Self.healthText(health)).frame(height: Self.row, alignment: .top)
             }
-            if let cycles = battery.cycleCount {
+            if display.showsHealth, let cycles = battery.cycleCount {
                 InfoRow(title: loc("Cycle count"), value: "\(cycles)").frame(height: Self.row, alignment: .top)
             }
             InfoRow(title: loc("Power source"), value: battery.isOnAC ? loc("Power Adapter") : loc("Battery"))
