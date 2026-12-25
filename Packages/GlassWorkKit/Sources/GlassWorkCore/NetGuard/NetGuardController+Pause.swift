@@ -64,7 +64,9 @@ extension NetGuardController {
 
     func finishPauseRestore(activeEnd: Date?) {
         guard let pending = pendingPause else { return }
-        let confirmed = activeEnd.flatMap { abs($0.timeIntervalSince(pending)) < 1 ? $0 : nil }
+        // The reply carries the end as text, which loses a fraction of a microsecond, so a match keeps the
+        // app's own date.
+        let confirmed = activeEnd.flatMap { abs($0.timeIntervalSince(pending)) < 1 ? pending : nil }
         pauseProtection(until: confirmed)
         if !isProtectionPaused {
             Task { [weak self] in await self?.coordinator.checkNow() }
