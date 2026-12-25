@@ -33,9 +33,9 @@ struct CalendarMonthWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(now.formatted(.dateTime.month(.wide)).uppercased())
+            Text(now.formatted(.dateTime.month(.wide).regional).uppercased())
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.red)
+                .foregroundStyle(Palette.red.asText)
             MonthGrid(month: now, eventDays: eventDays, cellHeight: cellHeight)
         }
     }
@@ -185,7 +185,7 @@ struct TodoWidget: View {
                     if options.showsDue, let due = item.due {
                         Text(TodoLabels.due(due, now: now))
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(TodoLabels.isOverdue(due, now: now) ? Palette.red : .secondary)
+                            .foregroundStyle(TodoLabels.isOverdue(due, now: now) ? Palette.red.asText : .secondary)
                             .padding(.leading, 20)
                     }
                 }
@@ -333,7 +333,7 @@ private extension TimerWidget {
                 WidgetActionButton(action: .startTimer(seconds: Double(minutes) * 60)) {
                     Text(verbatim: "\(minutes)")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Palette.orange)
+                        .foregroundStyle(Palette.orange.asText)
                         .frame(width: 34, height: 20)
                         .background(.quaternary, in: .capsule)
                 }
@@ -363,7 +363,7 @@ struct DaylightWidget: View {
         VStack(alignment: .leading, spacing: 6) {
             WidgetHeader(title: loc("Daylight"), symbol: "sunrise", tint: Palette.orange)
             Spacer()
-            Text(times.daylight.map(CompactDuration.format) ?? "—")
+            Text(times.daylight.map(CompactDuration.localized) ?? "—")
                 .font(.system(size: 34, weight: .semibold, design: .rounded))
             InfoRow(title: loc("Sunrise"), value: times.sunrise?.timeText ?? "—")
             InfoRow(title: loc("Sunset"), value: times.sunset?.timeText ?? "—")

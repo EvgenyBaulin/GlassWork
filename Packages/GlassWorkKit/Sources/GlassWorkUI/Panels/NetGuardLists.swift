@@ -43,7 +43,7 @@ struct QuickAddRow: View {
             if let message {
                 Text(message)
                     .font(.system(size: 11))
-                    .foregroundStyle(Palette.orange)
+                    .foregroundStyle(Palette.orange.asText)
             }
         }
     }
@@ -123,7 +123,7 @@ struct SiteListPicker: View {
                             Spacer()
                             Text(detail(row))
                                 .font(.system(size: 11))
-                                .foregroundStyle(row.failed ? Palette.orange : .secondary)
+                                .foregroundStyle(row.failed ? Palette.orange.asText : .secondary)
                         }
                     }
                     if shown.count > Self.displayLimit {
@@ -183,7 +183,7 @@ struct SiteListsFooter: View {
             if missing > 0 {
                 Text(loc("Lists not downloaded yet: \(missing). They add no rules."))
                     .font(.system(size: 11))
-                    .foregroundStyle(Palette.orange)
+                    .foregroundStyle(Palette.orange.asText)
             }
         }
     }

@@ -101,8 +101,8 @@ public struct IslandMiniReading: Sendable, Equatable {
         }
         if let first = input.rates.first {
             result[.rates] = IslandMiniReading(
-                widget: .rates, value: rate(first),
-                detail: input.rates.dropFirst().first.map(rate) ?? ""
+                widget: .rates, value: rate(first, settings: input.ratesSettings),
+                detail: input.rates.dropFirst().first.map { rate($0, settings: input.ratesSettings) } ?? ""
             )
         }
         if let cpu = input.cpu {
@@ -120,7 +120,7 @@ public struct IslandMiniReading: Sendable, Equatable {
         return result
     }
 
-    private static func rate(_ quote: RateQuote) -> String {
-        "\(quote.pair.base) \(Format.exchangeRate(quote.value))"
+    private static func rate(_ quote: RateQuote, settings: RatesSettings) -> String {
+        "\(quote.pair.base) \(Format.exchangeRate(quote.value, digits: settings.digits(for: quote.pair)))"
     }
 }

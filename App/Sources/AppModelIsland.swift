@@ -2,6 +2,32 @@ import AppKit
 import GlassWorkCore
 import GlassWorkUI
 
+/// Whether some display shows an app in full screen, for the island. It is found on Space and app changes, not
+/// by reading the window list on every island update.
+@MainActor
+final class IslandFullScreen {
+    private(set) var isCovered = false
+    private let onChange: () -> Void
+    private lazy var watcher = DockFullScreenWatcher { [weak self] covered in
+        guard let self, isCovered == covered.isEmpty else { return }
+        isCovered = !covered.isEmpty
+        onChange()
+    }
+
+    init(onChange: @escaping () -> Void) {
+        self.onChange = onChange
+    }
+
+    func watch(_ wanted: Bool) {
+        if wanted {
+            watcher.start()
+        } else {
+            watcher.stop()
+            isCovered = false
+        }
+    }
+}
+
 extension AppModel {
     /// The folder the island watches for downloads: the Dock's Downloads stack when there is one, otherwise the
     /// user's Downloads folder, so downloads show up without setting up the Dock (macOS asks for access once).
@@ -30,7 +56,9 @@ extension AppModel {
             input.weather = report
             input.rain = monitor.weather.isActive ? IslandRain.reading(from: report, now: Date()) : nil
         }
-        input.suppressesAutomaticExpansion = IslandInterruption.isQuiet(settings)
+        input.suppressesAutomaticExpansion = settings.suppressesExpansion(
+            frontAppID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        ) { islandFullScreen.isCovered }
         island.update(input: input, now: Date())
     }
 

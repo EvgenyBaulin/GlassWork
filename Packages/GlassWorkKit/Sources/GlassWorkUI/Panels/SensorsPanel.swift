@@ -150,7 +150,7 @@ struct SensorsPanelContent: View {
             peak: members.compactMap { tracker.track(for: $0.key)?.maximum }.max()
         )
         return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint).lineLimit(1)
+            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint.asText).lineLimit(1)
             Text(value.map { SensorText.degrees($0) } ?? "—")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -206,7 +206,7 @@ struct SensorsPanelContent: View {
                     let values = readings.map(\.celsius)
                     Text(loc("avg \(SensorText.degrees(values.reduce(0, +) / Double(values.count)))"))
                         .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(group.tint)
+                        .foregroundStyle(group.tint.asText)
                 }
                 .padding(.top, 6)
                 .frame(height: 26, alignment: .top)

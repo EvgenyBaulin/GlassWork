@@ -109,7 +109,8 @@ struct EndpointsWidget: View {
             header
             Text(verbatim: "\(upCount)/\(endpoints.count)").font(.widgetFigure(30))
             if downCount > 0 {
-                Text(loc("\(downCount) down")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.red)
+                Text(loc("\(downCount) down")).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.red.asText)
             }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
@@ -126,7 +127,7 @@ struct EndpointsWidget: View {
                 if downCount > 0 {
                     Text(loc("\(downCount) down"))
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Palette.red)
+                        .foregroundStyle(Palette.red.asText)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
@@ -156,7 +157,7 @@ struct EndpointsWidget: View {
                 Text(verbatim: "\(upCount)/\(endpoints.count)").font(.widgetFigure(40))
                 Text(loc("up · \(downCount) down"))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(downCount > 0 ? Palette.red : Palette.green)
+                    .foregroundStyle((downCount > 0 ? Palette.red : Palette.green).asText)
             }
             Divider()
             ForEach(endpoints.prefix(5)) { row($0, bars: 12, barWidth: 3.5, barGap: 2) }
@@ -177,7 +178,7 @@ struct EndpointsWidget: View {
                     Spacer()
                     Text(loc("\(upCount)/\(endpoints.count) up · \(downCount) down"))
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(downCount > 0 ? Palette.red : Palette.green)
+                        .foregroundStyle((downCount > 0 ? Palette.red : Palette.green).asText)
                 }
                 ForEach(endpoints.prefix(5)) { endpoint in
                     row(endpoint, bars: 12, barWidth: 3.5, barGap: 2)
@@ -235,7 +236,7 @@ struct EndpointsWidget: View {
                 Text(name(endpoint)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Text(detail(endpoint))
                     .font(.system(size: 11))
-                    .foregroundStyle(isUp(endpoint) == false ? Palette.red : .secondary)
+                    .foregroundStyle(isUp(endpoint) == false ? Palette.red.asText : .secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -263,7 +264,7 @@ struct EndpointsWidget: View {
 
     static func since(_ date: Date, isUp: Bool, now: Date) -> String {
         if isUp, now.timeIntervalSince(date) >= 86400 {
-            return loc("Up \(CompactDuration.format(now.timeIntervalSince(date)))")
+            return loc("Up \(CompactDuration.localized(now.timeIntervalSince(date)))")
         }
         let time = date.formatted(date: .omitted, time: .shortened)
         return isUp ? loc("Up since \(time)") : loc("Down since \(time)")
@@ -281,7 +282,7 @@ struct EndpointsWidget: View {
             }
             Text(stateLine(endpoint, stats: stats))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(healthy == false ? Palette.red : .secondary)
+                .foregroundStyle(healthy == false ? Palette.red.asText : .secondary)
                 .lineLimit(1)
                 .padding(.top, 10)
             HStack {
@@ -326,7 +327,7 @@ struct EndpointsWidget: View {
         if let since = stats?.since {
             line += " · " + Self.since(since, isUp: healthy, now: now)
             if !healthy {
-                line += " (\(CompactDuration.format(now.timeIntervalSince(since))))"
+                line += " (\(CompactDuration.localized(now.timeIntervalSince(since))))"
             }
         }
         return line
@@ -363,7 +364,7 @@ struct EndpointsWidget: View {
             Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
             Text(value)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
+                .foregroundStyle(tint.map { AnyShapeStyle($0.asText) } ?? AnyShapeStyle(.primary))
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)

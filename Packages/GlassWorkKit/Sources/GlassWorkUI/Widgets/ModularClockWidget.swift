@@ -111,7 +111,7 @@ struct ModularClockWidget: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(dateText(abbreviated: true))
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.orange)
+                .foregroundStyle(Palette.orange.asText)
             Text(options.timeText(at: now, zone: localZone))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.5)
@@ -254,7 +254,7 @@ struct ModularClockWidget: View {
         let frame = FrameCardSlot(column: 1, row: 2, shift: shift)
         let (x, y) = (frame.x, frame.y)
         let title = weekend.isWeekend ? loc("Weekend ends in") : loc("Weekend in")
-        let figure = weekend.isWeekend ? CompactDuration.format(weekend.remaining) : loc("\(days) d \(hours) h")
+        let figure = weekend.isWeekend ? CompactDuration.localized(weekend.remaining) : loc("\(days) d \(hours) h")
         let sub = weekend.isWeekend ? loc("Weekend now") : loc("\(days) days \(hours) h")
         return ZStack(alignment: .topLeading) {
             FramePlate(x: x, y: y, width: frame.width, height: frame.height, ink: ink)

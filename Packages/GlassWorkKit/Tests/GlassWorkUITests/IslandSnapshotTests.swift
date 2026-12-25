@@ -478,6 +478,27 @@ struct IslandSnapshotTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func sharedPlaybackOptionsReachTheIslandConsumer(enabled: Bool) throws {
+        var input = IslandSamples.input(.nowPlaying)
+        input.nowPlayingOptions.showsSource = enabled
+        input.nowPlayingOptions.showsProgress = enabled
+        input.nowPlayingOptions.showsRemaining = enabled
+        let store = IslandStore()
+        store.update(input: input, now: islandNow)
+        let event = try #require(store.queue.events.first)
+        let session = try #require(input.nowPlaying)
+        let view = IslandNowPlaying(
+            presentation: IslandPresentation(event: event, now: islandNow),
+            session: session,
+            actions: IslandActions()
+        )
+        let options = view.presentation.event.context.nowPlayingOptions
+        #expect(options.showsSource == enabled)
+        #expect(options.showsProgress == enabled)
+        #expect(options.showsRemaining == enabled)
+    }
+
     @Test func nowPlayingSubtitleFollowsTheAlbumOption() {
         var input = IslandSamples.input(.nowPlaying)
         input.nowPlayingOptions.showsAlbum = false

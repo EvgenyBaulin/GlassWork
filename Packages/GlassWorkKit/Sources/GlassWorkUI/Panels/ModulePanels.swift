@@ -383,7 +383,7 @@ struct MemoryPanelContent: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(loc("Memory pressure")).font(.system(size: 12, weight: .semibold))
                 Spacer()
-                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint.asText)
             }
             if display.showsHistory { PressureBars(points: Self.bars(points), tint: tint) }
         }

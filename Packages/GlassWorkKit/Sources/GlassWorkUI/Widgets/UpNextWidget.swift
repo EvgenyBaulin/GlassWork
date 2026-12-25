@@ -194,7 +194,7 @@ private struct UpNextMedium: View {
 
     private func row(_ entry: AgendaEntry, index: Int) -> some View {
         let top = CGFloat(index) * 50
-        let width: CGFloat = index == 0 ? 138 : 188
+        let width: CGFloat = index == 0 ? 110 : 188
         return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 1.5)
                 .fill(Color(hex: entry.event.calendarColor))
@@ -212,7 +212,7 @@ private struct UpNextMedium: View {
                 Text(format.timeLabel(entry))
                     .font(.system(size: 12))
                     .foregroundStyle(ink.normal)
-                    .placed(x: 150, y: 2, width: 48, alignment: .trailing)
+                    .placed(x: 126, y: 2, width: 72, alignment: .trailing)
             }
         }
         .frame(width: 198, height: 40, alignment: .topLeading)

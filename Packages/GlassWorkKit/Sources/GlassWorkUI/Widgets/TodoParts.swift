@@ -107,7 +107,7 @@ struct WidgetTodoRow: View {
             }
             Text(item.title).lineLimit(1)
             if showsPriority, let marks = TodoLabels.priorityMarks(item.priority) {
-                Text(marks).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.orange)
+                Text(marks).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.orange.asText)
             } else if showsPriority, item.isFlagged {
                 Image(systemName: "flag.fill").font(.system(size: 9)).foregroundStyle(Palette.orange)
             }
@@ -122,7 +122,7 @@ struct WidgetTodoRow: View {
             if showsDue, let due = item.due {
                 Text(TodoLabels.due(due, now: now))
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(TodoLabels.isOverdue(due, now: now) ? Palette.red : .secondary)
+                    .foregroundStyle(TodoLabels.isOverdue(due, now: now) ? Palette.red.asText : .secondary)
                     .lineLimit(1)
                     .fixedSize()
             }

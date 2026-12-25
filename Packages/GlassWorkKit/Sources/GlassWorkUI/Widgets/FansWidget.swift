@@ -27,7 +27,7 @@ struct FansWidget: View {
     }
 
     private var valueTint: Color {
-        isMax ? Palette.orange : .primary
+        isMax ? Palette.orange.asText : .primary
     }
 
     fileprivate var symbol: String {

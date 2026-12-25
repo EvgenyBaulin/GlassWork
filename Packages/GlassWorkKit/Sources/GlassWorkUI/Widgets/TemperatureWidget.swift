@@ -100,7 +100,7 @@ struct TemperatureWidget: View {
             if let rpm = sample?.averageFanRPM {
                 Label(loc("\(Format.groupedRPM(rpm)) rpm avg"), systemImage: ModuleID.fans.symbol)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Palette.cyan)
+                    .foregroundStyle(Palette.cyan.asText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }

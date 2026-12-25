@@ -102,6 +102,7 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
                     ?? Self.eventDays(result.events, in: date)
             }
         }
+        result = projectSharedMonth(result, at: date, kind: kind)
         result = projectTasks(result, at: date)
         if clockFormat != nil || clockShowsLabels != nil {
             var options = source.worldClockOptions ?? WorldClockOptions()
@@ -134,6 +135,19 @@ public struct WidgetInstanceSelection: Sendable, Equatable {
             result.usesSelectedClockCity = true
         }
         return hardware.project(result, at: date, kind: kind)
+    }
+
+    private func projectSharedMonth(
+        _ source: WidgetSnapshot, at date: Date, kind: WidgetKind?
+    ) -> WidgetSnapshot {
+        guard kind == .calendarMonth, source.calendarEventDays == nil,
+              let data = source.instanceData else { return source }
+        var result = source
+        let options = source.calendarOptions ?? CalendarOptions()
+        let identifiers = Set(data.calendars.filter(options.shows).map(\.id))
+        result.calendarEventDays = data.month?.days(for: identifiers, at: date)
+            ?? Self.eventDays(options.monthEvents(data.calendarEvents, at: date), in: date)
+        return result
     }
 
     private func projectRepositories(_ source: WidgetSnapshot) -> WidgetSnapshot {

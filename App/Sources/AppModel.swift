@@ -30,6 +30,7 @@ final class AppModel {
         }
     )
     private(set) lazy var islandFeeds = IslandFeeds { [weak self] in self?.updateIsland() }
+    lazy var islandFullScreen = IslandFullScreen { [weak self] in self?.updateIsland() }
     private let diagnostics = DiagnosticsReporter()
     private lazy var endpointConnectivity = EndpointConnectivity { [weak self] available in
         self?.endpointsConnectionChanged(available)
@@ -133,9 +134,7 @@ final class AppModel {
         observeWidgetCommands()
         writeHeartbeat()
         scheduleHeartbeat()
-        if !store.settings.welcomeCompleted {
-            settingsWindow.showWelcome()
-        }
+        showFirstRunWindow()
     }
 
     /// Gives the system Dock back when the app quits.
@@ -283,6 +282,7 @@ final class AppModel {
         islandFeeds.apply(needs, downloadsPath: islandDownloadsPath)
         buildWatcher.setEnabled(needs.builds)
         focusWatcher.setEnabled(needs.focus) { [weak self] in self?.updateIsland() }
+        islandFullScreen.watch(store.settings.island.watchesFullScreen)
         updateIsland()
         let sensorOptions = store.settings.module(.sensors)?.options ?? [:]
         monitor.temperatureSource = .shown(by: sensorOptions)
@@ -498,6 +498,16 @@ extension AppModel {
 }
 
 private extension AppModel {
+    func showFirstRunWindow() {
+        if store.isFileUnreadable {
+            // Defaults are in effect and nothing is saved: say so instead of greeting a new user.
+            settingsNavigation.selection = .general
+            showMainWindow(.settings)
+        } else if !store.settings.welcomeCompleted {
+            settingsWindow.showWelcome()
+        }
+    }
+
     func applyPolling() {
         let options = store.settings.module(.cpu)?.options ?? [:]
         monitor.interval = TimeInterval(options.number(ItemOption.samplingSeconds, default: 2))

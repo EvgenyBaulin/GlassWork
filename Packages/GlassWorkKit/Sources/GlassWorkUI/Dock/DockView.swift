@@ -517,7 +517,8 @@ public struct DockView: View {
                 size: size,
                 position: position,
                 dragItems: { stackDragItems(stack, files: files) },
-                dragging: actions.dragging
+                dragging: actions.dragging,
+                isBusy: state.transfers[stack.path] != nil
             ) {
                 toggleCard(item)
             }

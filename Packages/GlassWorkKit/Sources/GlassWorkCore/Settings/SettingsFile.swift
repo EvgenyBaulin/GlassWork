@@ -18,17 +18,20 @@ public struct SettingsFile: Sendable {
         return try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: url))
     }
 
+    /// With `merging` false nothing of the file that is there is kept.
     @discardableResult
-    public func save(_ settings: AppSettings) throws -> Data {
+    public func save(_ settings: AppSettings, merging: Bool = true) throws -> Data {
         var settings = settings
         settings.dock.normalize()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let encoded = try encoder.encode(settings)
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
-        let existing = existingObject()
+        let existing = merging ? existingObject() : [:]
         let merged = Self.overlay(object, on: existing)
-        guard !NSDictionary(dictionary: merged).isEqual(to: existing) else { return try Data(contentsOf: url) }
+        guard !merging || !NSDictionary(dictionary: merged).isEqual(to: existing) else {
+            return try Data(contentsOf: url)
+        }
         let data = try JSONSerialization.data(
             withJSONObject: merged,
             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -48,19 +51,38 @@ public struct SettingsFile: Sendable {
         return object
     }
 
-    /// Recursively applies `new` over `old`; keys only present in `old` survive.
+    /// Dictionaries whose entries the model adds and removes. It reads every key, a newer version's included, so
+    /// an entry it no longer has was removed. Maps keyed by a kind or an option name are not listed: every known
+    /// key is always written there, and the others belong to a newer version.
+    static let entryMaps: Set = ["cardOptions", "records"]
+
+    /// The entries of `new` alone, each keeping the unknown keys inside its old value.
+    static func overlayEntries(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: new.map { key, value in
+            guard let inner = value as? [String: Any], let existing = old[key] as? [String: Any] else {
+                return (key, value)
+            }
+            return (key, overlay(inner, on: existing))
+        })
+    }
+
+    /// Recursively applies `new` over `old`; keys only present in `old` survive, except in `entryMaps`.
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
-        var result = old
+        var result = removingCleared(from: old, keeping: new)
         for (key, value) in new {
             if key == "pairDecimals" || (key == "options" && new["id"] is String) {
                 result[key] = value
+            } else if entryMaps.contains(key), let inner = value as? [String: Any],
+                      let existing = old[key] as? [String: Any]
+            {
+                result[key] = overlayEntries(inner, on: existing)
             } else if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
                 result[key] = key == "dock"
                     ? SettingsDockOverlay.overlay(inner, on: existing) : overlay(inner, on: existing)
             } else if ["modules", "pairs", "places"].contains(key),
                       let rows = value as? [[String: Any]], let previous = old[key] as? [[String: Any]]
             {
-                result[key] = rows.map { row in
+                let merged = rows.map { row in
                     let existing = previous.first { candidate in
                         if let id = row["id"] {
                             return String(describing: candidate["id"] ?? "") == String(describing: id)
@@ -70,10 +92,35 @@ public struct SettingsFile: Sendable {
                     } ?? [:]
                     return overlay(row, on: existing)
                 }
+                result[key] = key == "modules" ? merged + unreadModules(in: previous, besides: rows) : merged
             } else {
                 result[key] = value
             }
         }
         return result
+    }
+
+    /// Settings whose nil means "none". The encoder leaves a nil out, so the old value must not survive it.
+    private static let clearableKeys = [
+        "activePreset", "presetID", "calendarIDs", "weatherPlaceID", "barPair", "decimalPlaces",
+        "symbol", "emoji", "tint",
+    ]
+
+    static func removingCleared(from old: [String: Any], keeping new: [String: Any]) -> [String: Any] {
+        var result = old
+        for key in clearableKeys where new[key] == nil {
+            result[key] = nil
+        }
+        return result
+    }
+
+    /// Modules of a newer version are skipped on reading; saving must not delete them.
+    private static func unreadModules(in old: [[String: Any]], besides new: [[String: Any]]) -> [[String: Any]] {
+        let written = Set(new.compactMap { $0["id"] as? String })
+        return old.filter { row in
+            guard let id = row["id"] as? String, !written.contains(id),
+                  let data = try? JSONSerialization.data(withJSONObject: row) else { return false }
+            return (try? JSONDecoder().decode(ModuleSettings.self, from: data)) == nil
+        }
     }
 }

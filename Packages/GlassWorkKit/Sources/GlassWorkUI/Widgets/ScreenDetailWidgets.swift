@@ -28,7 +28,7 @@ struct CategoriesWidget: View {
                     donut(stats, diameter: 92, lineWidth: 11, figure: 15)
                     Text(top.category.title)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(top.category.tint)
+                        .foregroundStyle(top.category.tint.asText)
                         .lineLimit(1)
                     Text(loc("\(WidgetDuration.short(top.seconds)) · \(Format.percent(top.share)) of today"))
                         .font(.system(size: 10))
@@ -213,6 +213,7 @@ struct CategoryDonut<Center: View>: View {
 /// Time since the last rest. GlassWork only reminds; it never locks the Mac.
 struct BreaksWidget: View {
     let context: TimeContext
+    var timelineHover: CGFloat?
 
     private var day: ScreenDay? {
         context.snapshot.screenTime.today(context.now)
@@ -242,10 +243,15 @@ struct BreaksWidget: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .medium:
                 HStack(spacing: 14) {
-                    VStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 4) {
                         header
-                        ring(stats, diameter: 96)
+                        VStack(spacing: 4) {
+                            ring(stats, diameter: 96)
+                            Text(loc("since last break"))
+                                .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
                     VStack(alignment: .leading, spacing: 6) {
                         due(stats).font(.system(size: 14, weight: .semibold))
                         Text(loc("Breaks today: \(stats.breaks.count) · \(WidgetDuration.short(stats.totalBreak))"))
@@ -323,6 +329,9 @@ struct BreaksWidget: View {
             readout: RingReadout(usedTitle: loc("Since break"), freeTitle: loc("Until break"))
         ) {
             Text(WidgetDuration.short(stats.sinceBreak)).font(.widgetFigure(diameter / 4.4)).lineLimit(1)
+                .minimumScaleFactor(0.6)
+                // Clear of the ring: "1 ч 48 мин" is much wider than "48m".
+                .padding(.horizontal, diameter / 10 + 3)
         }
         .frame(width: diameter, height: diameter)
     }
@@ -335,7 +344,7 @@ struct BreaksWidget: View {
                 Text(loc("Time for a break"))
             }
         }
-        .foregroundStyle(ringTint)
+        .foregroundStyle(ringTint.asText)
         .lineLimit(1)
         .widgetAccentable()
     }
@@ -355,23 +364,12 @@ struct BreaksWidget: View {
 
     /// The day as one bar: focus in purple, breaks in green, from the first session until now.
     private func timeline(_ stats: ScreenBreakStats) -> some View {
-        let start = day?.sessions.first?.start ?? context.now
-        let span = max(context.now.timeIntervalSince(start), 1)
-        return GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.purple)
-                ForEach(stats.breaks, id: \.start) { item in
-                    Rectangle()
-                        .fill(Palette.green)
-                        .frame(width: max(geometry.size.width * item.duration / span, 2))
-                        .offset(x: geometry.size.width * item.start.timeIntervalSince(start) / span)
-                        .help(WidgetDuration.range(item.start, item.end))
-                }
-            }
-            .clipShape(.capsule)
-        }
-        .frame(height: 7)
-        .widgetAccentable()
+        BreakTimeline(
+            start: day?.sessions.first?.start ?? context.now,
+            end: context.now,
+            breaks: stats.breaks,
+            initialHover: timelineHover
+        )
     }
 
     @ViewBuilder

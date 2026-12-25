@@ -132,7 +132,7 @@ struct DevHeaderNote: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(tint)
+            .foregroundStyle(tint.asText)
             .lineLimit(1)
             .frame(width: 288, alignment: .trailing)
             .placed(15, 20)

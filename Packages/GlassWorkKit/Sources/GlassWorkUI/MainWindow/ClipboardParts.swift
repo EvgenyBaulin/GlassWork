@@ -304,7 +304,7 @@ struct ClipboardCard: View {
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(text)
+                .foregroundStyle(text.asText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background(fill, in: .rect(cornerRadius: 10))

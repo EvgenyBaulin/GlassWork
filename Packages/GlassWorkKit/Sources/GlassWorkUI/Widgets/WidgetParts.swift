@@ -72,7 +72,7 @@ struct WidgetCapsTitle: View {
     var body: some View {
         Text(title.uppercased())
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(tint)
+            .foregroundStyle(tint.asText)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .widgetAccentable()
@@ -175,7 +175,7 @@ struct WidgetStaleBadge: View {
     var body: some View {
         Label(text, systemImage: "wifi.slash")
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
             .lineLimit(1)
             .widgetAccentable()
     }
@@ -210,7 +210,7 @@ struct WidgetChange: View {
         }
         .labelStyle(WidgetTightLabel())
         .font(.system(size: 11, weight: .medium))
-        .foregroundStyle(change >= 0 ? Palette.orange : Palette.green)
+        .foregroundStyle((change >= 0 ? Palette.orange : Palette.green).asText)
         .widgetAccentable()
     }
 }
@@ -251,13 +251,18 @@ struct WidgetAppRow: View {
     let peak: Double
     let tint: Color
     var barWidth: CGFloat = 90
+    var initialHover: CGPoint?
 
     var body: some View {
         HStack(spacing: 8) {
             WidgetAppBadge(app: app)
             Text(app).font(.system(size: 12, weight: .medium)).lineLimit(1)
             Spacer(minLength: 6)
-            ThinBar(value: seconds / max(peak, 1), tint: tint).frame(width: barWidth)
+            ThinBar(
+                value: seconds / max(peak, 1), tint: tint,
+                readout: [HoverRow(title: app, value: CompactDuration.localized(seconds), color: tint)],
+                initialHover: initialHover
+            ).frame(width: barWidth)
             Text(WidgetDuration.short(seconds))
                 .font(.system(size: 12, weight: .semibold))
                 .monospacedDigit()
@@ -271,7 +276,7 @@ struct WidgetAppRow: View {
 /// Times on the Screen Time widgets: `5h 12m` and `43m`.
 enum WidgetDuration {
     static func short(_ seconds: Double) -> String {
-        CompactDuration.format(seconds)
+        CompactDuration.localized(seconds)
     }
 
     static func clock(_ date: Date) -> String {
@@ -302,7 +307,7 @@ struct WidgetAxisLabels: View {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                 Text(label)
                     .font(.system(size: 9))
-                    .foregroundStyle(isToday(index) ? AnyShapeStyle(Palette.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isToday(index) ? AnyShapeStyle(Palette.red.asText) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
             }

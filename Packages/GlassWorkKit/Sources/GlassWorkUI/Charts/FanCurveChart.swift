@@ -94,7 +94,7 @@ public struct FanCurveChart: View {
             .annotation(position: .overlay, alignment: .bottomTrailing, spacing: 2) {
                 Text(loc("95 °C → Max"))
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(Palette.orange)
+                    .foregroundStyle(Palette.orange.asText)
                     .fixedSize()
             }
             if let otherCurve {

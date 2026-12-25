@@ -12,7 +12,7 @@ extension HealthLevel {
 
     /// Text of a value: white while all is well, colored once it needs a look.
     var valueStyle: AnyShapeStyle {
-        self == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(tint)
+        self == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(tint.asText)
     }
 
     var word: String {
@@ -35,12 +35,19 @@ struct HealthCheckText {
     var name: String {
         switch check.kind {
         case .heat: loc("Heat")
-        case .memory: loc("Memory")
+        case .memory: memoryName
         case .swap: loc("Swap")
         case .disk: diskName
         case .battery: batteryName
         case .timeMachine: loc("Time Machine")
         }
+    }
+
+    private var memoryName: String {
+        if isCompact {
+            return loc("Pressure")
+        }
+        return loc("Memory pressure")
     }
 
     private var diskName: String {
@@ -72,7 +79,18 @@ struct HealthCheckText {
     /// The short verdict on the right.
     var value: String {
         switch check.kind {
-        case .heat, .memory: check.level.word
+        case .heat:
+            switch check.level {
+            case .normal: loc("Heat normal")
+            case .elevated: loc("Heat elevated")
+            case .high: loc("Heat high")
+            }
+        case .memory:
+            switch check.level {
+            case .normal: loc("Memory pressure normal")
+            case .elevated: loc("Memory pressure elevated")
+            case .high: loc("Memory pressure high")
+            }
         case .swap: precise(check.value)
         case .disk: diskWord
         case .battery: batteryWord
@@ -213,7 +231,7 @@ struct MacHealthTitle: View {
             .widgetAccentable()
             Text(text)
                 .font(.system(size: font, weight: .semibold))
-                .foregroundStyle(level == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(level.tint))
+                .foregroundStyle(level.valueStyle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }

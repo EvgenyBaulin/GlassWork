@@ -20,7 +20,7 @@ struct AISourceFolderSection: View {
                 }
             }
             SettingsDivider()
-            SettingsRow(
+            SettingsNote(
                 loc("Used for tools that are not found in the home folder. Pick a folder that holds their files.")
             )
         }

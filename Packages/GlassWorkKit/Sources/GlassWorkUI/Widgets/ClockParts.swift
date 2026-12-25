@@ -208,7 +208,7 @@ struct AnalogDial: View {
                 let isCurrent = number == (time.hour % 12 == 0 ? 12 : time.hour % 12)
                 Text("\(number)")
                     .font(.system(size: side * 0.14, weight: isCurrent ? .bold : .medium, design: .rounded))
-                    .foregroundStyle(isCurrent ? Palette.orange : ink.opacity(0.85))
+                    .foregroundStyle(isCurrent ? Palette.orange.asText : ink.opacity(0.85))
                     .position(
                         x: side / 2 + sin(angle) * side * 0.36,
                         y: side / 2 - cos(angle) * side * 0.36

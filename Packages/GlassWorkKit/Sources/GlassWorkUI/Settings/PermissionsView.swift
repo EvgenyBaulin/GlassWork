@@ -138,18 +138,30 @@ struct PermissionPageRow: View {
             }
             Spacer(minLength: 8)
             status
-            switch model.state {
-            case .granted: SettingsButton(loc("Open"), action: open)
-            case .notGranted:
-                let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
-                SettingsButton(title, kind: .primary, action: open)
-            case .notNeeded:
-                // Nothing uses it yet, but it can be allowed ahead of time.
-                SettingsButton(model.permission.canAsk ? loc("Allow…") : loc("Open System Settings"), action: open)
+            // A column as wide as the widest button, so the status pills of all rows line up.
+            ZStack(alignment: .trailing) {
+                Button(loc("Open System Settings")) {}
+                    .buttonStyle(.borderedProminent)
+                    .hidden()
+                    .accessibilityHidden(true)
+                button
             }
         }
         .frame(height: 51)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        switch model.state {
+        case .granted: SettingsButton(loc("Open"), action: open)
+        case .notGranted:
+            let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
+            SettingsButton(title, kind: .primary, action: open)
+        case .notNeeded:
+            // Nothing uses it yet, but it can be allowed ahead of time.
+            SettingsButton(model.permission.canAsk ? loc("Allow…") : loc("Open System Settings"), action: open)
+        }
     }
 
     private var status: some View {

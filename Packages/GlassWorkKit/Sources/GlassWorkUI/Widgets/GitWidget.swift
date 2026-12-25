@@ -97,7 +97,7 @@ struct GitWidget: View {
                 Spacer(minLength: 0)
                 Label(loc("All up to date"), systemImage: "checkmark.circle.fill")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Palette.green)
+                    .foregroundStyle(Palette.green.asText)
                     .widgetAccentable()
                 Spacer(minLength: 0)
             } else {
@@ -189,7 +189,7 @@ struct GitWidget: View {
                     }
                 }
             } else {
-                Text(loc("Up to date")).font(.system(size: 11)).foregroundStyle(Palette.green).lineLimit(1)
+                Text(loc("Up to date")).font(.system(size: 11)).foregroundStyle(Palette.green.asText).lineLimit(1)
             }
         } else {
             Text(loc("No access")).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -209,7 +209,7 @@ struct GitWidget: View {
             if let status = project.status {
                 Text(status.head)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue.asText)
                     .lineLimit(1)
                 Divider()
                 WidgetFact(title: loc("Changes"), value: "\(status.changed + status.conflicted)")

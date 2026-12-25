@@ -141,6 +141,10 @@ struct GitHubWidget: View {
         }
     }
 
+    /// Both row icons take one width, so titles and the lines under them share a left edge.
+    private static let rowIconWidth: CGFloat = 16
+    private static let rowTextInset = rowIconWidth + 8
+
     private func checkMark(_ checks: PullRequestSummary.Checks) -> some View {
         let (name, tint): (String, Color) = switch checks {
         case .passing: ("checkmark.circle.fill", Palette.green)
@@ -149,6 +153,7 @@ struct GitHubWidget: View {
         case .none: ("circle", Palette.gray)
         }
         return Image(systemName: name).font(.system(size: 14)).foregroundStyle(tint).widgetAccentable()
+            .frame(width: Self.rowIconWidth)
     }
 
     private func place(_ pull: PullRequestSummary) -> String {
@@ -170,14 +175,15 @@ struct GitHubWidget: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.purple).widgetAccentable()
+                        .frame(width: Self.rowIconWidth)
                     rowText(pull)
                 }
                 if showsSize {
                     HStack(spacing: 8) {
-                        Text(verbatim: "+\(pull.additions)").foregroundStyle(Palette.green)
-                        Text(verbatim: "−\(pull.deletions)").foregroundStyle(Palette.red)
+                        Text(verbatim: "+\(pull.additions)").foregroundStyle(Palette.green.asText)
+                        Text(verbatim: "−\(pull.deletions)").foregroundStyle(Palette.red.asText)
                     }
-                    .padding(.leading, 20)
+                    .padding(.leading, Self.rowTextInset)
                 }
             }
             .font(.system(size: 11, weight: .medium))
@@ -203,7 +209,7 @@ struct GitHubWidget: View {
                     checkMark(pull.checks)
                     rowText(pull)
                 }
-                if showsStatus { status(pull).padding(.leading, 22) }
+                if showsStatus { status(pull).padding(.leading, Self.rowTextInset) }
             }
         }
     }
@@ -238,6 +244,6 @@ struct GitHubWidget: View {
         case (.passing, .none): (loc("Checks passed"), Palette.green)
         case (.none, .none): ("", .clear)
         }
-        return Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(color).lineLimit(1)
+        return Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(color.asText).lineLimit(1)
     }
 }

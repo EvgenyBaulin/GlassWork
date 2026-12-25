@@ -104,7 +104,7 @@ struct WidgetSensorList: View {
                 Text(Format.temperature(reading.celsius))
                     .font(.system(size: 11, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(reading.celsius >= 90 ? Palette.red : .primary)
+                    .foregroundStyle(reading.celsius >= 90 ? Palette.red.asText : .primary)
             }
             .lineLimit(1)
             .frame(height: SensorListLayout.rowHeight)

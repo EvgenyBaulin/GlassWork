@@ -68,10 +68,16 @@ enum HoverMotion {
 
 private struct HoverReadoutModifier: ViewModifier {
     let resolve: (CGPoint, CGSize) -> [ChartTooltip.Row]?
+    let onHoverChanged: (CGPoint?, CGSize) -> Void
     @State private var location: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(initialHover: CGPoint?, resolve: @escaping (CGPoint, CGSize) -> [ChartTooltip.Row]?) {
+    init(
+        initialHover: CGPoint?,
+        onHoverChanged: @escaping (CGPoint?, CGSize) -> Void,
+        resolve: @escaping (CGPoint, CGSize) -> [ChartTooltip.Row]?
+    ) {
+        self.onHoverChanged = onHoverChanged
         self.resolve = resolve
         _location = State(initialValue: initialHover)
     }
@@ -95,8 +101,12 @@ private struct HoverReadoutModifier: ViewModifier {
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 switch phase {
-                case let .active(point): location = point
-                case .ended: location = nil
+                case let .active(point):
+                    location = point
+                    onHoverChanged(point, size)
+                case .ended:
+                    location = nil
+                    onHoverChanged(nil, size)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -122,8 +132,11 @@ extension View {
     /// and returns nil where nothing is under it. `initialHover` starts as if the cursor were there, for tests.
     func hoverReadout(
         initialHover: CGPoint? = nil,
+        onHoverChanged: @escaping (CGPoint?, CGSize) -> Void = { _, _ in },
         _ resolve: @escaping (CGPoint, CGSize) -> [ChartTooltip.Row]?
     ) -> some View {
-        modifier(HoverReadoutModifier(initialHover: initialHover, resolve: resolve))
+        modifier(HoverReadoutModifier(
+            initialHover: initialHover, onHoverChanged: onHoverChanged, resolve: resolve
+        ))
     }
 }

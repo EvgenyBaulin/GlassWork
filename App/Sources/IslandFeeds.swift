@@ -7,8 +7,8 @@ import GlassWorkCore
 /// batteries of headphones the sound just moved to.
 ///
 /// Everything is event-driven. Volume, mute and the default output come from Core Audio listeners. Downloads come
-/// from a file-system source on the Downloads folder, which does not report a file growing, so while one is under
-/// way the folder is read again every 2 seconds. Brightness has no change notification: one cheap read a second,
+/// from a watch on the Downloads folder, shared with the Dock's stacks (`DockFolders`), which reads it again only
+/// while a partial file is being written. Brightness has no change notification: one cheap read a second,
 /// only while the island is on. Nothing runs while the island is off, and a listener whose every event kind is
 /// muted does not run either (see `IslandFeedNeeds`).
 @MainActor
@@ -32,11 +32,10 @@ final class IslandFeeds {
     private var lastBrightness: Double?
 
     private var downloadsPath: String?
-    private var folderSource: (any DispatchSourceFileSystemObject)?
-    private var folderRead: Task<Void, Never>?
-    private var following: Task<Void, Never>?
+    private lazy var downloadsFolder = DockFolders { [weak self] found in
+        self?.publish(IslandFeedRules.downloads(from: found.values.flatMap(\.self)))
+    }
 
-    private static let followInterval = Duration.seconds(2)
     private static let brightnessInterval: TimeInterval = 1
 
     init(onChange: @escaping () -> Void) {
@@ -45,6 +44,7 @@ final class IslandFeeds {
 
     func setPaused(_ paused: Bool) {
         isPaused = paused
+        downloadsFolder.setPaused(paused)
         if paused {
             brightnessTimer?.invalidate()
             brightnessTimer = nil
@@ -53,7 +53,6 @@ final class IslandFeeds {
                 startBrightnessTimer()
             }
             pollBrightness()
-            readDownloads()
         }
     }
 
@@ -216,60 +215,13 @@ final class IslandFeeds {
 
     private func watchDownloads(_ path: String?) {
         guard path != downloadsPath else { return }
-        folderSource?.cancel()
-        folderSource = nil
-        folderRead?.cancel()
-        following?.cancel()
-        following = nil
         downloadsPath = path
-        guard let path else {
-            publish([])
-            return
-        }
-        let descriptor = open(path, O_EVTONLY)
-        guard descriptor >= 0 else { return }
-        let source = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .main
-        )
-        source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.readDownloads() }
-        }
-        source.setCancelHandler { close(descriptor) }
-        source.resume()
-        folderSource = source
-        readDownloads()
-    }
-
-    private func readDownloads() {
-        guard !isPaused, let path = downloadsPath else { return }
-        folderRead?.cancel()
-        folderRead = Task { [weak self] in
-            let found = await Task.detached { DockFolderReader().read(path) }.value
-            guard let self, !Task.isCancelled, downloadsPath == path else { return }
-            publish(IslandFeedRules.downloads(from: found))
-            followDownloads()
-        }
+        downloadsFolder.watch(path.map { [$0] } ?? [])
     }
 
     private func publish(_ files: [DockFile]) {
         guard files != downloads else { return }
         downloads = files
         onChange()
-    }
-
-    /// A folder reports files coming and going, not growing: while one downloads, look again every 2 seconds.
-    private func followDownloads() {
-        let isDownloading = downloads.contains(where: \.isDownloading)
-        guard isDownloading != (following != nil) else { return }
-        following?.cancel()
-        following = nil
-        guard isDownloading else { return }
-        following = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: Self.followInterval)
-                guard let self, !Task.isCancelled else { return }
-                readDownloads()
-            }
-        }
     }
 }

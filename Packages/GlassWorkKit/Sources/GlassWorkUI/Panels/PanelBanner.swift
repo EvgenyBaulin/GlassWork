@@ -26,7 +26,7 @@ struct PanelBanner: View {
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(.plain)
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue.asText)
                     .font(.system(size: 12, weight: .medium))
             }
         }

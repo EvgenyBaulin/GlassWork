@@ -7,6 +7,7 @@ import WidgetKit
 struct TopAppsWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
+    var initialHover: CGPoint?
     @Environment(\.widgetSlack) private var slack
 
     private var options: TopAppsOptions {
@@ -34,7 +35,8 @@ struct TopAppsWidget: View {
                 processes: options.ranked(snapshot, limit: limit),
                 limit: limit,
                 ranking: options.ranking,
-                showsBar: size != .small, preservesOrder: true
+                showsBar: size != .small, preservesOrder: true,
+                initialHover: initialHover
             )
         }
     }
@@ -57,8 +59,14 @@ struct TopAppsWidget: View {
             } else {
                 RankingSwitch(selected: options.ranking).padding(.top, 10)
             }
-            AppRankRows(processes: rows(options.ranking), ranking: options.ranking, barWidth: 126, valueWidth: 67)
-                .padding(.top, 16)
+            AppRankRows(
+                processes: rows(options.ranking),
+                ranking: options.ranking,
+                barWidth: 126,
+                valueWidth: 67,
+                initialHover: initialHover
+            )
+            .padding(.top, 16)
             Spacer(minLength: 0)
         }
     }
@@ -93,10 +101,16 @@ struct TopAppsWidget: View {
             Text(heading.uppercased())
                 .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.63)
-                .foregroundStyle(tint)
+                .foregroundStyle(tint.asText)
                 .lineLimit(1)
-            AppRankRows(processes: rows(ranking), ranking: ranking, barWidth: 132, valueWidth: 70)
-                .padding(.top, 12)
+            AppRankRows(
+                processes: rows(ranking),
+                ranking: ranking,
+                barWidth: 132,
+                valueWidth: 70,
+                initialHover: ranking == options.ranking ? initialHover : nil
+            )
+            .padding(.top, 12)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -112,8 +126,8 @@ struct TopAppsWidget: View {
 
     private var memoryUsage: String {
         guard let memory = snapshot.memory else { return "" }
-        let used = String(format: "%.1f", Double(memory.used) / 1e9)
-        let total = String(format: "%.0f GB", Double(memory.total) / 1e9)
+        let used = topAppsMemoryText(memory.used)
+        let total = topAppsMemoryText(memory.total)
         return loc("\(used) of \(total)")
     }
 
@@ -156,6 +170,7 @@ struct AppRankRows: View {
     let ranking: TopAppsRanking
     let barWidth: CGFloat
     let valueWidth: CGFloat
+    var initialHover: CGPoint?
 
     /// The height of a row and the gap below it.
     static let pitch: CGFloat = 22 + 14
@@ -189,8 +204,13 @@ struct AppRankRows: View {
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.green)
-                        .frame(width: barWidth)
+                    ThinBar(
+                        value: value(process) / peak,
+                        tint: ranking == .cpu ? Palette.blue : Palette.green,
+                        readout: [HoverRow(title: process.name, value: text(process))],
+                        initialHover: process.id == processes.first?.id ? initialHover : nil
+                    )
+                    .frame(width: barWidth)
                     Text(text(process))
                         .font(.system(size: 13, weight: .semibold))
                         .monospacedDigit()
@@ -208,6 +228,12 @@ struct AppRankRows: View {
         if ranking == .cpu {
             return String(format: "%.1f%%", process.cpu)
         }
-        return String(format: "%.1f GB", Double(process.memory) / 1e9)
+        return topAppsMemoryText(process.memory)
     }
+}
+
+/// Memory with at most one decimal of a gigabyte: a second one only flickers.
+private func topAppsMemoryText(_ bytes: UInt64) -> String {
+    let value = Double(bytes)
+    return LocalizedFormat.bytes(value < 1e9 ? value : (value / 1e8).rounded() * 1e8)
 }

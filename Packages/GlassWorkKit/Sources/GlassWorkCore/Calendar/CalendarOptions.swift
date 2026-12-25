@@ -50,6 +50,11 @@ public struct CalendarOptions: Codable, Sendable, Equatable {
         }
     }
 
+    /// Month markers retain content and membership filters across the entire requested month.
+    public func monthEvents(_ events: [AgendaEvent], at now: Date) -> [AgendaEvent] {
+        apply(to: events, at: now, limitsTime: false)
+    }
+
     /// An instance replaces calendar membership while inheriting all other global filters.
     public func selecting(_ identifiers: Set<String>, among calendars: [CalendarChoice]) -> Self {
         var result = self

@@ -236,13 +236,14 @@ struct TimeMachineWidget: View {
             header
             Text(loc("Backing up…")).font(.system(size: 13, weight: .semibold))
             if let progress {
-                Text(Format.percent(progress)).font(.widgetFigure(30)).foregroundStyle(Palette.blue).widgetAccentable()
+                Text(Format.percent(progress)).font(.widgetFigure(30)).foregroundStyle(Palette.blue.asText)
+                    .widgetAccentable()
                 ThinBar(value: progress, tint: Palette.blue, height: 6)
             } else {
                 Text(loc("Preparing…")).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             if let secondsLeft {
-                Text(loc("\(CompactDuration.format(secondsLeft)) left"))
+                Text(loc("\(CompactDuration.localized(secondsLeft)) left"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -319,7 +320,7 @@ struct TimeMachineWidget: View {
         return VStack(alignment: .leading, spacing: 1) {
             Label(title, systemImage: isOverdue ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isOverdue ? Palette.orange : Palette.green)
+                .foregroundStyle((isOverdue ? Palette.orange : Palette.green).asText)
                 .lineLimit(1)
                 .widgetAccentable()
             Text(WidgetDuration.clock(date)).font(.widgetFigure(size)).monospacedDigit().lineLimit(1)

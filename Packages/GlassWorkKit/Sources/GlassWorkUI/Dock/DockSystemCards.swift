@@ -81,7 +81,7 @@ private struct DockCardHeader: View {
             Text(module.title.uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(0.5)
-                .foregroundStyle(module.tint)
+                .foregroundStyle(module.tint.asText)
             Spacer()
         }
     }
@@ -238,7 +238,7 @@ struct DockKeepAwakeCardContent: View {
                 Button(loc("action.stop")) { onStop(other.pid) }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.red)
+                    .foregroundStyle(Palette.red.asText)
             }
         }
     }

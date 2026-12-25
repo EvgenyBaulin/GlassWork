@@ -41,7 +41,7 @@ struct PingPanel: View {
     private var headline: some View {
         Group {
             if log.isDown {
-                Text(loc("No reply")).foregroundStyle(Palette.red)
+                Text(loc("No reply")).foregroundStyle(Palette.red.asText)
             } else if log.isOffline {
                 Text(loc("Offline")).foregroundStyle(.secondary)
             } else {
@@ -135,7 +135,7 @@ struct PingHostField: View {
             if !isValid {
                 Text(loc("Enter a host name or an IPv4 address."))
                     .font(.system(size: 11))
-                    .foregroundStyle(Palette.red)
+                    .foregroundStyle(Palette.red.asText)
             }
         }
     }

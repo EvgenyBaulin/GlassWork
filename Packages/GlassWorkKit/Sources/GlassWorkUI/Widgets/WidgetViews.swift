@@ -305,6 +305,7 @@ struct TopProcessRows: View {
     /// False where the row is too narrow for a name and a bar both: the name is what matters.
     var showsBar = true
     var preservesOrder = false
+    var initialHover: CGPoint?
 
     var body: some View {
         let top = ranked.prefix(limit)
@@ -314,8 +315,13 @@ struct TopProcessRows: View {
                 HStack(spacing: 8) {
                     Text(process.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     if showsBar {
-                        ThinBar(value: value(process) / peak, tint: ranking == .cpu ? Palette.blue : Palette.purple)
-                            .frame(minWidth: 0, maxWidth: 90)
+                        ThinBar(
+                            value: value(process) / peak,
+                            tint: ranking == .cpu ? Palette.blue : Palette.purple,
+                            readout: [HoverRow(title: process.name, value: text(process))],
+                            initialHover: process.id == top.first?.id ? initialHover : nil
+                        )
+                        .frame(minWidth: 0, maxWidth: 90)
                     }
                     Text(text(process)).monospacedDigit().frame(width: 56, alignment: .trailing)
                 }
@@ -333,7 +339,7 @@ struct TopProcessRows: View {
     }
 
     private func text(_ process: ProcessUsage) -> String {
-        ranking == .cpu ? String(format: "%.1f%%", process.cpu) : Format.bytes(Double(process.memory))
+        ranking == .cpu ? String(format: "%.1f%%", process.cpu) : LocalizedFormat.bytes(Double(process.memory))
     }
 }
 
@@ -364,7 +370,7 @@ struct BatteryWidget: View {
                 .monospacedDigit()
                 if snapshot.displayOptions(.battery).showsState { Text(status(battery))
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(battery.isCharging ? Palette.green : .secondary)
+                    .foregroundStyle(battery.isCharging ? Palette.green.asText : .secondary)
                 }
                 if size != .small, snapshot.displayOptions(.battery).values[ItemOption.showsBatteryTime] == "true" {
                     Text(BatteryPanelContent.timeText(battery)).font(.caption).foregroundStyle(.secondary)

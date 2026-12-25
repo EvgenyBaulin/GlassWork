@@ -241,7 +241,7 @@ struct NumeralsClockWidget: View {
     private func orange(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
             .lineLimit(1)
             .widgetAccentable()
     }
@@ -387,11 +387,12 @@ struct FlipClockWidget: View {
                     weekday
                     Text(context.date(.dateTime.month(.wide).day()))
                         .font(.system(size: 15, weight: .medium))
-                        .lineLimit(2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                     seconds(cardHeight: 34)
                 }
-                .frame(width: 84, alignment: .leading)
+                .frame(width: 104, alignment: .leading)
             }
         case .large:
             VStack(alignment: .leading, spacing: 10) {
@@ -444,7 +445,7 @@ struct FlipClockWidget: View {
     private var weekday: some View {
         Text(context.date(.dateTime.weekday(.wide)).uppercased())
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
             .lineLimit(1)
             .widgetAccentable()
     }

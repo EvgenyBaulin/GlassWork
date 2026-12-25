@@ -93,10 +93,9 @@ struct SunMoonPanel: View {
         return min(max(now.timeIntervalSince(rise) / set.timeIntervalSince(rise), 0), 1)
     }
 
-    /// "9 h 06 m".
+    /// "9h 6m", to the nearest minute.
     static func lengthText(_ seconds: TimeInterval) -> String {
-        let minutes = Int((seconds / 60).rounded())
-        return loc("\(minutes / 60) h \(String(format: "%02d", minutes % 60)) m")
+        CompactDuration.localized((seconds / 60).rounded() * 60)
     }
 
     /// "3 min shorter than yesterday".

@@ -161,7 +161,7 @@ struct DigitalClockWidget: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(dateText(.dateTime.weekday(.wide)).uppercased())
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.orange)
+                .foregroundStyle(Palette.orange.asText)
             Text(options.timeText(at: now, zone: localZone))
                 .font(.system(size: 38, weight: .semibold, design: .rounded))
                 .monospacedDigit()

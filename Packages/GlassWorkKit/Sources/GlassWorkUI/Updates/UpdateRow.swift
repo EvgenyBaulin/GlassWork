@@ -121,10 +121,10 @@ struct UpdateRow: View {
         case .opened: Text(loc("Opened"))
         case .terminalOpened: Text(loc("Opened in Terminal — finish the update there"))
         case let .succeeded(output):
-            Label(loc("Updated"), systemImage: "checkmark.circle").foregroundStyle(Palette.green)
+            Label(loc("Updated"), systemImage: "checkmark.circle").foregroundStyle(Palette.green.asText)
             outputDisclosure(output)
         case let .failed(output):
-            Label(loc("Update failed"), systemImage: "exclamationmark.circle").foregroundStyle(Palette.orange)
+            Label(loc("Update failed"), systemImage: "exclamationmark.circle").foregroundStyle(Palette.orange.asText)
             Text(String(output.split(whereSeparator: \.isNewline).last?.suffix(160) ?? ""))
                 .lineLimit(2)
             outputDisclosure(output)

@@ -13,6 +13,9 @@ struct LocalizedFormatTests {
     @Test func sizesUseTheAppLanguageUnits() {
         let russian = LocalizedFormat.bytes(182_000_000_000, locale: Locale(identifier: "ru_RU"))
         #expect(russian.contains("ГБ"))
+        // A Russian region writes the decimal with a comma. Spaces are non-breaking, so only the parts are checked.
+        let memory = LocalizedFormat.bytes(3_100_000_000, locale: Locale(identifier: "ru_RU"))
+        #expect(memory.hasPrefix("3,1") && memory.hasSuffix("ГБ"))
         #expect(LocalizedFormat.bytes(182_000_000_000, locale: Locale(identifier: "en_US")).contains("GB"))
     }
 
