@@ -49,14 +49,15 @@ struct DeveloperSettingsContent: View {
                     sourceRows(key)
                     SettingsDivider()
                 }
-                SettingsRow(loc("Applies to the menu bar, panels, Dock and widgets."))
+                SettingsNote(loc("Applies to the menu bar, panels, Dock and widgets."))
             }
             data
             SettingsGroup(loc("Advanced")) {
                 DisclosureGroup(loc("Enter sources by hand"), isExpanded: $showsAdvanced) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(loc("Enter one exact source per line. Missing sources stay hidden until they return."))
-                            .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
+                        SettingsNote(
+                            loc("Enter one exact source per line. Missing sources stay hidden until they return.")
+                        )
                         ForEach(keys, id: \.self) { manualField($0) }
                     }
                 }

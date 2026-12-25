@@ -73,7 +73,7 @@ public struct AIToolStatusSection: View {
                     row(tool, status: reading.status(of: tool)).padding(.vertical, 6)
                     SettingsDivider()
                 }
-                SettingsRow(loc("Only tools that are found and signed in appear in the menu bar, panel and widgets."))
+                SettingsNote(loc("Only tools that are found and signed in appear in the menu bar, panel and widgets."))
             } else {
                 SettingsRow(loc("Reading usage…"))
             }

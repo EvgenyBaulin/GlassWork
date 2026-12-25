@@ -43,6 +43,13 @@ struct AIAgentProcessesTests {
         #expect(!agent("Python", "python3 -m http.server"))
     }
 
+    @Test func everyToolHasAProductName() {
+        for name in AIAgentProcesses.names {
+            #expect(AIAgentProcesses.title(of: name) != name)
+        }
+        #expect(AIAgentProcesses.title(of: "cursor-agent") == "Cursor Agent")
+    }
+
     @Test func theCommandLineIsReadOnlyForNamesThatNeedIt() {
         #expect(AIAgentProcesses.wantsWords("codex"))
         #expect(AIAgentProcesses.wantsWords("node"))

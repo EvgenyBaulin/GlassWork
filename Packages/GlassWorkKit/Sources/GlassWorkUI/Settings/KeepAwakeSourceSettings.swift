@@ -122,7 +122,7 @@ struct KeepAwakeAdvancedSettings: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(loc("AI tools that count")).font(.subheadline.weight(.semibold)).padding(.top, 8)
             ForEach(AIAgentProcesses.names, id: \.self) { name in
-                SettingsToggleRow(name, isOn: counts(name, key: "ignoredAgents"))
+                SettingsToggleRow(AIAgentProcesses.title(of: name), isOn: counts(name, key: "ignoredAgents"))
             }
             Text(loc("Build tools that count")).font(.subheadline.weight(.semibold)).padding(.top, 8)
             ForEach(BuildToolGroup.allCases, id: \.self) { group in
@@ -141,13 +141,10 @@ struct KeepAwakeAdvancedSettings: View {
                 }
             }
             Button(loc("Choose a Folder…"), action: chooseFolder).padding(.vertical, 6)
-            Text(loc("""
+            SettingsNote(loc("""
             A low battery turns it off first. Then your own switch wins. Among the conditions: apps, building, \
             AI tools, downloads, schedule, power.
             """))
-            .font(.caption).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 6)
             Button(loc("Restore Keep Awake defaults")) { options = KeepAwakeRule.resetting(options) }
                 .padding(.bottom, 8)
         }

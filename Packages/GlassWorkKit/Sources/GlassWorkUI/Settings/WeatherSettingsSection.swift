@@ -83,7 +83,7 @@ struct WeatherSettingsContent: View {
                         Button(loc("Remove")) { settings.places.removeAll { $0.id == place.id } }
                     }
                 }
-                SettingsRow(
+                SettingsNote(
                     loc("The first city appears in the menu bar. Edit each desktop widget to choose its own city.")
                 )
             }
@@ -119,15 +119,19 @@ struct WeatherSettingsContent: View {
             }
             SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    SettingsRow(loc("Refresh every")) {
-                        Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
-                            ForEach(WeatherSettings.refreshChoices, id: \.self) { Text(loc("\($0) minutes")).tag($0) }
-                        }.labelsHidden().fixedSize()
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsRow(loc("Refresh every")) {
+                            Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
+                                ForEach(WeatherSettings.refreshChoices, id: \.self) {
+                                    Text(loc("\($0) minutes")).tag($0)
+                                }
+                            }.labelsHidden().fixedSize()
+                        }
+                        SettingsNote(loc("Your location is used only to ask Open-Meteo for the forecast."))
+                        Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
+                            .padding(.bottom, 8)
                     }
-                    Text(loc("Your location is used only to ask Open-Meteo for the forecast."))
-                        .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
-                    Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
-                        .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }.padding(.vertical, 8)
             }
         }
