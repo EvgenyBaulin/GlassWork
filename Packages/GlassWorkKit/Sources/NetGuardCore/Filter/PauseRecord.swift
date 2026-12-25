@@ -43,6 +43,12 @@ public struct PauseRecord: Codable, Equatable, Sendable {
         isOver(now: now, clock: clock) ? nil : until
     }
 
+    /// Remaining monotonic budget, independent of a rolled-back wall clock.
+    public func remaining(now: Date = Date(), clock: PauseClock = .system) -> TimeInterval? {
+        guard !isOver(now: now, clock: clock) else { return nil }
+        return max(0, deadline - clock.uptime())
+    }
+
     func isOver(now: Date, clock: PauseClock) -> Bool {
         ended || boot.isEmpty || boot != clock.boot || now >= until || clock.uptime() >= deadline
     }

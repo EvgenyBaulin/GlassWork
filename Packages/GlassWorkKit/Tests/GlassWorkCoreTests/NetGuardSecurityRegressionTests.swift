@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 @testable import GlassWorkCore
 import NetGuardCore
@@ -28,6 +29,16 @@ struct NetGuardSecurityRegressionTests {
         try FileManager.default.createDirectory(at: lists, withIntermediateDirectories: true)
         try Data("a.test".utf8).write(to: lists.appending(path: "a.txt"))
         try Data("b.test".utf8).write(to: lists.appending(path: "b.txt"))
+        let metadata = ["a", "b"].reduce(into: [String: SiteListStore.Meta]()) { result, name in
+            let data = Data("\(name).test".utf8)
+            result[name] = SiteListStore.Meta(
+                checkedAt: Date(), byteSize: data.count,
+                sha256: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            )
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(metadata).write(to: lists.appending(path: "_meta.json"))
         let controller = try controller(in: directory)
         controller.updateSettings { $0.rulesText = "geosite:a" }
         controller.coordinator.handle(.started)
@@ -43,7 +54,55 @@ struct NetGuardSecurityRegressionTests {
         }
     }
 
-    @Test(arguments: ["none", "legacy", "different", "unreachable"])
+    @Test func restoredTimerUsesThirtySecondsDespiteWallClockShowingTwoMinutes() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let end = now.addingTimeInterval(120)
+        let reply = FilterVersion.pingReply(
+            revision: 1, version: "1.0 (37)", activePauseEnd: end, pauseRemaining: 30
+        )
+        let timerEnd = NetGuardController.restoredPauseEnd(
+            pending: end, activeEnd: FilterVersion.activePauseEnd(inPing: reply),
+            remaining: FilterVersion.pauseRemaining(inPing: reply), now: now, elapsed: 0
+        )
+        #expect(timerEnd == now.addingTimeInterval(30))
+        #expect(NetGuardController.restoredPauseEnd(
+            pending: end, activeEnd: end, remaining: 30, now: now, elapsed: 2
+        ) == now.addingTimeInterval(28))
+        #expect(NetGuardController.restoredPauseEnd(
+            pending: end, activeEnd: end, remaining: 30, now: now, elapsed: 30
+        ) == nil)
+        // Forward clock changes still respect the earlier wall-clock end.
+        #expect(NetGuardController.restoredPauseEnd(
+            pending: end, activeEnd: end, remaining: 300, now: now, elapsed: 0
+        ) == end)
+    }
+
+    @Test func restoredTimerClearsPauseAndChecksCountry() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let controller = try controller(in: directory)
+        defer { controller.pauseProtection(until: nil) }
+        controller.coordinator.handle(.started)
+        #expect(await controller.coordinator.checkNow())
+        let end = Date().addingTimeInterval(120)
+        controller.restore(.init(pauseEnds: end))
+        controller.pingReceived(FilterVersion.pingReply(
+            revision: 1, version: FilterVersion.of(.main), activePauseEnd: end, pauseRemaining: 0.05
+        ))
+        #expect(controller.isProtectionPaused)
+        #expect(controller.pauseEnds == end) // Retain the identity of the extension's existing pause.
+        let count = controller.coordinator.history.count
+        let limit = ContinuousClock.now.advanced(by: .seconds(2))
+        while ContinuousClock.now < limit {
+            if !controller.isProtectionPaused, controller.coordinator.history.count > count { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!controller.isProtectionPaused)
+        #expect(controller.sessionState.pauseEnds == nil)
+        #expect(controller.coordinator.history.count > count)
+    }
+
+    @Test(arguments: ["none", "legacy", "different", "unreachable", "missingRemaining", "expiredInTransit"])
     func savedPauseNeedsFreshConfirmationOfTheSameLivePause(status: String) async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -64,10 +123,18 @@ struct NetGuardSecurityRegressionTests {
             try await Task.sleep(for: .milliseconds(5200))
         case "legacy":
             controller.pingReceived("NetGuardFilter revision 1 pause-deadline version \(FilterVersion.of(.main))")
+        case "expiredInTransit":
+            controller.pingReceived(FilterVersion.pingReply(
+                revision: 1, version: FilterVersion.of(.main), activePauseEnd: end, pauseRemaining: 30
+            ), elapsed: 30)
+        case "missingRemaining":
+            controller.pingReceived(FilterVersion.pingReply(
+                revision: 1, version: FilterVersion.of(.main), activePauseEnd: end
+            ))
         default:
             controller.pingReceived(FilterVersion.pingReply(
                 revision: 1, version: FilterVersion.of(.main),
-                activePauseEnd: status == "different" ? end.addingTimeInterval(30) : nil
+                activePauseEnd: status == "different" ? end.addingTimeInterval(30) : nil, pauseRemaining: 30
             ))
         }
         #expect(controller.sessionState.pauseEnds == nil)

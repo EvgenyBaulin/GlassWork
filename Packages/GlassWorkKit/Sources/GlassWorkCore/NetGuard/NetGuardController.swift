@@ -121,7 +121,7 @@ public final class NetGuardController {
         link.checkNowHandler = { [weak self] in
             await self?.coordinator.checkNow() ?? false
         }
-        link.onPing = { [weak self] reply in self?.pingReceived(reply) }
+        link.onPing = { [weak self] reply, elapsed in self?.pingReceived(reply, elapsed: elapsed) }
         coordinator.setDNSResolvers(SystemDNSResolvers.current())
         #if DEBUG
             // `-NetGuardCountryOverride RU` on the command line fakes the country from the first check on.
@@ -239,8 +239,8 @@ public final class NetGuardController {
 
     /// The running extension is not the bundled one (it may not read this app's snapshots): ask the
     /// system to activate the bundled one, which replaces it.
-    func pingReceived(_ reply: String) {
-        pauseSupportReported(reply)
+    func pingReceived(_ reply: String, elapsed: TimeInterval = 0) {
+        pauseSupportReported(reply, elapsed: elapsed)
         guard !activationRequested,
               FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
         else { return }

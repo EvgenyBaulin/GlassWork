@@ -152,17 +152,29 @@ struct PauseDeadlineTests {
         func reply(_ record: PauseRecord?) -> String {
             FilterVersion.pingReply(
                 revision: 1, version: "1.0 (37)",
-                activePauseEnd: record?.activeEnd(now: rolledBack, clock: uptime.clock())
+                activePauseEnd: record?.activeEnd(now: rolledBack, clock: uptime.clock()),
+                pauseRemaining: record?.remaining(now: rolledBack, clock: uptime.clock())
             )
         }
         #expect(FilterVersion.activePauseEnd(inPing: reply(running.record)) == running.record.until)
-        uptime.advance(60)
+        uptime.advance(30)
+        #expect(FilterVersion.pauseRemaining(inPing: reply(running.record)) == 30)
+        uptime.advance(30)
         // Even before tick marks the record ended, its monotonic deadline rules it out.
         #expect(FilterVersion.activePauseEnd(inPing: reply(running.engine.pauseRecord)) == nil)
+        #expect(FilterVersion.pauseRemaining(inPing: reply(running.engine.pauseRecord)) == nil)
         _ = running.engine.tick(now: rolledBack)
         #expect(running.engine.pauseRecord?.ended == true)
         #expect(FilterVersion.activePauseEnd(inPing: reply(running.engine.pauseRecord)) == nil)
         #expect(FilterVersion.activePauseEnd(inPing: reply(nil)) == nil)
+    }
+
+    @Test(arguments: ["", "none", "nan", "inf", "-1", "0"])
+    func missingOrInvalidRemainingTimeCannotAuthorizeRestoration(value: String) {
+        let left = value.isEmpty ? "" : " pause-left=\(value)"
+        let reply = "NetGuardFilter revision 1 pause-state=1000060\(left) pause-deadline version 1.0 (37)"
+        #expect(FilterVersion.activePauseEnd(inPing: reply) != nil) // Compatible pause-state remains readable.
+        #expect(FilterVersion.pauseRemaining(inPing: reply) == nil)
     }
 
     @Test func onlyACurrentExtensionConfirmsDeadlines() {

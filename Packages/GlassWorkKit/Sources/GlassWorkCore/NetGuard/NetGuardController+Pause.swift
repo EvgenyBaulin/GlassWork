@@ -22,6 +22,10 @@ public extension NetGuardController {
     /// Temporary suspension never changes the user's saved protection preference. Refused while the running
     /// extension has not confirmed that it ends a pause by itself: an older one would just keep blocking.
     func pauseProtection(until end: Date?) {
+        applyPause(until: end, timerEnd: end)
+    }
+
+    private func applyPause(until end: Date?, timerEnd: Date?) {
         pauseRestoreTask?.cancel()
         pauseRestoreTask = nil
         pauseTask?.cancel()
@@ -32,11 +36,16 @@ public extension NetGuardController {
         coordinator.handle(.settingsChanged(engineSettings))
         reconfigureProxyWatch()
         onSessionChange?()
-        guard let pauseEnds else { return }
+        guard pauseEnds != nil, let timerEnd else { return }
+        // Capture a monotonic deadline before scheduling the task, so executor delays and wall-clock
+        // changes cannot lengthen the restored budget.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(max(0, timerEnd.timeIntervalSinceNow)))
         pauseTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, pauseEnds.timeIntervalSinceNow)))
-            guard !Task.isCancelled else { return }
-            self?.pauseProtection(until: nil)
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            guard !Task.isCancelled, let self else { return }
+            pauseTask = nil
+            pauseProtection(until: nil)
+            await coordinator.checkNow()
         }
     }
 
@@ -52,22 +61,39 @@ public extension NetGuardController {
 
 extension NetGuardController {
     /// What the ping reply says about pauses. A superseded-connection reply says nothing.
-    func pauseSupportReported(_ reply: String) {
+    func pauseSupportReported(_ reply: String, elapsed: TimeInterval = 0) {
         guard reply.hasPrefix("NetGuardFilter revision ") else { return }
         filterSupportsPause = FilterVersion.supportsPauseDeadline(pingReply: reply)
         if pendingPause != nil {
-            finishPauseRestore(activeEnd: FilterVersion.activePauseEnd(inPing: reply))
+            finishPauseRestore(
+                activeEnd: FilterVersion.activePauseEnd(inPing: reply),
+                remaining: FilterVersion.pauseRemaining(inPing: reply), elapsed: elapsed
+            )
         } else if !filterSupportsPause, isProtectionPaused {
             pauseProtection(until: nil)
         }
     }
 
-    func finishPauseRestore(activeEnd: Date?) {
+    /// Subtract the entire ping round trip as a conservative bound on response age.
+    static func restoredPauseEnd(
+        pending: Date, activeEnd: Date?, remaining: TimeInterval?, now: Date, elapsed: TimeInterval
+    ) -> Date? {
+        guard let activeEnd, abs(activeEnd.timeIntervalSince(pending)) < 1,
+              let remaining, remaining.isFinite, remaining > 0, elapsed.isFinite
+        else { return nil }
+        let budget = remaining - max(0, elapsed)
+        let end = min(pending, now.addingTimeInterval(budget))
+        return budget > 0 && end > now ? end : nil
+    }
+
+    func finishPauseRestore(activeEnd: Date?, remaining: TimeInterval? = nil, elapsed: TimeInterval = 0) {
         guard let pending = pendingPause else { return }
-        // The reply carries the end as text, which loses a fraction of a microsecond, so a match keeps the
-        // app's own date.
-        let confirmed = activeEnd.flatMap { abs($0.timeIntervalSince(pending)) < 1 ? pending : nil }
-        pauseProtection(until: confirmed)
+        let confirmed = Self.restoredPauseEnd(
+            pending: pending, activeEnd: activeEnd, remaining: remaining, now: Date(), elapsed: elapsed
+        )
+        // Preserve the extension's pause identity in snapshots and session storage; only the app timer
+        // is shortened to the remaining monotonic budget.
+        applyPause(until: confirmed == nil ? nil : pending, timerEnd: confirmed)
         if !isProtectionPaused {
             Task { [weak self] in await self?.coordinator.checkNow() }
         }

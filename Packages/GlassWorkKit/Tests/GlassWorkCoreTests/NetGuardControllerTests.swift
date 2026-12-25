@@ -172,7 +172,7 @@ struct NetGuardSessionTests {
         controller.onSessionChange = { changes += 1 }
         controller.restore(.init(pauseEnds: end))
         controller.pingReceived(FilterVersion.pingReply(
-            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end, pauseRemaining: 60
         ))
         #expect(controller.sessionState.pauseEnds == end)
         #expect(!controller.settings.protectionEnabled)
@@ -208,7 +208,7 @@ struct NetGuardSessionTests {
         let end = Date().addingTimeInterval(60)
         controller.restore(.init(pauseEnds: end))
         controller.pingReceived(FilterVersion.pingReply(
-            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end, pauseRemaining: 60
         ))
         var shown = controller.settings
         shown.intervalAllowed = 60
@@ -245,7 +245,7 @@ struct NetGuardSessionTests {
         controller.pingReceived("NetGuardFilter superseded connection")
         #expect(!controller.isProtectionPaused)
         controller.pingReceived(FilterVersion.pingReply(
-            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end, pauseRemaining: 60
         ))
         #expect(controller.filterSupportsPause && controller.pauseEnds == end)
         controller.resumeProtection()

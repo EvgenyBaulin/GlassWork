@@ -15,9 +15,12 @@ public enum FilterVersion {
     /// Listed in the ping reply by an extension that ends a temporary pause by itself.
     private static let pauseFeature = " pause-deadline"
 
-    public static func pingReply(revision: Int, version: String, activePauseEnd: Date? = nil) -> String {
+    public static func pingReply(
+        revision: Int, version: String, activePauseEnd: Date? = nil, pauseRemaining: TimeInterval? = nil
+    ) -> String {
         let pause = activePauseEnd.map { String($0.timeIntervalSince1970) } ?? "none"
-        return "NetGuardFilter revision \(revision) pause-state=\(pause)\(pauseFeature)\(marker)\(version)"
+        let left = pauseRemaining.map { " pause-left=\($0)" } ?? ""
+        return "NetGuardFilter revision \(revision) pause-state=\(pause)\(left)\(pauseFeature)\(marker)\(version)"
     }
 
     /// Only a live pause reported by the extension may be restored by the app. Missing status (older
@@ -28,6 +31,16 @@ public enum FilterVersion {
               let seconds = TimeInterval(token.dropFirst("pause-state=".count)), seconds.isFinite
         else { return nil }
         return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// Older replies cannot bound restoration after a wall-clock rollback.
+    public static func pauseRemaining(inPing reply: String) -> TimeInterval? {
+        guard supportsPauseDeadline(pingReply: reply),
+              let token = reply.split(separator: " ").first(where: { $0.hasPrefix("pause-left=") }),
+              let seconds = TimeInterval(token.dropFirst("pause-left=".count)),
+              seconds.isFinite, seconds > 0
+        else { return nil }
+        return seconds
     }
 
     /// Without it the extension ignores a pause's end and keeps blocking.

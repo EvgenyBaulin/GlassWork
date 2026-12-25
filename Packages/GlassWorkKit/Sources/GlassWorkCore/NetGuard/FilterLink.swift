@@ -31,7 +31,7 @@ final class FilterLink: SnapshotSink {
     private(set) var undeterminedNames = 0
 
     /// Every ping reply from the extension (it carries the extension's version).
-    @ObservationIgnored var onPing: @MainActor (String) -> Void = { _ in }
+    @ObservationIgnored var onPing: @MainActor (String, TimeInterval) -> Void = { _, _ in }
     /// The running extension is this build's: it knows every message this link sends.
     @ObservationIgnored private var extensionCurrent = false
 
@@ -132,8 +132,9 @@ final class FilterLink: SnapshotSink {
     /// Also used for pause restoration: a capability reply cached before restore is insufficient.
     func requestPing() {
         let id = connectionID
+        let sent = PauseClock.system.uptime()
         proxy(for: id)?.ping { @Sendable [weak self] reply in
-            Task { @MainActor in self?.pingReplied(reply, connection: id) }
+            Task { @MainActor in self?.pingReplied(reply, connection: id, sent: sent) }
         }
     }
 
@@ -166,10 +167,10 @@ final class FilterLink: SnapshotSink {
     /// A ping reply proves the link works but not that the extension takes our snapshots (schema skew
     /// during an update): the backoff is reset only by an accepted apply, or here when there is
     /// nothing to send yet.
-    private func pingReplied(_ reply: String, connection id: Int) {
+    private func pingReplied(_ reply: String, connection id: Int, sent: TimeInterval) {
         guard id == connectionID else { return }
         extensionCurrent = !FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
-        onPing(reply)
+        onPing(reply, max(0, PauseClock.system.uptime() - sent))
         markConnected(id, resetBackoff: latest == nil)
     }
 

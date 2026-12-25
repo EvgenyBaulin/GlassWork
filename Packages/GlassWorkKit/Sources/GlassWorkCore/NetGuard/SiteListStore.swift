@@ -409,12 +409,8 @@ public final class SiteListStore {
     }
 
     private func cacheIsComplete(_ data: Data, metadata: Meta?) -> Bool {
-        if metadata?.byteSize != nil || metadata?.sha256 != nil {
-            guard let size = metadata?.byteSize, let hash = metadata?.sha256 else { return false }
-            return data.count == size && Self.digest(data) == hash
-        }
-        // Legacy caches have no integrity record. Never accept an empty legacy file.
-        return !data.isEmpty
+        guard let size = metadata?.byteSize, let hash = metadata?.sha256 else { return false }
+        return data.count == size && Self.digest(data) == hash
     }
 
     private func writeList(_ name: String, data: Data) {
