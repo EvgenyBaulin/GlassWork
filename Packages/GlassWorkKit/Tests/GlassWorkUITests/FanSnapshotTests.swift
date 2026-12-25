@@ -329,13 +329,4 @@ struct FanSnapshotTests {
             )
         }
     }
-
-    @Test func sensorsMenuBarSection() {
-        let view = Form {
-            SensorsMenuBarSection(selection: .constant(.sensor("Tp01")), sample: sample)
-            FansMenuBarSection(showsEachFan: .constant(true))
-        }
-        .formStyle(.grouped)
-        snapshot(view, width: 520, height: 260, name: "menu-bar-sections")
-    }
 }

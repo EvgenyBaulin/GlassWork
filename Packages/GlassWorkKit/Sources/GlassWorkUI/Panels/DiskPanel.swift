@@ -8,7 +8,7 @@ struct DiskPanel: View {
         DiskPanelContent(
             volumes: monitor.volumes,
             activity: monitor.diskActivity,
-            points: { monitor.points($0, in: .minute) }
+            points: { monitor.displayPoints($0, module: .disk, in: .minute) }
         )
     }
 }
@@ -34,6 +34,7 @@ struct DiskPanelContent: View {
                 }
                 Divider()
             }
+<<<<<<< HEAD
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
@@ -42,22 +43,39 @@ struct DiskPanelContent: View {
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+=======
+            Divider()
+            if HardwareDisplayOptions(options: actions.moduleOptions(.disk)).showsHistory {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
+                        Spacer(minLength: 8)
+                        Text(loc("R \(DiskText.rate(activity?.read ?? 0)) · W \(DiskText.rate(activity?.write ?? 0))"))
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    InteractiveChart(
+                        series: [
+                            rateSeries("read", loc("Read"), Palette.cyan.opacity(0.85), .diskRead),
+                            rateSeries("write", loc("Write"), Palette.cyan.opacity(0.4), .diskWrite),
+                        ],
+                        mirrored: true,
+                        height: 48,
+                        areaOpacity: 1,
+                        lineWidth: nil
+                    )
+                    .padding(.top, 9)
+                    Text
+                        .arrows(
+                            HardwareDisplayOptions(options: actions.moduleOptions(.disk)).period
+                                .map { loc("Last \(Int($0 / 60)) min") } ?? loc("read ↑   write ↓   last minute")
+                        )
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                        .padding(.top, 6)
+>>>>>>> origin/main
                 }
-                InteractiveChart(
-                    series: [
-                        rateSeries("read", loc("Read"), Palette.cyan.opacity(0.85), .diskRead),
-                        rateSeries("write", loc("Write"), Palette.cyan.opacity(0.4), .diskWrite),
-                    ],
-                    mirrored: true,
-                    height: 48,
-                    areaOpacity: 1,
-                    lineWidth: nil
-                )
-                .padding(.top, 9)
-                Text.arrows(loc("read ↑   write ↓   last minute"))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .padding(.top, 6)
             }
         }
     }

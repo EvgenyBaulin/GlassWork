@@ -58,7 +58,17 @@ struct FansPanel: View {
                 averageCPU: sample?.averageCPU,
                 curveCelsius: sample?.celsius(for: control.settings.sensor),
                 isOnAC: monitor.battery?.isOnAC ?? true,
-                points: { monitor.fanPoints($0, in: range) }
+                points: {
+                    HardwareDisplayOptions(options: monitor.hardwareOptions[ModuleID.fans.rawValue] ?? [:]).history(
+                        monitor.fanPoints(
+                            $0,
+                            in: monitor
+                                .hardwareOptions[ModuleID.fans.rawValue]?[ItemOption.graphMinutes] == nil ? range :
+                                .hour
+                        ),
+                        at: Date()
+                    ) ?? []
+                }
             )
             // Approval happens in System Settings, so the state may have changed since last time.
             .onAppear { control.refreshHelperState() }

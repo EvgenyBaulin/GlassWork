@@ -5,13 +5,15 @@ public struct ProcessUsage: Codable, Sendable, Equatable, Identifiable {
         pid
     }
 
+    public var bundleID: String?
     public var pid: Int32
     public var name: String
     /// Percent of one core.
     public var cpu: Double
     public var memory: UInt64
 
-    public init(pid: Int32, name: String, cpu: Double, memory: UInt64) {
+    public init(bundleID: String? = nil, pid: Int32, name: String, cpu: Double, memory: UInt64) {
+        self.bundleID = bundleID
         self.pid = pid
         self.name = name
         self.cpu = cpu

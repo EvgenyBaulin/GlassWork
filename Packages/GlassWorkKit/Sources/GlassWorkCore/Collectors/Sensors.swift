@@ -77,13 +77,20 @@ public struct SensorSample: Codable, Sendable, Equatable {
 
     /// Grouped in the order of `SensorGroup`, so the CPU, GPU and SoC readings the averages come from outlast
     /// the long tail of unnamed keys when the list is cut.
-    public func cappedForWidgets(limit: Int = widgetLimit) -> SensorSample {
+    public func cappedForWidgets(limit: Int = widgetLimit, preferredKey: String? = nil) -> SensorSample {
         let order = Dictionary(uniqueKeysWithValues: SensorGroup.allCases.enumerated().map { ($1, $0) })
         let sorted = readings.sorted { first, second in
             let (left, right) = (order[first.group] ?? 0, order[second.group] ?? 0)
             return left == right ? first.key < second.key : left < right
         }
-        return SensorSample(readings: Array(sorted.prefix(limit)), fans: fans)
+        var selected = Array(sorted.prefix(max(0, limit)))
+        if limit > 0, let preferredKey, !selected.contains(where: { $0.key == preferredKey }),
+           let preferred = readings.first(where: { $0.key == preferredKey })
+        {
+            if selected.count == limit { selected.removeLast() }
+            selected.append(preferred)
+        }
+        return SensorSample(readings: selected, fans: fans)
     }
 
     public func average(of groups: Set<SensorGroup>) -> Double? {

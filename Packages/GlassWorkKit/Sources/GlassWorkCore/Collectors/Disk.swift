@@ -6,6 +6,9 @@ public struct DiskVolume: Codable, Sendable, Equatable, Identifiable {
         path
     }
 
+    public var hardwareID: String?
+    public var selectionID: String { hardwareID ?? path }
+
     public var name: String
     public var path: String
     public var total: UInt64
@@ -58,7 +61,7 @@ public struct DiskActivity: Codable, Sendable, Equatable {
 
 public enum DiskReader {
     private static let keys: [URLResourceKey] = [
-        .volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
+        .volumeUUIDStringKey, .volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
         .volumeIsInternalKey, .volumeIsEjectableKey, .volumeIsBrowsableKey, .volumeIsLocalKey,
         .volumeLocalizedFormatDescriptionKey, .volumeAvailableCapacityKey, .volumeIsReadOnlyKey,
     ]
@@ -86,6 +89,7 @@ public enum DiskReader {
         let plain = max(values.volumeAvailableCapacity.map(Int64.init) ?? important, 0)
         let description = values.volumeIsLocal == false ? nil : diskDescription(url)
         return DiskVolume(
+            hardwareID: values.volumeUUIDString,
             name: values.volumeName ?? url.lastPathComponent,
             path: url.path(percentEncoded: false),
             total: UInt64(total),

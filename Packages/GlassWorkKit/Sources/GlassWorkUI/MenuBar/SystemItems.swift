@@ -20,6 +20,9 @@ extension ItemContent {
         if options.flag(ItemOption.showsMemory, default: true) {
             parts.append(monitor.memory.map { Format.percent($0.usedShare) } ?? "—")
         }
+        if options[ItemOption.showsGPU] == "true" {
+            parts.append(monitor.gpus.first?.utilization.map { Format.percent($0) } ?? "—")
+        }
         if options.flag(ItemOption.showsDisk, default: false) {
             parts.append(overviewDisk(monitor.volumes.first, options: options))
         }
@@ -180,7 +183,9 @@ extension ItemContent {
     static func battery(_ sample: BatterySample?, style: NumberStyle, options: [String: String]) -> ItemContent {
         let limit = Double(options.number(ItemOption.lowPercent, default: 10)) / 100
         let isLow = (sample?.charge ?? 1) <= limit && sample?.isCharging == false
-        let showsTime = options.choice(ItemOption.batteryFigure, default: BatteryFigure.charge) == .timeLeft
+        let display = HardwareDisplayOptions(options: options)
+        let showsTime = display.showsTime && options
+            .choice(ItemOption.batteryFigure, default: BatteryFigure.charge) == .timeLeft
         let figure = if showsTime {
             sample?.minutesRemaining.map { TimeInterval($0 * 60).hoursAndMinutes } ?? "—"
         } else {
@@ -188,7 +193,10 @@ extension ItemContent {
         }
         var item = ItemContent(figure: figure, alert: isLow ? Palette.red : nil, template: showsTime ? "88:88" : "100%")
         if let sample {
-            item.glyph = .battery(level: sample.charge, state: BatteryPowerState(sample))
+            item.glyph = .battery(
+                level: sample.charge,
+                state: display.showsState ? BatteryPowerState(sample) : .discharging
+            )
         }
         if options.flag(ItemOption.hidesWhenFull, default: false), let sample, sample.charge >= 1, sample.isOnAC {
             item.isHidden = true
@@ -213,12 +221,12 @@ extension ItemContent {
     }
 
     static func deviceBatteries(_ all: [DeviceBattery], options: [String: String]) -> ItemContent {
-        let devices = DeviceSelection(options: options).filter(all)
+        let display = HardwareDisplayOptions(options: options)
+        let devices = display.devices(all)
         let lowest = devices.min { $0.charge < $1.charge }
-        let limit = Double(options.number(ItemOption.warnBelow, default: 20)) / 100
         var item = ItemContent(
             figure: lowest.map { Format.percent($0.charge) } ?? "—",
-            alert: (lowest?.charge ?? 1) < limit ? Palette.red : nil,
+            alert: devices.contains { $0.charge < display.warning(for: $0) } ? Palette.red : nil,
             template: "100%"
         )
         item.glyph = .progress(ItemProgress.lowestBattery(devices))

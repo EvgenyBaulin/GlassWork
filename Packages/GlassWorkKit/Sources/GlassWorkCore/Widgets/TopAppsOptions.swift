@@ -23,6 +23,10 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
     /// The small and medium sizes have room for this many rows, whatever was asked for.
     public static let compactLimit = 4
 
+    public var excluded: [String] = []
+    public var pinned: [String] = []
+    public var usesProcesses = false
+    public var normalizesCPU = false
     public var ranking = TopAppsRanking.cpu
     /// One of `counts`. Nil lists what fits the size, as the widget did before there was a choice.
     public var count: Int?
@@ -35,20 +39,28 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
     }
 
     public init(options: [String: String]) {
+        excluded = (options[ItemOption.excludedTopApps] ?? "").split(separator: "\n").map(String.init)
+        pinned = (options[ItemOption.pinnedTopApps] ?? "").split(separator: "\n").map(String.init)
+        usesProcesses = options.flag(ItemOption.topAppsProcesses, default: false)
+        normalizesCPU = options.flag(ItemOption.normalizesCPU, default: false)
         ranking = options[ItemOption.topAppsRanking].flatMap(TopAppsRanking.init) ?? .cpu
         count = options[ItemOption.topAppsCount].flatMap(Int.init).flatMap { Self.counts.contains($0) ? $0 : nil }
         averageOver = options[ItemOption.topAppsAverage].flatMap(TopAppsAverage.init) ?? .now
     }
 
     private enum CodingKeys: String, CodingKey {
-        case ranking, count, averageOver
+        case ranking, count, averageOver, excluded, pinned, usesProcesses, normalizesCPU
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        ranking = try container.decodeIfPresent(TopAppsRanking.self, forKey: .ranking) ?? .cpu
-        count = try container.decodeIfPresent(Int.self, forKey: .count)
-        averageOver = try container.decodeIfPresent(TopAppsAverage.self, forKey: .averageOver) ?? .now
+        excluded = try container.decodeIfPresent([String].self, forKey: .excluded) ?? []
+        pinned = try container.decodeIfPresent([String].self, forKey: .pinned) ?? []
+        usesProcesses = try container.decodeIfPresent(Bool.self, forKey: .usesProcesses) ?? false
+        normalizesCPU = try container.decodeIfPresent(Bool.self, forKey: .normalizesCPU) ?? false
+        ranking = (try? container.decodeIfPresent(TopAppsRanking.self, forKey: .ranking)) ?? .cpu
+        count = try container.decodeIfPresent(Int.self, forKey: .count).flatMap { Self.counts.contains($0) ? $0 : nil }
+        averageOver = (try? container.decodeIfPresent(TopAppsAverage.self, forKey: .averageOver)) ?? .now
     }
 
     /// Writes the ranking into a module's options, the way the settings pane does.
@@ -66,15 +78,37 @@ public struct TopAppsOptions: Codable, Sendable, Equatable {
     /// The processes in the order the widget lists them. CPU needs two reads, so memory ranks from apps even
     /// before the CPU of any app is known.
     public func ranked(_ snapshot: WidgetSnapshot, limit: Int) -> [ProcessUsage] {
-        // No averages yet (the first reads, or a gap between them): today's figures rather than an empty list.
-        if averageOver != .now, let averages = snapshot.topAppsAverages, !averages.isEmpty {
-            let ordered = averages.sorted { ranking == .cpu ? $0.cpu > $1.cpu : $0.memory > $1.memory }
-            return Array(ordered.prefix(limit))
+        let candidates: [ProcessUsage] = if usesProcesses {
+            snapshot.processes
+        } else if averageOver != .now, let averages = snapshot.topAppsAverages, !averages.isEmpty {
+            averages
+        } else {
+            ranking == .cpu ? snapshot.topUsage : (snapshot.memoryApps ?? snapshot.apps ?? snapshot.processes)
         }
-        let ordered = switch ranking {
-        case .cpu: snapshot.topUsage.sorted { $0.cpu > $1.cpu }
-        case .memory: (snapshot.memoryApps ?? snapshot.apps ?? snapshot.processes).sorted { $0.memory > $1.memory }
+        return project(
+            candidates,
+            cores: (snapshot.cpuInfo.map { $0.performanceCores + $0.efficiencyCores } ?? 1),
+            limit: limit
+        )
+    }
+
+    public func project(_ candidates: [ProcessUsage], cores: Int = 1, limit: Int) -> [ProcessUsage] {
+        let ordered = candidates.filter { !excluded.contains($0.bundleID ?? $0.name) && !excluded.contains($0.name) }
+            .sorted { left, right in
+                let leftIndex = pinned.firstIndex(of: left.bundleID ?? left.name) ?? pinned
+                    .firstIndex(of: left.name) ?? pinned
+                    .count
+                let rightIndex = pinned.firstIndex(of: right.bundleID ?? right.name) ?? pinned
+                    .firstIndex(of: right.name) ?? pinned.count
+                if leftIndex != rightIndex { return leftIndex < rightIndex }
+                let x = ranking == .cpu ? left.cpu : Double(left.memory)
+                let y = ranking == .cpu ? right.cpu : Double(right.memory)
+                return x == y ? (left.name, left.pid) < (right.name, right.pid) : x > y
+            }
+        return ordered.prefix(limit).map { process in
+            var result = process
+            if normalizesCPU { result.cpu /= Double(max(1, cores)) }
+            return result
         }
-        return Array(ordered.prefix(limit))
     }
 }

@@ -59,6 +59,7 @@ struct WidgetSensorList: View {
     let sample: SensorSample
     let columns: Int
     let height: CGFloat
+    var showsKeys = true
 
     var body: some View {
         let layout = SensorListLayout(sample: sample, columns: columns, height: height)
@@ -97,7 +98,8 @@ struct WidgetSensorList: View {
             .frame(height: SensorListLayout.headerHeight, alignment: .bottom)
         case let .row(reading):
             HStack {
-                Text(reading.key).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                Text(showsKeys ? reading.key : reading.group.title).font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 Text(Format.temperature(reading.celsius))
                     .font(.system(size: 11, weight: .medium))

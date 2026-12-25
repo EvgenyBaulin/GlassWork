@@ -10,7 +10,7 @@ struct NetworkPanel: View {
     var body: some View {
         NetworkPanelContent(
             network: monitor.network,
-            points: { monitor.points($0, in: $1) },
+            points: { monitor.displayPoints($0, module: .network, in: $1) },
             localIP: NetworkReader.localAddress(),
             ethernet: monitor.developer.ethernet,
             ethernetPing: monitor.developer.ethernetProbes.latest,
@@ -27,6 +27,13 @@ struct NetworkPanelContent: View {
     let network: NetworkSample?
     let points: (Metric, TieredHistory.Range) -> [History<Double>.Point]
     let localIP: String?
+    @Environment(\.panelActions) private var actions
+    private var display: HardwareDisplayOptions { HardwareDisplayOptions(options: actions.moduleOptions(.network)) }
+    private func rate(_ value: Double) -> String {
+        display.values.choice(ItemOption.rateUnit, default: RateUnit.bytes) == .bits
+            ? Format.bitRate(value, style: .precise) : Format.rate(value, style: .precise)
+    }
+
     var ethernet: EthernetReading?
     var ethernetPing: Double?
     var ethernetLoss: Double?
@@ -53,30 +60,32 @@ struct NetworkPanelContent: View {
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 18) {
                     BigFigure(
-                        text: network.map { "↓ \(Format.rate($0.download, style: .precise))" } ?? "—",
+                        text: network.map { "↓ \(rate($0.download))" } ?? "—",
                         size: 26,
                         weight: .heavy
                     )
-                    Text.arrows(network.map { "↑ \(Format.rate($0.upload, style: .precise))" } ?? "—")
+                    Text.arrows(network.map { "↑ \(rate($0.upload))" } ?? "—")
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                RangePicker(range: $range)
-                VStack(alignment: .leading, spacing: 4) {
-                    InteractiveChart(
-                        series: [
-                            series("upload", loc("Upload"), Palette.teal.opacity(0.9), .upload),
-                            series("download", loc("Download"), Palette.teal.opacity(0.45), .download),
-                        ],
-                        mirrored: true,
-                        height: 52,
-                        areaOpacity: 1,
-                        lineWidth: nil
-                    )
-                    Text.arrows("\(loc("upload ↑   download ↓"))   \(rangeTitle)")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.tertiary)
+                if display.showsHistory {
+                    if display.period == nil { RangePicker(range: $range) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        InteractiveChart(
+                            series: [
+                                series("upload", loc("Upload"), Palette.teal.opacity(0.9), .upload),
+                                series("download", loc("Download"), Palette.teal.opacity(0.45), .download),
+                            ],
+                            mirrored: true,
+                            height: 52,
+                            areaOpacity: 1,
+                            lineWidth: nil
+                        )
+                        Text.arrows("\(loc("upload ↑   download ↓"))   \(rangeTitle)")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
             }
             Divider()
@@ -141,7 +150,8 @@ struct NetworkPanelContent: View {
     }
 
     private var rangeTitle: String {
-        switch range {
+        if let period = display.period { return loc("Last \(Int(period / 60)) min") }
+        return switch range {
         case .minute: loc("last minute")
         case .hour: loc("last hour")
         case .day: loc("last 24 hours")
@@ -155,7 +165,7 @@ struct NetworkPanelContent: View {
     /// An interface with nothing moving reads "idle" instead of two zero rates.
     private func rates(_ interface: NetworkSample.Interface) -> String {
         guard interface.download > 0 || interface.upload > 0 else { return loc("idle") }
-        return "↓ \(Format.rate(interface.download, style: .precise))  ↑ \(Format.rate(interface.upload, style: .precise))"
+        return "↓ \(rate(interface.download))  ↑ \(rate(interface.upload))"
     }
 
     /// A label in the secondary colour and a monospaced value.
@@ -187,7 +197,7 @@ struct NetworkPanelContent: View {
 
     private func series(_ id: String, _ title: String, _ color: Color, _ metric: Metric) -> ChartSeries {
         ChartSeries(id: id, title: title, color: color, points: points(metric, range)) {
-            Format.rate($0, style: .precise)
+            rate($0)
         }
     }
 

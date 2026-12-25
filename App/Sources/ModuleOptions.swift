@@ -23,7 +23,7 @@ struct ModuleOptions: View {
         case .clipboard: ClipboardSettingsSection(store: store)
         case .nowPlaying: NowPlayingSettingsSection(store: store, player: player)
         case .sunMoon: SunPlaceSection(store: store)
-        case .deviceBatteries: DeviceChoiceSection(store: store)
+        case .deviceBatteries: EmptyView()
         case .appearance: AppearanceOptions(store: store)
         case .aiUsage:
             AIUsageSettingsSection(store: store, reading: aiUsage)
