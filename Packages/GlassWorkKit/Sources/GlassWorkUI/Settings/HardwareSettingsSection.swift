@@ -90,8 +90,12 @@ public struct HardwareSettingsSection: View {
         if !shownRows.isEmpty {
             group(loc("What to show")) { rows(shownRows) }
         }
-        if !dataRows.isEmpty || [.deviceBatteries, .cpu, .sensors].contains(module) {
-            group(loc("Data"), footer: processesNote) { dataContent }
+        if !sourceRows.isEmpty || [.deviceBatteries, .sensors].contains(module) {
+            group(loc("Source")) { dataContent }
+        }
+        // The graph's period is not a source, so it has a heading of its own.
+        if !graphRows.isEmpty {
+            group(loc("Graph")) { rows(graphRows) }
         }
         if module == .sensors {
             group(loc("Sensors to show")) { sensorGroupRows }
@@ -99,31 +103,33 @@ public struct HardwareSettingsSection: View {
         if !appearanceRows.isEmpty {
             group(loc("Appearance")) { rows(appearanceRows) }
         }
-        // In a form the note about all views closes the page: a caption alone would get a card of its own.
-        group(loc("Advanced"), footer: layout == .form ? scopeNote : nil) {
-            DisclosureGroup(isExpanded: Binding(
-                get: { showsAdvanced || specs.contains { $0.isAdvanced && $0.id == highlight } },
-                set: { showsAdvanced = $0 }
-            )) {
-                if layout == .cards {
-                    VStack(alignment: .leading, spacing: 0) { advancedContent }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
+        if layout == .cards {
+            AdvancedSettings(isExpanded: advancedIsOpen) { advancedContent }
+        } else {
+            // The note about all views closes the page: a caption alone would get a card of its own.
+            Section {
+                DisclosureGroup(isExpanded: advancedIsOpen) {
                     advancedContent
+                } label: {
+                    AdvancedLabel()
                 }
-            } label: { Text(loc("More options")) }
-                .padding(.vertical, layout == .cards ? 8 : 0)
+            } footer: {
+                caption(scopeNote)
+            }
         }
     }
 
-    @ViewBuilder private func group(
-        _ title: String, footer: String? = nil, @ViewBuilder content: () -> some View
-    ) -> some View {
+    /// A search result inside Advanced has to be seen, so it opens the section.
+    private var advancedIsOpen: Binding<Bool> {
+        Binding(
+            get: { showsAdvanced || specs.contains { $0.isAdvanced && $0.id == highlight } },
+            set: { showsAdvanced = $0 }
+        )
+    }
+
+    @ViewBuilder private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         if layout == .cards {
             SettingsGroup(title, content: content)
-            if let footer { caption(footer) }
-        } else if let footer {
-            Section { content() } header: { Text(title) } footer: { caption(footer) }
         } else {
             Section(title) { content() }
         }
@@ -144,32 +150,36 @@ public struct HardwareSettingsSection: View {
 
     private var dataRows: [ModuleOptionSpec] { specs.filter { !$0.isAdvanced && dataKeys.contains($0.key) } }
 
+    private var graphRows: [ModuleOptionSpec] { dataRows.filter { $0.key == ItemOption.graphMinutes } }
+
+    private var sourceRows: [ModuleOptionSpec] { dataRows.filter { $0.key != ItemOption.graphMinutes } }
+
     private var appearanceRows: [ModuleOptionSpec] {
         specs.filter { !$0.isAdvanced && appearanceKeys.contains($0.key) }
     }
 
     @ViewBuilder private var dataContent: some View {
-        rows(dataRows)
+        rows(sourceRows)
         if module == .sensors {
-            if !dataRows.isEmpty { divider }
+            if !sourceRows.isEmpty { divider }
             sensorChoice
         }
         if module == .deviceBatteries { accessoryChoices }
-        if module == .cpu {
-            if !dataRows.isEmpty { divider }
-            SettingsRow(
-                loc("Excluded apps or processes"),
-                caption: loc("Exact name or bundle identifier; one per line.")
-            ) {
-                listField(ItemOption.excludedTopApps)
-            }
-            divider
-            SettingsRow(
-                loc("Pinned apps or processes"),
-                caption: loc("One per line, in display order. Exclusions take priority.")
-            ) {
-                listField(ItemOption.pinnedTopApps)
-            }
+    }
+
+    @ViewBuilder private var appLists: some View {
+        SettingsRow(
+            loc("Excluded apps or processes"),
+            caption: loc("Exact name or bundle identifier; one per line.")
+        ) {
+            listField(ItemOption.excludedTopApps)
+        }
+        divider
+        SettingsRow(
+            loc("Pinned apps or processes"),
+            caption: loc("One per line, in display order. Exclusions take priority.")
+        ) {
+            listField(ItemOption.pinnedTopApps)
         }
     }
 
@@ -179,28 +189,43 @@ public struct HardwareSettingsSection: View {
             .frame(maxWidth: 250)
     }
 
-    private var sensorGroupRows: some View {
-        ForEach(SensorGroup.allCases, id: \.self) { group in
-            if group != SensorGroup.allCases.first { divider }
-            SettingsRow(group.title) {
-                Toggle(group.title, isOn: Binding(
-                    get: { SensorGroupOptions(options: options).shows(group) },
-                    set: { shown in store.update { settings in
-                        settings.update(module) { SensorGroupOptions.set(group, isShown: shown, in: &$0.options) }
-                    } }
-                )).labelsHidden().toggleStyle(.switch)
-                    // Same size as the form's own switches; the card sheet keeps its larger ones.
-                    .controlSize(layout == .cards ? .small : .mini)
-            }
+    /// The two kinds of processor core, which the top list shows as one "CPU" switch.
+    private static let coreGroups: [SensorGroup] = [.cpuPerformance, .cpuEfficiency]
+
+    @ViewBuilder private var sensorGroupRows: some View {
+        sensorRow(loc("CPU"), Self.coreGroups)
+        ForEach(SensorGroup.allCases.filter { !Self.coreGroups.contains($0) }, id: \.self) { group in
+            divider
+            sensorRow(group.title, [group])
+        }
+    }
+
+    private func sensorRow(_ title: String, _ groups: [SensorGroup]) -> some View {
+        SettingsRow(title) {
+            Toggle(title, isOn: Binding(
+                get: { groups.contains { SensorGroupOptions(options: options).shows($0) } },
+                set: { shown in store.update { settings in
+                    settings.update(module) { row in
+                        for group in groups { SensorGroupOptions.set(group, isShown: shown, in: &row.options) }
+                    }
+                } }
+            )).labelsHidden().toggleStyle(.switch)
+                // Same size as the form's own switches; the card sheet keeps its larger ones.
+                .controlSize(layout == .cards ? .small : .mini)
         }
     }
 
     @ViewBuilder private var advancedContent: some View {
         rows(specs.filter(\.isAdvanced))
+        if module == .sensors {
+            ForEach(Self.coreGroups, id: \.self) { sensorRow($0.title, [$0]) }
+        }
         if module == .deviceBatteries {
             note(loc("Disconnected accessories show their last reading from this session."))
         }
         if module == .cpu {
+            appLists
+            if let processesNote { note(processesNote) }
             note(loc("CPU is measured per core; normalization divides it by the logical core count."))
         }
         Button(loc("Reset display settings")) {
@@ -261,7 +286,7 @@ public struct HardwareSettingsSection: View {
                 .font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
         }
         ForEach(catalog, id: \.id) { device in
-            if device.id != catalog.first?.id || !dataRows.isEmpty { divider }
+            if device.id != catalog.first?.id || !sourceRows.isEmpty { divider }
             SettingsRow(device.name) {
                 warningStepper(for: device.id)
                 let selection = DeviceSelection(options: options)

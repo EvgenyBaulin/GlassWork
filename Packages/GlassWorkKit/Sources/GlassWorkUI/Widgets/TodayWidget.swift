@@ -54,13 +54,13 @@ struct TodayWidget: View {
                 header
                 nextEvent(detail: true)
                 Spacer(minLength: 0)
-                vitals
+                vitals(showsDay: true)
             }
         case .large:
             VStack(alignment: .leading, spacing: 8) {
                 header
                 nextEvent(detail: true)
-                vitals
+                vitals(showsDay: false)
                 Divider()
                 periods
                 footer
@@ -72,7 +72,7 @@ struct TodayWidget: View {
                 VStack(alignment: .leading, spacing: 8) {
                     header
                     nextEvent(detail: true)
-                    vitals
+                    vitals(showsDay: false)
                     Divider()
                     periods
                     Spacer(minLength: 0)
@@ -159,7 +159,8 @@ struct TodayWidget: View {
         }
     }
 
-    private var vitals: some View {
+    /// Without `showsDay` where the periods below already have "Today" with the same share.
+    private func vitals(showsDay: Bool) -> some View {
         HStack(spacing: 18) {
             if let battery = context.snapshot.battery {
                 HStack(spacing: 7) {
@@ -174,7 +175,7 @@ struct TodayWidget: View {
                     }
                 }
             }
-            dayBar
+            if showsDay { dayBar }
         }
     }
 

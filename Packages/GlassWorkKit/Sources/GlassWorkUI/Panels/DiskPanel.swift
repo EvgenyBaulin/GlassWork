@@ -23,7 +23,7 @@ struct DiskPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .disk,
-            subtitle: loc("\(volumes.count) volumes"),
+            subtitle: volumes.isEmpty ? "" : loc("\(volumes.count) volumes"),
             footerTitle: loc("Open Disk Utility"),
             footerAction: { actions.openApp("com.apple.DiskUtility") }
         ) {
@@ -37,7 +37,7 @@ struct DiskPanelContent: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
+                        Text(loc("Disk speed")).font(.system(size: 12, weight: .semibold))
                         Spacer(minLength: 8)
                         Text(loc("R \(DiskText.rate(activity?.read ?? 0)) · W \(DiskText.rate(activity?.write ?? 0))"))
                             .font(.system(size: 11, design: .monospaced))
@@ -101,7 +101,7 @@ struct DiskPanelContent: View {
 
     private func rateSeries(_ id: String, _ title: String, _ color: Color, _ metric: Metric) -> ChartSeries {
         ChartSeries(id: id, title: title, color: color, points: points(metric)) {
-            Format.rate($0, style: .precise)
+            LocalizedFormat.rate($0, style: .precise)
         }
     }
 }
@@ -137,6 +137,10 @@ enum DiskText {
 
     /// Three significant digits without trailing zeros, in decimal units like Finder: 214 GB, 1.21 TB, 2.1 GB, 18 GB.
     static func size(_ bytes: Double) -> String {
+        LocalizedFormat.localizedUnit(figure(bytes))
+    }
+
+    private static func figure(_ bytes: Double) -> String {
         let units = ["B", "KB", "MB", "GB", "TB", "PB"]
         var scaled = max(bytes, 0)
         var index = 0
@@ -158,6 +162,6 @@ enum DiskText {
     }
 
     static func rate(_ bytesPerSecond: Double) -> String {
-        "\(size(bytesPerSecond))/s"
+        LocalizedFormat.localizedUnit("\(figure(bytesPerSecond))/s")
     }
 }

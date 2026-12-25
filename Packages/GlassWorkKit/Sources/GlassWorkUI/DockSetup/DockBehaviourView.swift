@@ -6,6 +6,11 @@ struct DockBehaviourView: View {
     let store: SettingsStore
     /// Fixed values for snapshots; the Mac's own otherwise.
     var system = DockSystemOptions.current
+    @Environment(\.openURL) private var openURL
+
+    /// Desktop & Dock in System Settings, where the animations are chosen.
+    private static let systemDockSettings =
+        URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension") ?? URL(filePath: "/")
 
     private var dock: DockSettings {
         store.settings.dock
@@ -35,6 +40,13 @@ struct DockBehaviourView: View {
                 DockSettingRow(title: loc("Minimize effect"), note: loc("Follows the macOS setting")) {
                     Text(Self.title(system.effect)).foregroundStyle(.secondary)
                 }
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(loc("Change in System Settings…")) { openURL(Self.systemDockSettings) }
+                        .buttonStyle(.link)
+                        .font(.system(size: 11.5))
+                }
+                .padding(.bottom, 6)
             }
             .dockSettingsCard()
             DockHeading(loc("What the Dock shows"))
@@ -53,9 +65,12 @@ struct DockBehaviourView: View {
                 }
             }
             .dockSettingsCard()
-            DockHeading(loc("Shared card actions"))
+            DockHeading(loc("What clicking a widget does"))
             VStack(spacing: 0) {
-                DockSettingRow(title: loc("Open card on click"), note: loc("Instead of the quick action")) {
+                DockSettingRow(
+                    title: loc("A click opens the card"),
+                    note: loc("When off, a click does the job at once and holding opens the card")
+                ) {
                     SetupSwitch(isOn: Binding(
                         get: { dock.sharedCardActions.opensCardOnClick },
                         set: { value in store.update { $0.dock.sharedCardActions.opensCardOnClick = value } }
@@ -71,8 +86,8 @@ struct DockBehaviourView: View {
             .dockSettingsCard()
             DockHeading(loc("macOS Dock"))
             DockSettingRow(
-                title: loc("Bring it back if GlassWork stops"),
-                note: loc("A small watchdog restores it after a crash")
+                title: loc("The usual Dock comes back by itself"),
+                note: loc("Also if GlassWork closes because of an error")
             ) {
                 Text(loc("Always on"))
                     .font(.system(size: 11.5, weight: .medium))

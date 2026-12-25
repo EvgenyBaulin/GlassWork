@@ -49,7 +49,14 @@ private struct SetupCardBackground: ViewModifier {
     let radius: CGFloat
 
     func body(content: Content) -> some View {
-        content.background(SetupStyle.card, in: .rect(cornerRadius: radius))
+        content
+            .background(SetupStyle.card, in: .rect(cornerRadius: radius))
+            // The same edge as the settings cards, so a card is visible on a white window too.
+            .overlay {
+                RoundedRectangle(cornerRadius: radius)
+                    .strokeBorder(PageStyle.cardBorder, lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
     }
 }
 

@@ -12,13 +12,17 @@ struct IslandPresentation {
 
     /// Figures are monospaced so they do not jump. Words, such as "no network", are not: a monospaced space
     /// pulls them far apart.
-    static func design(ofValue value: String) -> Font.Design {
-        value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
+    func design(ofValue value: String) -> Font.Design {
+        // "Join" and "in 4 min" are words about a meeting, not a running figure: in code type they looked like errors.
+        if case .meeting = event.detail { return .default }
+        return value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
     }
 
     var tint: Color {
         switch event.detail {
-        case .meeting, .devServers: Palette.red
+        // A meeting to join is good news, not a fault.
+        case .meeting: Palette.green
+        case .devServers: Palette.red
         case .inProgress: Palette.blue
         case .timers: Palette.orange
         case .systemAlert: event.context.isOverheated ? Palette.orange : Palette.red
@@ -83,7 +87,7 @@ struct IslandPresentation {
             }
         case .network(.wifiLost): loc("Wi-Fi")
         case .network(.vpnOff): loc("VPN")
-        case .network(.pingRecovered): loc("Ping")
+        case .network(.pingRecovered): loc("Internet")
         case .network(.trafficPaused): loc("Paused")
         case .network(.trafficResumed): loc("Resumed")
         case let .build(reading): buildName(reading) ?? loc("Build")
@@ -111,7 +115,7 @@ struct IslandPresentation {
             }
         case .network(.wifiLost): loc("Wi-Fi lost")
         case .network(.vpnOff): loc("VPN disconnected")
-        case .network(.pingRecovered): loc("Ping back to normal")
+        case .network(.pingRecovered): loc("Internet response is back to normal")
         case .network(.trafficPaused): loc("Traffic paused")
         case .network(.trafficResumed): loc("Traffic resumed")
         case let .build(reading): buildTitle(reading)
@@ -197,7 +201,8 @@ struct IslandPresentation {
             }
         case let .systemAlert(alert):
             [
-                alert.averageCPU.map { loc("CPU \(Format.temperature($0))") },
+                // The title already says the Mac is hot; naming the processor again wraps the line in Russian.
+                alert.averageCPU.map { Format.temperature($0) },
                 event.context.fanRPM.map { loc("fans \(Format.groupedRPM($0)) rpm") },
             ]
             .compactMap(\.self).joined(separator: " · ")

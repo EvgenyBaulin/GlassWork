@@ -35,7 +35,7 @@ public struct AboutPageView: View {
                     .font(.system(size: 24, weight: .bold))
                     .padding(.top, 12)
                 Text(loc("Version \(version) (\(build))"))
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Color.primary.opacity(0x99 / 255))
                     .padding(.top, 5)
                 Text(loc("Menu bar, desktop widgets and a Dock for macOS 26."))

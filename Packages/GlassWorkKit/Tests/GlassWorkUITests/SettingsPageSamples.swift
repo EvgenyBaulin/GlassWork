@@ -151,23 +151,21 @@ enum SettingsPageSamples {
     }
 
     private static func modulePage(_ module: ModuleID, store: SettingsStore, monitor: SystemMonitor) -> some View {
-        let style = store.settings.module(module)?.style ?? .figure
+        let style = module.shownStyle(store.settings.module(module)?.style ?? .figure)
         return Form {
             Section {
-                HStack(spacing: 10) {
-                    ModuleIcon(module, size: 32)
-                    Text(module.title).font(.title3.weight(.semibold))
-                    Spacer()
-                }
+                ModuleHeader(module) { EmptyView() }
             }
             Section(loc("Display style")) {
                 Picker(loc("Style"), selection: .constant(style)) {
-                    ForEach(DisplayStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(module.supportedStyles, id: \.self) { Text($0.title).tag($0) }
                 }
                 // These two write today's date and the time since boot, which no committed picture can hold.
                 if module != .date, module != .uptime {
                     LabeledContent(loc("Preview")) {
-                        MenuBarItemView(module: module, style: style, numbers: .compact, monitor: monitor)
+                        MenuBarItemView(
+                            module: module, style: style, numbers: .compact, monitor: monitor, fitsContent: true
+                        )
                     }
                 }
             }
@@ -179,14 +177,17 @@ enum SettingsPageSamples {
             } else {
                 ModuleOptionRows(module: module, store: store)
             }
+            ModuleScopeNote(module: module)
         }
         .formStyle(.grouped)
+        .settingsSectionsInForm()
     }
 
     @ViewBuilder
     private static func moduleSections(_ module: ModuleID, store: SettingsStore, monitor: SystemMonitor) -> some View {
         switch module {
-        case .calendar, .endsIn: CalendarChoiceSection(agenda: monitor.agenda, store: store)
+        case .calendar, .endsIn:
+            CalendarChoiceSection(agenda: monitor.agenda, store: store, showsScopeNote: false)
         case .todos: TodoListSection(agenda: monitor.agenda, store: store)
         case .weather: WeatherSettingsSection(store: store, weather: monitor.weather)
         case .worldClocks: WorldClockSettingsSection(store: store, everyday: monitor.everyday)

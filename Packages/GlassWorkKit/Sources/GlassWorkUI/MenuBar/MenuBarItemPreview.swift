@@ -4,16 +4,18 @@ import SwiftUI
 
 extension ItemContent {
     /// Keep live values and semantic glyphs; illustrate a history only until enough points arrive.
-    func forPreview(module: ModuleID, monitor: SystemMonitor) -> ItemContent {
+    func forPreview(module: ModuleID, monitor: SystemMonitor, numbers: NumberStyle = .compact) -> ItemContent {
         var content = self
         // A hidden status item still needs a visible style picker.
         content.isHidden = false
+        content.fillSample(module, numbers: numbers)
+        content.nameLabel(module)
         guard content.glyph == nil else { return content }
-        let history = graphValues(monitor) ?? []
+        let history = content.graphValues(monitor) ?? []
         if history.count > 1 {
             content.values = history
-        } else if metric != nil || values != nil || module == .weather || module == .rates {
-            let range = domain ?? 0 ... 1
+        } else if content.metric != nil || content.values != nil || module == .weather || module == .rates {
+            let range = content.domain ?? 0 ... 1
             let samples = [0.25, 0.32, 0.28, 0.46, 0.41, 0.64, 0.52, 0.72, 0.58, 0.67, 0.49, 0.61]
             content.values = samples.map { range.lowerBound + $0 * (range.upperBound - range.lowerBound) }
         }
@@ -32,7 +34,7 @@ struct MenuBarItemPreview: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let content = content.forPreview(module: module, monitor: monitor)
+        let content = content.forPreview(module: module, monitor: monitor, numbers: numbers)
         let size = CGSize(width: MenuBarItemView.width(content, style: style), height: 24)
         let renderer = MenuBarItemRenderer(module: module, style: style, numbers: numbers, monitor: monitor)
         let image = render(renderer, content: content, size: size)

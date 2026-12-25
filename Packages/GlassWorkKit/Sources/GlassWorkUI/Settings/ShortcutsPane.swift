@@ -8,15 +8,22 @@ public extension ShortcutAction {
         case .hub: loc("Open the GlassWork list")
         case .quickPaste: loc("Clipboard history")
         case .textCapture: loc("Copy text from screen")
-        case .quickQuit: loc("Quit an app")
+        case .quickQuit: loc("Quit another app…")
         case .hiddenBar: loc("Show hidden menu bar items")
         case .searchMenuBar: loc("Search menu bar items")
-        case .pauseUpdates: loc("Pause or resume updates")
+        case .pauseUpdates: loc("Pause or resume data collection")
         case .dockAutoHide: loc("Toggle Dock auto-hide")
         case let .tile(command): command.title
         case .fansMax: loc("Fans: Max")
         case let .openModule(module): loc("Open \(module.title)")
         }
+    }
+}
+
+extension GlobalShortcut {
+    /// The keys as the app writes them: the space bar is named in the app's language.
+    var shownLabel: String {
+        key == .space ? label.replacingOccurrences(of: key.label, with: loc("Space")) : label
     }
 }
 
@@ -164,7 +171,7 @@ public struct ShortcutsPane: View {
 
     private var footer: String {
         if let recording, let current = settings.shortcut(for: recording) {
-            return loc("Press the new keys. They need ⌃, ⌥ or ⌘. Esc keeps \(current.label).")
+            return loc("Press the new keys. They need ⌃, ⌥ or ⌘. Esc keeps \(current.shownLabel).")
         }
         return loc("Click a field to record. ⌫ clears it, Esc cancels.")
     }
@@ -191,7 +198,7 @@ public struct ShortcutsPane: View {
             )
         }
         if refused.contains(action), let shortcut = settings.shortcut(for: action) {
-            Text(loc("Another app already uses \(shortcut.label)."))
+            Text(loc("Another app already uses \(shortcut.shownLabel)."))
                 .font(.caption)
                 .foregroundStyle(Palette.orange)
         }
@@ -218,9 +225,9 @@ public struct ShortcutsPane: View {
 
     private func fieldLabel(_ action: ShortcutAction) -> String? {
         if let pending, pending.action == action {
-            return pending.shortcut.label
+            return pending.shortcut.shownLabel
         }
-        return settings.shortcut(for: action)?.label
+        return settings.shortcut(for: action)?.shownLabel
     }
 
     private func fieldState(_ action: ShortcutAction) -> ShortcutField.State {
@@ -307,15 +314,16 @@ struct ShortcutField: View {
             Text(verbatim: label ?? "").foregroundStyle(Palette.orange).font(fieldFont)
         case .normal:
             if let label {
-                Text(verbatim: label).font(fieldFont)
+                Text(verbatim: label).font(fieldFont).foregroundStyle(.primary)
             } else {
                 Text(loc("Record Shortcut")).foregroundStyle(.tertiary)
             }
         }
     }
 
+    /// Large enough to tell ⌃, ⌥ and ⇧ apart.
     private var fieldFont: Font {
-        .system(size: 12, weight: .semibold, design: .monospaced)
+        .system(size: 14, weight: .medium)
     }
 
     @ViewBuilder
@@ -344,7 +352,7 @@ struct ShortcutBanner: View {
     let cancel: () -> Void
 
     private var message: String {
-        let label = pending.shortcut.label
+        let label = pending.shortcut.shownLabel
         switch pending.check {
         case .needsModifier:
             return loc("\(label) would stop that key from typing. Add ⌃, ⌥ or ⌘.")

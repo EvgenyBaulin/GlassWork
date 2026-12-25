@@ -174,9 +174,10 @@ public extension ModuleOptionSpec {
             ),
             toggle(.overview, Key.showsCPU, "Show CPU", "Показывать процессор", fallback: true),
             toggle(.overview, Key.showsMemory, "Show memory", "Показывать память", fallback: true),
+            toggle(.overview, Key.showsGPU, "Show GPU", "Показывать видеокарту", fallback: true),
             toggle(.overview, Key.showsDisk, "Show disk", "Показывать диск", fallback: false),
             option(
-                .overview, Key.overviewDisk, "Disk figure", "Показатель диска",
+                .overview, Key.overviewDisk, "Disk figure", "Что показывать про диск",
                 .choice([
                     OptionChoice(OverviewDisk.used.rawValue, "Used"),
                     OptionChoice(OverviewDisk.free.rawValue, "Free"),
@@ -184,7 +185,7 @@ public extension ModuleOptionSpec {
                 fallback: OverviewDisk.used.rawValue
             ),
             option(
-                .overview, Key.overviewClick, "Clicking opens", "По клику открывать",
+                .overview, Key.overviewClick, "Clicking opens", "По нажатию открывать",
                 .choice([
                     OptionChoice(OverviewClick.panel.rawValue, "Overview panel"),
                     OptionChoice(OverviewClick.hub.rawValue, "GlassWork list"),
@@ -192,14 +193,17 @@ public extension ModuleOptionSpec {
                 fallback: OverviewClick.panel.rawValue
             ),
             graphSpan(.cpu),
-            toggle(.cpu, Key.splitsUserSystem, "Split user / system", "Разделять польз. и систему", fallback: true),
             toggle(
-                .cpu, Key.showsEfficiencyCores, "Show efficiency cores", "Показывать энергоэффективные ядра",
-                fallback: true
+                .cpu, Key.splitsUserSystem, "Split user / system", "Разделять на пользователя и систему",
+                fallback: true, isAdvanced: true
+            ),
+            toggle(
+                .cpu, Key.showsEfficiencyCores, "Show efficiency cores", "Показывать экономные ядра",
+                fallback: true, isAdvanced: true
             ),
             option(
                 .cpu, Key.topApps, "Top apps in panel", "Приложений в панели",
-                .number(1 ... 10, step: 1, unit: ""), fallback: "4"
+                .number(1 ... 10, step: 1, unit: ""), fallback: "4", isAdvanced: true
             ),
             option(
                 .cpu, Key.topAppsRanking, "Top Apps widget ranks by", "Виджет «Топ приложений» сортирует по",
@@ -207,7 +211,7 @@ public extension ModuleOptionSpec {
                     OptionChoice(TopAppsRanking.cpu.rawValue, "CPU"),
                     OptionChoice(TopAppsRanking.memory.rawValue, "Memory"),
                 ]),
-                fallback: TopAppsRanking.cpu.rawValue
+                fallback: TopAppsRanking.cpu.rawValue, isAdvanced: true
             ),
             option(
                 .cpu, Key.topAppsCount, "Top Apps widget shows", "Виджет «Топ приложений»: сколько показывать",
@@ -217,7 +221,7 @@ public extension ModuleOptionSpec {
                     OptionChoice("5", "5 apps"),
                     OptionChoice("8", "8 apps"),
                 ]),
-                fallback: ""
+                fallback: "", isAdvanced: true
             ),
             option(
                 .cpu, Key.topAppsAverage, "Average over", "Усреднять за",
@@ -226,7 +230,7 @@ public extension ModuleOptionSpec {
                     OptionChoice(TopAppsAverage.oneMinute.rawValue, "1 minute"),
                     OptionChoice(TopAppsAverage.fiveMinutes.rawValue, "5 minutes"),
                 ]),
-                fallback: TopAppsAverage.now.rawValue
+                fallback: TopAppsAverage.now.rawValue, isAdvanced: true
             ),
             option(
                 .cpu, Key.samplingSeconds, "Sampling interval", "Частота опроса",
@@ -250,8 +254,14 @@ public extension ModuleOptionSpec {
                 ]),
                 fallback: MemoryFigure.share.rawValue
             ),
-            toggle(.memory, Key.showsSwap, "Show swap in panel", "Показывать подкачку в панели", fallback: true),
-            toggle(.memory, Key.colorsByPressure, "Colour by pressure", "Цвет по давлению памяти", fallback: true),
+            toggle(
+                .memory, Key.showsSwap, "Show memory kept on disk", "Показывать память на диске",
+                fallback: true, isAdvanced: true
+            ),
+            toggle(
+                .memory, Key.colorsByPressure, "Colour by pressure", "Менять цвет, когда памяти не хватает",
+                fallback: true
+            ),
             option(
                 .disk, Key.diskFigure, "Show", "Показывать",
                 .choice([
@@ -271,7 +281,7 @@ public extension ModuleOptionSpec {
                 fallback: RateUnit.bytes.rawValue
             ),
             option(
-                .network, Key.networkDirection, "Direction", "Направление",
+                .network, Key.networkDirection, "Direction", "Какую скорость показывать",
                 .choice([
                     OptionChoice(NetworkDirection.both.rawValue, "Both"),
                     OptionChoice(NetworkDirection.download.rawValue, "Down (speed)"),
@@ -280,7 +290,7 @@ public extension ModuleOptionSpec {
                 fallback: NetworkDirection.both.rawValue
             ),
             option(
-                .network, Key.hideBelow, "Hide below", "Скрывать ниже",
+                .network, Key.hideBelow, "Hide below", "Скрывать, если медленнее",
                 .choice([
                     OptionChoice("0", "Never"),
                     OptionChoice("10000", "10 KB/s"),
@@ -305,7 +315,10 @@ public extension ModuleOptionSpec {
                 fallback: false
             ),
             lowBattery,
-            toggle(.sensors, Key.showsSensorKeys, "Show sensor keys", "Показывать ключи датчиков", fallback: true),
+            toggle(
+                .sensors, Key.showsSensorKeys, "Show sensor keys", "Показывать коды датчиков",
+                fallback: false, isAdvanced: true
+            ),
             option(.sensors, Key.warnAbove, "Warn above", "Предупреждать выше", temperature, fallback: "95"),
             notifyTemperature,
             option(
@@ -343,7 +356,7 @@ public extension ModuleOptionSpec {
             ),
             option(
                 .calendar, Key.titleLength, "Title length", "Длина названия",
-                .number(10 ... 40, step: 5, unit: ""), fallback: "20"
+                .number(10 ... 40, step: 5, unit: "characters"), fallback: "20"
             ),
             toggle(
                 .endsIn, Key.includesAllDay, "Include all-day events", "Учитывать события на весь день",
@@ -427,16 +440,16 @@ public extension ModuleOptionSpec {
             ),
             option(
                 .date, Key.datePattern, "Custom format", "Свой формат",
-                .text(placeholder: "EEE d MMM"), fallback: ""
+                .text(placeholder: "EEE d MMM"), fallback: "", isAdvanced: true
             ),
             toggle(.date, Key.showsWeek, "Show week number", "Показывать номер недели", fallback: false),
             option(
                 .date, Key.weekNumbering, "Week numbering", "Нумерация недель",
                 .choice([
-                    OptionChoice(WeekNumbering.iso.rawValue, "ISO 8601"),
-                    OptionChoice(WeekNumbering.system.rawValue, "System"),
+                    OptionChoice(WeekNumbering.iso.rawValue, "European (weeks start Monday)"),
+                    OptionChoice(WeekNumbering.system.rawValue, "regional.system"),
                 ]),
-                fallback: WeekNumbering.iso.rawValue
+                fallback: WeekNumbering.iso.rawValue, isAdvanced: true
             ),
         ]
     }
@@ -500,7 +513,7 @@ public extension ModuleOptionSpec {
             ),
             hub(
                 "showsMenuBarModules", "Also show modules that are in the menu bar",
-                "Показывать и показатели из строки меню", .toggle,
+                "Показывать и модули из строки меню", .toggle,
                 read: { String($0.showsMenuBarModules) },
                 write: { $0.showsMenuBarModules = $1 == "true" }
             ),

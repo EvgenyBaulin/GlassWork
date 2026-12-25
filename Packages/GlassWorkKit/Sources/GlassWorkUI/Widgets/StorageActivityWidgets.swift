@@ -103,7 +103,7 @@ struct DiskActivityWidget: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: symbol).font(.system(size: size * 0.6, weight: .bold)).foregroundStyle(tint)
                 .widgetAccentable()
-            Text(Format.rate(value, style: .precise))
+            Text(LocalizedFormat.rate(value, style: .precise))
                 .font(.system(size: size, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -120,14 +120,14 @@ struct DiskActivityWidget: View {
                         title: loc("Read"),
                         color: Palette.cyan,
                         points: history?.read ?? [],
-                        format: { Format.rate($0, style: .precise) }
+                        format: { LocalizedFormat.rate($0, style: .precise) }
                     ),
                     ChartSeries(
                         id: "write",
                         title: loc("Write"),
                         color: Palette.blue,
                         points: history?.write ?? [],
-                        format: { Format.rate($0, style: .precise) }
+                        format: { LocalizedFormat.rate($0, style: .precise) }
                     ),
                 ],
                 mirrored: true,
@@ -153,11 +153,11 @@ struct DiskActivityWidget: View {
         let history = context.snapshot.diskLonger
         WidgetFact(
             title: loc("Peak read"),
-            value: Format.rate(history?.read.map(\.value).max() ?? 0, style: .precise)
+            value: LocalizedFormat.rate(history?.read.map(\.value).max() ?? 0, style: .precise)
         )
         WidgetFact(
             title: loc("Peak write"),
-            value: Format.rate(history?.write.map(\.value).max() ?? 0, style: .precise)
+            value: LocalizedFormat.rate(history?.write.map(\.value).max() ?? 0, style: .precise)
         )
     }
 }
@@ -176,7 +176,7 @@ struct TimeMachineWidget: View {
     var body: some View {
         switch context.snapshot.timeMachine?.state {
         case nil:
-            WidgetEmptyState(symbol: "clock.arrow.circlepath", title: loc("Checking…"), tint: Palette.green)
+            WidgetChecking(symbol: "clock.arrow.circlepath", tint: Palette.green)
         case .notConfigured:
             message(
                 symbol: "exclamationmark.triangle.fill",

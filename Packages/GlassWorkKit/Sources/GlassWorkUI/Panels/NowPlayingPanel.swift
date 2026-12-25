@@ -18,7 +18,7 @@ struct NowPlayingPanel: View {
     var body: some View {
         PanelFrame(
             module: .nowPlaying,
-            subtitle: store.options.showsSource ? store.session?.sourceName ?? "" : "",
+            subtitle: store.options.showsSource ? store.session?.shownSourceName ?? "" : "",
             footerTitle: footerTitle,
             footerAction: footerAction
         ) {
@@ -31,7 +31,7 @@ struct NowPlayingPanel: View {
     }
 
     private var footerTitle: String? {
-        store.session?.sourceName.map { loc("Open \($0)") }
+        store.session?.shownSourceName.map { loc("Open \($0)") }
     }
 
     private var footerAction: (() -> Void)? {
@@ -134,29 +134,25 @@ struct NowPlayingPanel: View {
         store.perform(.seek(position))
     }
 
-    @ViewBuilder
     private var empty: some View {
-        if store.hasLoaded {
-            VStack(spacing: 8) {
-                Image(systemName: "music.note")
-                    .font(.system(size: 30, weight: .medium))
-                    .foregroundStyle(.tertiary)
-                Text(store.isUnavailable ? loc("macOS did not answer") : loc("Nothing playing"))
-                    .font(.system(size: 14, weight: .semibold))
-                Text(
-                    store.isUnavailable
-                        ? loc("This version of macOS does not let GlassWork see what is playing.")
-                        : loc("Start music or a podcast in any app.")
-                )
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-        } else {
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 40)
+        // Shown before the player answers too: a lone spinner reads as something stuck.
+        VStack(spacing: 8) {
+            Image(systemName: "music.note")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(.tertiary)
+            Text(store.isUnavailable ? loc("macOS did not answer") : loc("Nothing playing"))
+                .font(.system(size: 14, weight: .semibold))
+            Text(
+                store.isUnavailable
+                    ? loc("This version of macOS does not let GlassWork see what is playing.")
+                    : loc("Start music or a podcast in any app.")
+            )
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
     }
 }
 

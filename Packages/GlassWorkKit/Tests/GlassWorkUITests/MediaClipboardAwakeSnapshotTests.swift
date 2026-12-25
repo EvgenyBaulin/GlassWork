@@ -37,9 +37,6 @@ struct MediaClipboardAwakeSnapshotTests {
                     options: .constant(["ignoredBuildTools": "rust", "downloadFolders": "/Volumes/Media"]),
                     isExpanded: .constant(true)
                 )
-                SettingsGroup(loc("Options")) {
-                    KeepAwakeLengthSettings(options: .constant(["presets": "30,90,180"]))
-                }
             }
         }
     }

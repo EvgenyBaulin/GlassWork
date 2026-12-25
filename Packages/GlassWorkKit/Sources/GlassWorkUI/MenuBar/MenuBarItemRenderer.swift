@@ -27,7 +27,6 @@ public final class MenuBarItemRenderer {
     private static let symbolWidth: CGFloat = 16
     private static let graphWidth: CGFloat = 34
     private static let graphHeight: CGFloat = 16
-    private static let labelWidth: CGFloat = 8
 
     public init(
         module: ModuleID,
@@ -104,7 +103,7 @@ public final class MenuBarItemRenderer {
 
     private func signature(_ content: ItemContent, size: CGSize) -> String {
         var parts = [content.figure, content.secondLine ?? "", "\(style)", "\(size.width)", "\(content.alert != nil)"]
-        parts.append("\(spinAngle)")
+        parts += [content.markedFigure ?? "", "\(spinAngle)"]
         parts += [content.prefix ?? "", content.symbol ?? "", content.label ?? "", content.accent?.text ?? ""]
         parts += ["\(content.isDimmed)", "\(content.accent?.color != nil)", appearance?.name.rawValue ?? ""]
         parts.append("\(content.symbolLevel ?? -1)")
@@ -441,21 +440,20 @@ public final class MenuBarItemRenderer {
     }
 
     private func drawLabel(_ content: ItemContent, at x: inout CGFloat, color: NSColor) {
-        let text = content.label ?? module.shortLabel
-        // Four letters only fit the bar when set smaller.
-        let isLong = text.count > 3
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: isLong ? 5 : 6.5, weight: .bold),
-            .foregroundColor: color,
-        ]
-        let letters = text.map { NSAttributedString(string: String($0), attributes: attributes) }
-        let lineHeight: CGFloat = isLong ? 5.5 : 7
-        var y = (bounds.height + lineHeight * CGFloat(letters.count)) / 2 - lineHeight - 1
-        for letter in letters {
-            letter.draw(at: CGPoint(x: x + (Self.labelWidth - letter.size().width) / 2, y: y))
-            y -= lineHeight
-        }
-        x += Self.labelWidth + Self.padding
+        // Only the content's label: the item's width is measured from the same value.
+        guard let text = content.label, !text.isEmpty else { return }
+        let label = NSAttributedString(
+            string: text, attributes: [.font: Self.labelFont, .foregroundColor: color]
+        )
+        label.draw(at: CGPoint(x: x, y: (bounds.height - label.size().height) / 2))
+        x += Self.labelWidth(text) + Self.padding
+    }
+
+    /// The label of the Labelled style: one line, smaller than the figure but still readable.
+    private static let labelFont = NSFont.systemFont(ofSize: 9, weight: .semibold)
+
+    static func labelWidth(_ text: String) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: labelFont]).width)
     }
 }
 

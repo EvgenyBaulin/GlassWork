@@ -30,6 +30,10 @@ struct MenuBarItemCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             head
+            Text(verbatim: module.about)
+                .font(.system(size: 11))
+                .foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
             MenuBarItemStylePicker(
                 module: module,
                 content: ItemContent.content(
@@ -43,13 +47,13 @@ struct MenuBarItemCard: View {
                 )
             )
             if !shows.isEmpty {
-                heading(loc("Shows"))
+                heading(loc("What to show"))
                 ForEach(shows) { spec in
                     showRow(spec)
                 }
             }
             if let updates, case let .choice(choices) = updates.kind {
-                heading(loc("Updates"))
+                heading(loc("How often to refresh"))
                 updatesChoice(updates, choices)
             }
             Button(action: openOptions) {
@@ -75,12 +79,7 @@ struct MenuBarItemCard: View {
     private var head: some View {
         HStack(spacing: 9) {
             ModuleIcon(module, size: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(module.title).font(.system(size: 14, weight: .semibold))
-                Text(loc("GlassWork item"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(SetupStyle.note)
-            }
+            Text(module.title).font(.system(size: 14, weight: .semibold))
             Spacer(minLength: 0)
             SetupChip(title: Self.title(of: setting.mode)) {
                 ForEach([ModuleMode.menuBar, .hubOnly, .off], id: \.self) { mode in
@@ -122,7 +121,7 @@ struct MenuBarItemCard: View {
             SetupSegments(
                 options: choices.map(\.value),
                 selection: Binding(get: { value }, set: { new in store.update { spec.write(&$0, new) } }),
-                label: loc("Updates"),
+                label: loc("How often to refresh"),
                 title: { value in
                     choices.first { $0.value == value }.map { loc(String.LocalizationValue($0.title)) } ?? value
                 }

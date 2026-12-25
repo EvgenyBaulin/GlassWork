@@ -34,7 +34,7 @@ struct VPNPanel: View {
                 }
                 ReadOnlyNote(text: loc("GlassWork only shows status; it never connects or disconnects."))
             } else if reading == nil {
-                PanelMessage(symbol: "shield", title: loc("Checking…"))
+                PanelMessage(symbol: "shield", title: loc("Loading…"), detail: loc("This takes a few seconds."))
             } else {
                 PanelMessage(
                     symbol: "shield",
@@ -138,7 +138,7 @@ struct WiFiPanel: View {
             case .notConnected: PanelMessage(symbol: "wifi", title: loc("Not connected"))
             case .off: PanelMessage(symbol: "wifi.slash", title: loc("Wi-Fi is off"))
             case .noHardware: PanelMessage(symbol: "wifi.slash", title: loc("No Wi-Fi on this Mac"))
-            case nil: PanelMessage(symbol: "wifi", title: loc("Checking…"))
+            case nil: PanelMessage(symbol: "wifi", title: loc("Loading…"), detail: loc("This takes a few seconds."))
             }
             if ethernet?.isPrimary != true { ethernetRow }
         }

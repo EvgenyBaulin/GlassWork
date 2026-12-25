@@ -215,6 +215,8 @@ struct YourDayPanelTextTests {
         #expect(spaced.seconds == 4500)
         #expect(spaced.name == "tea break")
         #expect(TimersPanel.parseEntry("90s")?.name == nil)
+        #expect(TimersPanel.parseEntry("90с")?.seconds == 90)
+        #expect(TimersPanel.parseEntry("1ч 15м чай")?.seconds == 4500)
         #expect(TimersPanel.parseEntry("Pasta") == nil)
     }
 

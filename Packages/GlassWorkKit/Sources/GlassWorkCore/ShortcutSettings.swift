@@ -46,12 +46,13 @@ public enum ShortcutAction: Hashable, Sendable {
     public var defaultShortcut: GlobalShortcut? {
         switch self {
         case .hub: GlobalShortcut([.control, .option], .space)
-        case .quickPaste: GlobalShortcut([.shift, .command], .letterV)
+        // Not ⇧⌘V: that is Paste and Match Style in most apps.
+        case .quickPaste: GlobalShortcut([.control, .option], .letterV)
         case .textCapture: GlobalShortcut([.shift, .command], .digit2)
         case .quickQuit: GlobalShortcut([.control, .option], .letterQ)
-        case .dockAutoHide: GlobalShortcut([.option, .command], .letterD)
         case let .tile(command): command.defaultShortcut
-        case .hiddenBar, .searchMenuBar, .pauseUpdates, .fansMax, .openModule: nil
+        // ⌥⌘D already hides the system Dock, so the Dock's auto-hide starts without keys.
+        case .dockAutoHide, .hiddenBar, .searchMenuBar, .pauseUpdates, .fansMax, .openModule: nil
         }
     }
 }

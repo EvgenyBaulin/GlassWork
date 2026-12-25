@@ -66,6 +66,12 @@ public struct FanCurveChart: View {
             .chartXAxis(showsAxes ? .automatic : .hidden)
             .chartYAxis(showsAxes ? .automatic : .hidden)
             .chartLegend(.hidden)
+            .chartXAxisLabel(position: .bottom, alignment: .center) {
+                if showsAxes { Text(loc("Temperature, °C")) }
+            }
+            .chartYAxisLabel(position: .top, alignment: .trailing) {
+                if showsAxes { Text(loc("Speed, %")) }
+            }
             .chartOverlay { proxy in
                 GeometryReader { geometry in
                     interactionLayer(proxy: proxy, geometry: geometry)

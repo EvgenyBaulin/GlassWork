@@ -13,25 +13,29 @@ extension ItemContent {
     }
 
     static func overview(_ monitor: SystemMonitor, options: [String: String]) -> ItemContent {
-        var parts: [String] = []
+        var parts: [(mark: Character, value: String)] = []
         if options.flag(ItemOption.showsCPU, default: true) {
-            parts.append(monitor.cpu.map { Format.percent($0.total) } ?? "—")
+            parts.append((MenuBarArrowText.cpuMark, monitor.cpu.map { Format.percent($0.total) } ?? "—"))
         }
         if options.flag(ItemOption.showsMemory, default: true) {
-            parts.append(monitor.memory.map { Format.percent($0.usedShare) } ?? "—")
+            parts.append((MenuBarArrowText.memoryMark, monitor.memory.map { Format.percent($0.usedShare) } ?? "—"))
         }
         if options[ItemOption.showsGPU] == "true" {
-            parts.append(monitor.gpus.first?.utilization.map { Format.percent($0) } ?? "—")
+            let load = monitor.gpus.first?.utilization.map { Format.percent($0) } ?? "—"
+            parts.append((MenuBarArrowText.graphicsMark, load))
         }
         if options.flag(ItemOption.showsDisk, default: false) {
-            parts.append(overviewDisk(monitor.volumes.first, options: options))
+            parts.append((MenuBarArrowText.diskMark, overviewDisk(monitor.volumes.first, options: options)))
         }
-        return ItemContent(
-            figure: parts.isEmpty ? "—" : parts.joined(separator: " "),
+        var item = ItemContent(
+            figure: parts.isEmpty ? "—" : parts.map(\.value).joined(separator: " "),
             metric: .cpu,
             domain: 0 ... 1,
-            template: Array(repeating: "100%", count: max(parts.count, 1)).joined(separator: " ")
+            template: parts.isEmpty ? "100%" : parts.map { "\($0.mark)100%" }.joined(separator: " ")
         )
+        // In the bar each number carries the glyph of what it measures; two bare percentages say nothing.
+        item.markedFigure = parts.isEmpty ? nil : parts.map { "\($0.mark)\($0.value)" }.joined(separator: " ")
+        return item
     }
 
     /// Used or free share of the first disk, as the Overview option says.
@@ -114,9 +118,9 @@ extension ItemContent {
         options: [String: String]
     ) -> ItemContent {
         let free = volume.map { Format.bytes(Double($0.free), style: style) } ?? "—"
-        let read = "↓ \(Format.rate(activity?.read ?? 0, style: style))"
-        let written = "↑ \(Format.rate(activity?.write ?? 0, style: style))"
-        let wide = style == .compact ? "↓ 999M/s" : "↓ 999.9 MB/s"
+        let read = "↓ \(LocalizedFormat.rate(activity?.read ?? 0, style: style))"
+        let written = "↑ \(LocalizedFormat.rate(activity?.write ?? 0, style: style))"
+        let wide = "↓ \(LocalizedFormat.localizedUnit(style == .compact ? "999M/s" : "999.9 MB/s"))"
         let isLow = (volume?.freeShare ?? 1) < 0.1
         return switch options.choice(ItemOption.diskFigure, default: DiskFigure.free) {
         case .freePercent:
@@ -151,7 +155,7 @@ extension ItemContent {
         ethernet: EthernetReading? = nil, ping: Double? = nil, loss: Double? = nil,
         wifi: WiFiReading? = nil
     ) -> ItemContent {
-        let template = style == .compact ? "↓ 999M/s" : "↓ 999.9 Mbit/s"
+        let template = "↓ \(LocalizedFormat.localizedUnit(style == .compact ? "999M/s" : "999.9 Mbit/s"))"
         guard let sample, !sample.isOffline else {
             var item = ItemContent(figure: sample == nil ? "—" : loc("Offline"), template: template)
             item.isDimmed = true
@@ -162,7 +166,7 @@ extension ItemContent {
         let threshold = Double(options.number(ItemOption.hideBelow, default: 0))
         func text(_ value: Double) -> String {
             guard value >= threshold else { return "—" }
-            return isBits ? Format.bitRate(value, style: style) : Format.rate(value, style: style)
+            return isBits ? LocalizedFormat.bitRate(value, style: style) : LocalizedFormat.rate(value, style: style)
         }
         let download = "↓ \(text(sample.download))"
         let upload = "↑ \(text(sample.upload))"
@@ -318,8 +322,9 @@ extension ItemContent {
             item.figure = each.map(\.figure).joined(separator: " · ")
             item.template = each.map(\.template).joined(separator: " · ")
         } else if timers.count >= 2 {
-            item.figure = "\(timers.count) · \(item.figure)"
-            item.template = "\(timers.count) · \(item.template)"
+            // The soonest time first, then how many more: "4:12 +1" rather than a bare count in front.
+            item.figure = "\(item.figure) +\(timers.count - 1)"
+            item.template = "\(item.template) +\(timers.count - 1)"
         }
         if let shown, shown.isPaused {
             item.isDimmed = true

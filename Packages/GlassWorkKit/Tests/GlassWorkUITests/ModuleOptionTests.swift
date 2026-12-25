@@ -75,7 +75,7 @@ struct OptionTableTests {
         "5 apps": "5 приложений",
         "8 apps": "8 приложений",
         "Automatic": "Автоматически",
-        "CPU": "CPU",
+        "CPU": "Процессор",
         "Memory": "Память",
         "1 hour": "1 час",
         "1 min": "1 мин",
@@ -130,15 +130,16 @@ struct OptionTableTests {
         "Overdue": "Просрочено",
         "Flagged": "С флагом",
         "Any time": "Любое время",
-        "Bits/s": "Бит/с",
+        "Bits/s": "Мбит/с",
         "Both": "Оба",
         "By category": "По категориям",
-        "Bytes/s": "Байт/с",
+        "Bytes/s": "МБ/с",
         "Charge": "Заряд",
         "Compact": "Компактно",
         "Custom": "Свой",
         "Day, month": "Число, месяц",
         "Down (speed)": "Загрузка",
+        "European (weeks start Monday)": "Как в Европе (с понедельника)",
         "Exact": "Точно",
         "Free space": "Свободное место",
         "Free space %": "Свободно, %",
@@ -153,12 +154,13 @@ struct OptionTableTests {
         "Pressure": "Давление",
         "Read / write": "Чтение и запись",
         "Running (containers)": "Запущенные",
-        "Share": "Доля",
-        "Share + swap": "Занято + подкачка",
+        "Share": "Проценты",
+        "Share + swap": "Проценты + подкачка",
         "Small": "Маленький",
         "Sunrise": "Восход",
         "Sunset": "Закат",
         "System": "Система",
+        "regional.system": "Как в macOS",
         "Time left": "Время работы",
         "Up (speed)": "Отдача",
         "Weekday, day, month": "День недели, число, месяц",
@@ -167,7 +169,7 @@ struct OptionTableTests {
     @Test func everyChoiceSaysWhatItMeans() {
         for spec in ModuleOptionSpec.all {
             guard case let .choice(choices) = spec.kind else { continue }
-            for choice in choices where !["ISO 8601", "HEX", "RGB", "HSL", "76:12"].contains(choice.title)
+            for choice in choices where !["HEX", "RGB", "HSL", "76:12"].contains(choice.title)
                 && !Self.productNames.contains(choice.title)
             {
                 #expect(russian(choice.title) == Self.choiceRussian[choice.title], "\(spec.id): \(choice.title)")
@@ -178,8 +180,8 @@ struct OptionTableTests {
     /// Reads the compiled catalog, which hosted test runs do not resolve.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
     func aReusedLabelShowsPlainEnglish() {
-        #expect(loc("Down (speed)") == "Down")
-        #expect(loc("Up (speed)") == "Up")
+        #expect(loc("Down (speed)") == "Download")
+        #expect(loc("Up (speed)") == "Upload")
         #expect(loc("Medium (size)") == "Medium")
         #expect(loc("Running (containers)") == "Running")
         #expect(loc("Timeout (ping)") == "Timeout")
@@ -223,7 +225,7 @@ struct OptionTableTests {
 
     @Test func advancedRowsAreWhereTheDesignPutsThem() {
         let modules = Set(ModuleOptionSpec.all.filter(\.isAdvanced).compactMap(\.module))
-        #expect(modules == [.cpu, .sensors, .wifi])
+        #expect(modules == [.cpu, .date, .memory, .sensors, .wifi])
     }
 }
 
@@ -315,7 +317,8 @@ struct ItemOptionTests {
         #expect(ItemContent.overview(monitor, options: [:]).figure == "— —")
         let oneOnly = [ItemOption.showsMemory: "false"]
         #expect(ItemContent.overview(monitor, options: oneOnly).figure == "—")
-        #expect(ItemContent.overview(monitor, options: oneOnly).template == "100%")
+        // The template keeps room for the glyph that says whose number it is.
+        #expect(ItemContent.overview(monitor, options: oneOnly).template == "\u{E000}100%")
         let nothing = [ItemOption.showsCPU: "false", ItemOption.showsMemory: "false"]
         #expect(ItemContent.overview(monitor, options: nothing).figure == "—")
     }
@@ -388,17 +391,6 @@ struct ItemOptionTests {
     }
 }
 
-struct RareOptionCountTests {
-    /// CI's SwiftPM build does not compile the String Catalog, so plural forms exist only locally.
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
-    func oneRareOptionIsSingular() {
-        AppLocalization.$override.withValue(.english) {
-            #expect(loc("\(1) rarely needed options") == "1 rarely needed option")
-            #expect(loc("\(2) rarely needed options") == "2 rarely needed options")
-        }
-    }
-}
-
 /// Pixel snapshots depend on the exact macOS and Xcode version, so they run locally only.
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
@@ -461,6 +453,22 @@ struct ModuleOptionSnapshotTests {
     @Test(arguments: [true, false])
     func date(dark: Bool) {
         snapshot(.date, height: 300, name: "date", dark: dark)
+    }
+
+    /// Choosing the custom format opens the pattern field with what it writes today.
+    @Test(arguments: [true, false])
+    func dateCustomFormat(dark: Bool) {
+        let store = store()
+        store.update { $0.update(.date) { $0.options[ItemOption.dateFigure] = DateFigure.custom.rawValue } }
+        let view = Form {
+            ModuleOptionRows(
+                module: .date, store: store, showsAdvanced: false,
+                exampleDate: Date(timeIntervalSince1970: 1_790_596_800)
+            )
+        }
+        .formStyle(.grouped)
+        .frame(width: 620, height: 340)
+        snapshotPanel(view, name: "date-custom", dark: dark)
     }
 
     @Test(arguments: [true, false])

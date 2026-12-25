@@ -164,7 +164,12 @@ struct WidgetChecking: View {
     let tint: Color
 
     var body: some View {
-        WidgetEmptyState(symbol: symbol, title: loc("Checking…"), tint: tint)
+        WidgetEmptyState(
+            symbol: symbol,
+            title: loc("Loading…"),
+            detail: loc("If this stays, open GlassWork"),
+            tint: tint
+        )
     }
 }
 
@@ -196,10 +201,16 @@ struct WidgetFact: View {
     }
 }
 
-/// `▲ 15% vs average`: more than usual is orange, less is green.
+/// `▲ 15% more than usual`: more than usual is orange, less is green.
 struct WidgetChange: View {
     let change: Double
     let text: String
+
+    /// The change against the average, in words.
+    static func againstUsual(_ change: Double) -> String {
+        let share = Format.percent(abs(change))
+        return change >= 0 ? loc("\(share) more than usual") : loc("\(share) less than usual")
+    }
 
     var body: some View {
         Label {

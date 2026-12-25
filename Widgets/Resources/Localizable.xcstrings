@@ -171,13 +171,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps history period"
+            "value" : "Apps graph covers"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Период графика приложений"
+            "value" : "За какое время график приложений"
           }
         }
       }
@@ -205,13 +205,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps: CPU column"
+            "value" : "Apps: show CPU use"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения: столбец CPU"
+            "value" : "Приложения: показывать нагрузку на процессор"
           }
         }
       }
@@ -222,13 +222,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps: history column"
+            "value" : "Apps: show usage graph"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения: столбец графика"
+            "value" : "Приложения: показывать график нагрузки"
           }
         }
       }
@@ -239,13 +239,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps: memory column"
+            "value" : "Apps: show memory use"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения: столбец памяти"
+            "value" : "Приложения: показывать занятую память"
           }
         }
       }
@@ -296,7 +296,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средняя температура CPU"
+            "value" : "Средняя температура процессора"
           }
         }
       }
@@ -313,7 +313,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средняя температура GPU"
+            "value" : "Средняя температура видеокарты"
           }
         }
       }
@@ -324,13 +324,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Average SoC"
+            "value" : "Average chip"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средняя температура SoC"
+            "value" : "Средняя температура чипа"
           }
         }
       }
@@ -347,7 +347,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По загрузке CPU"
+            "value" : "По загрузке процессора"
           }
         }
       }
@@ -912,7 +912,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Самое горячее ядро CPU"
+            "value" : "Самое горячее ядро процессора"
           }
         }
       }
@@ -1086,13 +1086,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No metrics selected"
+            "value" : "Nothing chosen to show"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не выбраны показатели"
+            "value" : "Нечего показывать: ничего не выбрано"
           }
         }
       }
@@ -1451,7 +1451,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать графический процессор"
+            "value" : "Показывать видеокарту"
           }
         }
       }
@@ -1462,13 +1462,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show battery health"
+            "value" : "Show battery wear"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать состояние аккумулятора"
+            "value" : "Показывать износ аккумулятора"
           }
         }
       }
@@ -1479,13 +1479,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show battery state"
+            "value" : "Show whether it is charging"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать состояние зарядки"
+            "value" : "Показывать, идёт ли зарядка"
           }
         }
       }
@@ -1614,13 +1614,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Task filter"
+            "value" : "Reminder filter"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Фильтр задач"
+            "value" : "Фильтр напоминаний"
           }
         }
       }
@@ -1896,13 +1896,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widget tasks"
+            "value" : "Widget reminders"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Задачи виджета"
+            "value" : "Напоминания в виджете"
           }
         }
       }

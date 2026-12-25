@@ -65,7 +65,7 @@ extension OverviewReadings {
 
     var networkText: String {
         guard let download, let upload else { return collecting }
-        return "↓ \(Format.rate(download))  ↑ \(Format.rate(upload))"
+        return "↓ \(LocalizedFormat.rate(download, style: .precise))  ↑ \(LocalizedFormat.rate(upload, style: .precise))"
     }
 
     var batteryText: String? {
@@ -168,18 +168,18 @@ struct OverviewPage: View {
                 title: loc("Download"),
                 color: Palette.teal,
                 points: readings.downloadPoints,
-                axisFormat: { "↓ \(Format.rate($0))" }
+                axisFormat: { "↓ \(LocalizedFormat.rate($0))" }
             ) {
-                Format.rate($0, style: .precise)
+                LocalizedFormat.rate($0, style: .precise)
             },
             ChartSeries(
                 id: "upload",
                 title: loc("Upload"),
                 color: Palette.blue,
                 points: readings.uploadPoints,
-                axisFormat: { "↑ \(Format.rate($0))" }
+                axisFormat: { "↑ \(LocalizedFormat.rate($0))" }
             ) {
-                Format.rate($0, style: .precise)
+                LocalizedFormat.rate($0, style: .precise)
             },
         ]
     }

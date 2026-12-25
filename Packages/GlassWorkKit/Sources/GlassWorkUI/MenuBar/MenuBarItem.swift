@@ -98,6 +98,8 @@ public struct ItemContent {
     public var prefix: String?
     /// Replaces the module's short label in the Labelled style.
     public var label: String?
+    /// The figure with the glyph marks of `MenuBarArrowText`, drawn in the bar instead of `figure`.
+    var markedFigure: String?
     /// Drawn after the figure, in its own color.
     public var accent: ItemAccent?
     /// Graph points for modules that do not come from the system monitor.
@@ -126,7 +128,7 @@ public struct ItemContent {
     func format(_ value: Double) -> String {
         switch metric {
         case .cpu, .memory, .gpu: Format.percent(value)
-        case .download, .upload, .diskRead, .diskWrite: Format.rate(value)
+        case .download, .upload, .diskRead, .diskWrite: LocalizedFormat.rate(value)
         case .temperature: Format.temperature(value)
         default: "\(Int(value))"
         }
@@ -135,6 +137,13 @@ public struct ItemContent {
     /// How fast the fan glyph turns, from 0 (stopped) to 1.
     public var spin = 0.0
 
+    /// Gives the content its Labelled text, so the item can be measured without knowing the module.
+    mutating func nameLabel(_ module: ModuleID) {
+        if label == nil, !module.shortLabel.isEmpty {
+            label = module.shortLabel
+        }
+    }
+
     static func content(
         _ module: ModuleID,
         monitor: SystemMonitor,
@@ -142,6 +151,7 @@ public struct ItemContent {
         options: [String: String] = [:]
     ) -> ItemContent {
         var result = baseContent(module, monitor: monitor, style: style, options: options)
+        result.nameLabel(module)
         if HardwareDisplayOptions.modules.contains(module) {
             let display = HardwareDisplayOptions(options: options)
             if let period = display.period { result.graphSpan = period }
@@ -321,26 +331,34 @@ public struct MenuBarItemView: View {
     private let numbers: NumberStyle
     private let options: [String: String]
     private let monitor: SystemMonitor
+    /// As wide as what it shows now, so a preview lines up with the rows around it.
+    private let fitsContent: Bool
 
     public init(
         module: ModuleID,
         style: DisplayStyle,
         numbers: NumberStyle,
         options: [String: String] = [:],
-        monitor: SystemMonitor
+        monitor: SystemMonitor,
+        fitsContent: Bool = false
     ) {
         self.module = module
         self.style = style
         self.numbers = numbers
         self.options = options
         self.monitor = monitor
+        self.fitsContent = fitsContent
     }
 
     public var body: some View {
-        MenuBarItemPreview(
+        var content = ItemContent.content(module, monitor: monitor, style: numbers, options: options)
+        if fitsContent {
+            content.template = content.text(for: style)
+        }
+        return MenuBarItemPreview(
             module: module,
             style: style,
-            content: ItemContent.content(module, monitor: monitor, style: numbers, options: options),
+            content: content,
             numbers: numbers,
             monitor: monitor
         )
@@ -390,7 +408,7 @@ public struct MenuBarItemView: View {
                 16 + graphGap + graph + padding
             }
         case .graphAndFigure: graph + graphGap + text + padding
-        case .labelled: 8 + 4 + text + padding
+        case .labelled: (content.label.map { MenuBarItemRenderer.labelWidth($0) + 4 } ?? 0) + text + padding
         }
     }
 }
