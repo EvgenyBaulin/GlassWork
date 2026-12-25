@@ -87,7 +87,7 @@ struct IslandPresentation {
             }
         case .network(.wifiLost): loc("Wi-Fi")
         case .network(.vpnOff): loc("VPN")
-        case .network(.pingRecovered): loc("Ping")
+        case .network(.pingRecovered): loc("Internet")
         case .network(.trafficPaused): loc("Paused")
         case .network(.trafficResumed): loc("Resumed")
         case let .build(reading): buildName(reading) ?? loc("Build")
@@ -115,7 +115,7 @@ struct IslandPresentation {
             }
         case .network(.wifiLost): loc("Wi-Fi lost")
         case .network(.vpnOff): loc("VPN disconnected")
-        case .network(.pingRecovered): loc("Ping back to normal")
+        case .network(.pingRecovered): loc("Internet response is back to normal")
         case .network(.trafficPaused): loc("Traffic paused")
         case .network(.trafficResumed): loc("Traffic resumed")
         case let .build(reading): buildTitle(reading)

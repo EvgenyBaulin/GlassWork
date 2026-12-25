@@ -33,7 +33,8 @@ struct BatterySnapshotTests {
                     monitor: SystemMonitor()
                 )
                 renderer.appearance = appearance
-                let content = ItemContent.battery(state.sample, style: .compact, options: [:])
+                var content = ItemContent.battery(state.sample, style: .compact, options: [:])
+                content.nameLabel(.battery)
                 let width = MenuBarItemView.width(content, style: style)
                 let size = CGSize(width: width, height: 24)
                 let view = NSImageView(frame: CGRect(origin: .zero, size: size))

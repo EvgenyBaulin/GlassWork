@@ -148,6 +148,7 @@ struct DockItemsView: View {
             .help(folder.name)
         case let .widget(module):
             WidgetTile(module: module, size: Self.tile, monitor: monitor, click: {}, hold: {})
+                .environment(\.showsSampleValues, true)
                 .help("\(module.title). \(module.dockClickTitle(store.settings.dock.cardOptions(for: module)))")
         case let .stack(stack):
             StackTile(stack: stack, files: [], size: Self.tile) {}

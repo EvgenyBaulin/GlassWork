@@ -177,6 +177,7 @@ enum SettingsPageSamples {
             } else {
                 ModuleOptionRows(module: module, store: store)
             }
+            ModuleScopeNote(module: module)
         }
         .formStyle(.grouped)
         .settingsSectionsInForm()
@@ -185,7 +186,8 @@ enum SettingsPageSamples {
     @ViewBuilder
     private static func moduleSections(_ module: ModuleID, store: SettingsStore, monitor: SystemMonitor) -> some View {
         switch module {
-        case .calendar, .endsIn: CalendarChoiceSection(agenda: monitor.agenda, store: store)
+        case .calendar, .endsIn:
+            CalendarChoiceSection(agenda: monitor.agenda, store: store, showsScopeNote: false)
         case .todos: TodoListSection(agenda: monitor.agenda, store: store)
         case .weather: WeatherSettingsSection(store: store, weather: monitor.weather)
         case .worldClocks: WorldClockSettingsSection(store: store, everyday: monitor.everyday)

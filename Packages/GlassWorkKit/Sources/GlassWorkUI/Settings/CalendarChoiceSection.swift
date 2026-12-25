@@ -6,10 +6,13 @@ import SwiftUI
 public struct CalendarChoiceSection: View {
     private let agenda: AgendaStore
     private let store: SettingsStore
+    private let showsScopeNote: Bool
 
-    public init(agenda: AgendaStore, store: SettingsStore) {
+    /// A module page passes false and puts `ModuleScopeNote` at its bottom, under its other sections.
+    public init(agenda: AgendaStore, store: SettingsStore, showsScopeNote: Bool = true) {
         self.agenda = agenda
         self.store = store
+        self.showsScopeNote = showsScopeNote
     }
 
     public var body: some View {
@@ -20,7 +23,8 @@ public struct CalendarChoiceSection: View {
                 get: { store.settings.module(.calendar)?.options ?? [:] },
                 set: { value in store.update { $0.update(.calendar) { $0.options = value } } }
             ),
-            request: requestAccess
+            request: requestAccess,
+            showsScopeNote: showsScopeNote
         )
     }
 
@@ -43,6 +47,7 @@ struct CalendarSettingsContent: View {
     let calendars: [CalendarChoice]
     @Binding var values: [String: String]
     var request: () -> Void = {}
+    var showsScopeNote = true
 
     private var options: CalendarOptions { CalendarOptions(options: values) }
 
@@ -89,8 +94,9 @@ struct CalendarSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show video-call link"), key: "showCallLink", fallback: true)
             }
-            Text(loc("These settings apply to all calendar views."))
-                .font(.caption).foregroundStyle(.secondary)
+            if showsScopeNote {
+                CalendarScopeText()
+            }
         }
     }
 
@@ -99,6 +105,30 @@ struct CalendarSettingsContent: View {
             get: { values.flag(key, default: fallback) },
             set: { values[key] = String($0) }
         ))
+    }
+}
+
+private struct CalendarScopeText: View {
+    var body: some View {
+        Text(loc("These settings apply to all calendar views."))
+            .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+/// The last section of a module page whose settings are shared by every view: Calendar and Ends In.
+public struct ModuleScopeNote: View {
+    private let module: ModuleID
+
+    public init(module: ModuleID) {
+        self.module = module
+    }
+
+    public var body: some View {
+        if module == .calendar || module == .endsIn {
+            Section {
+                CalendarScopeText()
+            }
+        }
     }
 }
 

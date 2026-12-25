@@ -212,7 +212,7 @@ public extension ModuleID {
         }
     }
 
-    /// Short label for the Labelled style, shown in tiny vertical capitals.
+    /// Short label for the Labelled style, small capitals on one line before the figure.
     var shortLabel: String {
         switch self {
         case .updates: loc("short.updates")

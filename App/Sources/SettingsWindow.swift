@@ -405,6 +405,7 @@ struct ModulePane: View {
             if module == .vpn, let netGuard = monitor.netGuard {
                 Section { LiveNetworkProtectionRow(controller: netGuard) }
             }
+            ModuleScopeNote(module: module)
         }
         .formStyle(.grouped)
         .settingsSectionsInForm()

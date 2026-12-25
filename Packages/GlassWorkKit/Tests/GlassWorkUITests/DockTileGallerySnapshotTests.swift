@@ -23,7 +23,7 @@ struct DockTileCoverageTests {
     }
 }
 
-/// Every Dock widget's tile on one sheet, with nothing read yet.
+/// Every Dock widget's tile on one sheet, as a gallery shows them with nothing read yet.
 @MainActor
 @Suite(.enabled(if: Coverage.snapshotsAreOn))
 struct DockTileGallerySnapshotTests {
@@ -58,6 +58,7 @@ struct DockTileGallerySnapshotTests {
                 .frame(width: CGFloat(columns) * 86 + 14, alignment: .leading)
                 .environment(\.locale, Coverage.locale(language))
                 .environment(\.hardware, .all)
+                .environment(\.showsSampleValues, true)
                 snapshotPanel(view, name: "tiles-\(Coverage.suffix(language))", dark: dark)
             }
         }
