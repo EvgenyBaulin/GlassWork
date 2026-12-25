@@ -43,7 +43,7 @@ struct FanCurvesForm: View {
     var body: some View {
         SettingsPageScroll {
             SettingsCard { header }
-            SettingsGroup(loc("Presets")) { presets }
+            SettingsGroup(loc("Modes")) { presets }
             SettingsCard { editor.padding(.vertical, 10) }
             SettingsGroup(loc("Points")) {
                 FanPointsTable(
@@ -57,7 +57,7 @@ struct FanCurvesForm: View {
                 .padding(.vertical, 8)
             }
             SettingsGroup(loc("Smoothing")) {
-                Label(loc("Hysteresis 3 °C · 5 s rolling average · at most 300 rpm/s"), systemImage: "info.circle")
+                Label(loc("Speed changes smoothly, without jumps"), systemImage: "info.circle")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
@@ -66,7 +66,7 @@ struct FanCurvesForm: View {
             FanPowerRulesSection(control: control, isOnAC: isOnAC)
         }
         .disabled(!control.canControl)
-        .alert(naming == .rename ? loc("Rename curve") : loc("Save curve as"), isPresented: isNaming) {
+        .alert(naming == .rename ? loc("Rename mode") : loc("Save mode as"), isPresented: isNaming) {
             TextField(loc("Name"), text: $newName)
             Button(loc("Save")) { commitName() }
             Button(loc("Cancel"), role: .cancel) {}
@@ -80,14 +80,14 @@ struct FanCurvesForm: View {
             }
             Button(loc("Cancel"), role: .cancel) {}
         } message: {
-            Text(loc("Anything that uses this curve switches to Balanced."))
+            Text(loc("Anything that uses this mode switches to Balanced."))
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(loc("Curve sensor")) {
-                Picker(loc("Curve sensor"), selection: sensor) {
+            SettingsRow(loc("Temperature sensor")) {
+                Picker(loc("Temperature sensor"), selection: sensor) {
                     ForEach(
                         [SensorChoice.averageCPU, .hottestCPU, .averageGPU, .averageSoC],
                         id: \.self
@@ -104,7 +104,7 @@ struct FanCurvesForm: View {
                 .labelsHidden()
             }
             SettingsDivider()
-            SettingsToggleRow(loc("Separate curve per fan"), isOn: separateCurves)
+            SettingsToggleRow(loc("Separate settings for each fan"), isOn: separateCurves)
             if settings.separateCurves, fans.count > 1 {
                 SettingsDivider()
                 SettingsRow(loc("Editing fan")) {
@@ -120,8 +120,8 @@ struct FanCurvesForm: View {
 
     private var presets: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(loc("Curve")) {
-                Picker(loc("Curve"), selection: preset) {
+            SettingsRow(loc("Mode")) {
+                Picker(loc("Mode"), selection: preset) {
                     ForEach(settings.presets) { Text($0.title).tag($0.id) }
                 }
                 .labelsHidden()
@@ -161,7 +161,7 @@ struct FanCurvesForm: View {
                     selection: $selection
                 ) { apply($0) }
                 if !control.canControl {
-                    Label(loc("Enable fan control to edit curves"), systemImage: "lock.fill")
+                    Label(loc("Turn on fan control to change modes"), systemImage: "lock.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .padding(8)
                         .background(.regularMaterial, in: .rect(cornerRadius: 8))
@@ -369,7 +369,7 @@ struct FanHandOverSection: View {
                         Text(Format.temperature(settings.handOverCelsius))
                     }
                 }
-                Text(loc("The curve takes over again \(Format.temperature(FanHandOver.band)) above this."))
+                Text(loc("“By temperature” takes over again \(Format.temperature(FanHandOver.band)) above this."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .padding(.bottom, 8)
@@ -389,7 +389,7 @@ struct FanPowerRulesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             SettingsGroup(loc("Power rules")) {
-                SettingsToggleRow(loc("Use a different curve on battery"), isOn: Binding(
+                SettingsToggleRow(loc("Use a different mode on battery"), isOn: Binding(
                     get: { rules.isEnabled },
                     set: { value in control.updateSettings { $0.powerRules.isEnabled = value } }
                 ))
@@ -413,7 +413,7 @@ struct FanPowerRulesSection: View {
     }
 
     private var footer: String {
-        guard rules.isEnabled else { return loc("Off: the selected curve is used on any power source.") }
+        guard rules.isEnabled else { return loc("Off: the selected mode is used on any power source.") }
         let id = isOnAC ? rules.adapterPresetID : rules.batteryPresetID
         let title = control.settings.preset(id).title
         return isOnAC ? loc("Now on power adapter → \(title)") : loc("Now on battery → \(title)")

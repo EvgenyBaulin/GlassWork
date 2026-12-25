@@ -114,6 +114,9 @@ struct EndpointsTileFace: View {
             } else {
                 Text(loc("all up"))
                     .font(.system(size: 7.5 * unit, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 4 * unit)
                     .foregroundStyle(model.total == 0 ? DockUtilityInk.secondary : Palette.green.asText)
                     .padding(.top, 41 * unit)
             }

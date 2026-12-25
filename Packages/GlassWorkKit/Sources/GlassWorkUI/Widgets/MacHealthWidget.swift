@@ -18,13 +18,22 @@ struct MacHealthWidget: View {
         report.needsAttention ? .elevated : .normal
     }
 
+    /// Health is only claimed once the first full sample is in.
+    private var hasSample: Bool {
+        snapshot.memory != nil && !snapshot.volumes.isEmpty
+    }
+
     var body: some View {
         let report = report
-        switch size {
-        case .small: small(report)
-        case .medium: medium(report)
-        case .large: large(report)
-        case .extraLarge: extraLarge(report)
+        if !hasSample {
+            WidgetChecking(symbol: "waveform.path.ecg", tint: Palette.gray)
+        } else {
+            switch size {
+            case .small: small(report)
+            case .medium: medium(report)
+            case .large: large(report)
+            case .extraLarge: extraLarge(report)
+            }
         }
     }
 
@@ -73,9 +82,9 @@ struct MacHealthWidget: View {
                         Text(text(check, compact: true).name).font(.system(size: 11)).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
-                        // Heat and memory answer in words, which need the room the indicator would take.
+                        // Words and the long swap label need the room the indicator would take.
                         let inWords = check.kind == .heat || check.kind == .memory
-                        if !inWords {
+                        if !inWords, check.kind != .swap {
                             HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
                         }
                         value(check, size: 11, compact: true)
@@ -99,7 +108,7 @@ struct MacHealthWidget: View {
                     Spacer(minLength: 0)
                     Text(
                         report.advice.contains(.restart)
-                            ? loc("Restart to clear swap and memory")
+                            ? loc("Restart to free up memory")
                             : loc("Last restart: \(LocalizedFormat.date(boot, template: "EEEE"))")
                     )
                     .font(.system(size: 11))
@@ -215,8 +224,8 @@ struct MacHealthWidget: View {
             if snapshot.displayOptions(.memory).showsHistory {
                 Text(
                     (snapshot.displayOptions(.memory).period
-                        .map { loc("Memory pressure · last \(Int($0 / 60)) min") } ??
-                        loc("Memory pressure · last hour"))
+                        .map { loc("Memory · last \(Int($0 / 60)) min") } ??
+                        loc("Memory · last hour"))
                         .uppercased()
                 )
                 .font(.system(size: 10.5, weight: .semibold))
@@ -331,7 +340,7 @@ struct MacHealthWidget: View {
         switch kind {
         case .heat: loc("heat")
         case .memory: loc("memory")
-        case .swap: loc("swap")
+        case .swap: loc("memory on disk")
         case .disk: loc("disk space")
         case .battery: loc("battery health")
         case .timeMachine: loc("backups")
@@ -360,6 +369,14 @@ struct UptimeWidget: View {
     let now: Date
 
     var body: some View {
+        if snapshot.bootTime == nil, snapshot.memory == nil {
+            WidgetChecking(symbol: "clock", tint: Palette.gray)
+        } else {
+            figures
+        }
+    }
+
+    private var figures: some View {
         VStack(alignment: .leading, spacing: 8) {
             UptimeTitle(text: loc("Running smoothly"))
             if let boot = snapshot.bootTime {
@@ -370,7 +387,7 @@ struct UptimeWidget: View {
             if let memory = snapshot.memory {
                 InfoRow(title: loc("Memory"), value: Format.percent(memory.usedShare))
                 if snapshot.displayOptions(.memory).values.flag(ItemOption.showsSwap, default: true) { InfoRow(
-                    title: loc("Swap used"),
+                    title: loc("Memory on disk"),
                     value: LocalizedFormat.bytes(Double(memory.swapUsed))
                 ) }
             }

@@ -40,8 +40,8 @@ struct GitHubCard: View {
         switch model.state {
         case .notInstalled:
             problem(
-                title: loc("GitHub CLI not found"),
-                message: loc("Install and sign in with gh; GlassWork never stores tokens."),
+                title: loc("GitHub CLI is not on this Mac"),
+                message: loc("For programmers. You can remove this tile from the Dock."),
                 command: Self.installCommand
             )
         case .notSignedIn:

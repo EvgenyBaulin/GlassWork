@@ -118,3 +118,17 @@ struct PanelMessage: View {
         .padding(.vertical, 18)
     }
 }
+
+/// Turns off a developer item whose tool is not on this Mac, for those who never meant to have it.
+struct TurnOffItemButton: View {
+    let module: ModuleID
+    @Environment(\.panelActions) private var actions
+
+    var body: some View {
+        Button(loc("Turn off")) {
+            actions.updateSettings { $0.update(module) { $0.mode = .off } }
+        }
+        .buttonStyle(.bordered)
+        .frame(maxWidth: .infinity)
+    }
+}

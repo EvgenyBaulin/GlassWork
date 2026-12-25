@@ -63,7 +63,7 @@ struct DockSystemTileLook {
             return DockSystemTileLook(
                 symbol: symbol,
                 tint: activity == .idle ? module.tint : Palette.orange,
-                caption: DockSystemText.caption(activity)
+                caption: activity == .idle ? loc("Off (tile)") : DockSystemText.caption(activity)
             )
         default:
             return nil

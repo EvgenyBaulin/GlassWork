@@ -57,7 +57,7 @@ public struct FanTooltipContext: Equatable, Sendable {
     var title: String {
         let label = switch mode {
         case .auto: loc("Auto")
-        case .curve: loc("Curve: \(presetName)")
+        case .curve: loc("By temperature: \(presetName)")
         case .max: loc("Max")
         case .custom: loc("Custom")
         }
@@ -86,7 +86,7 @@ extension ItemTooltip {
             lines.append(loc("min \(Format.rpm(range.lowerBound)) · max \(Format.rpm(range.upperBound)) (last hour)"))
         }
         if let averageCPU {
-            lines.append(loc("avg CPU \(Format.temperature(averageCPU))"))
+            lines.append(loc("Average CPU temperature \(Format.temperature(averageCPU))"))
         }
         return lines.joined(separator: "\n")
     }

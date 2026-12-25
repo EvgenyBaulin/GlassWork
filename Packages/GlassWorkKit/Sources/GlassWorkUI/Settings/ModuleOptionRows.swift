@@ -8,13 +8,17 @@ public struct ModuleOptionRows: View {
     @State private var showsAdvanced: Bool
     @Environment(\.settingsHighlight) private var highlight
 
+    /// The day the custom date format is shown with; fixed by tests.
+    private let exampleDate: Date
+
     public init(module: ModuleID, store: SettingsStore) {
         self.init(module: module, store: store, showsAdvanced: false)
     }
 
-    init(module: ModuleID, store: SettingsStore, showsAdvanced: Bool) {
+    init(module: ModuleID, store: SettingsStore, showsAdvanced: Bool, exampleDate: Date = Date()) {
         self.module = module
         self.store = store
+        self.exampleDate = exampleDate
         _showsAdvanced = State(initialValue: showsAdvanced)
     }
 
@@ -36,7 +40,8 @@ public struct ModuleOptionRows: View {
         let main = rows.filter { !$0.isAdvanced }
         let advanced = rows.filter(\.isAdvanced)
         if !main.isEmpty {
-            Section(loc("Options")) {
+            // No heading: "Settings" on a settings page says nothing.
+            Section {
                 ForEach(main) { OptionRow(spec: $0, store: store) }
             }
         }
@@ -47,13 +52,16 @@ public struct ModuleOptionRows: View {
             Section {
                 DisclosureGroup(isExpanded: advancedIsOpen(advanced)) {
                     ForEach(advanced) { OptionRow(spec: $0, store: store) }
-                } label: {
-                    HStack(spacing: 8) {
-                        Text(loc("Advanced")).font(.system(size: 13, weight: .semibold))
-                        Text(loc("\(advanced.count) rarely needed options"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
+                    if usesCustomDate {
+                        LabeledContent(loc("Example")) {
+                            Text(
+                                verbatim: DateItemText(options: store.settings.module(.date)?.options ?? [:])
+                                    .text(for: exampleDate)
+                            )
+                        }
                     }
+                } label: {
+                    AdvancedLabel()
                 }
             }
         }
@@ -64,9 +72,15 @@ private extension ModuleOptionRows {
     /// A search result inside Advanced has to be seen, so it opens the section.
     func advancedIsOpen(_ rows: [ModuleOptionSpec]) -> Binding<Bool> {
         Binding(
-            get: { showsAdvanced || rows.contains { $0.id == highlight } },
+            get: { showsAdvanced || usesCustomDate || rows.contains { $0.id == highlight } },
             set: { showsAdvanced = $0 }
         )
+    }
+
+    /// The pattern is what "Custom" means, so choosing it shows the field and what it writes.
+    var usesCustomDate: Bool {
+        module == .date
+            && store.settings.module(.date)?.options[ItemOption.dateFigure] == DateFigure.custom.rawValue
     }
 }
 
@@ -205,9 +219,12 @@ struct OptionRow: View {
         case let .text(placeholder):
             LabeledContent(spec.localizedTitle) {
                 TextField("", text: value, prompt: Text(verbatim: placeholder))
-                    .font(.system(size: 12, design: .monospaced))
-                    .multilineTextAlignment(.trailing)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 200)
             }
+            // The border needs room, or the first row of a disclosure group cuts it.
+            .padding(.vertical, 2)
         }
     }
 
@@ -232,6 +249,9 @@ struct OptionRow: View {
     }
 
     private func unitText(_ unit: String) -> String {
+        if unit == "characters" {
+            return loc("\(Int(value.wrappedValue) ?? 0) characters")
+        }
         let shown = unit == "min" || unit == "ms" ? loc(String.LocalizationValue(unit)) : unit
         return shown.isEmpty ? value.wrappedValue : "\(value.wrappedValue) \(shown)"
     }

@@ -355,6 +355,7 @@ struct WidgetTile: View {
     @State private var press = DockPress()
     @Environment(\.panelActions) private var panelActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.showsSampleValues) private var showsSampleValues
 
     /// "3 files": the shelf says what it holds in words, as there is room for them.
     static func shelfCaption(_ count: Int) -> String {
@@ -370,9 +371,29 @@ struct WidgetTile: View {
         switch module {
         case .shelf: Self.shelfCaption(monitor.shelf.items.count)
         case .counter: String(CounterState(options: panelActions.moduleOptions(.counter)).value)
-        case .screenTime: ScreenTimeSummary(log: screenTimeLog ?? monitor.activity.screenTime, at: Date()).tileText
+        case .screenTime: screenTimeCaption
         case .breathe: loc("Breathe")
-        default: DockSystemTileLook.of(module, monitor: monitor)?.caption ?? content.figure
+        default: systemCaption ?? Self.shortened(content.figure)
+        }
+    }
+
+    private var screenTimeCaption: String {
+        let summary = ScreenTimeSummary(log: screenTimeLog ?? monitor.activity.screenTime, at: Date())
+        return showsSampleValues && !summary.hasData ? CompactDuration.localized(8100) : summary.tileText
+    }
+
+    /// What Sound and Mic & Camera say; a preview with nothing read yet shows an example level.
+    private var systemCaption: String? {
+        let caption = DockSystemTileLook.of(module, monitor: monitor)?.caption
+        return showsSampleValues && caption == "—" ? "62%" : caption
+    }
+
+    /// The menu bar's words that are too long for a tile.
+    private static func shortened(_ figure: String) -> String {
+        switch figure {
+        case loc("Off"): loc("Off (tile)")
+        case loc("No note"): loc("Empty")
+        default: figure
         }
     }
 
@@ -422,14 +443,19 @@ struct WidgetTile: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                    // Long words shrink before they reach the edges of the tile.
+                    .padding(.horizontal, size * 0.1)
             }
         }
     }
 
     var body: some View {
         let options = [.todos, .weather, .worldClocks].contains(module) ? panelActions.moduleOptions(module) : [:]
-        let content = ItemContent.content(module, monitor: monitor, style: .compact, options: options)
-        Button {
+        var content = ItemContent.content(module, monitor: monitor, style: .compact, options: options)
+        if showsSampleValues {
+            content.fillSample(module, numbers: .compact, isTile: true)
+        }
+        return Button {
             if press.released() {
                 click()
             }

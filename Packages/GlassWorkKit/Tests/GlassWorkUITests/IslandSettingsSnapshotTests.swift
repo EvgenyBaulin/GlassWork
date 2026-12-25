@@ -80,7 +80,7 @@ private func islandSettingsPage(
 ) -> some View {
     IslandSettingsContent(
         settings: .constant(settings), shelfIsOn: shelfIsOn,
-        showsAdvanced: advanced, showsCompactChoices: advanced
+        showsAdvanced: advanced
     )
     .padding(.horizontal, 24)
     .padding(.vertical, 16)

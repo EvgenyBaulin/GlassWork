@@ -86,7 +86,7 @@ struct ClipboardSettingsContent: View {
     private static let imageLimits = [1, 2, 5, 10]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             show
             data
             appearance
@@ -110,12 +110,14 @@ struct ClipboardSettingsContent: View {
     }
 
     private var data: some View {
-        SettingsGroup(loc("Data")) {
+        SettingsGroup(loc("History")) {
             SettingsToggleRow(loc("Keep a clipboard history"), isOn: $settings.isRecording)
             SettingsDivider()
             SettingsRow(loc("Keep for")) {
-                Stepper(value: $settings.retentionDays, in: 1 ... 365) {
-                    Text(loc("\(settings.retentionDays) days"))
+                // The value sits beside its stepper, not at the far side of the row.
+                HStack(spacing: 6) {
+                    Text(loc("\(settings.retentionDays) days")).monospacedDigit()
+                    Stepper(loc("Keep for"), value: $settings.retentionDays, in: 1 ... 365).labelsHidden()
                 }
             }
             SettingsDivider()
@@ -136,7 +138,7 @@ struct ClipboardSettingsContent: View {
     }
 
     private var appearance: some View {
-        SettingsGroup(loc("Appearance")) {
+        SettingsGroup(loc("Behaviour")) {
             SettingsToggleRow(loc("Show the last item in the menu bar"), isOn: $settings.showsLastItem)
             SettingsDivider()
             SettingsToggleRow(loc("Paste on click"), isOn: Binding(
@@ -181,20 +183,15 @@ struct ClipboardSettingsContent: View {
     }
 
     private var advanced: some View {
-        SettingsCard {
-            DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                VStack(alignment: .leading, spacing: 0) {
-                    kindRows
-                    HStack {
-                        TextField(loc("Bundle identifier"), text: $newApp).onSubmit(addTyped)
-                        Button(loc("Add"), action: addTyped).disabled(newApp.isEmpty)
-                    }
-                    .padding(.vertical, 6)
-                    Button(loc("Restore history defaults")) { settings = settings.restoringDefaults() }
-                        .padding(.bottom, 8)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(.vertical, 8)
+        AdvancedSettings(isExpanded: $showsAdvanced) {
+            kindRows
+            HStack {
+                TextField(loc("Bundle identifier"), text: $newApp).onSubmit(addTyped)
+                Button(loc("Add"), action: addTyped).disabled(newApp.isEmpty)
+            }
+            .padding(.vertical, 6)
+            Button(loc("Restore history defaults")) { settings = settings.restoringDefaults() }
+                .padding(.bottom, 8)
         }
     }
 

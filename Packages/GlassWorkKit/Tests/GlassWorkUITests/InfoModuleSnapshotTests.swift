@@ -184,7 +184,8 @@ struct InfoItemContentTests {
         let content = ItemContent.weather(weatherStore())
 
         #expect(content.symbol == "cloud.sun")
-        #expect(content.label == "MOS")
+        // The Labelled style says what the number is, not three letters of the city.
+        #expect(content.label == nil)
         #expect(!content.isDimmed)
     }
 

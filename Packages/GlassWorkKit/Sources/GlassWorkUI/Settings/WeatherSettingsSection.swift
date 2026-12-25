@@ -29,7 +29,7 @@ struct WeatherSettingsContent: View {
     @State private var results: [WeatherPlace] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 flag(loc("Feels like"), \.showsFeelsLike)
                 SettingsDivider()
@@ -41,12 +41,12 @@ struct WeatherSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Precipitation"), \.showsPrecipitation)
                 SettingsDivider()
-                count(loc("Hourly forecast"), selection: $settings.options.hours, choices: [3, 5, 6, 7, 12])
+                count(loc("Hours in the forecast"), selection: $settings.options.hours, choices: [3, 5, 6, 7, 12])
                 SettingsDivider()
-                count(loc("Daily forecast"), selection: $settings.options.days, choices: [3, 5, 7])
+                count(loc("Days in the forecast"), selection: $settings.options.days, choices: [3, 5, 7])
             }
-            SettingsGroup(loc("Data")) {
-                SettingsToggleRow(loc("Use current location"), isOn: $settings.useCurrentLocation)
+            SettingsGroup(loc("Source")) {
+                SettingsToggleRow(loc("Find my city automatically"), isOn: $settings.useCurrentLocation)
                 if locationStatus == .denied {
                     SettingsRow(
                         loc("Location access is off"),
@@ -54,7 +54,7 @@ struct WeatherSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                TextField(loc("Search for a city"), text: $query)
+                TextField(loc("Search for a city"), text: $query, prompt: Text(loc("For example, Kazan")))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(loc("Search for a city"))
                     .padding(.vertical, 6)
@@ -90,7 +90,7 @@ struct WeatherSettingsContent: View {
             SettingsGroup(loc("Appearance")) {
                 SettingsRow(loc("Temperature")) {
                     SettingsPopUp([
-                        ("shared", loc("Use sensor unit")), ("system", loc("System")),
+                        ("shared", loc("Same as General settings")), ("system", loc("regional.system")),
                         ("celsius", "°C"), ("fahrenheit", "°F"),
                     ], selection: Binding(
                         get: { settings.options.temperature?.rawValue ?? "shared" },
@@ -100,7 +100,7 @@ struct WeatherSettingsContent: View {
                 SettingsDivider()
                 SettingsRow(loc("Wind speed")) {
                     SettingsPopUp([
-                        ("system", loc("System")), ("metresPerSecond", loc("m/s")),
+                        ("system", loc("regional.system")), ("metresPerSecond", loc("m/s")),
                         ("kilometresPerHour", loc("km/h")), ("milesPerHour", loc("mph")), ("knots", loc("knots")),
                     ], selection: Binding(
                         get: { settings.options.wind.rawValue },
@@ -117,22 +117,17 @@ struct WeatherSettingsContent: View {
                     ))
                 }
             }
-            SettingsCard {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingsRow(loc("Refresh every")) {
-                            Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
-                                ForEach(WeatherSettings.refreshChoices, id: \.self) {
-                                    Text(loc("\($0) minutes")).tag($0)
-                                }
-                            }.labelsHidden().fixedSize()
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                SettingsRow(loc("Refresh every")) {
+                    Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
+                        ForEach(WeatherSettings.refreshChoices, id: \.self) {
+                            Text(loc("\($0) minutes")).tag($0)
                         }
-                        SettingsNote(loc("Your location is used only to ask Open-Meteo for the forecast."))
-                        Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
-                            .padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 8)
+                    }.labelsHidden().fixedSize()
+                }
+                SettingsNote(loc("Your location is used only to ask Open-Meteo for the forecast."))
+                Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
+                    .padding(.bottom, 8)
             }
         }
     }
@@ -144,7 +139,7 @@ struct WeatherSettingsContent: View {
     private func count(_ title: String, selection: Binding<Int>, choices: [Int]) -> some View {
         SettingsRow(title) {
             Picker(title, selection: selection) {
-                Text(loc("Automatic")).tag(-1)
+                Text(loc("As many as fit")).tag(-1)
                 Text(loc("Hide")).tag(0)
                 ForEach(choices, id: \.self) { Text(String($0)).tag($0) }
             }.labelsHidden().fixedSize()

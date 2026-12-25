@@ -214,11 +214,16 @@ struct PanelFrame<Content: View>: View {
                 Button(footerTitle, action: footerAction)
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer()
-            Button(loc("Settings…")) { actions.openSettings(module) }
+            // "Settings" alone would read the same as the system-settings link on the left.
+            Button(loc("Module settings…")) { actions.openSettings(module) }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
         }
         .font(.system(size: 12))
     }

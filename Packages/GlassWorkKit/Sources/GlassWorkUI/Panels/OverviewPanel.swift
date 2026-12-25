@@ -60,7 +60,7 @@ struct OverviewPanelContent: View {
             Divider()
             VStack(alignment: .leading, spacing: 9) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(loc("Top processes")).font(.system(size: 12, weight: .semibold))
+                    Text(loc("Busiest right now")).font(.system(size: 12, weight: .semibold))
                     Spacer()
                     Text(loc("CPU · Memory")).font(.system(size: 11)).foregroundStyle(.tertiary)
                 }

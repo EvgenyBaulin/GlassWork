@@ -11,7 +11,7 @@ struct TodoSettingsContent: View {
     private var options: TodoOptions { TodoOptions(options: values) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 choice(loc("Default filter"), key: ItemOption.todoDefaultFilter, fallback: "all", choices: [
                     ("all", loc("All")), ("today", loc("Today")), ("overdue", loc("Overdue")),
@@ -29,7 +29,7 @@ struct TodoSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Include items without a date"), key: ItemOption.todoIncludesUndated)
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 if access == .granted {
                     if lists.isEmpty { SettingsRow(loc("No reminder lists available")) }
                     ForEach(lists) { list in
@@ -71,23 +71,18 @@ struct TodoSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show priority"), key: "todoShowPriority")
             }
-            SettingsCard {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        choice(loc("Completed items"), key: ItemOption.todoCompleted, fallback: "hide", choices: [
-                            ("hide", loc("Hide at once")), ("day", loc("Hide after 1 day")),
-                            ("week", loc("Hide after 1 week")),
-                        ])
-                        choice(loc("Count in the menu bar"), key: ItemOption.todoCountMode, fallback: "open", choices: [
-                            ("open", loc("Open items")), ("dueToday", loc("Due today")), ("overdue", loc("Overdue")),
-                        ])
-                        flag(loc("Hide when all are done"), key: ItemOption.hidesWhenDone)
-                        SettingsNote(loc("Flagged means high priority in Reminders."))
-                        SettingsNote(loc("Due-date horizons always include overdue items."))
-                        Button(loc("Restore task defaults")) { reset() }.padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 8)
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                choice(loc("Completed items"), key: ItemOption.todoCompleted, fallback: "hide", choices: [
+                    ("hide", loc("Hide at once")), ("day", loc("Hide after 1 day")),
+                    ("week", loc("Hide after 1 week")),
+                ])
+                choice(loc("Count in the menu bar"), key: ItemOption.todoCountMode, fallback: "open", choices: [
+                    ("open", loc("Open items")), ("dueToday", loc("Due today")), ("overdue", loc("Overdue")),
+                ])
+                flag(loc("Hide when all are done"), key: ItemOption.hidesWhenDone)
+                SettingsNote(loc("Flagged means high priority in Reminders."))
+                SettingsNote(loc("Due-date horizons always include overdue items."))
+                Button(loc("Restore task defaults")) { reset() }.padding(.bottom, 8)
             }
             Text(loc("These settings apply to all task views."))
                 .font(.caption).foregroundStyle(.secondary)

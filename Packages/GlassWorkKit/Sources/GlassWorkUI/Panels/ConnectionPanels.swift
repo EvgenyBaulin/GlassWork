@@ -34,7 +34,7 @@ struct VPNPanel: View {
                 }
                 ReadOnlyNote(text: loc("GlassWork only shows status; it never connects or disconnects."))
             } else if reading == nil {
-                PanelMessage(symbol: "shield", title: loc("Checking…"))
+                PanelMessage(symbol: "shield", title: loc("Loading…"), detail: loc("This takes a few seconds."))
             } else {
                 PanelMessage(
                     symbol: "shield",
@@ -138,7 +138,7 @@ struct WiFiPanel: View {
             case .notConnected: PanelMessage(symbol: "wifi", title: loc("Not connected"))
             case .off: PanelMessage(symbol: "wifi.slash", title: loc("Wi-Fi is off"))
             case .noHardware: PanelMessage(symbol: "wifi.slash", title: loc("No Wi-Fi on this Mac"))
-            case nil: PanelMessage(symbol: "wifi", title: loc("Checking…"))
+            case nil: PanelMessage(symbol: "wifi", title: loc("Loading…"), detail: loc("This takes a few seconds."))
             }
             if ethernet?.isPrimary != true { ethernetRow }
         }
@@ -169,7 +169,7 @@ struct WiFiPanel: View {
                 Spacer()
                 quality(link.quality)
             }
-            Text(loc("Signal (RSSI)")).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(loc("Wi-Fi signal")).font(.system(size: 11)).foregroundStyle(.secondary)
         }
         VStack(spacing: 4) {
             InteractiveChart(
@@ -198,11 +198,13 @@ struct WiFiPanel: View {
                 ConnectionRow(title: loc("PHY mode"), value: standard)
             }
             ConnectionRow(title: loc("Tx rate"), value: loc("\(Int(link.transmitRate.rounded())) Mb/s"), isCode: true)
-            ConnectionRow(
-                title: loc("Noise · SNR"),
-                value: "\(DeveloperText.decibels(link.noise)) · \(loc("\(link.signalToNoise) dB"))",
-                isCode: true
-            )
+            if actions.moduleOptions(.wifi).flag(ItemOption.showsNoise, default: false) {
+                ConnectionRow(
+                    title: loc("Noise · SNR"),
+                    value: "\(DeveloperText.decibels(link.noise)) · \(loc("\(link.signalToNoise) dB"))",
+                    isCode: true
+                )
+            }
         }
         ReadOnlyNote(text: loc("The network name is never read, so no Location permission is needed."))
     }

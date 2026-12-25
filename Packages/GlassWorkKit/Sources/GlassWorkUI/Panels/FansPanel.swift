@@ -10,7 +10,7 @@ public extension FanMode {
     var title: String {
         switch self {
         case .auto: loc("Auto")
-        case .curve: loc("Curve")
+        case .curve: loc("By temperature")
         case .max: loc("Max")
         case .custom: loc("Custom")
         }
@@ -156,6 +156,8 @@ struct FansPanelContent: View {
                         .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.75))
                         .lineLimit(1)
+                        // A long name takes the room it needs, and the short ones give it up.
+                        .fixedSize()
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                         .background(
@@ -175,14 +177,14 @@ struct FansPanelContent: View {
     private var curveSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Picker(loc("Curve"), selection: Binding(
+                Picker(loc("Mode"), selection: Binding(
                     get: { control.settings.selectedPresetID },
                     set: { id in control.updateSettings { $0.selectPreset(id) } }
                 )) {
                     ForEach(control.settings.presets) { Text($0.title).tag($0.id) }
                 }
                 Spacer()
-                Button(loc("Edit curves…")) { actions.openFanCurves() }
+                Button(loc("Edit modes…")) { actions.openFanCurves() }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
             }
@@ -294,6 +296,10 @@ struct FanHelperCard: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(control.helperState == .needsApproval ? Self.ifRefused : Self.usuallyNotNeeded)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             action
         }
         .padding(10)
@@ -301,16 +307,27 @@ struct FanHelperCard: View {
         .background(.white.opacity(0.05), in: .rect(cornerRadius: 10))
     }
 
+    static var usuallyNotNeeded: String {
+        loc("""
+        You usually don't need this: the Mac runs its fans by itself. \
+        Turn it on if you want it quieter or cooler.
+        """)
+    }
+
+    static var ifRefused: String {
+        loc("If you say no, the Mac keeps running the fans itself.")
+    }
+
     private var explanation: String {
         switch control.helperState {
         case .needsApproval:
             loc("Allow GlassWork in System Settings › General › Login Items, then come back.")
         case let .failed(message):
-            loc("The helper could not be installed: \(message)")
+            loc("The helper program could not be installed: \(message)")
         default:
             loc("""
-            GlassWork installs a small helper (GlassWorkFanHelper) to change fan speed. \
-            macOS asks for an administrator password once. Reading speeds works without it.
+            To change the speed GlassWork adds a small helper program. \
+            macOS asks for your Mac password once. Viewing speeds works without it.
             """)
         }
     }
@@ -381,8 +398,10 @@ struct FanNoticeBanner: View {
     @ViewBuilder
     private var action: some View {
         if case let .failsafeMax(_, previous) = notice {
-            Button(previous == .curve ? loc("Back to Curve") : loc("Back to Custom")) { control.select(previous) }
-                .buttonStyle(.bordered)
+            Button(previous == .curve ? loc("Back to temperature mode") : loc("Back to Custom")) {
+                control.select(previous)
+            }
+            .buttonStyle(.bordered)
         } else {
             Button(loc("OK")) { control.dismissNotice() }.buttonStyle(.bordered)
         }

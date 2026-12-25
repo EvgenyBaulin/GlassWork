@@ -30,15 +30,15 @@ extension SettingsIndex {
             page(
                 "keepAwake.automatic",
                 "Turns on by itself",
-                "Включается сама",
+                "Включать автоматически",
                 .keepAwake,
                 ["Keep Awake"],
                 keywords: ["builds", "downloads", "agents", "apps", "сборка", "загрузки", "агенты", "приложения"]
             ),
             page(
                 "keepAwake.start",
-                "Keep awake for",
-                "Не спать в течение",
+                "Keep awake now",
+                "Не давать уснуть сейчас",
                 .keepAwake,
                 ["Keep Awake"],
                 keywords: ["duration", "minutes", "длительность", "минуты"]
@@ -126,7 +126,7 @@ extension SettingsIndex {
                 .shortcuts,
                 ["Shortcuts"]
             ),
-            page("shortcut.quickQuit", "Quit an app", "Завершить приложение", .shortcuts, ["Shortcuts"]),
+            page("shortcut.quickQuit", "Quit another app…", "Закрыть другое приложение…", .shortcuts, ["Shortcuts"]),
             page(
                 "general.log",
                 "Keep diagnostic log",
@@ -147,7 +147,7 @@ extension SettingsIndex {
             page(
                 "island.hover",
                 "Open the island",
-                "Открывать остров",
+                "Открывать островок",
                 .island,
                 ["Island", "Behaviour"]
             ),
@@ -160,8 +160,14 @@ extension SettingsIndex {
                 .island, ["Island", "Behaviour"], keywords: ["minutes", "минуты", "calendar", "календарь"]
             ),
             page(
-                "island.compact", "Events in the compact island", "События в компактном острове",
-                .island, ["Island", "Appearance"], keywords: ["labels", "подписи", "compact", "компактный"]
+                "island.compact", "Show in the compact island", "Показывать в свёрнутом островке",
+                .island, ["Island", "Advanced"], keywords: [
+                    "labels",
+                    "подписи",
+                    "compact",
+                    "компактный",
+                    "компактном острове",
+                ]
             ),
             page(
                 "island.hoverDelay", "Hover delay", "Задержка наведения",
@@ -176,7 +182,7 @@ extension SettingsIndex {
                 .island, ["Island", "Advanced"], keywords: ["city", "город", "headphones", "наушники"]
             ),
             page(
-                "island.priorities", "Event priority and duration", "Приоритет и длительность событий",
+                "island.priorities", "Settings for one event", "Настройки отдельного события",
                 .island, ["Island", "Advanced"], keywords: ["priority", "приоритет"]
             ),
             page(
@@ -242,15 +248,18 @@ extension SettingsIndex {
             page("page.widgets", "Widgets", "Виджеты", .widgets, ["Widgets"]),
             page(
                 "dock.card.actions",
-                "Shared card actions",
-                "Общие действия карточек",
+                "What clicking a widget does",
+                "Что делает нажатие на виджет",
                 .dock,
                 ["Dock"],
                 keywords: ["card", "click", "timer", "карточка", "нажатие", "таймер"]
             ),
             page("page.dock", "Dock", "Dock", .dock, ["Dock"], keywords: ["док"]),
             page("page.fans", "Fans", "Вентиляторы", .fans, ["Fans"], keywords: ["rpm", "обороты", "кулер", "helper"]),
-            page("page.curves", "Curves", "Кривые", .fans, ["Fans", "Curves"], keywords: ["кривая", "fan curve"]),
+            page(
+                "page.curves", "My modes", "Свои режимы", .fans, ["Fans", "Curves"],
+                keywords: ["кривая", "кривые", "curve", "fan curve"]
+            ),
             page(
                 "page.control",
                 "Control",
@@ -262,7 +271,7 @@ extension SettingsIndex {
             page(
                 "page.tiles",
                 "Window Tiles",
-                "Раскладка окон",
+                "Расположение окон",
                 .windowTiles,
                 ["Window Tiles"],
                 keywords: ["windows", "окна", "snap"]
@@ -302,7 +311,7 @@ extension SettingsIndex {
             page(
                 "general.figures",
                 "Menu bar figures",
-                "Цифры в строке меню",
+                "Значения в строке меню",
                 .general,
                 ["General"],
                 keywords: ["numbers", "compact", "precise"]
@@ -426,7 +435,7 @@ extension SettingsIndex {
                 .widgets,
                 ["Widgets", "Git widget"]
             ),
-            page("widgets.gitToDo", "Counts as to do", "Считать задачей", .widgets, ["Widgets", "Git widget"]),
+            page("widgets.gitToDo", "Counts as to do", "Что считать", .widgets, ["Widgets", "Git widget"]),
             page(
                 "appearance.followSun",
                 "Follow sunrise and sunset",
@@ -437,7 +446,7 @@ extension SettingsIndex {
             ),
             page("widgets.commands", "Commands", "Команды", .widgets, ["Widgets"], keywords: ["scripts", "скрипты"]),
             page("widgets.endpoints", "Endpoints", "Адреса", .widgets, ["Widgets"], keywords: ["URL", "сайты"]),
-            page("tiles.use", "Use Window Tiles", "Включить раскладку окон", .windowTiles, ["Window Tiles"]),
+            page("tiles.use", "Use Window Tiles", "Включить расположение окон", .windowTiles, ["Window Tiles"]),
             page(
                 "tiles.preview",
                 "Show a short preview",
@@ -446,11 +455,11 @@ extension SettingsIndex {
                 ["Window Tiles"]
             ),
             page(
-                "weather.location", "Use current location", "Использовать геопозицию",
-                .module(.weather), ["Menu Bar", "Weather"], keywords: ["GPS"]
+                "weather.location", "Find my city automatically", "Определять город автоматически",
+                .module(.weather), ["Menu Bar", "Weather"], keywords: ["GPS", "location", "геопозиция"]
             ),
             page(
-                "rates.mono", "Monochrome day change in the menu bar", "Изменение за день без цвета в строке меню",
+                "rates.mono", "One colour, no green and red", "Одним цветом, без зелёного и красного",
                 .module(.rates), ["Menu Bar", "Rates"]
             ),
             page(
@@ -463,7 +472,7 @@ extension SettingsIndex {
             page(
                 "clipboard.paste",
                 "Paste on click",
-                "Вставлять по клику",
+                "Вставлять по нажатию",
                 .module(.clipboard),
                 ["Menu Bar", "Clipboard"]
             ),
@@ -492,7 +501,14 @@ extension SettingsIndex {
                 .module(.nowPlaying),
                 ["Menu Bar", "Now Playing"]
             ),
-            page("ping.host", "Host", "Сервер", .module(.ping), ["Menu Bar", "Ping"], keywords: ["сервер"]),
+            page(
+                "ping.host",
+                "Host",
+                "Сервер",
+                .module(.ping),
+                ["Menu Bar", "Internet response"],
+                keywords: ["сервер"]
+            ),
         ] + chargingPages
     }
 

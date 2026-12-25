@@ -23,6 +23,7 @@ actor SettingsPersistence {
         self.backups = backups
         let data = try? Data(contentsOf: file.url)
         known = data.flatMap { (try? Self.decode($0)) == nil ? nil : $0 }
+        known.map(backups.keepWorking)
     }
 
     /// Refuses to write over a file that cannot be read, unless the user asked to replace it.
@@ -46,6 +47,7 @@ actor SettingsPersistence {
             }
         }
         known = try file.save(settings, merging: !isUnreadable)
+        known.map(backups.keepWorking)
     }
 
     /// Returns the settings of a changed file with the bytes they came from, or nil for a missing or unchanged one.
@@ -65,6 +67,7 @@ actor SettingsPersistence {
     /// These bytes were applied. A read that was dropped stays unknown and is returned again.
     func accept(_ data: Data) {
         known = data
+        backups.keepWorking(data)
     }
 
     private static func decode(_ data: Data) throws -> AppSettings {

@@ -80,8 +80,8 @@ public struct RegionalSection: View {
     }
 }
 
-/// The background rebuild: whether it is on, when it last built and when it checks next. The switch and
-/// "Rebuild now" work when the app knows its source checkout; without one they only show the state.
+/// Updates. The background rebuild from source (whether it is on, when it last built and when it checks next)
+/// is shown only when the app knows its source checkout.
 public struct AutoUpdateSection<SoftwareUpdates: View>: View {
     private let status: AutoUpdateStatus
     private let hasLog: Bool
@@ -118,23 +118,29 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
     }
 
     public var body: some View {
+        // A locally built app has nothing to check for updates, and its group would be an empty card.
+        if !usesLocalBuild {
+            SettingsGroup(loc("Updates")) { softwareUpdates }
+        }
+        // Without the source code there is nothing to build, so a person who only uses the app never sees this.
+        if let checkoutPath {
+            sourceBuild(checkoutPath)
+        }
+    }
+
+    private func sourceBuild(_ checkoutPath: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            SettingsGroup(loc("Updates")) {
-                softwareUpdates
+            SettingsGroup(loc("Update from source (for developers)")) {
                 SettingsToggleRow(
                     loc("Update automatically"),
-                    caption: checkoutPath != nil || status.isInstalled
-                        ? loc("Builds the latest version from main every \(AutoUpdate.intervalDays) days")
-                        : loc("Turn it on in Terminal: make auto-update-on"),
+                    caption: loc("Builds the latest version from main every \(AutoUpdate.intervalDays) days"),
                     isOn: Binding(get: { status.isInstalled }, set: setEnabled)
                 )
-                .disabled(checkoutPath == nil || control.isBusy)
-                if let checkoutPath {
-                    SettingsDivider()
-                    SettingsRow(loc("Source checkout")) {
-                        Text(checkoutPath).font(.system(size: 11)).foregroundStyle(PageStyle.caption)
-                            .lineLimit(1).truncationMode(.middle).help(checkoutPath)
-                    }
+                .disabled(control.isBusy)
+                SettingsDivider()
+                SettingsRow(loc("Source checkout")) {
+                    Text(checkoutPath).font(.system(size: 11)).foregroundStyle(PageStyle.caption)
+                        .lineLimit(1).truncationMode(.middle).help(checkoutPath)
                 }
                 SettingsDivider()
                 SettingsRow(loc("Last build")) {
@@ -152,7 +158,7 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
                 SettingsDivider()
                 SettingsButtonRow {
                     SettingsButton(control.isBuilding ? loc("Building…") : loc("Rebuild now"), action: rebuild)
-                        .disabled(checkoutPath == nil || control.isBusy)
+                        .disabled(control.isBusy)
                     SettingsButton(loc("Show log"), action: viewLog).disabled(!hasLog)
                 }
             }
@@ -185,10 +191,7 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
     }
 
     private var footer: String {
-        let explanation = checkoutPath == nil
-            // The commands have a line of their own, so they never wrap inside a name.
-            ? loc("Read-only status. Manage in Terminal:\nmake auto-update-on / make auto-update-off.")
-            : loc("Builds from the source checkout above and installs over this app.")
+        let explanation = loc("Builds from the source checkout above and installs over this app.")
         return usesLocalBuild
             ? loc("Updates are installed by the local build") + ". " + explanation
             : explanation
@@ -213,11 +216,14 @@ public struct SessionRestoreSection: View {
 
     public var body: some View {
         SettingsGroup(loc("Session")) {
-            SettingsRow(loc("After GlassWork restarts")) {
+            SettingsRow(
+                loc("Bring back timers and modes after a restart"),
+                caption: behavior == .withUndo ? loc("You have 10 seconds to undo it") : nil
+            ) {
                 SettingsPopUp([
-                    (SessionRestoreBehavior.withUndo, loc("Restore with undo (10 s)")),
-                    (SessionRestoreBehavior.silently, loc("Restore silently")),
-                    (SessionRestoreBehavior.never, loc("Don’t restore")),
+                    (SessionRestoreBehavior.withUndo, loc("Yes, with Undo")),
+                    (SessionRestoreBehavior.silently, loc("Yes, without asking")),
+                    (SessionRestoreBehavior.never, loc("No")),
                 ], selection: $behavior)
             }
         }

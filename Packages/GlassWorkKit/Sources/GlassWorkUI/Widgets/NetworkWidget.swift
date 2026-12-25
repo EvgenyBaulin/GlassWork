@@ -166,7 +166,7 @@ struct NetworkWidget: View {
         _ direction: Direction, x: CGFloat, y: CGFloat, number: CGFloat, arrowY: CGFloat
     ) -> some View {
         let value = direction == .download ? snapshot.network?.download : snapshot.network?.upload
-        let parts = Format.rateParts(value ?? 0, bits: usesBits)
+        let parts = LocalizedFormat.rateParts(value ?? 0, bits: usesBits)
         return ZStack(alignment: .topLeading) {
             Image(systemName: direction == .download ? "arrow.down" : "arrow.up")
                 .font(.system(size: 13, weight: .semibold))
@@ -226,7 +226,7 @@ struct NetworkWidget: View {
 
     /// "2.8 MB/s", "240 KB/s": the figures' rounding, so a row reads like the speeds above it.
     private func appRate(_ value: Double) -> String {
-        let parts = Format.rateParts(value, bits: usesBits)
+        let parts = LocalizedFormat.rateParts(value, bits: usesBits)
         return "\(parts.value) \(parts.unit)"
     }
 
@@ -288,7 +288,7 @@ struct NetworkWidget: View {
     }
 
     private func rateText(_ value: Double) -> String {
-        usesBits ? Format.bitRate(value, style: .precise) : Format.rate(value, style: .precise)
+        usesBits ? LocalizedFormat.bitRate(value, style: .precise) : LocalizedFormat.rate(value, style: .precise)
     }
 
     private var connectionRows: [(title: String, value: String)] {
@@ -321,7 +321,7 @@ struct NetworkWidget: View {
     }
 
     private var peakText: String {
-        snapshot.networkUsesSelectedInterface == true ? "—" : "↓ \(usesBits ? Format.bitRate(details.today.peakDownload, style: .precise) : Format.rate(details.today.peakDownload, style: .precise))"
+        snapshot.networkUsesSelectedInterface == true ? "—" : "↓ \(rateText(details.today.peakDownload))"
     }
 
     static func totals(_ day: NetworkDay) -> String {

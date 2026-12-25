@@ -83,9 +83,15 @@ public struct HubView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("GlassWork").font(.system(size: 15, weight: .semibold))
-                Text(isEditing ? loc("Editing · drag ⋮⋮ to reorder · (−) turns a module off") : summary)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                // Edit mode names both marks of a tile: the three lines to drag by and the crossed-out eye.
+                Text(
+                    isEditing
+                        ? loc("Drag ≡ to reorder, minus removes. A crossed-out eye: in the list, not in the menu bar.")
+                        : summary
+                )
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             if isEditing {
@@ -228,8 +234,8 @@ public struct HubView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             if let shortcut = store.settings.shortcuts.shortcut(for: .hub) {
-                Text(verbatim: shortcut.label)
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                Text(verbatim: shortcut.shownLabel)
+                    .font(.system(size: 11, weight: .semibold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(Color.primary.opacity(0.12), in: .rect(cornerRadius: 4))
@@ -239,7 +245,7 @@ public struct HubView: View {
             }
             Spacer()
             if isEditing {
-                Button(loc("\(offModules.count) off · + Add modules…")) { isAddingModules.toggle() }
+                Button(loc("Add more (\(offModules.count))")) { isAddingModules.toggle() }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
             } else {
@@ -332,8 +338,8 @@ struct HubEditTile: View {
     }
 
     private var handle: some View {
+        // The same three lines the note above the tiles writes as ≡.
         Image(systemName: "line.3.horizontal")
-            .rotationEffect(.degrees(90))
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(.secondary)
             .frame(width: 24, height: 24)
@@ -386,11 +392,13 @@ struct HubTileBody: View {
             }
             .padding(.trailing, isEditing ? 14 : 0)
             HStack(alignment: .bottom) {
-                Text(setting.id == .updates && content.figure.isEmpty ? "0" : content.text(for: .figure))
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                MenuBarArrowText.label(
+                    setting.id == .updates && content.figure.isEmpty ? "0" : content.text(for: .figure)
+                )
+                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
                 if isEditing, setting.mode == .hubOnly {
                     badge

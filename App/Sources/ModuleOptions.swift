@@ -15,7 +15,7 @@ struct ModuleOptions: View {
 
     var body: some View {
         switch module {
-        case .calendar, .endsIn: CalendarChoiceSection(agenda: agenda, store: store)
+        case .calendar, .endsIn: CalendarChoiceSection(agenda: agenda, store: store, showsScopeNote: false)
         case .todos: TodoListSection(agenda: agenda, store: store)
         case .weather: WeatherSettingsSection(store: store, weather: weather)
         case .worldClocks: WorldClockSettingsSection(store: store, everyday: everyday)
