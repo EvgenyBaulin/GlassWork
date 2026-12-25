@@ -19,6 +19,14 @@ public struct ModuleOptionRows: View {
     }
 
     public var body: some View {
+        if HardwareDisplayOptions.modules.contains(module) {
+            HardwareSettingsSection(module: module, store: store, showsAdvanced: showsAdvanced)
+        } else {
+            standardRows
+        }
+    }
+
+    @ViewBuilder private var standardRows: some View {
         let rows = ModuleOptionSpec.rows(for: module).filter { row in
             guard module != .aiUsage, module != .todos, module != .worldClocks,
                   !DeveloperSettingsSection.modules.contains(module) else { return false }
@@ -116,7 +124,7 @@ public struct HubOptionRows: View {
     }
 
     public var body: some View {
-        Section(loc("Hub")) {
+        Section(loc("GlassWork list")) {
             ForEach(ModuleOptionSpec.hubOptions) { OptionRow(spec: $0, store: store) }
         }
     }

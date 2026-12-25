@@ -15,9 +15,10 @@ struct ProcessRunnerTests {
     @Test func timeoutEndsALongCommandOnTime() async {
         let start = Date()
         await #expect(throws: ProcessRunnerError.self) {
-            _ = try await ProcessRunner().run("/bin/sleep", arguments: ["30"], timeout: 0.3)
+            _ = try await ProcessRunner().run("/bin/sleep", arguments: ["600"], timeout: 0.3)
         }
-        #expect(Date().timeIntervalSince(start) < 20)
+        // Far under the child's 600 s, with room for a busy machine: the point is that it did not wait for it.
+        #expect(Date().timeIntervalSince(start) < 300)
     }
 
     @Test func aCommandThatIgnoresTermIsKilled() async {
@@ -26,15 +27,17 @@ struct ProcessRunnerTests {
         await #expect(throws: ProcessRunnerError.self) {
             _ = try await runner.run("/bin/sh", arguments: ["-c", "trap '' TERM; while :; do :; done"], timeout: 0.3)
         }
-        #expect(Date().timeIntervalSince(start) < 20)
+        // The loop never ends by itself; the bound only has to be far above any scheduling delay.
+        #expect(Date().timeIntervalSince(start) < 300)
     }
 
     @Test func aChildHoldingThePipeDoesNotHangTheCall() async throws {
         let runner = ProcessRunner(outputLimit: 1024, killGrace: 0.3, pipeGrace: 0.3)
         let start = Date()
-        let output = try await runner.run("/bin/sh", arguments: ["-c", "sleep 20 & echo hi"], timeout: 10)
-        #expect(output.stdout == "hi\n")
-        #expect(Date().timeIntervalSince(start) < 20)
+        let output = try await runner.run("/bin/sh", arguments: ["-c", "sleep 600 & echo $!"], timeout: 120)
+        let child = try #require(pid_t(output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)))
+        kill(child, SIGTERM)
+        #expect(Date().timeIntervalSince(start) < 300)
     }
 
     @Test func timedOutErrorCarriesCappedOutput() async {

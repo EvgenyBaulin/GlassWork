@@ -27,7 +27,7 @@ public enum LiveOptionSource: Sendable, Equatable {
         switch self {
         case .networkInterfaces: NetworkReader.interfaces().map { OptionChoice($0.name, $0.title) }
         case .gpus: GPUReader.samples().map { OptionChoice($0.name, $0.name) }
-        case .volumes: DiskReader.volumes().map { OptionChoice($0.path, $0.name) }
+        case .volumes: DiskReader.volumes().map { OptionChoice($0.selectionID, $0.name) }
         }
     }
 }
@@ -84,7 +84,11 @@ func option(
         isAdvanced: isAdvanced,
         read: { $0.module(module)?.options[key] ?? fallback },
         write: { settings, value in
-            settings.update(module) { $0.options[key] = value == fallback ? nil : value }
+            settings.update(module) {
+                // An unset graph span leaves each view its own range, so once chosen, the default stays stored.
+                let keepsDefault = key == ItemOption.graphMinutes && $0.options[key] != nil
+                $0.options[key] = value == fallback && !keepsDefault ? nil : value
+            }
         }
     )
 }
@@ -144,7 +148,8 @@ private func hub(
 // swiftlint:enable function_parameter_count
 
 public extension ModuleOptionSpec {
-    static let all: [ModuleOptionSpec] = system + hardware + everyday + dayToDay + developer + toolRows + shelfRows +
+    static let all: [ModuleOptionSpec] = system + hardware + hardwareDisplay + everyday + dayToDay + developer +
+        toolRows + shelfRows +
         usageRows
         + hubRows
 
@@ -182,7 +187,7 @@ public extension ModuleOptionSpec {
                 .overview, Key.overviewClick, "Clicking opens", "По клику открывать",
                 .choice([
                     OptionChoice(OverviewClick.panel.rawValue, "Overview panel"),
-                    OptionChoice(OverviewClick.hub.rawValue, "Hub"),
+                    OptionChoice(OverviewClick.hub.rawValue, "GlassWork list"),
                 ]),
                 fallback: OverviewClick.panel.rawValue
             ),

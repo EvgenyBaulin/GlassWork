@@ -36,10 +36,11 @@ public extension MonitorDemand {
         gpu = kinds.contains(.activity)
         network = kinds.contains(.network)
         networkApps = kinds.contains(.network)
-        disk = !kinds.isDisjoint(with: [.storage, .diskActivity, .macHealth])
+        disk = !kinds.isDisjoint(with: [.storage, .diskActivity, .macHealth, .activity])
         battery = !kinds.isDisjoint(with: [.battery, .todayAtAGlance, .macHealth])
         sensors = !kinds.isDisjoint(with: [.temperature, .fans, .macHealth])
         sensorDetail = sensors ? .full : .summary
+        widgetTemperatures = kinds.contains(.temperature)
         slowProcesses = !kinds.isDisjoint(with: [.activity, .topApps])
         developer = Set(kinds.compactMap(\.developerModule))
         devices = kinds.contains(.devices)
@@ -58,6 +59,7 @@ public extension MonitorDemand {
         both.gpu = gpu || other.gpu
         both.sensors = sensors || other.sensors
         both.sensorDetail = max(sensorDetail, other.sensorDetail)
+        both.widgetTemperatures = widgetTemperatures || other.widgetTemperatures
         both.processes = processes || other.processes
         both.slowProcesses = slowProcesses || other.slowProcesses
         both.liveApps = liveApps || other.liveApps
@@ -104,6 +106,7 @@ public extension MonitorDemand {
         rest.gpu = gpu && !other.gpu
         rest.sensors = sensors && (!other.sensors || sensorDetail > other.sensorDetail)
         rest.sensorDetail = sensorDetail
+        rest.widgetTemperatures = widgetTemperatures && !other.widgetTemperatures
         rest.slowProcesses = slowProcesses && !other.slowProcesses && !other.processes
         return rest
     }

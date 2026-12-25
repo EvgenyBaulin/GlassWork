@@ -111,7 +111,14 @@ struct IslandPresentation {
         case let .build(reading): buildTitle(reading)
         case let .devServers(.containerExited(container)): containerTitle(container)
         case let .devServers(.serverAppeared(server)): loc("\(server.tool ?? server.process) server is up")
-        case .charging: loc("Charging")
+        case .charging:
+            if HardwareDisplayOptions(options: event.context.hardwareOptions[ModuleID.battery.rawValue] ?? [:])
+                .showsState
+            {
+                loc("Charging")
+            } else {
+                loc("Battery")
+            }
         case .keepAwake: loc("Keep Awake")
         case let .nowPlaying(session): session.track.title
         case .copied: loc("Copied")
@@ -200,7 +207,9 @@ struct IslandPresentation {
         case let .devServers(.serverAppeared(server)): server.project
         case let .charging(battery):
             [
-                battery.minutesRemaining.map { loc("full at \(clock(now.addingTimeInterval(Double($0) * 60)))") },
+                HardwareDisplayOptions(options: event.context.hardwareOptions[ModuleID.battery.rawValue] ?? [:])
+                    .showsTime ? battery.minutesRemaining
+                    .map { loc("full at \(clock(now.addingTimeInterval(Double($0) * 60)))") } : nil,
                 battery.adapterWatts.map { loc("\($0) W adapter") },
             ].compactMap(\.self).joined(separator: " · ")
         case let .keepAwake(end):

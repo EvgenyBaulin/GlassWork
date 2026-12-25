@@ -101,7 +101,7 @@ public struct MainSearchField: View {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(loc("Clear"))
+                .accessibilityLabel(loc("Clear search"))
             }
         }
         .padding(.horizontal, 8)

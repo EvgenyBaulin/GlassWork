@@ -4,81 +4,61 @@ import GlassWorkUI
 import ServiceManagement
 import SwiftUI
 
-/// Four steps with Skip: welcome, what to enable, permissions for it, done.
+/// Gives the welcome steps what only the app can do: read and ask for permissions, and start at login.
 struct WelcomeView: View {
     let store: SettingsStore
-    let openSettings: () -> Void
-    let addWidgets: () -> Void
-    let finish: () -> Void
-    @State private var step = 0
-    @State private var launchAtLogin = true
-    @State private var sets: Set<OnboardingSet> = []
+    let monitor: SystemMonitor
+    let leave: (MainSection) -> Void
+    @State private var flow: WelcomeFlow
     @State private var granted: Set<Permission> = []
+    /// Set once Screen Recording was asked for here: macOS applies it only after a restart.
+    @State private var askedForScreenRecording = false
+
+    init(store: SettingsStore, monitor: SystemMonitor, leave: @escaping (MainSection) -> Void) {
+        self.store = store
+        self.monitor = monitor
+        self.leave = leave
+        _flow = State(initialValue: WelcomeFlow(
+            store: store,
+            isLaunchAtLoginOn: SMAppService.mainApp.status == .enabled
+        ) { enabled in
+            if enabled {
+                try? SMAppService.mainApp.register()
+            } else {
+                try? SMAppService.mainApp.unregister()
+            }
+        })
+    }
 
     var body: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            content
-            Spacer()
-            HStack {
-                Button(loc("Skip")) { complete() }.buttonStyle(.plain).foregroundStyle(.secondary)
-                Spacer()
-                Button(step == 3 ? loc("Done") : loc("Continue")) { advance() }
-                    .keyboardShortcut(.defaultAction)
+        WelcomeFlowView(
+            flow: flow,
+            store: store,
+            monitor: monitor,
+            granted: granted,
+            needsRestart: askedForScreenRecording && !granted.contains(.screenRecording),
+            allow: allow,
+            restart: AppRelauncher.relaunch,
+            leave: leave
+        )
+        // The answer comes from System Settings or a macOS prompt, so the window looks again on its own.
+        .task(id: flow.step) {
+            guard flow.step == .access else { return }
+            while !Task.isCancelled {
+                await refreshGranted()
+                try? await Task.sleep(for: .seconds(2))
             }
-        }
-        .padding(28)
-        .frame(width: 520, height: 520)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch step {
-        case 0:
-            Text(loc("Welcome to GlassWork")).font(.largeTitle.weight(.semibold))
-            Text(loc("Live figures in your menu bar, with everything else one click away in the Hub."))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-        case 1:
-            Text(loc("What to enable")).font(.title.weight(.semibold))
-            Text(loc("Overview, CPU and Memory start in the menu bar. Pick sets to add more."))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            OnboardingSetPicker(selected: $sets)
-        case 2:
-            Text(loc("Permissions")).font(.title.weight(.semibold))
-            OnboardingPermissionsView(rows: permissionRows) { permission in
-                Task {
-                    let isNotAsked = await PermissionReader.notAsked().contains(permission)
-                    await PermissionAsker.fix(permission, isNotAsked: isNotAsked)
-                    await refreshGranted()
-                }
-            }
-            // The answer comes from System Settings or a macOS prompt, so the step looks again on its own.
-            .task {
-                while !Task.isCancelled {
-                    await refreshGranted()
-                    try? await Task.sleep(for: .seconds(2))
-                }
-            }
-        default:
-            OnboardingSummaryView(
-                sets: OnboardingSet.allCases.filter(sets.contains),
-                launchAtLogin: $launchAtLogin,
-                openSettings: { complete(then: openSettings) },
-                addWidgets: { complete(then: addWidgets) }
-            )
         }
     }
 
-    /// Only what the chosen sets need, including the permissions already given.
-    private var permissionRows: [PermissionRowModel] {
-        let needed = OnboardingSet.permissions(of: sets, in: store.settings)
-        return Permission.allCases.filter(needed.contains).map { permission in
-            PermissionRowModel(
-                permission: permission,
-                state: PermissionNeeds.state(isNeeded: true, isGranted: granted.contains(permission))
-            )
+    private func allow(_ permission: Permission) {
+        if permission == .screenRecording {
+            askedForScreenRecording = true
+        }
+        Task {
+            let isNotAsked = await PermissionReader.notAsked().contains(permission)
+            await PermissionAsker.fix(permission, isNotAsked: isNotAsked)
+            await refreshGranted()
         }
     }
 
@@ -87,28 +67,5 @@ struct WelcomeView: View {
         if now != granted {
             granted = now
         }
-    }
-
-    private func advance() {
-        switch step {
-        case 1:
-            // One change, so a single undo takes the whole choice back.
-            let chosen = sets
-            store.update { OnboardingSet.apply(chosen, to: &$0) }
-            step += 1
-        case 3:
-            complete()
-        default:
-            step += 1
-        }
-    }
-
-    private func complete(then next: (() -> Void)? = nil) {
-        if launchAtLogin {
-            try? SMAppService.mainApp.register()
-        }
-        store.update { $0.welcomeCompleted = true }
-        finish()
-        next?()
     }
 }

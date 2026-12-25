@@ -77,10 +77,14 @@ struct CPUPanel: View {
             cpu: monitor.cpu,
             info: monitor.cpuInfo,
             loadAverage: monitor.loadAverage,
-            apps: monitor.apps.apps,
+            apps: monitor.apps.averaged(
+                over: TopAppsOptions(options: actions.moduleOptions(.cpu)).averageOver,
+                at: Date()
+            ),
+            processes: monitor.processes,
             history: monitor.apps.history,
             options: actions.moduleOptions(.cpu),
-            points: { monitor.points(.cpu, in: $0) },
+            points: { monitor.displayPoints(.cpu, module: .cpu, in: $0) },
             reachesBeforeStart: { monitor.reachesBeforeStart(.cpu, in: $0) },
             range: range,
             setRange: { range = $0 }
@@ -94,6 +98,7 @@ struct CPUPanelContent: View {
     let info: CPUInfo
     let loadAverage: [Double]
     let apps: [AppUsage]
+    var processes: [ProcessUsage] = []
     /// What each app used by the minute, for the busiest app at a moment of the chart.
     let history: AppUsageHistory
     let options: [String: String]
@@ -125,31 +130,42 @@ struct CPUPanelContent: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            RangePicker(range: Binding(get: { range }, set: setRange))
-                .padding(.top, -3)
-            VStack(alignment: .leading, spacing: 4) {
-                InteractiveChart(
-                    series: [
-                        ChartSeries(
-                            id: "cpu",
-                            title: loc("CPU"),
-                            color: Palette.blue,
-                            points: shown,
-                            axisFormat: { Format.percent($0) },
-                            format: { Format.percent($0, style: .precise) }
-                        ),
-                        topAppSeries(shown),
-                    ],
-                    domain: 0 ... 1,
-                    height: 56,
-                    initialHover: initialHover,
-                    areaOpacity: 0.22,
-                    lineWidth: 1.6,
-                    axes: .values
-                )
-                RangeSummary(range: range, stats: RangeStats(shown), reachesBeforeStart: reachesBeforeStart(range))
+            if HardwareDisplayOptions(options: options).showsHistory {
+                if HardwareDisplayOptions(options: options).period == nil {
+                    RangePicker(range: Binding(get: { range }, set: setRange)).padding(.top, -3)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    InteractiveChart(
+                        series: [
+                            ChartSeries(
+                                id: "cpu",
+                                title: loc("CPU"),
+                                color: Palette.blue,
+                                points: shown,
+                                axisFormat: { Format.percent($0) },
+                                format: { Format.percent($0, style: .precise) }
+                            ),
+                            topAppSeries(shown),
+                        ],
+                        domain: 0 ... 1,
+                        height: 56,
+                        initialHover: initialHover,
+                        areaOpacity: 0.22,
+                        lineWidth: 1.6,
+                        axes: .values
+                    )
+                    if let period = HardwareDisplayOptions(options: options).period {
+                        Text(loc("Last \(Int(period / 60)) min")).font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        RangeSummary(
+                            range: range,
+                            stats: RangeStats(shown),
+                            reachesBeforeStart: reachesBeforeStart(range)
+                        )
+                    }
+                }
+                .padding(.top, 3)
             }
-            .padding(.top, 3)
             Divider()
             PanelSection(
                 title: loc("Cores"),
@@ -165,7 +181,17 @@ struct CPUPanelContent: View {
             }
             Divider()
             PanelSection(title: loc("Using the most")) {
-                TopApps(apps: apps, sort: .cpu, limit: options.number(ItemOption.topApps, default: 4))
+                if TopAppsOptions(options: options) == TopAppsOptions() {
+                    TopApps(apps: apps, sort: .cpu, limit: options.number(ItemOption.topApps, default: 4))
+                } else {
+                    ProcessRankingRows(
+                        apps: apps,
+                        processes: processes,
+                        options: options,
+                        cores: info.performanceCores + info.efficiencyCores,
+                        limit: options.number(ItemOption.topApps, default: 4)
+                    )
+                }
             }
             if loadAverage.count == 3 {
                 Text(
@@ -284,8 +310,9 @@ struct MemoryPanel: View {
         MemoryPanelContent(
             memory: monitor.memory,
             apps: monitor.apps.apps,
-            points: monitor.points(.memory, in: .minute),
-            showsSwap: actions.moduleOptions(.memory).flag(ItemOption.showsSwap, default: true)
+            points: monitor.displayPoints(.memory, module: .memory, in: .minute),
+            showsSwap: actions.moduleOptions(.memory).flag(ItemOption.showsSwap, default: true),
+            display: HardwareDisplayOptions(options: actions.moduleOptions(.memory))
         )
     }
 }
@@ -297,6 +324,7 @@ struct MemoryPanelContent: View {
     /// The used share over the last minute.
     let points: [History<Double>.Point]
     var showsSwap = true
+    var display = HardwareDisplayOptions()
     @Environment(\.panelActions) private var actions
 
     var body: some View {
@@ -307,7 +335,16 @@ struct MemoryPanelContent: View {
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                BigFigure(text: memory.map { Format.percent($0.usedShare) } ?? "—", size: 34, weight: .heavy)
+                BigFigure(
+                    text: memory
+                        .map {
+                            display.values
+                                .choice(ItemOption.memoryFigure, default: MemoryFigure.share) == .gigabytes ? Format
+                                .bytes(Double($0.used)) : Format.percent($0.usedShare)
+                        } ?? "—",
+                    size: 34,
+                    weight: .heavy
+                )
                 if let memory {
                     Text(loc("\(MemoryText.bytes(memory.used)) of \(MemoryText.bytes(memory.total)) in use"))
                         .font(.system(size: 11))
@@ -348,7 +385,7 @@ struct MemoryPanelContent: View {
                 Spacer()
                 Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint.asText)
             }
-            PressureBars(points: Self.bars(points), tint: tint)
+            if display.showsHistory { PressureBars(points: Self.bars(points), tint: tint) }
         }
     }
 
@@ -439,7 +476,8 @@ struct GPUPanel: View {
     var body: some View {
         GPUPanelContent(
             gpus: monitor.gpus,
-            points: { monitor.points(.gpu, in: $0) },
+            points: { monitor.displayPoints(.gpu, module: .gpu, in: $0) },
+            display: HardwareDisplayOptions(options: monitor.hardwareOptions[ModuleID.gpu.rawValue] ?? [:]),
             range: range,
             setRange: { range = $0 }
         )
@@ -450,6 +488,7 @@ struct GPUPanel: View {
 struct GPUPanelContent: View {
     let gpus: [GPUSample]
     let points: (TieredHistory.Range) -> [History<Double>.Point]
+    var display = HardwareDisplayOptions()
     /// Kept by the caller, so the panel opens on the range it was left on.
     var range = TieredHistory.Range.minute
     var setRange: (TieredHistory.Range) -> Void = { _ in }
@@ -463,9 +502,10 @@ struct GPUPanelContent: View {
                     Text(loc("Device utilisation")).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
-            if first?.isReported == true {
-                RangePicker(range: Binding(get: { range }, set: setRange))
-                    .padding(.top, -1)
+            if first?.isReported == true, display.showsHistory {
+                if display.period == nil {
+                    RangePicker(range: Binding(get: { range }, set: setRange)).padding(.top, -1)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     InteractiveChart(
                         series: [ChartSeries(
@@ -482,7 +522,9 @@ struct GPUPanelContent: View {
                         lineWidth: 1.6,
                         axes: .values
                     )
-                    RangeSummary(range: range)
+                    if let period = display.period {
+                        Text(loc("Last \(Int(period / 60)) min")).font(.caption).foregroundStyle(.secondary)
+                    } else { RangeSummary(range: range) }
                 }
             }
             KeyboardNavigationRows(gpus) { gpu in

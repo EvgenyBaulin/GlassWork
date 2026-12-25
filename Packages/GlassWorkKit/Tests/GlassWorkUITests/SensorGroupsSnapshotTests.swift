@@ -32,18 +32,6 @@ struct SensorGroupsSnapshotTests {
     }
 
     @Test(arguments: [ColorScheme.dark, .light])
-    func groupChoice(scheme: ColorScheme) {
-        var stored: [String: String] = [:]
-        SensorGroupOptions.set(.gpu, isShown: false, in: &stored)
-        SensorGroupOptions.set(.other, isShown: false, in: &stored)
-        let view = Form {
-            SensorGroupsList(options: SensorGroupOptions(options: stored)) { _, _ in }
-        }
-        .formStyle(.grouped)
-        snapshot(view, width: 460, height: 420, name: "groups-\(scheme)", scheme: scheme)
-    }
-
-    @Test(arguments: [ColorScheme.dark, .light])
     func waitingForApprovalOffersCancel(scheme: ColorScheme) {
         let file = SettingsFile(
             url: FileManager.default.temporaryDirectory

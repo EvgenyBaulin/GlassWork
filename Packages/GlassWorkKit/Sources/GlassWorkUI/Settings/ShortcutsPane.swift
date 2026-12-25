@@ -5,7 +5,7 @@ import SwiftUI
 public extension ShortcutAction {
     var title: String {
         switch self {
-        case .hub: loc("Open the Hub")
+        case .hub: loc("Open the GlassWork list")
         case .quickPaste: loc("Clipboard history")
         case .textCapture: loc("Copy text from screen")
         case .quickQuit: loc("Quit an app")
@@ -66,18 +66,38 @@ struct PendingShortcut: Equatable {
     let check: ShortcutCheck
 }
 
+/// Whether Text Capture can read the screen yet.
+public enum ScreenRecordingAccess: Sendable {
+    case granted, missing
+    /// Asked for in this run: macOS applies it only to a new start.
+    case needsRestart
+}
+
 /// Every global shortcut, each with a field that records a new one.
 public struct ShortcutsPane: View {
     private let store: SettingsStore
     private let refused: Set<ShortcutAction>
     private let setRecording: (Bool) -> Void
+    private var screenRecording = ScreenRecordingAccess.granted
+    private var allowScreenRecording: () -> Void = {}
+    private var restart: () -> Void = {}
     @State private var recording: ShortcutAction?
     @State private var pending: PendingShortcut?
     @State private var monitor = ShortcutKeyMonitor()
 
     /// - Parameter setRecording: Has the app's shortcuts stand down, so the keys reach the field.
-    public init(store: SettingsStore, refused: Set<ShortcutAction>, setRecording: @escaping (Bool) -> Void) {
+    public init(
+        store: SettingsStore,
+        refused: Set<ShortcutAction>,
+        screenRecording: ScreenRecordingAccess = .granted,
+        allowScreenRecording: @escaping () -> Void = {},
+        restart: @escaping () -> Void = {},
+        setRecording: @escaping (Bool) -> Void
+    ) {
         self.init(store: store, refused: refused, setRecording: setRecording, recording: nil, pending: nil)
+        self.screenRecording = screenRecording
+        self.allowScreenRecording = allowScreenRecording
+        self.restart = restart
     }
 
     init(
@@ -160,6 +180,9 @@ public struct ShortcutsPane: View {
             }
         }
         .keyboardNavigationItem(action, activate: { toggleRecording(action) })
+        if action == .textCapture, settings.shortcut(for: action) != nil {
+            screenRecordingHint
+        }
         if let pending, pending.action == action {
             ShortcutBanner(
                 pending: pending,
@@ -171,6 +194,25 @@ public struct ShortcutsPane: View {
             Text(loc("Another app already uses \(shortcut.label)."))
                 .font(.caption)
                 .foregroundStyle(Palette.orange)
+        }
+    }
+
+    /// What stands between the Text Capture shortcut and it working.
+    @ViewBuilder
+    private var screenRecordingHint: some View {
+        switch screenRecording {
+        case .granted: EmptyView()
+        case .missing:
+            HStack(spacing: 8) {
+                Text(loc("To copy text from a picture on screen, allow Screen Recording."))
+                    .font(.caption)
+                    .foregroundStyle(Palette.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button(loc("Allow…"), action: allowScreenRecording)
+            }
+        case .needsRestart:
+            RestartToFinishCard(restart: restart)
         }
     }
 

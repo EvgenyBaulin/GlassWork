@@ -15,6 +15,19 @@ public struct SettingsToast: Equatable, Identifiable, Sendable {
     }
 }
 
+/// The line in the Settings header that says a mistake costs nothing.
+public struct SettingsUndoHint: View {
+    public init() {}
+
+    public var body: some View {
+        Text(loc("Made a mistake? ⌘Z undoes the last change."))
+            .font(.system(size: 11))
+            .foregroundStyle(PageStyle.caption)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 public struct SettingsToastView: View {
     private let toast: SettingsToast
     private let action: () -> Void

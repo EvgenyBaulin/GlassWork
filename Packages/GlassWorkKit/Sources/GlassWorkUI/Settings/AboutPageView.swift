@@ -5,16 +5,26 @@ public struct AboutPageView: View {
     private let icon: Image
     private let version: String
     private let build: String
-    @State private var showsAcknowledgements = true
+    private let openGuide: () -> Void
+    private let reportProblem: () -> Void
+    @State private var showsAcknowledgements = false
     @Environment(\.openURL) private var openURL
 
     private static let repository = URL(string: "https://github.com/EvgenyBaulin/GlassWork")!
     private static let license = URL(string: "https://github.com/EvgenyBaulin/GlassWork/blob/main/LICENSE")!
 
-    public init(icon: Image, version: String, build: String) {
+    public init(
+        icon: Image,
+        version: String,
+        build: String,
+        openGuide: @escaping () -> Void = {},
+        reportProblem: @escaping () -> Void = {}
+    ) {
         self.icon = icon
         self.version = version
         self.build = build
+        self.openGuide = openGuide
+        self.reportProblem = reportProblem
     }
 
     public var body: some View {
@@ -38,6 +48,11 @@ public struct AboutPageView: View {
                     SettingsButton(loc("Acknowledgements")) { showsAcknowledgements.toggle() }
                 }
                 .padding(.top, 14)
+                HStack(spacing: 8) {
+                    SettingsButton(loc("How to Use GlassWork"), action: openGuide)
+                    SettingsButton(loc("Report a Problem…"), action: reportProblem)
+                }
+                .padding(.top, 8)
                 if showsAcknowledgements {
                     acknowledgements.padding(.top, 14)
                 }

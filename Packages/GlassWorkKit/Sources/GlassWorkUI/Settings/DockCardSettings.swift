@@ -38,7 +38,10 @@ public struct DockCardSettings: View {
                 module: module, store: store, agenda: monitor.agenda, rates: monitor.rates,
                 weather: monitor.weather, everyday: monitor.everyday, netGuard: monitor.netGuard,
                 player: monitor.nowPlaying,
-                snapshot: monitor.widgetSnapshot(for: [.git, .containers, .devServers, .github])
+                // The hardware kinds bring the sensor and accessory lists the pickers offer.
+                snapshot: monitor.widgetSnapshot(for: [
+                    .git, .containers, .devServers, .github, .temperature, .devices,
+                ])
             )
             .task {
                 // The devices are otherwise read only while their tile is wanted.
