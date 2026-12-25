@@ -4,9 +4,9 @@ import AppKit
 import SwiftUI
 import Testing
 
-private let islandNow = Date(timeIntervalSince1970: 1_794_831_360)
+let islandNow = Date(timeIntervalSince1970: 1_794_831_360)
 
-private enum IslandSample: String, CaseIterable {
+enum IslandSample: String, CaseIterable {
     case meeting, timers, copied, charging, systemAlert, network, devServers, nowPlaying, keepAwake, inProgress
     case levels, headphones
     case downloads, buildRunning, buildFailed, buildSucceeded, rain
@@ -15,7 +15,7 @@ private enum IslandSample: String, CaseIterable {
 }
 
 @MainActor
-private enum IslandSamples {
+enum IslandSamples {
     static let geometry = IslandGeometry(screen: IslandScreen(
         frame: CGRect(x: 0, y: 0, width: 1440, height: 900), safeAreaTop: 32,
         auxiliaryLeftWidth: 628, auxiliaryRightWidth: 628, menuBarHeight: 32
@@ -294,7 +294,7 @@ private enum IslandSamples {
     }
 }
 
-private struct IslandBackdrop: View {
+struct IslandBackdrop: View {
     let dark: Bool
 
     var body: some View {
