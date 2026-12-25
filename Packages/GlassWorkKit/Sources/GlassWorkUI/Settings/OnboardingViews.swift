@@ -56,7 +56,8 @@ public struct OnboardingSetPicker: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        // Squares, not circles: more than one card can be ticked.
+                        Image(systemName: isOn ? "checkmark.square.fill" : "square")
                             .foregroundStyle(isOn ? Color.accentColor : .secondary)
                     }
                     .padding(10)
@@ -129,12 +130,13 @@ public struct OnboardingSummaryView: View {
             Toggle(loc("Start when the Mac turns on"), isOn: $launchAtLogin)
                 .toggleStyle(.checkbox)
                 .padding(.bottom, 8)
-            Button(loc("Open GlassWork"), action: openApp)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
-            Button(loc("Add desktop widgets"), action: addWidgets)
-            Button(loc("Try the GlassWork Dock"), action: tryDock)
+            // Optional ways on, all alike: the window's own Done button is the main one.
+            Group {
+                Button(loc("Open the GlassWork window"), action: openApp)
+                Button(loc("Add desktop widgets"), action: addWidgets)
+                Button(loc("Try the GlassWork Dock"), action: tryDock)
+            }
+            .buttonStyle(.link)
         }
     }
 }

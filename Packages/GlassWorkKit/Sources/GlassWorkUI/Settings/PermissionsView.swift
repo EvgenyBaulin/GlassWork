@@ -162,7 +162,8 @@ struct PermissionPageRow: View {
     @ViewBuilder
     private var button: some View {
         switch model.state {
-        case .granted: SettingsButton(loc("Open"), action: open)
+        // Nothing is left to do: a bare "Open" did not say what it opens.
+        case .granted: EmptyView()
         case .notGranted:
             let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
             SettingsButton(title, kind: .primary, action: open)
@@ -333,15 +334,19 @@ struct RestartToFinishCard: View {
                     .foregroundStyle(.tint)
                     // As wide as a permission tile, so the texts line up with the rows above.
                     .frame(width: 28, height: 28)
+                // The button sits under the words, so a long title has the whole width.
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(loc("Restart to finish")).font(.system(size: 13, weight: .medium))
+                    Text(loc("Restart GlassWork to finish turning on text copying from the screen"))
+                        .font(.system(size: 13, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(loc("macOS turns on Screen Recording for GlassWork after it starts again."))
                         .font(.system(size: 11))
                         .foregroundStyle(PageStyle.caption)
                         .fixedSize(horizontal: false, vertical: true)
+                    SettingsButton(loc("Restart GlassWork"), kind: .primary, action: restart)
+                        .padding(.top, 5)
                 }
-                Spacer(minLength: 8)
-                SettingsButton(loc("Restart GlassWork"), kind: .primary, action: restart)
+                Spacer(minLength: 0)
             }
             // Room above and below when a narrow window wraps the texts.
             .padding(.vertical, 8)

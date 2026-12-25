@@ -23,10 +23,15 @@ final class SettingsWindowController {
             welcome.makeKeyAndOrderFront(nil)
             return
         }
-        let view = WelcomeView(store: model.store, monitor: model.monitor) { [weak self] section in
-            self?.welcome?.close()
-            self?.model.showMainWindow(section)
-        }
+        let view = WelcomeView(
+            store: model.store,
+            monitor: model.monitor,
+            close: { [weak self] in self?.welcome?.close() },
+            leave: { [weak self] section in
+                self?.welcome?.close()
+                self?.model.showMainWindow(section)
+            }
+        )
         let created = NSWindow(contentViewController: NSHostingController(rootView: view.appLocale()))
         created.title = loc("Welcome to GlassWork")
         created.styleMask = [.titled, .closable, .fullSizeContentView]

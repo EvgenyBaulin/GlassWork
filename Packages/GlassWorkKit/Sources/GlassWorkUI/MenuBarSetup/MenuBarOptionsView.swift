@@ -41,7 +41,8 @@ public struct MenuBarOptionsView: View {
                     modules: modules,
                     now: now,
                     message: loc("How the list opens, and when an item shows by itself."),
-                    restore: nil
+                    restore: nil,
+                    toggleMark: toggleMark
                 )
                 Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold))
                 VStack(spacing: 0) {
@@ -90,6 +91,12 @@ public struct MenuBarOptionsView: View {
         }
     }
 
+    /// The hiding arrow in the picture, with an example count while "Count on the icon" is on.
+    private var toggleMark: MenuBarToggleMark? {
+        let hiding = store.settings.hiding
+        return hiding.isEnabled ? MenuBarToggleMark(count: hiding.showsHiddenCount ? "3" : nil) : nil
+    }
+
     private func row(_ title: String, note: String? = nil, @ViewBuilder control: () -> some View) -> some View {
         LabeledContent {
             control()
@@ -108,7 +115,7 @@ public struct MenuBarOptionsView: View {
     /// The key combination, which the Shortcuts page changes.
     private func shortcutChip(_ action: ShortcutAction) -> some View {
         Button(action: openShortcuts) {
-            Text(store.settings.shortcuts.shortcut(for: action)?.label ?? loc("Not set"))
+            Text(store.settings.shortcuts.shortcut(for: action)?.label ?? loc("Record Shortcut"))
                 .font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 9)
                 .frame(height: 24)

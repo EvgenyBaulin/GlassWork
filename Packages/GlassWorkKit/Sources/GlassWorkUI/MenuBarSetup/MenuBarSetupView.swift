@@ -251,6 +251,12 @@ struct MenuBarBanner: View {
     var drop: ([String], ModuleID?) -> Bool = { _, _ in false }
     /// Circles the GlassWork icon, to show where to click.
     var highlightsGlassWork = false
+    /// Made-up items drawn instead of the live ones, for the welcome's picture.
+    var samples: [MenuBarSample] = []
+    /// A line under the bar with an arrow up to the circled icon.
+    var caption: String?
+    /// The arrow that hides menu bar items, with the count of hidden ones if it shows one. Nil draws none.
+    var toggleMark: MenuBarToggleMark?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
@@ -260,6 +266,42 @@ struct MenuBarBanner: View {
     }
 
     var body: some View {
+        if let caption {
+            captioned(caption)
+        } else {
+            bar
+        }
+    }
+
+    private func captioned(_ caption: String) -> some View {
+        let font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        let textWidth = ceil((caption as NSString).size(withAttributes: [.font: font]).width)
+        return VStack(spacing: 0) {
+            bar
+            Color.clear.frame(height: 34)
+        }
+        .overlayPreferenceValue(GlassWorkIconBounds.self) { anchor in
+            GeometryReader { space in
+                if let anchor {
+                    let icon = space[anchor].midX
+                    let half = textWidth / 2
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.orange)
+                        .position(x: icon, y: space.size.height - 26)
+                    Text(caption)
+                        .font(.system(size: 12, weight: .medium))
+                        .fixedSize()
+                        .position(
+                            x: min(max(icon, half), space.size.width - half),
+                            y: space.size.height - 8
+                        )
+                }
+            }
+        }
+    }
+
+    private var bar: some View {
         // Alone, the bar sits in the middle, which leaves room for the circle around the GlassWork icon.
         ZStack(alignment: message == nil ? .center : .top) {
             SetupWallpaper(angle: 172.31036528594387)
@@ -291,6 +333,16 @@ struct MenuBarBanner: View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
             HStack(spacing: 2) {
+                ForEach(samples) { sample in
+                    MenuBarItemPreview(
+                        module: sample.id,
+                        style: .figure,
+                        content: sample.content,
+                        numbers: store.settings.numberStyle,
+                        monitor: monitor
+                    )
+                    .padding(.horizontal, 2)
+                }
                 ForEach(barModules) { setting in
                     MenuBarItemView(
                         module: setting.id,
@@ -310,12 +362,25 @@ struct MenuBarBanner: View {
                     .dropDestination(for: String.self) { ids, _ in drop(ids, setting.id) }
                 }
             }
+            if let toggleMark {
+                HStack(spacing: 2) {
+                    if let count = toggleMark.count {
+                        Text(count).font(.system(size: 11, weight: .semibold))
+                    }
+                    Image(systemName: HiddenBarMark.symbol(isCollapsed: true)).font(.system(
+                        size: 12,
+                        weight: .semibold
+                    ))
+                }
+                .padding(.leading, 8)
+            }
             glassWorkControl
                 .overlay {
                     if highlightsGlassWork {
                         RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.orange, lineWidth: 2).padding(-3)
                     }
                 }
+                .anchorPreference(key: GlassWorkIconBounds.self, value: .bounds) { $0 }
                 .padding(.leading, 6)
             SetupAsset("MenuBarControlCentre", width: 13.625, height: 9.875)
                 .frame(width: 15, height: 15)
@@ -350,21 +415,35 @@ struct MenuBarBanner: View {
         return "\(day.string(from: date).replacingOccurrences(of: ",", with: ""))  \(time)"
     }
 
-    /// The GlassWork icon, with how many modules wait in the list.
+    /// The GlassWork icon as the real status item draws it: the same symbol and no number.
     private var glassWorkControl: some View {
-        HStack(spacing: 3) {
-            SetupAsset("MenuBarGlassWork", width: 13.2)
-                .frame(width: 16, height: 16)
-            Text("\(modules.count(where: { $0.mode == .hubOnly }))")
-                .font(.system(size: 10, weight: .bold))
-                .frame(width: 18, height: 14)
-                .background(
-                    scheme == .dark ? Color.white.opacity(0.24) : Color.black.opacity(0.14),
-                    in: .rect(cornerRadius: 7)
-                )
-        }
-        .padding(.leading, 6)
-        .padding(.trailing, 5)
-        .frame(height: 22)
+        Image(systemName: "square.grid.2x2")
+            .font(.system(size: 14))
+            .frame(width: 26, height: 22)
+    }
+}
+
+/// One made-up menu bar item of the welcome's picture.
+struct MenuBarSample: Identifiable {
+    let id: ModuleID
+    let content: ItemContent
+
+    init(_ id: ModuleID, _ content: ItemContent) {
+        self.id = id
+        self.content = content
+    }
+}
+
+/// The hiding arrow as the picture shows it.
+struct MenuBarToggleMark {
+    var count: String?
+}
+
+/// Where the GlassWork icon is, for the arrow under it.
+private struct GlassWorkIconBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }

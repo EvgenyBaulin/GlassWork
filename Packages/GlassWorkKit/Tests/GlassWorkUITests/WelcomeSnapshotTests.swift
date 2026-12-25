@@ -91,7 +91,8 @@ struct WelcomeSnapshotTests {
         check(window(sets: [.mac], step: .done), name: "done", language: language, dark: dark)
     }
 
-    /// The tallest access step: every permission a card can ask for, and the card to restart.
+    /// The tallest access step. No card asks to record the screen, so the card to restart stays away even when the
+    /// app says it was asked for.
     @Test(arguments: cases)
     func accessWithRestart(language: AppLanguage, dark: Bool) {
         check(

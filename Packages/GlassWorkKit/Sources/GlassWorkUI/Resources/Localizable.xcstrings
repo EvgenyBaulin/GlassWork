@@ -4203,13 +4203,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accessibility shows badges and window lists. Without it the Dock runs in limited mode."
+            "value" : "Accessibility shows the counts on app icons and the window lists. Without it the Dock runs in limited mode."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Универсальный доступ показывает значки и списки окон. Без него Dock работает в ограниченном режиме."
+            "value" : "Универсальный доступ нужен, чтобы показывать счётчики на значках и списки окон. Без него Dock работает в ограниченном режиме."
           }
         }
       }
@@ -4488,22 +4488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавьте город в модуле «Погода», и здесь появятся восход и закат."
-          }
-        }
-      }
-    },
-    "Add a city or turn on location in GlassWork Settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a city or turn on location in GlassWork Settings."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте город или включите геопозицию в настройках GlassWork."
           }
         }
       }
@@ -5327,6 +5311,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешите геопозицию в Системных настройках или добавьте город ниже."
+          }
+        }
+      }
+    },
+    "This is the GlassWork icon — click it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это значок GlassWork — нажмите на него"
+          }
+        }
+      }
+    },
+    "Pick one or more. You can change this later." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно выбрать несколько. Всё можно поменять позже."
+          }
+        }
+      }
+    },
+    "Open the GlassWork window" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть окно GlassWork"
+          }
+        }
+      }
+    },
+    "Restart GlassWork to finish turning on text copying from the screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы копировать текст с экрана, перезапустите GlassWork"
+          }
+        }
+      }
+    },
+    "Clipboard history is off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История буфера выключена"
+          }
+        }
+      }
+    },
+    "Turn it on and everything you copy will appear here. Passwords are never saved. macOS will ask to allow pasteboard access." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите её, и здесь будет появляться всё, что вы копируете. Пароли не сохраняются. macOS спросит разрешение на доступ к буферу обмена."
+          }
+        }
+      }
+    },
+    "Turn on history" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить историю"
+          }
+        }
+      }
+    },
+    "Choose a city in GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите город в GlassWork"
+          }
+        }
+      }
+    },
+    "The weather will show here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тогда здесь появится погода."
+          }
+        }
+      }
+    },
+    "Clocks, calendar, music and notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы городов, календарь, музыка, заметки"
+          }
+        }
+      }
+    },
+    "Servers, Git, Docker and AI tools" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серверы, Git, Docker и ИИ-инструменты"
+          }
+        }
+      }
+    },
+    "Meetings, reminders, timers and clipboard" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встречи, напоминания, таймеры, буфер обмена"
+          }
+        }
+      }
+    },
+    "Calendar, timers and countdown" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Календарь, таймеры, обратный отсчёт"
+          }
+        }
+      }
+    },
+    "Load, network and disk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нагрузка, сеть и диск"
           }
         }
       }
@@ -14709,7 +14833,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Granted"
+            "value" : "Allowed"
           }
         },
         "ru" : {
@@ -21570,7 +21694,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not granted"
+            "value" : "Not allowed"
           }
         },
         "ru" : {
@@ -21644,7 +21768,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Не нужно“ — ничто из включённого этим не пользуется."
+            "value" : "«Не нужно» — ничто из включённого этим не пользуется."
           }
         }
       }
@@ -23616,16 +23740,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ничего не сломается: любую настройку можно отменить ⌘Z или сбросить."
-          }
-        }
-      }
-    },
-    "Tick what you care about. You can change everything later." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отметьте, что вам интересно. Всё можно поменять позже."
           }
         }
       }
@@ -26035,7 +26149,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите „Сбросить все настройки“."
+            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите «Сбросить все настройки»."
           }
         }
       }
@@ -27069,16 +27183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезагрузите, чтобы освободить подкачку и память"
-          }
-        }
-      }
-    },
-    "Restart to finish" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перезапустите, чтобы завершить"
           }
         }
       }
@@ -28913,7 +29017,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите „Вернуть последние рабочие“ — или „Сбросить все настройки“."
+            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите «Вернуть последние рабочие» — или «Сбросить все настройки»."
           }
         }
       }
@@ -31263,6 +31367,12 @@
     },
     "On in System Settings but shown here as not granted? Click Allow… once more to fix it." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On in System Settings but shown here as not allowed? Click Allow… once more to fix it."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35797,22 +35907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Погода там, где вы находитесь"
-          }
-        }
-      }
-    },
-    "Weather needs a place" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weather needs a place"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите место для погоды"
           }
         }
       }
