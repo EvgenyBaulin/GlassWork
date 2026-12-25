@@ -122,13 +122,19 @@ final class FilterLink: SnapshotSink {
 
         // Heartbeat first: it authenticates us and makes this the extension's current connection.
         proxy(for: id)?.heartbeat()
-        proxy(for: id)?.ping { @Sendable [weak self] reply in
-            Task { @MainActor in self?.pingReplied(reply, connection: id) }
-        }
+        requestPing()
         if let latest {
             apply(latest, on: id)
         }
         startHeartbeats(for: id)
+    }
+
+    /// Also used for pause restoration: a capability reply cached before restore is insufficient.
+    func requestPing() {
+        let id = connectionID
+        proxy(for: id)?.ping { @Sendable [weak self] reply in
+            Task { @MainActor in self?.pingReplied(reply, connection: id) }
+        }
     }
 
     private func proxy(for id: Int) -> FilterControl? {

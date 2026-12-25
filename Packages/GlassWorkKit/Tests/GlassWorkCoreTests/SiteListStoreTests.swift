@@ -234,6 +234,59 @@ struct SiteListStoreTests {
         #expect(second.info(for: "a").checkedAt != nil)
     }
 
+    @Test(arguments: ["", "a.com", "z.com\nb.com"])
+    func damagedCachedListIsMissingAndFailsClosed(body: String) async throws {
+        let directory = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fetcher = StubFetcher(["a": ok("a.com\nb.com", etag: "v1")])
+        let first = makeStore(fetcher, directory: directory)
+        await first.refresh([ref("a")])
+        try Data(body.utf8).write(to: directory.appending(path: "a.txt"))
+        let reopened = makeStore(StubFetcher([:]), directory: directory)
+        #expect(!reopened.isDownloaded("a"))
+        #expect(reopened.missingReferences(in: "geosite:a") == [ref("a")])
+        #expect(reopened.incompleteExpansion(forRules: "geosite:a"))
+        var settings = GuardSettings()
+        settings.allowedCountries = ["DE"]
+        settings.rulesText = "geosite:a"
+        let coordinator = GuardCoordinator(
+            settings: settings, checker: DisallowedCountry(), sink: DiscardSnapshots(), clock: ContinuousClock()
+        )
+        coordinator.setListRules(
+            reopened.expansions(forRules: settings.rulesText),
+            incomplete: reopened.incompleteExpansion(forRules: settings.rulesText)
+        )
+        coordinator.handle(.started)
+        #expect(await coordinator.checkNow())
+        let snapshot = try #require(coordinator.lastSnapshot)
+        let now = Date()
+        let decider = FlowDecider(snapshot: snapshot)
+        for host in ["a.com", "b.com", "unrelated.test"] {
+            #expect(decider.decide(
+                FlowInfo(host: host, remoteIP: "203.0.113.5", remotePort: 443), now: now, appLastSeen: now
+            ) == .drop)
+        }
+        // Failed refresh cannot make the damaged cache usable again.
+        await reopened.refresh([ref("a")])
+        #expect(reopened.incompleteExpansion(forRules: settings.rulesText))
+    }
+
+    @Test(arguments: ["", "a.com"])
+    func legacyCacheAcceptsOnlyNonemptyFilesAndUpgradesOnDownload(body: String) async throws {
+        let directory = tempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(body.utf8).write(to: directory.appending(path: "a.txt"))
+        // Metadata written by a version predating integrity checks still decodes.
+        let oldMeta = #"{"a":{"etag":"v0","checkedAt":"2026-01-01T00:00:00Z"}}"#
+        try Data(oldMeta.utf8).write(to: directory.appending(path: "_meta.json"))
+        let store = makeStore(StubFetcher(["a": ok("a.com\nb.com")]), directory: directory)
+        #expect(store.isDownloaded("a") == !body.isEmpty)
+        await store.refresh([ref("a")])
+        try Data("a.com".utf8).write(to: directory.appending(path: "a.txt"))
+        #expect(!makeStore(StubFetcher([:]), directory: directory).isDownloaded("a"))
+    }
+
     @Test func onlyMissingSkipsListsAlreadyOnDisk() async {
         let fetcher = StubFetcher(["a": ok("a.com"), "b": ok("b.com")])
         let store = makeStore(fetcher)
@@ -308,4 +361,14 @@ struct SiteListStoreTests {
         await store.refreshCatalog()
         #expect(store.availableNames == SiteListStore.fallbackNames.sorted())
     }
+}
+
+private struct DisallowedCountry: CountryChecking {
+    func check() async -> CountryResult {
+        CountryResult(country: "US", address: nil, outcomes: [])
+    }
+}
+
+private struct DiscardSnapshots: SnapshotSink {
+    func send(_: GuardSnapshot) async {}
 }

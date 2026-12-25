@@ -41,8 +41,9 @@ public final class NetGuardController {
     public internal(set) var filterSupportsPause = false
     @ObservationIgnored public var onSessionChange: (() -> Void)?
     @ObservationIgnored var pauseTask: Task<Void, Never>?
-    /// A restored pause waiting for that confirmation.
+    /// A saved pause waiting for a fresh report of the extension's actual pause state.
     @ObservationIgnored var pendingPause: Date?
+    @ObservationIgnored var pauseRestoreTask: Task<Void, Never>?
 
     /// True once the filter link has been disconnected for longer than `linkGrace`.
     public private(set) var linkStale = false
@@ -151,11 +152,11 @@ public final class NetGuardController {
         guard new != old else { return }
         checker.setSources(new.sources)
         checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
-        if new.rulesText != old.rulesText {
-            // Before the settings reach the coordinator, so one snapshot carries both.
-            publishLists(for: new.rulesText)
-        }
-        coordinator.handle(.settingsChanged(engineSettings))
+        coordinator.updateSettings(
+            engineSettings, listRules: siteLists.expansions(forRules: new.rulesText),
+            problems: siteLists.expansionProblems(forRules: new.rulesText),
+            incomplete: siteLists.incompleteExpansion(forRules: new.rulesText)
+        )
         if !new.tunnelWatch {
             tunnelBaseline = nil
         }

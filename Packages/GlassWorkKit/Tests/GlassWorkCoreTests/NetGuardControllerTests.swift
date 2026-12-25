@@ -171,10 +171,13 @@ struct NetGuardSessionTests {
         var changes = 0
         controller.onSessionChange = { changes += 1 }
         controller.restore(.init(pauseEnds: end))
+        controller.pingReceived(FilterVersion.pingReply(
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+        ))
         #expect(controller.sessionState.pauseEnds == end)
         #expect(!controller.settings.protectionEnabled)
         #expect(store.settings.protectionEnabled)
-        #expect(changes == 1)
+        #expect(changes == 2)
         controller.resumeProtection()
         #expect(controller.sessionState.pauseEnds == nil)
         #expect(controller.settings.protectionEnabled)
@@ -202,7 +205,11 @@ struct NetGuardSessionTests {
             siteLists: SiteListStore(directory: directory.appending(path: "lists"))
         )
         controller.pingReceived(FilterVersion.pingReply(revision: 0, version: FilterVersion.of(.main)))
-        controller.restore(.init(pauseEnds: Date().addingTimeInterval(60)))
+        let end = Date().addingTimeInterval(60)
+        controller.restore(.init(pauseEnds: end))
+        controller.pingReceived(FilterVersion.pingReply(
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+        ))
         var shown = controller.settings
         shown.intervalAllowed = 60
         controller.updateSettings { $0.applyAdvanced(from: shown) }
@@ -212,7 +219,7 @@ struct NetGuardSessionTests {
     }
 
     /// An extension that ignores a pause's end would keep blocking, so none is shown or started before the
-    /// running one confirms; a saved pause waits for that.
+    /// running one confirms; a saved pause also needs confirmation that it is still active.
     @Test func pauseWaitsForTheFilterToConfirmDeadlines() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -237,7 +244,9 @@ struct NetGuardSessionTests {
         #expect(controller.sessionState.pauseEnds == end)
         controller.pingReceived("NetGuardFilter superseded connection")
         #expect(!controller.isProtectionPaused)
-        controller.pingReceived(FilterVersion.pingReply(revision: 0, version: FilterVersion.of(.main)))
+        controller.pingReceived(FilterVersion.pingReply(
+            revision: 0, version: FilterVersion.of(.main), activePauseEnd: end
+        ))
         #expect(controller.filterSupportsPause && controller.pauseEnds == end)
         controller.resumeProtection()
         #expect(controller.sessionState.pauseEnds == nil)

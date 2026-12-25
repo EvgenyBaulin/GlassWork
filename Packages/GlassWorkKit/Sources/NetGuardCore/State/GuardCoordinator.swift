@@ -137,6 +137,18 @@ public final class GuardCoordinator {
         publishIfChanged()
     }
 
+    /// Settings and their list expansions form one policy; publish only after both are installed.
+    public func updateSettings(
+        _ settings: GuardSettings, listRules rules: [String: [String]],
+        problems: Bool = false, incomplete: Bool = false
+    ) {
+        if rules != listRules { listRulesVersion += 1 }
+        listRules = rules
+        listProblems = problems
+        listIncomplete = incomplete
+        handle(.settingsChanged(settings))
+    }
+
     /// In block-listed mode a list that is not (fully) there hides which sites have to be paused, so the
     /// filter gets no exceptions at all: while traffic is paused, everything not exempt is.
     public private(set) var holdsAllForMissingList = false

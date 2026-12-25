@@ -79,6 +79,26 @@ struct GuardCoordinatorListProblemTests {
         #expect(decider.decide(flow, now: now, appLastSeen: now) == .inspect)
     }
 
+    @Test func switchingLoadedListsPublishesOneCompletePolicy() async throws {
+        var settings = listSettings()
+        let sink = RecordingSink()
+        let coordinator = GuardCoordinator(
+            settings: settings, checker: ScriptedChecker(["US"]), sink: sink, clock: TestClock()
+        )
+        coordinator.setListRules(["geosite:example": ["domain:a.test"]])
+        coordinator.handle(.started)
+        #expect(await coordinator.checkNow())
+        await coordinator.settle()
+        let count = sink.snapshots.count
+        settings.rulesText = "geosite:other"
+        coordinator.updateSettings(settings, listRules: ["geosite:other": ["domain:b.test"]])
+        await coordinator.settle()
+        let published = Array(sink.snapshots.dropFirst(count))
+        #expect(published.count == 1)
+        #expect(published.allSatisfy { !($0.mode == .allowOnlyListed && $0.rules.isEmpty) })
+        #expect(try #require(published.last).rules == ["domain:b.test"])
+    }
+
     @Test func unusableUpstreamRegexSetsTheFlag() async {
         let (coordinator, sink) = listCoordinator(listSettings())
         coordinator.handle(.started)

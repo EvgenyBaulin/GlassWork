@@ -38,6 +38,11 @@ public struct PauseRecord: Codable, Equatable, Sendable {
         abs(until.timeIntervalSince(end)) < 1
     }
 
+    /// Status queries use both clocks too, even if the periodic expiry tick has not run yet.
+    public func activeEnd(now: Date = Date(), clock: PauseClock = .system) -> Date? {
+        isOver(now: now, clock: clock) ? nil : until
+    }
+
     func isOver(now: Date, clock: PauseClock) -> Bool {
         ended || boot.isEmpty || boot != clock.boot || now >= until || clock.uptime() >= deadline
     }

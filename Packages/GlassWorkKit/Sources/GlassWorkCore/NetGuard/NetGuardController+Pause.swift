@@ -6,18 +6,24 @@ public extension NetGuardController {
         SessionState(pauseEnds: isProtectionPaused ? pauseEnds : pendingPause)
     }
 
-    /// A saved pause waits for the extension to confirm it can end one; until then protection stays on.
+    /// Keep protection on until a fresh ping confirms the extension still has this pause.
     func restore(_ state: SessionState) {
-        if !filterSupportsPause, let end = state.pauseEnds, end > Date() {
-            pendingPause = end
-        } else {
-            pauseProtection(until: state.pauseEnds)
+        pauseProtection(until: nil)
+        guard let end = state.pauseEnds, end > Date() else { return }
+        pendingPause = end
+        pauseRestoreTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, let self else { return }
+            finishPauseRestore(activeEnd: nil)
         }
+        link.requestPing()
     }
 
     /// Temporary suspension never changes the user's saved protection preference. Refused while the running
     /// extension has not confirmed that it ends a pause by itself: an older one would just keep blocking.
     func pauseProtection(until end: Date?) {
+        pauseRestoreTask?.cancel()
+        pauseRestoreTask = nil
         pauseTask?.cancel()
         pauseTask = nil
         pendingPause = nil
@@ -49,12 +55,19 @@ extension NetGuardController {
     func pauseSupportReported(_ reply: String) {
         guard reply.hasPrefix("NetGuardFilter revision ") else { return }
         filterSupportsPause = FilterVersion.supportsPauseDeadline(pingReply: reply)
-        if filterSupportsPause, let pendingPause {
-            pauseProtection(until: pendingPause)
+        if pendingPause != nil {
+            finishPauseRestore(activeEnd: FilterVersion.activePauseEnd(inPing: reply))
         } else if !filterSupportsPause, isProtectionPaused {
-            let end = pauseEnds
             pauseProtection(until: nil)
-            pendingPause = end
+        }
+    }
+
+    func finishPauseRestore(activeEnd: Date?) {
+        guard let pending = pendingPause else { return }
+        let confirmed = activeEnd.flatMap { abs($0.timeIntervalSince(pending)) < 1 ? $0 : nil }
+        pauseProtection(until: confirmed)
+        if !isProtectionPaused {
+            Task { [weak self] in await self?.coordinator.checkNow() }
         }
     }
 }

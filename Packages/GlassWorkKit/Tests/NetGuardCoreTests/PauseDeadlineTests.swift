@@ -145,6 +145,26 @@ struct PauseDeadlineTests {
         #expect(open(rebooted, 1, at: start) == .drop)
     }
 
+    @Test func pingReportsNoLivePauseAfterMonotonicExpiryDespiteClockRollback() throws {
+        let uptime = Uptime()
+        let running = try paused(uptime)
+        let rolledBack = start.addingTimeInterval(-90)
+        func reply(_ record: PauseRecord?) -> String {
+            FilterVersion.pingReply(
+                revision: 1, version: "1.0 (37)",
+                activePauseEnd: record?.activeEnd(now: rolledBack, clock: uptime.clock())
+            )
+        }
+        #expect(FilterVersion.activePauseEnd(inPing: reply(running.record)) == running.record.until)
+        uptime.advance(60)
+        // Even before tick marks the record ended, its monotonic deadline rules it out.
+        #expect(FilterVersion.activePauseEnd(inPing: reply(running.engine.pauseRecord)) == nil)
+        _ = running.engine.tick(now: rolledBack)
+        #expect(running.engine.pauseRecord?.ended == true)
+        #expect(FilterVersion.activePauseEnd(inPing: reply(running.engine.pauseRecord)) == nil)
+        #expect(FilterVersion.activePauseEnd(inPing: reply(nil)) == nil)
+    }
+
     @Test func onlyACurrentExtensionConfirmsDeadlines() {
         let reply = FilterVersion.pingReply(revision: 3, version: "1.0 (37)")
         #expect(FilterVersion.supportsPauseDeadline(pingReply: reply))
