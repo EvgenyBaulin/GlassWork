@@ -18,13 +18,22 @@ struct MacHealthWidget: View {
         report.needsAttention ? .elevated : .normal
     }
 
+    /// Health is only claimed once the first full sample is in.
+    private var hasSample: Bool {
+        snapshot.memory != nil && !snapshot.volumes.isEmpty
+    }
+
     var body: some View {
         let report = report
-        switch size {
-        case .small: small(report)
-        case .medium: medium(report)
-        case .large: large(report)
-        case .extraLarge: extraLarge(report)
+        if !hasSample {
+            WidgetChecking(symbol: "waveform.path.ecg", tint: Palette.gray)
+        } else {
+            switch size {
+            case .small: small(report)
+            case .medium: medium(report)
+            case .large: large(report)
+            case .extraLarge: extraLarge(report)
+            }
         }
     }
 
@@ -360,6 +369,14 @@ struct UptimeWidget: View {
     let now: Date
 
     var body: some View {
+        if snapshot.bootTime == nil, snapshot.memory == nil {
+            WidgetChecking(symbol: "clock", tint: Palette.gray)
+        } else {
+            figures
+        }
+    }
+
+    private var figures: some View {
         VStack(alignment: .leading, spacing: 8) {
             UptimeTitle(text: loc("Running smoothly"))
             if let boot = snapshot.bootTime {

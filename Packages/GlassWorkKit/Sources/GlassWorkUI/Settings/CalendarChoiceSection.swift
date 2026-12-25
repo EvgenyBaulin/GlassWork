@@ -1,3 +1,4 @@
+import AppKit
 import GlassWorkCore
 import SwiftUI
 
@@ -18,8 +19,22 @@ public struct CalendarChoiceSection: View {
             values: Binding(
                 get: { store.settings.module(.calendar)?.options ?? [:] },
                 set: { value in store.update { $0.update(.calendar) { $0.options = value } } }
-            )
+            ),
+            request: requestAccess
         )
+    }
+
+    private static let privacy = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
+    )
+
+    /// macOS asks only once; after a refusal the switch lives in System Settings.
+    private func requestAccess() {
+        if agenda.eventsAccess == .notAsked {
+            Task { await agenda.requestEventsAccess() }
+        } else if let privacy = Self.privacy {
+            NSWorkspace.shared.open(privacy)
+        }
     }
 }
 
@@ -27,11 +42,12 @@ struct CalendarSettingsContent: View {
     let access: DataAccess
     let calendars: [CalendarChoice]
     @Binding var values: [String: String]
+    var request: () -> Void = {}
 
     private var options: CalendarOptions { CalendarOptions(options: values) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 flag(loc("Skip all-day events"), key: ItemOption.skipsAllDay, fallback: true)
                 SettingsDivider()
@@ -41,7 +57,7 @@ struct CalendarSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Hide birthday and holiday calendars"), key: "hideSpecialCalendars", fallback: false)
             }
-            SettingsGroup(loc("Source")) {
+            SettingsGroup(loc("Which events")) {
                 SettingsRow(loc("Show events starting within")) {
                     SettingsPopUp(
                         [
@@ -58,7 +74,9 @@ struct CalendarSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                CalendarChoiceList(access: access, calendars: calendars, options: options) { calendar, shown in
+                CalendarChoiceList(
+                    access: access, calendars: calendars, options: options, request: request
+                ) { calendar, shown in
                     values[ItemOption.hiddenCalendars] = options.stored(
                         after: calendar,
                         isShown: shown,
@@ -88,6 +106,8 @@ struct CalendarChoiceList: View {
     let access: DataAccess
     let calendars: [CalendarChoice]
     let options: CalendarOptions
+    /// Asks for calendar access from here; without it the note says where to go instead.
+    var request: (() -> Void)?
     let change: (CalendarChoice, Bool) -> Void
 
     private var accounts: [String] { Set(calendars.map(\.account)).sorted() }
@@ -112,6 +132,11 @@ struct CalendarChoiceList: View {
                         }
                     }
                 }
+            }
+        } else if let request {
+            SettingsNote(loc("To choose calendars, allow GlassWork to see them."))
+            SettingsButtonRow {
+                SettingsButton(loc("Allow access…"), action: request)
             }
         } else {
             SettingsNote(loc("Allow calendar access in the Calendar panel to choose calendars."))

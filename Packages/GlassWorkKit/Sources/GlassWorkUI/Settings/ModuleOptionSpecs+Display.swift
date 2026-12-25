@@ -9,7 +9,6 @@ extension ModuleOptionSpec {
                 option(.fans, ModuleOption.fanFigure, "Fan speeds", "Скорость вентиляторов", .choice([
                     OptionChoice("average", "Average"), OptionChoice(ModuleOption.eachFan, "Each fan"),
                 ]), fallback: "average"),
-                toggle(.overview, ItemOption.showsGPU, "Show GPU", "Показывать видеокарту", fallback: true),
                 toggle(
                     .battery,
                     ItemOption.showsBatteryState,

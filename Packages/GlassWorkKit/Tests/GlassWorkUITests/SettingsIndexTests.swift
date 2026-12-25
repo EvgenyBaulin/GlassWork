@@ -62,7 +62,7 @@ struct SettingsIndexTests {
     }
 
     @Test func optionsAreFoundNotOnlyPages() {
-        #expect(titles("swap").contains("Show swap in panel"))
+        #expect(titles("swap").contains("Show memory kept on disk"))
         #expect(titles("Sampling").contains("Sampling interval"))
     }
 
@@ -72,7 +72,7 @@ struct SettingsIndexTests {
 
     @Test func russianWorksInAnEnglishApp() {
         #expect(titles("вент").contains("Fans"))
-        #expect(titles("своп").contains("Show swap in panel"))
+        #expect(titles("своп").contains("Show memory kept on disk"))
     }
 
     @Test func theExamplesFromTheDesignWork() {

@@ -67,7 +67,9 @@ public struct MenuBarOptionsView: View {
                 .setupCard()
                 Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
                 VStack(spacing: 0) {
-                    row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
+                    if hardware.hasBattery {
+                        row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
+                    }
                     row(loc("VPN"), note: loc("When it connects")) { SetupSwitch(isOn: hiding.peeksOnVPN) }
                     row(loc("Calendar"), note: loc("10 minutes before an event")) {
                         SetupSwitch(isOn: hiding.peeksBeforeEvents)

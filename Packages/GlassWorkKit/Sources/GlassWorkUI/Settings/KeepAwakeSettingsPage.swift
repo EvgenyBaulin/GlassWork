@@ -19,6 +19,15 @@ struct KeepAwakeSettingsContent: View {
     var chooseFolder: () -> Void = {}
     var showsDeveloperTriggers = true
     @State var showsAdvanced = false
+    @Environment(\.settingsHighlight) private var highlight
+
+    /// A search result inside Advanced has to be seen, so it opens the section.
+    private var advancedIsOpen: Binding<Bool> {
+        Binding(
+            get: { showsAdvanced || ["keepAwake.presets", "keepAwake.ownLength"].contains(highlight) },
+            set: { showsAdvanced = $0 }
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -30,7 +39,7 @@ struct KeepAwakeSettingsContent: View {
                 KeepAwakeScheduleSettings(options: $options)
             }
             appList
-            KeepAwakeAdvancedSettings(options: $options, isExpanded: $showsAdvanced, chooseFolder: chooseFolder)
+            KeepAwakeAdvancedSettings(options: $options, isExpanded: advancedIsOpen, chooseFolder: chooseFolder)
             Text(loc("If you turn Keep Awake off while a condition holds, it stays off until they all end."))
                 .font(.system(size: 11))
                 .foregroundStyle(PageStyle.caption)
@@ -88,7 +97,7 @@ struct KeepAwakeSettingsContent: View {
     }
 
     private var behaviour: some View {
-        SettingsGroup(loc("Options")) {
+        SettingsGroup(loc("How it works")) {
             SettingsRow(
                 loc("Default duration"),
                 caption: loc("How long the switch keeps the Mac awake"),
@@ -102,8 +111,6 @@ struct KeepAwakeSettingsContent: View {
                     )
                 )
             }
-            SettingsDivider()
-            KeepAwakeLengthSettings(options: $options)
             SettingsDivider()
             SettingsToggleRow(
                 loc("Let the display sleep"),

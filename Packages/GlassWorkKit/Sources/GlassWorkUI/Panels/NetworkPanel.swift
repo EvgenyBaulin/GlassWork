@@ -31,7 +31,7 @@ struct NetworkPanelContent: View {
     private var display: HardwareDisplayOptions { HardwareDisplayOptions(options: actions.moduleOptions(.network)) }
     private func rate(_ value: Double) -> String {
         display.values.choice(ItemOption.rateUnit, default: RateUnit.bytes) == .bits
-            ? Format.bitRate(value, style: .precise) : Format.rate(value, style: .precise)
+            ? LocalizedFormat.bitRate(value, style: .precise) : LocalizedFormat.rate(value, style: .precise)
     }
 
     var ethernet: EthernetReading?

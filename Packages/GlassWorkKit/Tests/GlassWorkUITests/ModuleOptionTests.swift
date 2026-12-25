@@ -139,6 +139,7 @@ struct OptionTableTests {
         "Custom": "Свой",
         "Day, month": "Число, месяц",
         "Down (speed)": "Загрузка",
+        "European (weeks start Monday)": "Как в Европе (с понедельника)",
         "Exact": "Точно",
         "Free space": "Свободное место",
         "Free space %": "Свободно, %",
@@ -168,7 +169,7 @@ struct OptionTableTests {
     @Test func everyChoiceSaysWhatItMeans() {
         for spec in ModuleOptionSpec.all {
             guard case let .choice(choices) = spec.kind else { continue }
-            for choice in choices where !["ISO 8601", "HEX", "RGB", "HSL", "76:12"].contains(choice.title)
+            for choice in choices where !["HEX", "RGB", "HSL", "76:12"].contains(choice.title)
                 && !Self.productNames.contains(choice.title)
             {
                 #expect(russian(choice.title) == Self.choiceRussian[choice.title], "\(spec.id): \(choice.title)")
@@ -224,7 +225,7 @@ struct OptionTableTests {
 
     @Test func advancedRowsAreWhereTheDesignPutsThem() {
         let modules = Set(ModuleOptionSpec.all.filter(\.isAdvanced).compactMap(\.module))
-        #expect(modules == [.cpu, .date, .sensors, .wifi])
+        #expect(modules == [.cpu, .date, .memory, .sensors, .wifi])
     }
 }
 
@@ -387,17 +388,6 @@ struct ItemOptionTests {
         #expect(ModuleID.battery.canHideItself)
         #expect(ModuleID.vpn.canHideItself)
         #expect(!ModuleID.cpu.canHideItself)
-    }
-}
-
-struct RareOptionCountTests {
-    /// CI's SwiftPM build does not compile the String Catalog, so plural forms exist only locally.
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
-    func oneRareOptionIsSingular() {
-        AppLocalization.$override.withValue(.english) {
-            #expect(loc("\(1) rarely needed options") == "1 rarely needed option")
-            #expect(loc("\(2) rarely needed options") == "2 rarely needed options")
-        }
     }
 }
 

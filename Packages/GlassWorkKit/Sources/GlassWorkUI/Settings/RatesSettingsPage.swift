@@ -57,7 +57,7 @@ struct RatesSettingsContent: View {
                             isDisabled: index == settings.pairs.count - 1
                         ) { settings.move(pair, by: 1) }
                         SettingsPopUp(
-                            [(-1, loc("Default decimals")), (0, loc("Auto"))]
+                            [(-1, loc("Decimals as for all")), (0, loc("Decimals: auto"))]
                                 + RatesSettings.decimalChoices.map { ($0, "\($0)") },
                             selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
                                 if $0 == -1 {
@@ -126,6 +126,7 @@ struct RatesSettingsContent: View {
         .buttonStyle(.plain)
         .disabled(isDisabled)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     // MARK: Add
@@ -220,7 +221,7 @@ struct RatesSettingsContent: View {
                 let count = settings.pairs.filter { $0.source == source }.count
                 SettingsRow(
                     Self.name(source),
-                    caption: "\(Self.detail(source)) · \(loc("Pairs: \(count)")) · \(Self.every(source))",
+                    caption: "\(Self.detail(source)) · \(Self.every(source))",
                     systemImage: Self.symbol(source)
                 ) {
                     status(of: source, count: count)
@@ -251,14 +252,14 @@ struct RatesSettingsContent: View {
     static func detail(_ source: RateSource) -> String {
         switch source {
         case .cbr: loc("Rubles, set once a day")
-        case .frankfurter: loc("Major currencies, via Frankfurter")
+        case .frankfurter: loc("Major currencies")
         case .coinGecko: loc("Bitcoin and Ether")
         }
     }
 
     static func every(_ source: RateSource) -> String {
         let minutes = Int(source.refreshInterval / 60)
-        return loc("Every \(minutes) min")
+        return loc("updated every \(minutes) min")
     }
 
     private static func symbol(_ source: RateSource) -> String {
@@ -297,10 +298,10 @@ public struct RatesSettingsPane: View {
 extension RateChangeMode {
     var settingsTitle: String {
         switch self {
-        case .automatic: loc("Auto")
-        case .percent: loc("Percent")
-        case .absolute: loc("Amount")
-        case .hidden: loc("Hidden")
+        case .automatic: loc("Percent and amount")
+        case .percent: loc("In percent")
+        case .absolute: loc("In currency")
+        case .hidden: loc("Do not show")
         }
     }
 }

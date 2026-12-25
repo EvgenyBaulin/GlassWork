@@ -21,6 +21,7 @@ public struct WidgetsSetupSection<Options: View>: View {
     @State private var galleryHeight: CGFloat?
     @State private var desktopCounts: [WidgetKind: Int]
     @State private var showsOptions = false
+    @Environment(\.hardware) private var hardware
 
     /// - Parameters:
     ///   - snapshot: The data the previews show. Read while drawing, so live data keeps them current.
@@ -59,7 +60,8 @@ public struct WidgetsSetupSection<Options: View>: View {
     }
 
     private var shown: [WidgetKind] {
-        category == .all ? kinds : kinds.filter { $0.galleryCategory == category }
+        let offered = kinds.filter { $0 != .battery || hardware.hasBattery }
+        return category == .all ? offered : offered.filter { $0.galleryCategory == category }
     }
 
     public var body: some View {

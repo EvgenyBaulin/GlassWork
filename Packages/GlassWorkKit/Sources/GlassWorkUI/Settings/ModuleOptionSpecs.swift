@@ -174,6 +174,7 @@ public extension ModuleOptionSpec {
             ),
             toggle(.overview, Key.showsCPU, "Show CPU", "Показывать процессор", fallback: true),
             toggle(.overview, Key.showsMemory, "Show memory", "Показывать память", fallback: true),
+            toggle(.overview, Key.showsGPU, "Show GPU", "Показывать видеокарту", fallback: true),
             toggle(.overview, Key.showsDisk, "Show disk", "Показывать диск", fallback: false),
             option(
                 .overview, Key.overviewDisk, "Disk figure", "Что показывать про диск",
@@ -184,7 +185,7 @@ public extension ModuleOptionSpec {
                 fallback: OverviewDisk.used.rawValue
             ),
             option(
-                .overview, Key.overviewClick, "Clicking opens", "По клику открывать",
+                .overview, Key.overviewClick, "Clicking opens", "По нажатию открывать",
                 .choice([
                     OptionChoice(OverviewClick.panel.rawValue, "Overview panel"),
                     OptionChoice(OverviewClick.hub.rawValue, "GlassWork list"),
@@ -197,7 +198,7 @@ public extension ModuleOptionSpec {
                 fallback: true, isAdvanced: true
             ),
             toggle(
-                .cpu, Key.showsEfficiencyCores, "Show efficiency cores", "Показывать энергоэффективные ядра",
+                .cpu, Key.showsEfficiencyCores, "Show efficiency cores", "Показывать экономные ядра",
                 fallback: true, isAdvanced: true
             ),
             option(
@@ -253,7 +254,10 @@ public extension ModuleOptionSpec {
                 ]),
                 fallback: MemoryFigure.share.rawValue
             ),
-            toggle(.memory, Key.showsSwap, "Show swap in panel", "Показывать подкачку в панели", fallback: true),
+            toggle(
+                .memory, Key.showsSwap, "Show memory kept on disk", "Показывать память на диске",
+                fallback: true, isAdvanced: true
+            ),
             toggle(
                 .memory, Key.colorsByPressure, "Colour by pressure", "Менять цвет, когда памяти не хватает",
                 fallback: true
@@ -442,10 +446,10 @@ public extension ModuleOptionSpec {
             option(
                 .date, Key.weekNumbering, "Week numbering", "Нумерация недель",
                 .choice([
-                    OptionChoice(WeekNumbering.iso.rawValue, "ISO 8601"),
+                    OptionChoice(WeekNumbering.iso.rawValue, "European (weeks start Monday)"),
                     OptionChoice(WeekNumbering.system.rawValue, "regional.system"),
                 ]),
-                fallback: WeekNumbering.iso.rawValue
+                fallback: WeekNumbering.iso.rawValue, isAdvanced: true
             ),
         ]
     }

@@ -49,7 +49,7 @@ struct StorageWidget: View {
             VStack {
                 storage
                 Text(
-                    "↓ \(Format.rate(snapshot.diskActivity?.read ?? 0)) · ↑ \(Format.rate(snapshot.diskActivity?.write ?? 0))"
+                    "↓ \(LocalizedFormat.rate(snapshot.diskActivity?.read ?? 0)) · ↑ \(LocalizedFormat.rate(snapshot.diskActivity?.write ?? 0))"
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

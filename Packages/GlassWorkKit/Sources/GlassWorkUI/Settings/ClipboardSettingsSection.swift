@@ -86,7 +86,7 @@ struct ClipboardSettingsContent: View {
     private static let imageLimits = [1, 2, 5, 10]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             show
             data
             appearance
@@ -183,20 +183,15 @@ struct ClipboardSettingsContent: View {
     }
 
     private var advanced: some View {
-        SettingsCard {
-            DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                VStack(alignment: .leading, spacing: 0) {
-                    kindRows
-                    HStack {
-                        TextField(loc("Bundle identifier"), text: $newApp).onSubmit(addTyped)
-                        Button(loc("Add"), action: addTyped).disabled(newApp.isEmpty)
-                    }
-                    .padding(.vertical, 6)
-                    Button(loc("Restore history defaults")) { settings = settings.restoringDefaults() }
-                        .padding(.bottom, 8)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(.vertical, 8)
+        AdvancedSettings(isExpanded: $showsAdvanced) {
+            kindRows
+            HStack {
+                TextField(loc("Bundle identifier"), text: $newApp).onSubmit(addTyped)
+                Button(loc("Add"), action: addTyped).disabled(newApp.isEmpty)
+            }
+            .padding(.vertical, 6)
+            Button(loc("Restore history defaults")) { settings = settings.restoringDefaults() }
+                .padding(.bottom, 8)
         }
     }
 

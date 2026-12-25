@@ -118,9 +118,9 @@ extension ItemContent {
         options: [String: String]
     ) -> ItemContent {
         let free = volume.map { Format.bytes(Double($0.free), style: style) } ?? "—"
-        let read = "↓ \(Format.rate(activity?.read ?? 0, style: style))"
-        let written = "↑ \(Format.rate(activity?.write ?? 0, style: style))"
-        let wide = style == .compact ? "↓ 999M/s" : "↓ 999.9 MB/s"
+        let read = "↓ \(LocalizedFormat.rate(activity?.read ?? 0, style: style))"
+        let written = "↑ \(LocalizedFormat.rate(activity?.write ?? 0, style: style))"
+        let wide = "↓ \(LocalizedFormat.localizedUnit(style == .compact ? "999M/s" : "999.9 MB/s"))"
         let isLow = (volume?.freeShare ?? 1) < 0.1
         return switch options.choice(ItemOption.diskFigure, default: DiskFigure.free) {
         case .freePercent:
@@ -155,7 +155,7 @@ extension ItemContent {
         ethernet: EthernetReading? = nil, ping: Double? = nil, loss: Double? = nil,
         wifi: WiFiReading? = nil
     ) -> ItemContent {
-        let template = style == .compact ? "↓ 999M/s" : "↓ 999.9 Mbit/s"
+        let template = "↓ \(LocalizedFormat.localizedUnit(style == .compact ? "999M/s" : "999.9 Mbit/s"))"
         guard let sample, !sample.isOffline else {
             var item = ItemContent(figure: sample == nil ? "—" : loc("Offline"), template: template)
             item.isDimmed = true
@@ -166,7 +166,7 @@ extension ItemContent {
         let threshold = Double(options.number(ItemOption.hideBelow, default: 0))
         func text(_ value: Double) -> String {
             guard value >= threshold else { return "—" }
-            return isBits ? Format.bitRate(value, style: style) : Format.rate(value, style: style)
+            return isBits ? LocalizedFormat.bitRate(value, style: style) : LocalizedFormat.rate(value, style: style)
         }
         let download = "↓ \(text(sample.download))"
         let upload = "↑ \(text(sample.upload))"

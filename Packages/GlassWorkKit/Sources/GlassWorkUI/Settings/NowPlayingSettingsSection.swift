@@ -60,7 +60,7 @@ struct NowPlayingSettingsContent: View {
     private var options: NowPlayingOptions { NowPlayingOptions(options: values) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 toggle(loc("Cover"), \.showsArtwork)
                 SettingsDivider()
@@ -126,21 +126,16 @@ struct NowPlayingSettingsContent: View {
                     loc("Hide while paused"), caption: loc("Menu bar only"), isOn: binding(\.hidesPausedItem)
                 )
             }
-            SettingsCard {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SettingsNote(loc("A filtered-out player is treated as if nothing were playing."))
-                        Button(loc("Restore player defaults")) {
-                            var result = NowPlayingOptions.resetting(values)
-                            result[ModuleOption.maxWidth] = String(Int(ModuleOption.defaultMaxWidth))
-                            result[ModuleOption.hideWhenIdle] = "true"
-                            result[ModuleOption.onlineLyrics] = "true"
-                            values = result
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
-                }.padding(.vertical, 8)
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                SettingsNote(loc("A filtered-out player is treated as if nothing were playing."))
+                Button(loc("Restore player defaults")) {
+                    var result = NowPlayingOptions.resetting(values)
+                    result[ModuleOption.maxWidth] = String(Int(ModuleOption.defaultMaxWidth))
+                    result[ModuleOption.hideWhenIdle] = "true"
+                    result[ModuleOption.onlineLyrics] = "true"
+                    values = result
+                }
+                .padding(.vertical, 8)
             }
         }
     }

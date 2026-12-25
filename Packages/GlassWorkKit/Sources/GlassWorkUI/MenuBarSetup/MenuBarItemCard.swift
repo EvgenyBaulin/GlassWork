@@ -47,13 +47,13 @@ struct MenuBarItemCard: View {
                 )
             )
             if !shows.isEmpty {
-                heading(loc("Shows"))
+                heading(loc("What to show"))
                 ForEach(shows) { spec in
                     showRow(spec)
                 }
             }
             if let updates, case let .choice(choices) = updates.kind {
-                heading(loc("Updates"))
+                heading(loc("How often to refresh"))
                 updatesChoice(updates, choices)
             }
             Button(action: openOptions) {
@@ -121,7 +121,7 @@ struct MenuBarItemCard: View {
             SetupSegments(
                 options: choices.map(\.value),
                 selection: Binding(get: { value }, set: { new in store.update { spec.write(&$0, new) } }),
-                label: loc("Updates"),
+                label: loc("How often to refresh"),
                 title: { value in
                     choices.first { $0.value == value }.map { loc(String.LocalizationValue($0.title)) } ?? value
                 }

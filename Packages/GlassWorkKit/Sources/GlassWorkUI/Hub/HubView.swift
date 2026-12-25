@@ -338,8 +338,8 @@ struct HubEditTile: View {
     }
 
     private var handle: some View {
+        // The same three lines the note above the tiles writes as ≡.
         Image(systemName: "line.3.horizontal")
-            .rotationEffect(.degrees(90))
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(.secondary)
             .frame(width: 24, height: 24)

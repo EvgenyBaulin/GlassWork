@@ -179,6 +179,7 @@ enum SettingsPageSamples {
             }
         }
         .formStyle(.grouped)
+        .settingsSectionsInForm()
     }
 
     @ViewBuilder

@@ -407,6 +407,7 @@ struct ModulePane: View {
             }
         }
         .formStyle(.grouped)
+        .settingsSectionsInForm()
     }
 
     private var options: [String: String] {

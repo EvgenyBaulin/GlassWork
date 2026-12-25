@@ -372,7 +372,16 @@ struct WidgetTile: View {
         case .counter: String(CounterState(options: panelActions.moduleOptions(.counter)).value)
         case .screenTime: ScreenTimeSummary(log: screenTimeLog ?? monitor.activity.screenTime, at: Date()).tileText
         case .breathe: loc("Breathe")
-        default: DockSystemTileLook.of(module, monitor: monitor)?.caption ?? content.figure
+        default: DockSystemTileLook.of(module, monitor: monitor)?.caption ?? Self.shortened(content.figure)
+        }
+    }
+
+    /// The menu bar's words that are too long for a tile.
+    private static func shortened(_ figure: String) -> String {
+        switch figure {
+        case loc("Off"): loc("Off (tile)")
+        case loc("No note"): loc("Empty")
+        default: figure
         }
     }
 
@@ -423,7 +432,7 @@ struct WidgetTile: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     // Long words shrink before they reach the edges of the tile.
-                    .padding(.horizontal, size * 0.08)
+                    .padding(.horizontal, size * 0.1)
             }
         }
     }

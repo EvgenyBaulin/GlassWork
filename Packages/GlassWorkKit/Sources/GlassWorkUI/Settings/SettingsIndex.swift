@@ -126,7 +126,10 @@ public enum SettingsIndex {
             russian: "Docker",
             keywords: ["containers", "контейнеры"]
         ),
-        ModuleSearchWords(module: .ping, english: "Ping", russian: "Пинг", keywords: ["latency", "задержка"]),
+        ModuleSearchWords(
+            module: .ping, english: "Internet response", russian: "Отклик интернета",
+            keywords: ["ping", "пинг", "latency", "задержка"]
+        ),
         ModuleSearchWords(module: .vpn, english: "VPN", russian: "VPN", keywords: ["tunnel", "туннель"]),
         ModuleSearchWords(
             module: .wifi,
@@ -260,8 +263,8 @@ public enum SettingsIndex {
                     english: spec.title,
                     russian: spec.russian,
                     keywords: [module?.english, module?.russian].compactMap(\.self) + choices
-                        // Still found by the word the row used before it became "подкачка".
-                        + (spec.title.localizedCaseInsensitiveContains("swap") ? ["своп"] : [])
+                        // The memory kept on disk is still found by what people who know it call it.
+                        + (spec.key == ItemOption.showsSwap ? ["swap", "своп", "подкачка"] : [])
                 ),
                 destination: spec.module.map(SettingsDestination.module) ?? .menuBar,
                 path: ["Menu Bar", module?.english ?? "GlassWork list"]
