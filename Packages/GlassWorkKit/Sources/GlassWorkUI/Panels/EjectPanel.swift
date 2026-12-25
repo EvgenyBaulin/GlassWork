@@ -113,7 +113,7 @@ struct EjectList: View {
                 Text(volume.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Text(failure ?? detail(volume))
                     .font(.system(size: 11))
-                    .foregroundStyle(failure == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.orange))
+                    .foregroundStyle(failure == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.orange.asText))
                     .lineLimit(1)
                     .padding(.top, 1.5)
                 if !isImage, failure == nil, volume.total > 0 {

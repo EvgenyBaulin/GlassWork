@@ -60,13 +60,15 @@ struct HealthAndMusicLanguageSnapshotTests {
     @Test(arguments: WidgetSize.allCases)
     func macHealthNeedsAttention(size: WidgetSize) {
         for (language, code) in Self.languages {
-            AppLocalization.$override.withValue(language) {
-                widgetSnapshot(
-                    WidgetFace(kind: .macHealth, size: size, snapshot: Self.healthAttention, now: sampleNow),
-                    size: size,
-                    dark: true,
-                    named: "\(code)-\(size.rawValue)-dark"
-                )
+            for dark in [true, false] {
+                AppLocalization.$override.withValue(language) {
+                    widgetSnapshot(
+                        WidgetFace(kind: .macHealth, size: size, snapshot: Self.healthAttention, now: sampleNow),
+                        size: size,
+                        dark: dark,
+                        named: "\(code)-\(size.rawValue)-\(dark ? "dark" : "light")"
+                    )
+                }
             }
         }
     }

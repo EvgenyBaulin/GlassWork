@@ -89,7 +89,7 @@ struct IslandExpandedCard: View {
                 Spacer()
                 Text(rain.hours.last.map { presentation.clock($0.date.addingTimeInterval(3600)) } ?? "")
             }
-            .font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+            .font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }
 

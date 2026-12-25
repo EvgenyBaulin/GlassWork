@@ -119,29 +119,14 @@ struct MenuBarItemCard: View {
     private func updatesChoice(_ spec: ModuleOptionSpec, _ choices: [OptionChoice]) -> some View {
         let value = spec.read(store.settings)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 2) {
-                ForEach(choices, id: \.value) { choice in
-                    let isSelected = choice.value == value
-                    Button {
-                        store.update { spec.write(&$0, choice.value) }
-                    } label: {
-                        Text(loc(String.LocalizationValue(choice.title)))
-                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
-                            .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.7))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 22)
-                            .background(
-                                isSelected ? SetupStyle.selectedSegment : .clear,
-                                in: .rect(cornerRadius: 6)
-                            )
-                            .contentShape(.rect(cornerRadius: 6))
-                    }
-                    .buttonStyle(.plain)
+            SetupSegments(
+                options: choices.map(\.value),
+                selection: Binding(get: { value }, set: { new in store.update { spec.write(&$0, new) } }),
+                label: loc("Updates"),
+                title: { value in
+                    choices.first { $0.value == value }.map { loc(String.LocalizationValue($0.title)) } ?? value
                 }
-            }
-            .padding(2)
-            .frame(height: 26)
-            .background(SetupStyle.field, in: .rect(cornerRadius: 8))
+            )
             if let seconds = Int(value) {
                 Text(loc("Every \(seconds) seconds. Slower uses less energy."))
                     .font(.system(size: 11))

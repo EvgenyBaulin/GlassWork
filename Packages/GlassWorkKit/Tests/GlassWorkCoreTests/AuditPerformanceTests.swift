@@ -43,13 +43,14 @@ struct SettingsDebounceTests {
     @Test func watcherIgnoresOwnBytesAndStillReadsExternalEdits() async throws {
         let file = SettingsFile(url: temporaryFolder().appending(path: "settings.json"))
         defer { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) }
-        let persistence = SettingsPersistence(file: file)
+        let backups = SettingsBackups(directory: file.url.deletingLastPathComponent().appending(path: "Backups"))
+        let persistence = SettingsPersistence(file: file, backups: backups)
         try await persistence.save(AppSettings())
         #expect(try await persistence.loadExternal() == nil)
         var edited = AppSettings()
         edited.numberStyle = .precise
         try file.save(edited)
-        #expect(try await persistence.loadExternal()?.numberStyle == .precise)
+        #expect(try await persistence.loadExternal()?.settings.numberStyle == .precise)
     }
 }
 

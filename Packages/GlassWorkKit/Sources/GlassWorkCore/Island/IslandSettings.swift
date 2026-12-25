@@ -133,6 +133,18 @@ public struct IslandSettings: Codable, Sendable, Equatable {
         isEnabled ? IslandFeedNeeds(allowing: mutedEvents) : .none
     }
 
+    /// Full screen only matters while the island may open by itself, so it is not watched otherwise.
+    public var watchesFullScreen: Bool {
+        isEnabled && automaticallyExpands && quietInFullScreen
+    }
+
+    /// Whether the island must not open by itself now. `isFullScreen` is asked only when the answer matters.
+    public func suppressesExpansion(frontAppID: String?, isFullScreen: () -> Bool) -> Bool {
+        guard automaticallyExpands else { return false }
+        if let frontAppID, quietApps.contains(frontAppID) { return true }
+        return watchesFullScreen && isFullScreen()
+    }
+
     static func bounded(_ value: Double, within range: ClosedRange<Double>, fallback: Double) -> Double {
         value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : fallback
     }

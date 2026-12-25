@@ -85,15 +85,15 @@ struct TodayWidget: View {
     }
 
     private var weekday: some View {
-        Text(now.formatted(.dateTime.weekday(.wide)).uppercased())
+        Text(now.formatted(.dateTime.weekday(.wide).regional).uppercased())
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Palette.red)
+            .foregroundStyle(Palette.red.asText)
             .lineLimit(1)
             .widgetAccentable()
     }
 
     private func date(size: CGFloat) -> some View {
-        Text(now.formatted(.dateTime.month(.wide).day()))
+        Text(now.formatted(.dateTime.month(.wide).day().regional))
             .font(.system(size: size, weight: .bold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -117,7 +117,7 @@ struct TodayWidget: View {
 
     private func wait(until event: AgendaEvent) -> String {
         guard event.start > now else { return loc("Now") }
-        return loc("in \(CompactDuration.format(event.start.timeIntervalSince(now)))")
+        return loc("in \(CompactDuration.localized(event.start.timeIntervalSince(now)))")
     }
 
     @ViewBuilder
@@ -137,7 +137,7 @@ struct TodayWidget: View {
                     } else {
                         Text(wait(until: event))
                             .font(.system(size: 12))
-                            .foregroundStyle(Palette.red)
+                            .foregroundStyle(Palette.red.asText)
                             .lineLimit(1)
                             .widgetAccentable()
                     }
@@ -192,7 +192,7 @@ struct TodayWidget: View {
                         Spacer()
                         Text(Format.percent(item.share))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(tint(period))
+                            .foregroundStyle(tint(period).asText)
                             .monospacedDigit()
                     }
                     WidgetDotBar(

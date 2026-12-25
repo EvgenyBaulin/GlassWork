@@ -74,6 +74,7 @@ public struct SettingsFileSection: View {
     private let path: String
     private let backups: [SettingsBackupRow]
     private let error: String?
+    private let isUnreadable: Bool
     private let reveal: () -> Void
     private let reload: () -> Void
     private let export: () -> Void
@@ -84,6 +85,7 @@ public struct SettingsFileSection: View {
         path: String,
         backups: [SettingsBackupRow],
         error: String?,
+        isUnreadable: Bool = false,
         reveal: @escaping () -> Void,
         reload: @escaping () -> Void,
         export: @escaping () -> Void,
@@ -93,6 +95,7 @@ public struct SettingsFileSection: View {
         self.path = path
         self.backups = backups
         self.error = error
+        self.isUnreadable = isUnreadable
         self.reveal = reveal
         self.reload = reload
         self.export = export
@@ -102,6 +105,23 @@ public struct SettingsFileSection: View {
 
     public var body: some View {
         SettingsGroup(loc("Settings file")) {
+            if isUnreadable {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(loc(
+                        // swiftlint:disable:next line_length
+                        "settings.json can’t be read, so changes are not being saved. A copy is in the Backups folder next to it. Fix the file or reset the settings."
+                    ))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(PageStyle.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 12) {
+                        SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
+                        SettingsButton(loc("Reveal in Finder"), action: reveal)
+                    }
+                }
+                .padding(.vertical, 8)
+                SettingsDivider()
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: path)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))

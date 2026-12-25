@@ -105,7 +105,7 @@ struct ClipboardSettingsContent: View {
                 ))
             }
             SettingsDivider()
-            SettingsRow(loc("Turning a type off stops saving it. What is already in the history stays."))
+            SettingsNote(loc("Turning a type off stops saving it. What is already in the history stays."))
         }
     }
 
@@ -126,7 +126,7 @@ struct ClipboardSettingsContent: View {
                 )
             }
             SettingsDivider()
-            SettingsRow(loc("Largest image")) {
+            SettingsRow(loc("Maximum image size")) {
                 SettingsPopUp(
                     Self.imageLimits.map { ($0 * 1_000_000, loc("\($0) MB")) },
                     selection: $settings.imageByteLimit
@@ -155,7 +155,7 @@ struct ClipboardSettingsContent: View {
                 }
             }
             SettingsDivider()
-            SettingsRow(loc("Stored on this Mac, not encrypted. Pinned items are kept until you delete them."))
+            SettingsNote(loc("Stored on this Mac, not encrypted. Pinned items are kept until you delete them."))
         }
     }
 
@@ -199,16 +199,36 @@ struct ClipboardSettingsContent: View {
     }
 
     private var kindRows: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Spacer(minLength: 0)
+                Text(loc("Retention period")).frame(width: 110, alignment: .leading)
+                Text(loc("Entry limit")).frame(width: 126, alignment: .leading)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(Color.primary.opacity(0.60))
+            .frame(height: 20)
+            kindRuleRows
+        }
+    }
+
+    private var kindRuleRows: some View {
         ForEach(ClipboardKind.allCases, id: \.self) { kind in
             SettingsRow(Self.title(kind)) {
-                SettingsPopUp(
-                    [(0, loc("As above"))] + Self.retentionChoices.map { ($0, loc("\($0) days")) },
-                    selection: rule(kind, \.retentionDays)
-                )
-                SettingsPopUp(
-                    [(0, loc("As above"))] + ClipboardSettings.kindLimits.map { ($0, loc("\($0) items")) },
-                    selection: rule(kind, \.limit)
-                )
+                HStack(spacing: 10) {
+                    SettingsPopUp(
+                        [(0, loc("As above"))] + Self.retentionChoices.map { ($0, loc("\($0) days")) },
+                        selection: rule(kind, \.retentionDays)
+                    )
+                    .frame(width: 110)
+                    .accessibilityLabel(loc("Retention period"))
+                    SettingsPopUp(
+                        [(0, loc("As above"))] + ClipboardSettings.kindLimits.map { ($0, loc("\($0) items")) },
+                        selection: rule(kind, \.limit)
+                    )
+                    .frame(width: 126)
+                    .accessibilityLabel(loc("Entry limit"))
+                }
             }
         }
     }

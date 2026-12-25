@@ -90,7 +90,7 @@ struct EthernetSignalWidget: View {
     private var quality: some View {
         Text(duplex)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(tint)
+            .foregroundStyle(tint.asText)
     }
 
     private func figure(size: CGFloat) -> some View {

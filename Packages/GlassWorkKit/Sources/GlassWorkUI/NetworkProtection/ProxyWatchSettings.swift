@@ -59,7 +59,7 @@ struct ProxyWatchSettings: View {
         if notFound {
             SettingsRow(loc("No local proxy found"), caption: loc("Enter the proxy host and port to watch."))
         } else if validated == nil, !port.isEmpty {
-            SettingsRow(loc("Enter a valid host and a port from 1 to 65535."))
+            SettingsNote(loc("Enter a valid host and a port from 1 to 65535."))
         }
         HStack {
             if detecting { ProgressView().controlSize(.small) }
@@ -124,7 +124,7 @@ struct ProxyAlternativeHint: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(NetGuardText.proxyHint(watched: watched, alternative: alternative))
                 .font(.subheadline)
-                .foregroundStyle(Palette.orange)
+                .foregroundStyle(Palette.orange.asText)
                 .fixedSize(horizontal: false, vertical: true)
             Button(loc("Use \(NetGuardText.proxyCandidate(alternative, watched: watched))"), action: use)
                 .buttonStyle(.bordered)

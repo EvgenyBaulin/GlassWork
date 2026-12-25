@@ -1,8 +1,9 @@
 import AppKit
 
-/// Tells a Dock that hides itself when the pointer moves or a menu opens.
+/// Tells a Dock that can hide or change display when the pointer moves or a menu opens.
 ///
-/// Mouse monitors need no permission, and exist only while the Dock hides itself. Moves over the app's own windows
+/// Mouse monitors need no permission, and exist only while `DockAutoHide.needsPointer` says so. Moves over the app's
+/// own windows
 /// reach only the local one and moves over any other app only the global one.
 @MainActor
 final class DockPointerWatcher {

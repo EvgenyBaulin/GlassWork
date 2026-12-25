@@ -74,6 +74,7 @@ public struct InteractiveChart: View {
     private let areaOpacity: Double
     private let lineWidth: CGFloat?
     private let axes: ChartAxes
+    private let showsZeroTrack: Bool
     @State private var hover: Date?
     /// The segment of a stacked bar under the cursor.
     @State private var hoverSeries: String?
@@ -86,6 +87,7 @@ public struct InteractiveChart: View {
     /// `initialHoverSeries` picks the segment of a stacked bar. `showsTotal` puts the sum of a stacked bar in the
     /// tooltip's heading. `areaOpacity` is how much of a series' colour fills its area, and a nil `lineWidth` leaves
     /// the area without a line on top. `axes` adds value and time labels, for charts with room for them.
+    /// `showsZeroTrack` draws a faint 2 pt stub where a bar is zero, so an empty span of time still reads as one.
     public init(
         series: [ChartSeries],
         domain: ClosedRange<Double>? = nil,
@@ -101,7 +103,8 @@ public struct InteractiveChart: View {
         initialHoverSeries: String? = nil,
         areaOpacity: Double = 0.28,
         lineWidth: CGFloat? = 1.5,
-        axes: ChartAxes = .none
+        axes: ChartAxes = .none,
+        showsZeroTrack: Bool = false
     ) {
         self.series = series
         self.domain = domain
@@ -116,6 +119,7 @@ public struct InteractiveChart: View {
         self.areaOpacity = areaOpacity
         self.lineWidth = lineWidth
         self.axes = axes
+        self.showsZeroTrack = showsZeroTrack
         _hover = State(initialValue: initialHover)
         _hoverSeries = State(initialValue: initialHoverSeries)
     }
@@ -232,13 +236,17 @@ public struct InteractiveChart: View {
             .foregroundStyle(color)
             .cornerRadius(2)
         } else if let unit = style.unit {
+            let isTrack = showsZeroTrack && point.value == 0
             BarMark(
                 x: .value("Time", point.date, unit: unit),
                 yStart: .value("Base", 0),
-                yEnd: .value("Value", plotted(point.value, index: index)),
+                yEnd: .value(
+                    "Value",
+                    isTrack ? yDomain.upperBound * 2 / height : plotted(point.value, index: index)
+                ),
                 width: .ratio(0.7)
             )
-            .foregroundStyle(color)
+            .foregroundStyle(isTrack ? line.color.opacity(0.25) : color)
             .cornerRadius(2)
         } else {
             BarMark(
@@ -429,13 +437,13 @@ struct ChartTooltip: View {
         VStack(alignment: .leading, spacing: 3) {
             if let date, let total {
                 Text("\(heading ?? date.formatted(dateStyle)) · \(total)")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.primary.opacity(0.60))
                     .monospacedDigit()
             }
             ForEach(rows) { row in
                 HStack(spacing: 5) {
                     Circle().fill(row.color).frame(width: 6, height: 6)
-                    Text(row.title).foregroundStyle(.secondary)
+                    Text(row.title).foregroundStyle(Color.primary.opacity(0.60))
                     Spacer(minLength: 8)
                     Text(row.value).fontWeight(.semibold).monospacedDigit()
                 }
@@ -443,7 +451,7 @@ struct ChartTooltip: View {
             }
             if let date, total == nil {
                 Text(date.formatted(dateStyle))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.primary.opacity(0.60))
                     .monospacedDigit()
             }
         }
@@ -504,6 +512,7 @@ public struct ThinBar: View {
     private let height: CGFloat
     private let readout: [HoverRow]
     private let initialHover: CGPoint?
+    @State private var isHovered: Bool
 
     public init(
         value: Double,
@@ -517,13 +526,22 @@ public struct ThinBar: View {
         self.height = height
         self.readout = readout
         self.initialHover = initialHover
+        _isHovered = State(initialValue: initialHover != nil)
     }
 
     public var body: some View {
         if readout.isEmpty {
             bar
         } else {
-            bar.hoverReadout(initialHover: initialHover) { _, _ in readout.map(\.tooltipRow) }
+            bar
+                .overlay {
+                    if isHovered {
+                        Capsule().strokeBorder(Color.primary.opacity(0.60), lineWidth: 1)
+                    }
+                }
+                .hoverReadout(initialHover: initialHover, onHoverChanged: { point, _ in
+                    isHovered = point != nil
+                }) { _, _ in readout.map(\.tooltipRow) }
         }
     }
 

@@ -129,8 +129,7 @@ struct NowPlayingSettingsContent: View {
             SettingsCard {
                 DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(loc("A filtered-out player is treated as if nothing were playing."))
-                            .font(.caption).foregroundStyle(.secondary)
+                        SettingsNote(loc("A filtered-out player is treated as if nothing were playing."))
                         Button(loc("Restore player defaults")) {
                             var result = NowPlayingOptions.resetting(values)
                             result[ModuleOption.maxWidth] = String(Int(ModuleOption.defaultMaxWidth))

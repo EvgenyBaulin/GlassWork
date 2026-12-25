@@ -227,7 +227,8 @@ struct UpdatesTextTests {
     func relativeTimeInRussian() {
         let date = Date(timeIntervalSince1970: 10000)
         AppLocalization.$override.withValue(.russian) {
-            #expect(UpdatesText.checked(date, now: date.addingTimeInterval(300)) == "Проверено 5 мин назад")
+            #expect(UpdatesText
+                .checked(date, now: date.addingTimeInterval(300)) == "Проверено 5\u{00A0}мин\u{00A0}назад")
         }
     }
 

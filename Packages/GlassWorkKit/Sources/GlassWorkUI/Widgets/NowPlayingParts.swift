@@ -202,7 +202,7 @@ struct MediaHeader: View {
             }
         }
         .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(Palette.pink)
+        .foregroundStyle(Palette.pink.asText)
     }
 }
 

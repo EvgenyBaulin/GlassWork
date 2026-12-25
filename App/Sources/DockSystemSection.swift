@@ -6,6 +6,7 @@ import SwiftUI
 struct DockSystemSection: View {
     let store: SettingsStore
     @State private var saved = SystemDock.saved
+    @State private var failure = SystemDockGuard.failure
     @State private var isConfirming = false
 
     var body: some View {
@@ -19,7 +20,8 @@ struct DockSystemSection: View {
                 Text(loc("Nothing saved: GlassWork has not changed the system Dock."))
                     .foregroundStyle(.secondary)
             }
-            if let failure = SystemDockGuard.failure, store.settings.dock.isEnabled {
+            // A Dock that was not given back matters most with GlassWork's own turned off.
+            if let failure, store.settings.dock.isEnabled || failure == .notRestored {
                 Label(Self.describe(failure), systemImage: "exclamationmark.triangle")
             }
             // Always offered: it also brings back a Dock left hidden with nothing saved.
@@ -31,8 +33,8 @@ struct DockSystemSection: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .onAppear { saved = SystemDock.saved }
-        .onChange(of: store.settings.dock.isEnabled) { _, _ in saved = SystemDock.saved }
+        .onAppear { reload() }
+        .onChange(of: store.settings.dock.isEnabled) { _, _ in reload() }
         .alert(loc("Restore the system Dock?"), isPresented: $isConfirming) {
             Button(loc("Restore")) { restore() }
             Button(loc("Cancel"), role: .cancel) {}
@@ -51,6 +53,19 @@ struct DockSystemSection: View {
             loc("The system Dock stays visible: the helper that restores it after a crash could not start.")
         case .refused, .hidden:
             loc("The system Dock stays visible: macOS did not let GlassWork hide it.")
+        case .notRestored:
+            loc("The system Dock could not be restored. Choose Restore System Dock in the Dock settings.")
+        }
+    }
+
+    private func reload() {
+        saved = SystemDock.saved
+        // Closing the Dock can finish a moment later, and the guard is not observable.
+        failure = SystemDockGuard.failure
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            saved = SystemDock.saved
+            failure = SystemDockGuard.failure
         }
     }
 
@@ -67,12 +82,7 @@ struct DockSystemSection: View {
             store.update { $0.dock.isEnabled = false }
         }
         // Not left to the Dock closing: the button has to work even when nothing was saved.
-        SystemDock.forceRestore()
-        saved = SystemDock.saved
-        // Closing the Dock can finish a moment later.
-        Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            saved = SystemDock.saved
-        }
+        SystemDockGuard.forceRestore()
+        reload()
     }
 }

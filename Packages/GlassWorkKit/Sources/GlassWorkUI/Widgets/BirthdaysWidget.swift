@@ -20,6 +20,11 @@ struct BirthdaysWidget: View {
         return (data?.people ?? []).filter { $0.date >= today }
     }
 
+    private var countWithinTwoMonths: Int {
+        let end = Calendar.current.date(byAdding: .month, value: 2, to: context.now) ?? context.now
+        return people.count { $0.date <= end }
+    }
+
     var body: some View {
         if let data {
             switch data.state {
@@ -75,11 +80,7 @@ struct BirthdaysWidget: View {
             }
         case .large:
             VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    WidgetHeader(title: loc("Birthdays"), symbol: symbol, tint: Palette.pink)
-                    Spacer(minLength: 6)
-                    Text(loc("People: \(data.total)")).font(.system(size: 11)).foregroundStyle(.tertiary)
-                }
+                largeHeader
                 ForEach(Array(people.prefix(6).enumerated()), id: \.element.id) { index, person in
                     row(person, index: index)
                 }
@@ -98,6 +99,15 @@ struct BirthdaysWidget: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
             }
+        }
+    }
+
+    private var largeHeader: some View {
+        HStack {
+            WidgetHeader(title: loc("Birthdays"), symbol: symbol, tint: Palette.pink)
+            Spacer(minLength: 6)
+            Text(loc("\(countWithinTwoMonths) in the next 2 months"))
+                .font(.system(size: 11)).foregroundStyle(.tertiary).lineLimit(1)
         }
     }
 
@@ -125,7 +135,7 @@ struct BirthdaysWidget: View {
                     .lineLimit(1)
                 Text(wait(person))
                     .font(.system(size: 12))
-                    .foregroundStyle(Palette.pink)
+                    .foregroundStyle(Palette.pink.asText)
                     .lineLimit(1)
                     .widgetAccentable()
                 Spacer(minLength: 0)
@@ -146,7 +156,7 @@ struct BirthdaysWidget: View {
             Spacer(minLength: 6)
             Text(countdown(person))
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(days <= 7 ? Palette.pink : .primary)
+                .foregroundStyle(days <= 7 ? Palette.pink.asText : .primary)
                 .lineLimit(1)
         }
     }

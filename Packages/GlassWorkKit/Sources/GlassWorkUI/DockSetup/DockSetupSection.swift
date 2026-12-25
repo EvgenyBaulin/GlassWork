@@ -89,6 +89,16 @@ struct DockSetupView: View {
 
     private var onOrOff: some View {
         HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dock.isEnabled ? loc("GlassWork Dock is on") : loc("GlassWork Dock is off"))
+                    .font(.system(size: 13, weight: .semibold))
+                Text(dock.isEnabled ? Self.onText : Self.offText)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Color.primary.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityHidden(true)
+            Spacer(minLength: 0)
             SetupSwitch(isOn: Binding(
                 get: { dock.isEnabled },
                 set: { value in
@@ -103,19 +113,10 @@ struct DockSetupView: View {
             ))
             .accessibilityLabel(dock.isEnabled ? loc("GlassWork Dock is on") : loc("GlassWork Dock is off"))
             .accessibilityHint(dock.isEnabled ? Self.onText : Self.offText)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dock.isEnabled ? loc("GlassWork Dock is on") : loc("GlassWork Dock is off"))
-                    .font(.system(size: 13, weight: .semibold))
-                Text(dock.isEnabled ? Self.onText : Self.offText)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Color.primary.opacity(0.65))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityHidden(true)
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
-        .frame(height: 60)
+        .padding(.vertical, 10)
+        .frame(minHeight: 60)
         .frame(maxWidth: .infinity, alignment: .leading)
         .setupCard()
     }

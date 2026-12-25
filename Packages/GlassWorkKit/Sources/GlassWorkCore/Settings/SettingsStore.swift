@@ -7,6 +7,10 @@ import Observation
 public final class SettingsStore {
     public private(set) var settings: AppSettings
     public private(set) var lastError: String?
+    /// settings.json is there but cannot be read. Nothing is saved over it until it reads again or `replace`
+    /// is called, which the user does on purpose (reset, import, restore).
+    public private(set) var isFileUnreadable = false
+    @ObservationIgnored private var replacesUnreadable = false
     public private(set) var undoStack: [AppSettings] = []
     /// What ⌘Z took back, until the next change. A new change clears it.
     public private(set) var redoStack: [AppSettings] = []
@@ -15,6 +19,8 @@ public final class SettingsStore {
     @ObservationIgnored private let file: SettingsFile
     @ObservationIgnored private let persistence: SettingsPersistence
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    /// A change is still waiting for its save: quitting now would lose it.
+    @ObservationIgnored public private(set) var hasUnsavedChanges = false
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var revision: UInt64 = 0
     @ObservationIgnored private var isEditing = false
@@ -27,13 +33,18 @@ public final class SettingsStore {
 
     public init(file: SettingsFile = SettingsFile()) {
         self.file = file
-        persistence = SettingsPersistence(file: file)
-        backups = SettingsBackups(directory: file.url.deletingLastPathComponent().appending(path: "Backups"))
+        let backups = SettingsBackups(directory: file.url.deletingLastPathComponent().appending(path: "Backups"))
+        self.backups = backups
+        persistence = SettingsPersistence(file: file, backups: backups)
         do {
             settings = try file.load() ?? AppSettings()
         } catch {
             settings = AppSettings()
             lastError = error.localizedDescription
+            isFileUnreadable = true
+            if let data = try? Data(contentsOf: file.url) {
+                backups.keepBroken(data)
+            }
         }
         settings.dock.normalize()
         watch()
@@ -63,8 +74,13 @@ public final class SettingsStore {
         recordedEdit = false
     }
 
+    /// Waits for the pending save, and for any that replaces it meanwhile.
     public func flush() async {
-        await saveTask?.value
+        var awaited: Task<Void, Never>?
+        while let task = saveTask, task != awaited {
+            awaited = task
+            await task.value
+        }
     }
 
     /// Changes apply instantly, so ⌘Z is how a mistake gets reverted. Returns what changed back.
@@ -94,6 +110,7 @@ public final class SettingsStore {
         }
         pushUndo(settings)
         redoStack.removeAll()
+        replacesUnreadable = true
         apply(new)
     }
 
@@ -111,18 +128,24 @@ public final class SettingsStore {
         revision &+= 1
         let version = revision
         saveTask?.cancel()
-        saveTask = Task { [persistence, saveDelay] in
+        hasUnsavedChanges = true
+        saveTask = Task { [persistence, saveDelay, replacesUnreadable] in
             do {
                 try await Task.sleep(for: saveDelay)
                 try Task.checkCancellation()
-                try await persistence.save(new)
+                try await persistence.save(new, replacingUnreadable: replacesUnreadable)
                 guard version == revision else { return }
+                hasUnsavedChanges = false
+                self.replacesUnreadable = false
                 lastError = nil
+                isFileUnreadable = false
             } catch is CancellationError {
                 return
             } catch {
                 guard version == revision else { return }
+                hasUnsavedChanges = false
                 lastError = error.localizedDescription
+                if error is SettingsFileUnreadable { isFileUnreadable = true }
             }
         }
     }
@@ -133,18 +156,31 @@ public final class SettingsStore {
         let version = revision
         reloadTask = Task { [persistence] in
             do {
-                guard let loaded = try await persistence.loadExternal(),
-                      !Task.isCancelled, version == revision else { return }
-                if loaded != settings {
+                let loaded = try await persistence.loadExternal()
+                guard !Task.isCancelled, version == revision else { return }
+                guard let loaded else {
+                    // A broken file was removed or put back as it was: what waited for it can be saved.
+                    if isFileUnreadable {
+                        isFileUnreadable = false
+                        lastError = nil
+                        apply(settings)
+                    }
+                    return
+                }
+                if loaded.settings != settings {
                     saveTask?.cancel()
+                    hasUnsavedChanges = false
                     revision &+= 1
-                    settings = loaded
+                    settings = loaded.settings
                 }
                 lastError = nil
-                await persistence.accept()
+                isFileUnreadable = false
+                replacesUnreadable = false
+                await persistence.accept(loaded.data)
             } catch {
                 guard !Task.isCancelled, version == revision else { return }
                 lastError = error.localizedDescription
+                isFileUnreadable = true
             }
         }
     }

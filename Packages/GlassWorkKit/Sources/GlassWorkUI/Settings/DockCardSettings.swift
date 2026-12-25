@@ -80,7 +80,10 @@ struct DockCardSettingsContent: View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsGroup(loc("Card actions")) {
                 if module.hasQuickDockAction {
-                    SettingsToggleRow(loc("Use shared card actions"), isOn: $options.usesSharedSettings)
+                    SettingsToggleRow(loc("Use shared card actions"), isOn: Binding(
+                        get: { options.usesSharedSettings },
+                        set: { options.setUsesSharedSettings($0, shared: sharedActions) }
+                    ))
                     SettingsToggleRow(loc("Open card on click"), isOn: Binding(
                         get: { effective.opensCardOnClick },
                         set: { options.opensCardOnClick = $0 }

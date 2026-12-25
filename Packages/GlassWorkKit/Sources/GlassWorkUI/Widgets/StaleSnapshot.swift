@@ -44,7 +44,7 @@ struct StaleSnapshotModifier: ViewModifier {
     private func pill(isEmpty: Bool) -> some View {
         Text(SnapshotAge.text(snapshotDate, at: now))
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(Palette.orange.opacity(0x38 / 255), in: .rect(cornerRadius: 6))

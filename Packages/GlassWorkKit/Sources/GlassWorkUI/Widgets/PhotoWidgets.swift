@@ -336,7 +336,7 @@ struct OnThisDayWidget: View {
     private func yearFigure(_ photo: WidgetPhoto?, size: CGFloat) -> some View {
         Text(year(photo))
             .font(.widgetFigure(size))
-            .foregroundStyle(Palette.orange)
+            .foregroundStyle(Palette.orange.asText)
             .monospacedDigit()
             .widgetAccentable()
     }

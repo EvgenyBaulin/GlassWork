@@ -69,13 +69,19 @@ struct MacHealthWidget: View {
             Spacer(minLength: 0)
             VStack(spacing: 4) {
                 ForEach(report.checks.prefix(3)) { check in
-                    HStack(spacing: 0) {
-                        Text(text(check, compact: true).name).font(.system(size: 12)).foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
-                        Spacer(minLength: 4)
-                        value(check, size: 12, compact: true)
+                    HStack(spacing: 4) {
+                        Text(text(check, compact: true).name).font(.system(size: 11)).foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                        // Heat and memory answer in words, which need the room the indicator would take.
+                        let inWords = check.kind == .heat || check.kind == .memory
+                        if !inWords {
+                            HealthIndicator(check: check, dot: 6, barWidth: 33, barHeight: 4)
+                        }
+                        value(check, size: 11, compact: true)
+                            .minimumScaleFactor(0.7)
+                            .frame(minWidth: inWords ? 76 : nil, alignment: .trailing)
+                            .layoutPriority(1)
                     }
                 }
             }
@@ -241,6 +247,7 @@ struct MacHealthWidget: View {
                 Text(words.name).font(.system(size: titleSize, weight: titleSize == 13 ? .medium : .semibold))
                     .lineLimit(1)
                 Text(words.detail).font(.system(size: detailSize)).foregroundStyle(.tertiary).lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .frame(width: indicatorX, alignment: .leading)
             HealthIndicator(check: check, dot: 8, barWidth: 48, barHeight: 4)
@@ -366,6 +373,6 @@ struct UptimeTitle: View {
             Text(text).lineLimit(1).minimumScaleFactor(0.6)
         }
         .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(Palette.green)
+        .foregroundStyle(Palette.green.asText)
     }
 }

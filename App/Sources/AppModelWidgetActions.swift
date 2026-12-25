@@ -48,7 +48,11 @@ extension AppModel {
             fans.perform(action)
         case let .setTodo(id, completed):
             if let item = monitor.agenda.todos.first(where: { $0.id == id }) {
-                monitor.agenda.setCompleted(item, completed)
+                do {
+                    try monitor.agenda.setCompleted(item, completed)
+                } catch {
+                    showPanelAtPointer(.todos)
+                }
             }
         case let .startTimer(seconds):
             if (1 ... 86400).contains(seconds) {

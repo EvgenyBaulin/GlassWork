@@ -121,7 +121,7 @@ struct WordOfDayWidget: View {
                     Text(part).foregroundStyle(.secondary).lineLimit(1)
                 } else {
                     Text(part)
-                        .foregroundStyle(Palette.teal)
+                        .foregroundStyle(Palette.teal.asText)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 2)
                         .background(Palette.teal.opacity(0.15), in: .capsule)
@@ -135,10 +135,12 @@ struct WordOfDayWidget: View {
     /// The thesaurus often gives an example and synonyms instead of a definition.
     @ViewBuilder
     private func meaning(_ word: WordOfDay, lines: Int) -> some View {
+        // The small size has no room to spare, so a long definition shrinks a little before it is cut.
+        let scale: CGFloat = context.size == .small ? 0.85 : 1
         if let definition = word.definition {
-            Text(definition).font(.system(size: 13)).lineLimit(lines)
+            Text(definition).font(.system(size: 13)).lineLimit(lines).minimumScaleFactor(scale)
         } else if let example = word.example {
-            Text(verbatim: "“\(example)”").font(.system(size: 13)).lineLimit(lines)
+            Text(verbatim: "“\(example)”").font(.system(size: 13)).lineLimit(lines).minimumScaleFactor(scale)
         }
     }
 

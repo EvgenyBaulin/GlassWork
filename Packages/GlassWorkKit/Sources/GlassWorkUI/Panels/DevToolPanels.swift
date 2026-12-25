@@ -154,7 +154,7 @@ struct DevServersPanel: View {
         HStack(spacing: 10) {
             Text(verbatim: ":\(server.port)")
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Palette.green)
+                .foregroundStyle(Palette.green.asText)
                 .frame(width: 58, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
@@ -331,7 +331,7 @@ struct DockerPanel: View {
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 1) {
                 ForEach(container.ports.prefix(2), id: \.self) { port in
-                    Text(port).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.blue)
+                    Text(port).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.blue.asText)
                 }
             }
         }

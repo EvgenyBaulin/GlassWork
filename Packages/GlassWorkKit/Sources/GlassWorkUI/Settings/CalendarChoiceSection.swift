@@ -114,7 +114,7 @@ struct CalendarChoiceList: View {
                 }
             }
         } else {
-            SettingsRow(loc("Allow calendar access in the Calendar panel to choose calendars."))
+            SettingsNote(loc("Allow calendar access in the Calendar panel to choose calendars."))
         }
     }
 }

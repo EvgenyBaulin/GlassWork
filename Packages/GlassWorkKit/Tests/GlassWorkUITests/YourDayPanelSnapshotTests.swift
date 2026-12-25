@@ -193,6 +193,15 @@ struct YourDayPanelSnapshotTests {
         )
         snapshotPanel(view, name: "todos-panel", dark: dark)
     }
+
+    @Test(arguments: [true, false])
+    func todosWriteError(dark: Bool) {
+        let view = TodosPanelContent(
+            access: .granted, todos: todos, lists: lists, destination: "work", hasWriteError: true, now: now,
+            toggle: { _, _ in }, add: { _, _ in }, request: {}
+        )
+        snapshotPanel(view, name: "todos-panel-error", dark: dark)
+    }
 }
 
 /// The words and numbers of the Your Day and Everyday panels.

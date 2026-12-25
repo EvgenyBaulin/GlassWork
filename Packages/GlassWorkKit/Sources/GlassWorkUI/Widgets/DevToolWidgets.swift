@@ -150,7 +150,7 @@ struct DevServersWidget: View {
             parts.append(tool)
         }
         if showsUptime, let uptime = server.uptime {
-            parts.append(loc("up \(CompactDuration.format(uptime))"))
+            parts.append(loc("up \(CompactDuration.localized(uptime))"))
         }
         return parts.joined(separator: " · ")
     }
@@ -158,7 +158,7 @@ struct DevServersWidget: View {
     private func port(_ server: DevServer) -> some View {
         Text(verbatim: ":\(server.port)")
             .font(.system(size: 11, weight: .semibold, design: .monospaced))
-            .foregroundStyle(tint(server))
+            .foregroundStyle(tint(server).asText)
             .lineLimit(1)
             .fixedSize()
             .widgetAccentable()
@@ -181,7 +181,7 @@ struct DevServersWidget: View {
             Text(server.project).font(.system(size: 15, weight: .semibold)).lineLimit(1)
             Text(server.copyText)
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
                 .lineLimit(1)
             Divider()
             WidgetFact(title: loc("Process"), value: "\(server.process) · \(server.pid)")
@@ -189,7 +189,7 @@ struct DevServersWidget: View {
                 WidgetFact(title: loc("Command"), value: tool)
             }
             if let uptime = server.uptime {
-                WidgetFact(title: loc("Running for"), value: CompactDuration.format(uptime))
+                WidgetFact(title: loc("Running for"), value: CompactDuration.localized(uptime))
             }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
@@ -272,7 +272,7 @@ struct ContainersWidget: View {
                         Text(first.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         if let port = firstPort(first) {
                             Text(verbatim: port).font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(Palette.blue)
+                                .foregroundStyle(Palette.blue.asText)
                         }
                     }
                 }
@@ -387,7 +387,7 @@ struct ContainersWidget: View {
             if let name = dockerContext {
                 Text(verbatim: name)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue.asText)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Palette.blue.opacity(0.15), in: .capsule)
@@ -425,7 +425,7 @@ struct ContainersWidget: View {
                 .widgetAccentable(container.isRunning)
             VStack(alignment: .leading, spacing: 0) {
                 Text(container.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                Text(verbatim: "\(container.image) · \(container.status)")
+                Text(verbatim: "\(container.image) · \(container.shortStatus)")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -434,7 +434,7 @@ struct ContainersWidget: View {
             if let port = firstPort(container) {
                 Text(verbatim: container.ports.count > 1 ? "\(port) +\(container.ports.count - 1)" : port)
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue.asText)
                     .lineLimit(1)
                     .fixedSize()
                     .widgetAccentable()

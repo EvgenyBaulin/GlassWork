@@ -154,10 +154,6 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
                     SettingsButton(control.isBuilding ? loc("Building…") : loc("Rebuild now"), action: rebuild)
                         .disabled(checkoutPath == nil || control.isBusy)
                     SettingsButton(loc("Show log"), action: viewLog).disabled(!hasLog)
-                    Spacer(minLength: 0)
-                    Text(status.isInstalled ? loc("Status: on") : loc("Status: off"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(status.isInstalled ? PageStyle.green : PageStyle.caption)
                 }
             }
             if control.isBusy || control.result != nil {
@@ -181,16 +177,17 @@ public struct AutoUpdateSection<SoftwareUpdates: View>: View {
         if control.isBuilding { return loc("Building…") }
         if control.isBusy { return loc("Updating…") }
         switch control.result {
-        case .succeeded: return loc("Completed")
+        // Without a result the line shows only while busy, which returns above.
+        case .succeeded, nil: return loc("Completed")
         case .failed: return loc("Update failed. Show log for details.")
         case .timedOut: return loc("Update timed out. Show log for details.")
-        case nil: return status.isInstalled ? loc("Status: on") : loc("Status: off")
         }
     }
 
     private var footer: String {
         let explanation = checkoutPath == nil
-            ? loc("Read-only status. Manage in Terminal: make auto-update-on / make auto-update-off.")
+            // The commands have a line of their own, so they never wrap inside a name.
+            ? loc("Read-only status. Manage in Terminal:\nmake auto-update-on / make auto-update-off.")
             : loc("Builds from the source checkout above and installs over this app.")
         return usesLocalBuild
             ? loc("Updates are installed by the local build") + ". " + explanation

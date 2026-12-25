@@ -53,6 +53,7 @@ public struct IslandInput: Sendable, Equatable {
     public var weatherOptions = WeatherOptions()
     /// The configured pairs in order, those with a quote.
     public var rates: [RateQuote] = []
+    public var ratesSettings = RatesSettings()
     /// The host decides whether automatic opening would interrupt the current app.
     public var suppressesAutomaticExpansion = false
 
@@ -89,6 +90,7 @@ public struct IslandInput: Sendable, Equatable {
         memory = monitor.memory
         weather = monitor.weather.primaryReport
         weatherOptions = monitor.weather.settings.options
+        ratesSettings = monitor.rates.settings
         rates = monitor.rates.settings.pairs.compactMap(monitor.rates.snapshot.quote(for:))
         isKeepingAwake = monitor.everyday.isKeepingAwake
         keepAwakeEnds = monitor.everyday.keepAwakeEnds

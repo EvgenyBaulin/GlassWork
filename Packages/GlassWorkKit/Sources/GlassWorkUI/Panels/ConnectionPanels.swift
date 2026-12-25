@@ -219,7 +219,7 @@ struct WiFiPanel: View {
         case .fair: (loc("Fair"), Palette.orange)
         case .weak: (loc("Weak"), Palette.red)
         }
-        return Text(label.0).font(.system(size: 13, weight: .semibold)).foregroundStyle(label.1)
+        return Text(label.0).font(.system(size: 13, weight: .semibold)).foregroundStyle(label.1.asText)
     }
 }
 

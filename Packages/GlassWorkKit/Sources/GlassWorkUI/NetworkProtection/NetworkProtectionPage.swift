@@ -91,7 +91,7 @@ struct NetworkProtectionContent: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.status.title)
                     .font(.headline)
-                    .foregroundStyle(model.status.tint)
+                    .foregroundStyle(model.status.tint.asText)
                 if let detail = model.status.detail {
                     Text(detail)
                         .font(.subheadline)
@@ -335,7 +335,7 @@ struct NetworkProtectionRow: View {
     private var statusRow: some View {
         HStack(spacing: 8) {
             Image(systemName: status.symbol)
-                .foregroundStyle(status.tint)
+                .foregroundStyle(status.tint.asText)
                 .accessibilityHidden(true)
             Text(loc("Network Protection: \(status.title)"))
                 .font(.system(size: 12))

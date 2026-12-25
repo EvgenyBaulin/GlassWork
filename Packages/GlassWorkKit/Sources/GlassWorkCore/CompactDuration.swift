@@ -10,7 +10,7 @@ public enum CompactDuration {
         let seconds = total % 60
         switch total {
         case 86400...: return "\(days)d \(hours)h"
-        case 3600...: return "\(hours)h \(minutes)m"
+        case 3600...: return minutes == 0 ? "\(hours)h" : "\(hours)h \(minutes)m"
         case 60...: return "\(minutes)m"
         default: return "\(seconds)s"
         }
