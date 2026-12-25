@@ -156,13 +156,12 @@ enum SettingsPageSamples {
                 }
             }
             moduleSections(module, store: store, monitor: monitor)
-            ModuleOptionRows(module: module, store: store)
-            if module == .sensors {
-                SensorsMenuBarSection(selection: .constant(.averageCPU), sample: nil)
-                SensorGroupsSection(store: store)
-            }
-            if module == .fans {
-                FansMenuBarSection(showsEachFan: .constant(false))
+            if HardwareDisplayOptions.modules.contains(module) {
+                HardwareSettingsSection(
+                    module: module, store: store, sensors: monitor.sensors, devices: monitor.knownDeviceBatteries
+                )
+            } else {
+                ModuleOptionRows(module: module, store: store)
             }
         }
         .formStyle(.grouped)
@@ -178,7 +177,6 @@ enum SettingsPageSamples {
         case .clipboard: ClipboardSettingsSection(store: store)
         case .nowPlaying: NowPlayingSettingsSection(store: store, player: monitor.nowPlaying)
         case .sunMoon: SunPlaceSection(store: store)
-        case .deviceBatteries: DeviceChoiceSection(store: store)
         case .aiUsage: AIUsageSettingsSection(store: store)
         case _ where DeveloperSettingsSection.modules.contains(module):
             DeveloperSettingsSection(module: module, store: store)
