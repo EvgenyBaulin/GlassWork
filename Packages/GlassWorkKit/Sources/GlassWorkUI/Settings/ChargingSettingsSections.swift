@@ -142,10 +142,10 @@ struct ChargingSettingsSections: View {
             case .installed:
                 EmptyView()
             case .notInstalled, .failed:
-                Button(loc("Install Helper…"), action: actions.install)
+                Button(loc("Install helper program…"), action: actions.install)
             }
         } label: {
-            Text(loc("Helper"))
+            Text(loc("Helper program"))
             Text(helperCaption)
         }
     }

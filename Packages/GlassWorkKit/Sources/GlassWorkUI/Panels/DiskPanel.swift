@@ -30,8 +30,11 @@ struct DiskPanelContent: View {
             KeyboardNavigationRows(volumes) { volume in
                 row(volume)
             }
-            Divider()
             if HardwareDisplayOptions(options: actions.moduleOptions(.disk)).showsHistory {
+                // With no volumes, the header's divider is the only one needed.
+                if !volumes.isEmpty {
+                    Divider()
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))

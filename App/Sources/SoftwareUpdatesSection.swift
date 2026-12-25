@@ -29,7 +29,6 @@ struct SoftwareUpdatesSection: View {
                 SettingsButton(loc("Check Now")) { updates.checkNow() }
                     .disabled(!updates.canCheck)
             }
-            SettingsDivider()
         }
     }
 }

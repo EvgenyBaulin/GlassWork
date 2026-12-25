@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Explains what turning on the Dock does, before it hides the system one.
 ///
-/// Says only what the app does: it restores the system Dock on quit, on SIGTERM and when turned off. A crash that
-/// cannot be caught leaves it hidden until the app opens again, and the app then puts it back at once.
+/// Says only what the app does: it restores the system Dock on quit, on SIGTERM and when turned off, and a
+/// watchdog process restores it after a crash. If the watchdog cannot start, the Dock is left visible.
 ///
 /// Then it waits for Accessibility, which badges and the window menu need, and offers a preset to start from. Both
 /// steps are skipped when they have nothing to ask: Accessibility already granted, no presets passed in.
@@ -126,7 +126,7 @@ public struct DockFirstRunView: View {
         [
             loc("While GlassWork Dock is on, the macOS Dock is hidden."),
             loc("When you quit GlassWork or turn its Dock off, the macOS Dock comes back as it was."),
-            loc("If GlassWork ever crashes, the macOS Dock stays hidden until you open GlassWork again."),
+            loc("If GlassWork ever closes by itself, the regular Dock comes back automatically."),
         ].joined(separator: " ")
     }
 }
@@ -141,7 +141,7 @@ private extension DockFirstRunView {
                 .frame(width: 64, height: 64)
                 .background((trusted ? Palette.green : Palette.purple).gradient, in: .rect(cornerRadius: 15))
             VStack(spacing: 10) {
-                Text(loc("Allow Accessibility for the full Dock"))
+                Text(loc("Let GlassWork see your windows"))
                     .font(.system(size: 20, weight: .semibold))
                 Text(loc("Accessibility shows badges and window lists. Without it the Dock runs in limited mode."))
                     .font(.system(size: 13))
@@ -167,11 +167,19 @@ private extension DockFirstRunView {
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
                 } else {
-                    Button(loc("Continue in limited mode"), action: advance)
-                    Button(loc("Open Accessibility Settings"), action: openAccessibilitySettings)
+                    Button(loc("Continue without it"), action: advance)
+                    // The shorter words: the longer ones do not fit beside the two other buttons in Russian.
+                    Button(loc("Open Settings"), action: openAccessibilitySettings)
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
                 }
+            }
+            if !trusted {
+                Text(loc("In the window that opens, turn on the switch next to GlassWork, then come back."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         // Granting it takes a trip to System Settings, so look again every second while this is showing.

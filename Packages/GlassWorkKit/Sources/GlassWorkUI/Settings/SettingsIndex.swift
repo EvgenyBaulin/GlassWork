@@ -255,6 +255,8 @@ public enum SettingsIndex {
                     english: spec.title,
                     russian: spec.russian,
                     keywords: [module?.english, module?.russian].compactMap(\.self) + choices
+                        // Still found by the word the row used before it became "подкачка".
+                        + (spec.title.localizedCaseInsensitiveContains("swap") ? ["своп"] : [])
                 ),
                 destination: spec.module.map(SettingsDestination.module) ?? .menuBar,
                 path: ["Menu Bar", module?.english ?? "GlassWork list"]

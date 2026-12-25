@@ -4,9 +4,7 @@ import SwiftUI
 /// The second line of a panel row: the app, and for pinned entries that they are pinned instead of when;
 /// images and files add their size.
 func clipboardPanelCaption(_ entry: ClipboardEntry, now: Date) -> String {
-    let formatter = RelativeDateTimeFormatter()
-    formatter.unitsStyle = .short
-    let when = entry.isPinned ? loc("pinned") : formatter.localizedString(for: entry.date, relativeTo: now)
+    let when = entry.isPinned ? loc("pinned") : LocalizedFormat.relative(entry.date, to: now)
     var parts = [entry.appName, when].compactMap(\.self)
     if entry.kind == .image || entry.kind == .file, entry.byteCount > 0 {
         parts.append(Format.bytes(Double(entry.byteCount), style: .precise))
