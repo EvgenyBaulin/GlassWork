@@ -329,7 +329,7 @@ struct TimeMachineWidget: View {
     private func dayText(_ date: Date) -> String {
         Calendar.current.isDate(date, inSameDayAs: context.now)
             ? loc("Today")
-            : date.formatted(.dateTime.day().month().year())
+            : date.formatted(.dateTime.day().month().year().inAppLanguage)
     }
 
     @ViewBuilder
@@ -351,7 +351,7 @@ struct TimeMachineWidget: View {
                     .fill(day.backedUp ? AnyShapeStyle(Palette.green) : AnyShapeStyle(.quaternary))
                     .frame(width: days > 14 ? 7 : 8, height: days > 14 ? 7 : 8)
                     .widgetAccentable(day.backedUp)
-                    .help(day.date.formatted(date: .abbreviated, time: .omitted))
+                    .help(day.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage))
             }
         }
     }
@@ -362,7 +362,7 @@ struct TimeMachineWidget: View {
             WidgetSection(title: loc("Recent backups"))
             ForEach(status.backups.reversed().prefix(limit), id: \.self) { date in
                 Label(
-                    date.formatted(.dateTime.weekday(.abbreviated).hour().minute().regional),
+                    date.formatted(.dateTime.weekday(.abbreviated).hour().minute().inAppLanguage),
                     systemImage: "checkmark.circle.fill"
                 )
                 .font(.system(size: 12))

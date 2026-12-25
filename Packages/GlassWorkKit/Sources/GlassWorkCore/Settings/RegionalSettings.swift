@@ -119,6 +119,19 @@ public enum RegionalFormat {
     public static var calendar: Calendar {
         state.calendar
     }
+
+    /// The locale numbers are written in, for the separators.
+    public static var numberLocale: Locale {
+        numberLocale(for: locale)
+    }
+
+    /// `locale` itself, unless the app shows another language than the Mac: that language then brings its own
+    /// separators. The region's would write `23.4%` inside Russian text. Not for units or the clock, which
+    /// stay the region's.
+    public static func numberLocale(for locale: Locale, base: Locale = .current) -> Locale {
+        guard let code = locale.language.languageCode, code != base.language.languageCode else { return locale }
+        return Locale(identifier: code.identifier)
+    }
 }
 
 /// Holds the regional settings for the whole process. Observable by hand, so it can be read from any thread:

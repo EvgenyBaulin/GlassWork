@@ -77,11 +77,11 @@ struct WidgetTurnOnCard: View {
 
 private extension Date {
     var longPhotoDate: String {
-        formatted(.dateTime.month(.wide).day().year())
+        formatted(.dateTime.month(.wide).day().year().inAppLanguage)
     }
 
     var shortPhotoDate: String {
-        formatted(.dateTime.month(.abbreviated).day().year())
+        formatted(.dateTime.month(.abbreviated).day().year().inAppLanguage)
     }
 }
 
@@ -234,7 +234,7 @@ struct OnThisDayWidget: View {
     }
 
     private func year(_ photo: WidgetPhoto?) -> String {
-        photo?.date?.formatted(.dateTime.year()) ?? ""
+        photo?.date?.formatted(.dateTime.year().inAppLanguage) ?? ""
     }
 
     private func age(_ photo: WidgetPhoto?) -> String {
@@ -326,7 +326,7 @@ struct OnThisDayWidget: View {
         HStack {
             WidgetCapsTitle(title: loc("On This Day"), tint: Palette.orange)
             Spacer(minLength: 6)
-            Text(context.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+            Text(context.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().inAppLanguage))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)

@@ -75,7 +75,9 @@ struct TopAppsWidget: View {
                 Text(loc("Apps, not processes: helpers are added to their app."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+                    .minimumScaleFactor(0.85)
                     .frame(width: 348, alignment: .trailing)
             }
             HStack(alignment: .top, spacing: 0) {
@@ -217,7 +219,7 @@ struct AppRankRows: View {
 
     private func text(_ process: ProcessUsage) -> String {
         if ranking == .cpu {
-            return String(format: "%.1f%%", process.cpu)
+            return Format.percent(process.cpu / 100, style: .precise)
         }
         return topAppsMemoryText(process.memory)
     }

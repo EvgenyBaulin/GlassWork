@@ -335,7 +335,7 @@ struct ScreenTimeWeekWidget: View {
                     format: { WidgetDuration.short($0) }
                 )],
                 height: height,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                 style: .bars(unit: .day),
                 reference: week.dailyAverage,
                 emphasized: week.days.last?.date
@@ -383,7 +383,7 @@ struct ScreenTimeWeekWidget: View {
                     ),
                 ],
                 height: 180,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                 style: .groupedBars(unit: .day),
                 initialHover: chartHover
             )

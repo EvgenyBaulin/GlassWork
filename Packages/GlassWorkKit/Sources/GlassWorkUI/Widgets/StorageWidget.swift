@@ -17,7 +17,7 @@ struct StorageWidget: View {
             unit = next
         }
         let digits = unit == "TB" ? 2 : (value >= 10 ? 0 : 1)
-        return (String(format: "%.\(digits)f", value), unit)
+        return (String(format: "%.\(digits)f", locale: AppLocalization.numberLocale, value), unit)
     }
 
     private static func size(_ bytes: UInt64) -> String {

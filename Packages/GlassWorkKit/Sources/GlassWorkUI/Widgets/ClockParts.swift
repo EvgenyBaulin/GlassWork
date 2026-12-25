@@ -139,7 +139,8 @@ struct ClockPlace: Identifiable {
         if options.showsOffset, time.hoursFromReference != 0 {
             let hours = time.hoursFromReference
             let sign = hours > 0 ? "+" : "−"
-            let amount = abs(hours).formatted(.number.precision(.fractionLength(0 ... 1)))
+            let amount = abs(hours)
+                .formatted(.number.precision(.fractionLength(0 ... 1)).locale(AppLocalization.numberLocale))
             parts.append("\(sign)\(amount) \(loc("h"))")
         }
         if options.showsWorkingHours {

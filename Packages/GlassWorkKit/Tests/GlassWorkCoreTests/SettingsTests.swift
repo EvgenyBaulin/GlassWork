@@ -98,6 +98,7 @@ struct SettingsTests {
     }
 }
 
+@MainActor
 struct FormatTests {
     @Test func formatsPercent() {
         #expect(Format.percent(0.234) == "23%")

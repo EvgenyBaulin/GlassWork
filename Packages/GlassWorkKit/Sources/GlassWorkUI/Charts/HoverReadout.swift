@@ -50,6 +50,25 @@ enum TooltipPlacement {
     static func top(cursorY: CGFloat, height: CGFloat, container: CGFloat) -> CGFloat {
         opensAbove(cursorY: cursorY, container: container) ? cursorY - 14 - height : cursorY + 14
     }
+
+    /// The coordinate space of a whole widget, which its tooltips do not leave.
+    static let widgetSpace = "gw-widget"
+
+    /// Top left corner of the tooltip in the coordinates of the hovered view. `bounds`, the widget around that
+    /// view in the same coordinates, keeps the tooltip inside. A view lower than its tooltip, like a bar or a
+    /// dot, gets it above where there is room: what is below a bar is usually the rows that explain it.
+    static func origin(cursor: CGPoint, tip: CGSize, container: CGSize, bounds: CGRect?) -> CGPoint {
+        var x = x(forSmallView: cursor.x, width: tip.width, container: container.width)
+        var y = top(cursorY: cursor.y, height: tip.height, container: container.height)
+        guard let bounds else { return CGPoint(x: x, y: y) }
+        let above = cursor.y - 14 - tip.height
+        if container.height < tip.height, above >= bounds.minY {
+            y = above
+        }
+        x = max(min(x, bounds.maxX - tip.width), bounds.minX)
+        y = max(min(y, bounds.maxY - tip.height), bounds.minY)
+        return CGPoint(x: x, y: y)
+    }
 }
 
 /// Hover transitions are dropped when the person asks for less motion.
@@ -66,11 +85,53 @@ enum HoverMotion {
     }
 }
 
+private extension EnvironmentValues {
+    /// The size of the widget around a hovered view; nil outside widgets.
+    @Entry var tooltipWidgetArea: CGSize?
+}
+
+extension View {
+    /// Marks the view as a whole widget: the tooltips of its charts, bars and dots stay inside it.
+    func keepsTooltipsInside() -> some View {
+        GeometryReader { proxy in
+            environment(\.tooltipWidgetArea, proxy.size)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .coordinateSpace(.named(TooltipPlacement.widgetSpace))
+    }
+}
+
+/// Puts the tooltip at its computed place over the hovered view. A layout, so that the place is applied in the
+/// first pass too, which alignment guides in an overlay did not do in offscreen snapshots.
+private struct TooltipLayout: Layout {
+    let cursor: CGPoint
+    let bounds: CGRect?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in frame: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for tooltip in subviews {
+            var proposal = ProposedViewSize.unspecified
+            var size = tooltip.sizeThatFits(proposal)
+            // Wider than the whole widget, as on a small one: the text wraps to fit it.
+            if let bounds, size.width > bounds.width {
+                proposal = ProposedViewSize(width: bounds.width, height: nil)
+                size = tooltip.sizeThatFits(proposal)
+            }
+            let origin = TooltipPlacement.origin(cursor: cursor, tip: size, container: frame.size, bounds: bounds)
+            tooltip.place(at: CGPoint(x: frame.minX + origin.x, y: frame.minY + origin.y), proposal: proposal)
+        }
+    }
+}
+
 private struct HoverReadoutModifier: ViewModifier {
     let resolve: (CGPoint, CGSize) -> [ChartTooltip.Row]?
     let onHoverChanged: (CGPoint?, CGSize) -> Void
     @State private var location: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tooltipWidgetArea) private var widgetArea
 
     init(
         initialHover: CGPoint?,
@@ -86,7 +147,17 @@ private struct HoverReadoutModifier: ViewModifier {
         content
             .overlay {
                 GeometryReader { geometry in
-                    layer(size: HoverMotion.hitSize(of: geometry.size), own: geometry.size)
+                    let size = HoverMotion.hitSize(of: geometry.size)
+                    // The widget in the tracking layer's coordinates, which is centered on the content.
+                    let origin = geometry.frame(in: .named(TooltipPlacement.widgetSpace)).origin
+                    let bounds = widgetArea.map {
+                        CGRect(
+                            x: (size.width - geometry.size.width) / 2 - origin.x,
+                            y: (size.height - geometry.size.height) / 2 - origin.y,
+                            width: $0.width, height: $0.height
+                        )
+                    }
+                    layer(size: size, own: geometry.size, bounds: bounds)
                 }
             }
             .animation(HoverMotion.animation(reduceMotion: reduceMotion), value: location != nil)
@@ -95,7 +166,7 @@ private struct HoverReadoutModifier: ViewModifier {
     }
 
     /// The tracking layer is centered on the view and at least as big as the minimum hit target.
-    private func layer(size: CGSize, own: CGSize) -> some View {
+    private func layer(size: CGSize, own: CGSize, bounds: CGRect?) -> some View {
         Rectangle()
             .fill(.clear)
             .contentShape(Rectangle())
@@ -111,15 +182,10 @@ private struct HoverReadoutModifier: ViewModifier {
             }
             .overlay(alignment: .topLeading) {
                 if let location, let rows = resolve(location, size), !rows.isEmpty {
-                    ChartTooltip(rows: rows)
-                        .fixedSize()
-                        .alignmentGuide(.leading) { tip in
-                            -TooltipPlacement.x(forSmallView: location.x, width: tip.width, container: size.width)
-                        }
-                        .alignmentGuide(.top) { tip in
-                            -TooltipPlacement.top(cursorY: location.y, height: tip.height, container: size.height)
-                        }
-                        .allowsHitTesting(false)
+                    TooltipLayout(cursor: location, bounds: bounds) {
+                        ChartTooltip(rows: rows)
+                    }
+                    .allowsHitTesting(false)
                 }
             }
             .frame(width: size.width, height: size.height)
