@@ -147,7 +147,7 @@ extension SettingsIndex {
             page(
                 "island.hover",
                 "Open the island",
-                "Открывать остров",
+                "Открывать островок",
                 .island,
                 ["Island", "Behaviour"]
             ),
@@ -311,7 +311,7 @@ extension SettingsIndex {
             page(
                 "general.figures",
                 "Menu bar figures",
-                "Цифры в строке меню",
+                "Значения в строке меню",
                 .general,
                 ["General"],
                 keywords: ["numbers", "compact", "precise"]
@@ -435,7 +435,7 @@ extension SettingsIndex {
                 .widgets,
                 ["Widgets", "Git widget"]
             ),
-            page("widgets.gitToDo", "Counts as to do", "Считать задачей", .widgets, ["Widgets", "Git widget"]),
+            page("widgets.gitToDo", "Counts as to do", "Что считать", .widgets, ["Widgets", "Git widget"]),
             page(
                 "appearance.followSun",
                 "Follow sunrise and sunset",

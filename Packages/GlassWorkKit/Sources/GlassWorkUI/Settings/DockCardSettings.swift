@@ -106,7 +106,7 @@ struct DockCardSettingsContent: View {
                         ? loc("Holding the tile opens its card.") : nil
                 )
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 SettingsRow(
                     loc("Shared feature settings"),
                     caption: openFeature == nil

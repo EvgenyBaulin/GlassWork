@@ -75,7 +75,7 @@ struct DeveloperSettingsContent: View {
     /// Settings of the collector itself; GitHub and Simulators have none.
     @ViewBuilder private var data: some View {
         if let store, [.git, .docker, .devServers].contains(module) {
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 let specs = ModuleOptionSpec.rows(for: module)
                 ForEach(specs) { spec in
                     if spec.id != specs.first?.id { SettingsDivider() }

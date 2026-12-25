@@ -52,7 +52,7 @@ struct AIUsageSettingsContent: View {
                     }
                 }
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Updates")) {
                 SettingsRow(loc("Refresh every")) {
                     SettingsPopUp(
                         [1, 5, 15, 30, 60].map { (String($0), loc("\($0) min")) },

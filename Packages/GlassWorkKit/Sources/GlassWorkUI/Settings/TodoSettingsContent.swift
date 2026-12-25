@@ -29,7 +29,7 @@ struct TodoSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Include items without a date"), key: ItemOption.todoIncludesUndated)
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 if access == .granted {
                     if lists.isEmpty { SettingsRow(loc("No reminder lists available")) }
                     ForEach(lists) { list in

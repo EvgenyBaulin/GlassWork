@@ -90,8 +90,8 @@ public struct HardwareSettingsSection: View {
         if !shownRows.isEmpty {
             group(loc("What to show")) { rows(shownRows) }
         }
-        if !dataRows.isEmpty || [.deviceBatteries, .cpu, .sensors].contains(module) {
-            group(loc("Data"), footer: processesNote) { dataContent }
+        if !dataRows.isEmpty || [.deviceBatteries, .sensors].contains(module) {
+            group(dataTitle) { dataContent }
         }
         if module == .sensors {
             group(loc("Sensors to show")) { sensorGroupRows }
@@ -114,6 +114,12 @@ public struct HardwareSettingsSection: View {
             } label: { Text(loc("More options")) }
                 .padding(.vertical, layout == .cards ? 8 : 0)
         }
+    }
+
+    /// A group that only holds the graph's period says so; the others say where the figures come from.
+    private var dataTitle: String {
+        dataRows.allSatisfy { $0.key == ItemOption.graphMinutes } && ![.deviceBatteries, .sensors].contains(module)
+            ? loc("Graph") : loc("Source")
     }
 
     @ViewBuilder private func group(
@@ -155,21 +161,21 @@ public struct HardwareSettingsSection: View {
             sensorChoice
         }
         if module == .deviceBatteries { accessoryChoices }
-        if module == .cpu {
-            if !dataRows.isEmpty { divider }
-            SettingsRow(
-                loc("Excluded apps or processes"),
-                caption: loc("Exact name or bundle identifier; one per line.")
-            ) {
-                listField(ItemOption.excludedTopApps)
-            }
-            divider
-            SettingsRow(
-                loc("Pinned apps or processes"),
-                caption: loc("One per line, in display order. Exclusions take priority.")
-            ) {
-                listField(ItemOption.pinnedTopApps)
-            }
+    }
+
+    @ViewBuilder private var appLists: some View {
+        SettingsRow(
+            loc("Excluded apps or processes"),
+            caption: loc("Exact name or bundle identifier; one per line.")
+        ) {
+            listField(ItemOption.excludedTopApps)
+        }
+        divider
+        SettingsRow(
+            loc("Pinned apps or processes"),
+            caption: loc("One per line, in display order. Exclusions take priority.")
+        ) {
+            listField(ItemOption.pinnedTopApps)
         }
     }
 
@@ -201,6 +207,8 @@ public struct HardwareSettingsSection: View {
             note(loc("Disconnected accessories show their last reading from this session."))
         }
         if module == .cpu {
+            appLists
+            if let processesNote { note(processesNote) }
             note(loc("CPU is measured per core; normalization divides it by the logical core count."))
         }
         Button(loc("Reset display settings")) {

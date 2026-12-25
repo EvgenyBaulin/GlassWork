@@ -18,13 +18,16 @@ struct MenuBarItemStylePicker: View {
             Text(loc("Style"))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.primary.opacity(0.6))
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(DisplayStyle.allCases.prefix(3), id: \.self) { styleCell($0) }
-            }
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(DisplayStyle.allCases.dropFirst(3), id: \.self) { styleCell($0) }
+            ForEach(Array(stride(from: 0, to: styles.count, by: 3)), id: \.self) { start in
+                HStack(alignment: .top, spacing: 6) {
+                    ForEach(styles[start ..< min(start + 3, styles.count)], id: \.self) { styleCell($0) }
+                }
             }
         }
+    }
+
+    private var styles: [DisplayStyle] {
+        module.supportedStyles
     }
 
     private func item(_ style: DisplayStyle, scale: CGFloat = 1) -> some View {
@@ -34,7 +37,7 @@ struct MenuBarItemStylePicker: View {
     }
 
     private func styleCell(_ style: DisplayStyle) -> some View {
-        let isSelected = style == selection
+        let isSelected = style == module.shownStyle(selection)
         return Button {
             selection = style
         } label: {
