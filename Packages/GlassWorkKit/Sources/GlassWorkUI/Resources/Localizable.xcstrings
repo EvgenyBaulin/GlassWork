@@ -16340,16 +16340,6 @@
         }
       }
     },
-    "Collecting data…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Собираю данные…"
-          }
-        }
-      }
-    },
     "Install helper program…" : {
       "localizations" : {
         "ru" : {
