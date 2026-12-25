@@ -129,6 +129,8 @@ public enum ItemOption {
     public static let greenWhenConnected = "greenWhenConnected"
     public static let warnMilliseconds = "warnMilliseconds"
     public static let weakSignal = "weakSignal"
+    /// Wi-Fi panel: the row with noise and signal-to-noise ratio, for those who know what they are.
+    public static let showsNoise = "showsNoise"
     public static let sunPlace = "place"
     public static let followsSun = "followSun"
     public static let sunShows = "shows"
@@ -370,9 +372,9 @@ public enum TimerDuration {
     /// "1h 5m", "90s", "2h", "1h5m30s": numbers each followed by h, m or s (in that order, each at most once).
     private static func parseUnits(_ text: String) -> TimeInterval? {
         let units: [(letters: Set<String>, factor: Int)] = [
-            (["h", "hr", "hrs", "hour", "hours"], 3600),
-            (["m", "min", "mins", "minute", "minutes"], 60),
-            (["s", "sec", "secs", "second", "seconds"], 1),
+            (["h", "hr", "hrs", "hour", "hours", "ч", "час", "часа", "часов"], 3600),
+            (["m", "min", "mins", "minute", "minutes", "м", "мин", "минут", "минуты"], 60),
+            (["s", "sec", "secs", "second", "seconds", "с", "сек", "секунд"], 1),
         ]
         var rest = Substring(text.lowercased().filter { !$0.isWhitespace })
         var total = 0

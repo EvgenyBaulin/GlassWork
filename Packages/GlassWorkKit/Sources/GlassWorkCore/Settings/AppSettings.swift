@@ -183,7 +183,8 @@ public struct AppSettings: Codable, Sendable, Equatable {
         let developerCollected = ModuleID.developerCollected
         return ModuleID.allCases.map { id in
             switch id {
-            case .updates: ModuleSettings(id: id, mode: .off, style: .graphAndFigure)
+            case .updates: ModuleSettings(id: id, mode: .off, style: .figure)
+            case .appearance: ModuleSettings(id: id, mode: .hubOnly, style: .symbol)
             case .overview: ModuleSettings(id: id, mode: .menuBar, style: .graphAndFigure)
             case .cpu: ModuleSettings(id: id, mode: .menuBar, style: .graphAndFigure)
             case .memory: ModuleSettings(id: id, mode: .menuBar, style: .labelled)
@@ -207,6 +208,10 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public mutating func normalize() {
         let known = Set(modules.map(\.id))
         modules += AppSettings.defaultModules.filter { !known.contains($0.id) }
+        // A style the module no longer offers becomes the one that looks the same.
+        for index in modules.indices {
+            modules[index].style = modules[index].id.shownStyle(modules[index].style)
+        }
     }
 }
 

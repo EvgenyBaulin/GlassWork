@@ -101,7 +101,7 @@ extension ModuleOptionSpec {
                 fallback: TodoCountMode.open.rawValue
             ),
             toggle(
-                .todos, Key.todoIncludesUndated, "Include items without a date", "Включать задачи без даты",
+                .todos, Key.todoIncludesUndated, "Include items without a date", "Включать напоминания без даты",
                 fallback: true
             ),
         ]

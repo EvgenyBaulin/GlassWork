@@ -36,7 +36,7 @@ struct HealthCheckText {
         switch check.kind {
         case .heat: loc("Heat")
         case .memory: memoryName
-        case .swap: loc("Swap")
+        case .swap: loc("Memory on disk")
         case .disk: diskName
         case .battery: batteryName
         case .timeMachine: loc("Time Machine")
@@ -44,10 +44,7 @@ struct HealthCheckText {
     }
 
     private var memoryName: String {
-        if isCompact {
-            return loc("Pressure")
-        }
-        return loc("Memory pressure")
+        loc("Memory")
     }
 
     private var diskName: String {
@@ -87,9 +84,9 @@ struct HealthCheckText {
             }
         case .memory:
             switch check.level {
-            case .normal: loc("Memory pressure normal")
-            case .elevated: loc("Memory pressure elevated")
-            case .high: loc("Memory pressure high")
+            case .normal: loc("Enough")
+            case .elevated: loc("Running low")
+            case .high: loc("Very low")
             }
         case .swap: precise(check.value)
         case .disk: diskWord
@@ -126,9 +123,9 @@ struct HealthCheckText {
 
     private var memoryDetail: String {
         switch check.level {
-        case .normal: loc("Pressure normal")
-        case .elevated: loc("Pressure elevated")
-        case .high: loc("Pressure high, apps compressed")
+        case .normal: loc("There is enough free memory")
+        case .elevated: loc("Free memory is running low")
+        case .high: loc("Very little free memory, apps may slow down")
         }
     }
 
@@ -265,11 +262,17 @@ struct HealthUptime: View {
         // The label goes first when the figure and the label do not fit side by side.
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                figure.fixedSize(horizontal: true, vertical: false)
-                Text(loc("up") + suffix)
+                Text(loc("On for"))
                     .font(.system(size: size > 40 ? 15 : size > 36 ? 13 : 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                figure.fixedSize(horizontal: true, vertical: false)
+                if !suffix.isEmpty {
+                    Text(verbatim: suffix)
+                        .font(.system(size: size > 40 ? 15 : size > 36 ? 13 : 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             figure
         }

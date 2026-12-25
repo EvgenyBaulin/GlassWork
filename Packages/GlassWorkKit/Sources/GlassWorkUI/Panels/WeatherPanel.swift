@@ -101,7 +101,8 @@ struct WeatherPanel: View {
         PanelFrame(
             module: .weather,
             subtitle: subtitle,
-            footerTitle: isEditing ? loc("Done") : loc("Locations"),
+            // With no place yet the panel itself offers to choose a city, so the footer would repeat it.
+            footerTitle: isEditing ? loc("Done") : store.places.isEmpty ? nil : loc("Locations"),
             footerAction: { isEditing.toggle() }
         ) {
             if isEditing {
@@ -113,13 +114,14 @@ struct WeatherPanel: View {
                 firstRun
             } else {
                 forecast
+                Text(loc("Data: Open-Meteo")).font(.system(size: 10)).foregroundStyle(.tertiary)
             }
         }
     }
 
     private var subtitle: String {
         // When the data is old the banner says from when, with more room than this line has.
-        guard !isEditing, !store.isStale, let shown else { return "Open-Meteo" }
+        guard !isEditing, !store.isStale, let shown else { return "" }
         return loc("Updated \(Format.dataTime(shown.fetchedAt, now: now ?? Date()))")
     }
 

@@ -33,7 +33,7 @@ struct ScreenTimeCard: View {
             Text(WidgetDuration.short(summary.today)).font(.widgetFigure(34)).lineLimit(1)
             Text(loc("active today")).font(.system(size: 11)).foregroundStyle(.secondary)
             if let change = summary.week.todayChange {
-                WidgetChange(change: change, text: loc("\(Format.percent(abs(change))) vs average"))
+                WidgetChange(change: change, text: WidgetChange.againstUsual(change))
             }
         }
         VStack(alignment: .leading, spacing: 4) {

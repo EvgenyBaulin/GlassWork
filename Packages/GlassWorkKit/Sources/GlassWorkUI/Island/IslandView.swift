@@ -180,7 +180,11 @@ public struct IslandView: View {
                         Text(left.compactLabel).lineLimit(1)
                     }
                     Text(item.compactValue)
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .font(.system(
+                            size: 13,
+                            weight: .medium,
+                            design: item.design(ofValue: item.compactValue)
+                        ))
                         .foregroundStyle(item.tint).lineLimit(1)
                 }
                 .padding(.trailing, 15)

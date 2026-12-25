@@ -9,8 +9,8 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct DiskPanelTextTests {
     @Test func oneVolumeIsNotPlural() {
-        #expect(loc("\(1) volumes") == "1 volume")
-        #expect(loc("\(3) volumes") == "3 volumes")
+        #expect(loc("\(1) volumes") == "1 disk")
+        #expect(loc("\(3) volumes") == "3 disks")
     }
 
     @Test func uptimeIsWrittenOut() {

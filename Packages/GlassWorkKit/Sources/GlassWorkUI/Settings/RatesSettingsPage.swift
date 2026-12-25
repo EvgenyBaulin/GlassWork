@@ -48,10 +48,7 @@ struct RatesSettingsContent: View {
                 }
                 SettingsRow(settings.title(for: pair), caption: caption(of: pair)) {
                     HStack(spacing: 4) {
-                        iconButton(
-                            "menubar.rectangle", help: loc("Show in the menu bar"),
-                            isOn: settings.shownPair == pair
-                        ) { settings.barPair = pair }
+                        barButton(isOn: settings.shownPair == pair) { settings.barPair = pair }
                         iconButton("chevron.up", help: loc("Move up"), isDisabled: index == 0) {
                             settings.move(pair, by: -1)
                         }
@@ -60,7 +57,7 @@ struct RatesSettingsContent: View {
                             isDisabled: index == settings.pairs.count - 1
                         ) { settings.move(pair, by: 1) }
                         SettingsPopUp(
-                            [(-1, loc("Use global decimals")), (0, loc("Auto"))]
+                            [(-1, loc("Decimals as for all")), (0, loc("Decimals: auto"))]
                                 + RatesSettings.decimalChoices.map { ($0, "\($0)") },
                             selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
                                 if $0 == -1 {
@@ -93,18 +90,15 @@ struct RatesSettingsContent: View {
         return "\(name) · \(value)"
     }
 
-    private func iconButton(
-        _ symbol: String,
-        help: String,
-        isOn: Bool = false,
-        isDisabled: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
+    /// Which pair the menu bar shows: a choice in words, as the icon alone did not say what it does.
+    private func barButton(isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isOn ? Color.white : Color.primary.opacity(isDisabled ? 0.3 : 0.75))
-                .frame(width: 26, height: 24)
+            Text(loc("In the menu bar"))
+                .font(.system(size: 11.5, weight: .medium))
+                .fixedSize()
+                .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.75))
+                .padding(.horizontal, 8)
+                .frame(height: 24)
                 .background(
                     isOn ? AnyShapeStyle(SetupStyle.selection) : AnyShapeStyle(PageStyle.button),
                     in: .rect(cornerRadius: 8)
@@ -112,8 +106,27 @@ struct RatesSettingsContent: View {
                 .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func iconButton(
+        _ symbol: String,
+        help: String,
+        isDisabled: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.primary.opacity(isDisabled ? 0.3 : 0.75))
+                .frame(width: 26, height: 24)
+                .background(PageStyle.button, in: .rect(cornerRadius: 8))
+                .contentShape(.rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
         .disabled(isDisabled)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     // MARK: Add
@@ -134,8 +147,8 @@ struct RatesSettingsContent: View {
     }
 
     private var add: some View {
-        SettingsGroup(loc("Data")) {
-            SettingsRow(loc("Base currency / quote"), caption: addCaption, systemImage: "plus.circle") {
+        SettingsGroup(loc("Add a pair")) {
+            SettingsRow(loc("From which currency → to which"), caption: addCaption, systemImage: "plus.circle") {
                 HStack(spacing: 8) {
                     SettingsPopUp(Self.currencyChoices, selection: $settings.baseCurrency)
                     Image(systemName: "arrow.right")
@@ -175,8 +188,8 @@ struct RatesSettingsContent: View {
             SettingsToggleRow(loc("Show currency flags"), isOn: $settings.showsFlags)
             SettingsDivider()
             SettingsToggleRow(
-                loc("Monochrome day change in the menu bar"),
-                caption: loc("Draws the change in the bar's own colour instead of green and red"),
+                loc("One colour, no green and red"),
+                caption: loc("For the day’s change in the menu bar"),
                 isOn: $settings.isMonochrome,
                 systemImage: "circle.lefthalf.filled"
             )
@@ -208,7 +221,7 @@ struct RatesSettingsContent: View {
                 let count = settings.pairs.filter { $0.source == source }.count
                 SettingsRow(
                     Self.name(source),
-                    caption: "\(Self.detail(source)) · \(loc("Pairs: \(count)")) · \(Self.every(source))",
+                    caption: "\(Self.detail(source)) · \(Self.every(source))",
                     systemImage: Self.symbol(source)
                 ) {
                     status(of: source, count: count)
@@ -239,14 +252,14 @@ struct RatesSettingsContent: View {
     static func detail(_ source: RateSource) -> String {
         switch source {
         case .cbr: loc("Rubles, set once a day")
-        case .frankfurter: loc("Major currencies, via Frankfurter")
+        case .frankfurter: loc("Major currencies")
         case .coinGecko: loc("Bitcoin and Ether")
         }
     }
 
     static func every(_ source: RateSource) -> String {
         let minutes = Int(source.refreshInterval / 60)
-        return loc("Every \(minutes) min")
+        return loc("updated every \(minutes) min")
     }
 
     private static func symbol(_ source: RateSource) -> String {
@@ -285,10 +298,10 @@ public struct RatesSettingsPane: View {
 extension RateChangeMode {
     var settingsTitle: String {
         switch self {
-        case .automatic: loc("Auto")
-        case .percent: loc("Percent")
-        case .absolute: loc("Amount")
-        case .hidden: loc("Hidden")
+        case .automatic: loc("Percent and amount")
+        case .percent: loc("In percent")
+        case .absolute: loc("In currency")
+        case .hidden: loc("Do not show")
         }
     }
 }

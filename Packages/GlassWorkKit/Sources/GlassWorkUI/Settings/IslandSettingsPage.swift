@@ -10,7 +10,6 @@ public struct IslandSettingsContent: View {
     private var places: [WeatherPlace] = []
     private var devices: [String] = []
     @State private var showsSources = false
-    @State private var showsCompactChoices = false
     @State private var showsAdvanced = false
 
     public init(
@@ -26,12 +25,11 @@ public struct IslandSettingsContent: View {
         self.devices = devices
     }
 
-    init(settings: Binding<IslandSettings>, shelfIsOn: Bool, showsAdvanced: Bool, showsCompactChoices: Bool) {
+    init(settings: Binding<IslandSettings>, shelfIsOn: Bool, showsAdvanced: Bool) {
         _settings = settings
         self.shelfIsOn = shelfIsOn
         _showsAdvanced = State(initialValue: showsAdvanced)
         _showsSources = State(initialValue: showsAdvanced)
-        _showsCompactChoices = State(initialValue: showsCompactChoices)
     }
 
     static var groups: [(title: String, kinds: [IslandEventKind])] {
@@ -123,18 +121,6 @@ public struct IslandSettingsContent: View {
         SettingsGroup(loc("Appearance")) {
             SettingsToggleRow(loc("Show labels in the compact island"), isOn: $settings.showsCompactLabels)
             SettingsDivider()
-            DisclosureGroup(loc("Events in the compact island"), isExpanded: $showsCompactChoices) {
-                ForEach(Self.eventKinds, id: \.self) { kind in
-                    SettingsDivider()
-                    SettingsToggleRow(kind.settingsTitle, isOn: Binding(
-                        get: { settings.compactMutedEvents.allows(kind) },
-                        set: { settings.compactMutedEvents.set(kind, allowed: $0) }
-                    ), systemImage: kind.settingsSymbol)
-                        .disabled(!settings.mutedEvents.allows(kind))
-                }
-            }
-            .padding(.vertical, 10)
-            SettingsDivider()
             SettingsRow(
                 loc("Motion"),
                 caption: loc("Follows Reduce Motion in macOS Accessibility settings")
@@ -223,7 +209,7 @@ extension IslandEventKind {
         case .inProgress: loc("The time left until it ends")
         case .timers: loc("While a timer runs")
         case .systemAlert: loc("A hot CPU or a startup disk running out of space")
-        case .network: loc("Wi-Fi lost, VPN off, ping back to normal, traffic paused")
+        case .network: loc("Wi-Fi lost, VPN off, internet is fast again, traffic paused")
         case .build: loc("Xcode builds running and finished")
         case .devServers: loc("A new local server, a container that stopped")
         case .charging: loc("When the power cable goes in")

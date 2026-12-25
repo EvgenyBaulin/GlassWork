@@ -42,7 +42,11 @@ struct IslandExpandedCard: View {
             Spacer(minLength: 4)
             if event.kind != .devServers {
                 Text(presentation.value)
-                    .font(.system(size: event.kind == .inProgress ? 19 : 14, weight: .medium, design: .monospaced))
+                    .font(.system(
+                        size: event.kind == .inProgress ? 19 : 14,
+                        weight: .medium,
+                        design: presentation.design(ofValue: presentation.value)
+                    ))
                     .foregroundStyle(presentation.tint)
                     .fixedSize()
             }
@@ -156,7 +160,7 @@ struct IslandExpandedCard: View {
                     HStack {
                         Text(file.name).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
                         Spacer()
-                        Text(file.isDownloading ? file.progress.map { Format.percent($0) } ?? "…" : loc("done"))
+                        Text(file.isDownloading ? file.progress.map { Format.percent($0) } ?? "…" : loc("island.done"))
                             .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
@@ -169,16 +173,7 @@ struct IslandExpandedCard: View {
         }
     }
 
-    @ViewBuilder
     private func meetingContent(_ meeting: AgendaEvent) -> some View {
-        if meeting.callURL != nil {
-            IslandRow(
-                symbol: "video",
-                title: loc("Join from here"),
-                subtitle: loc("Opens the call link from the event"),
-                tint: Palette.green
-            )
-        }
         HStack(spacing: 8) {
             if let url = meeting.callURL {
                 IslandCapsule(title: loc("Join"), tint: Palette.green) { actions.joinMeeting(url) }
@@ -248,9 +243,9 @@ struct IslandExpandedCard: View {
             if let process = alert.topProcess {
                 IslandRow(
                     symbol: "keyboard",
-                    title: process.name,
+                    title: loc("Using the most: \(process.name)"),
                     subtitle: loc("\(Format.corePercent(process.cpu)) CPU"),
-                    value: loc("Top"),
+                    value: loc("Show it"),
                     tint: Palette.orange,
                     action: actions.showTop
                 )
@@ -303,14 +298,14 @@ struct IslandExpandedCard: View {
 
     private func pingTitle(_ detail: IslandNetworkDetail) -> String {
         if case .pingRecovered = detail {
-            return loc("Ping back to normal")
+            return loc("Internet response is back to normal")
         }
         if let previous = event.context.previousPing, let current = event.context.ping,
            !isHealthyPing(previous), isHealthyPing(current)
         {
-            return loc("Ping back to normal")
+            return loc("Internet response is back to normal")
         }
-        return loc("Ping")
+        return loc("Internet response")
     }
 
     private func isHealthyPing(_ ping: PingOutcome) -> Bool {

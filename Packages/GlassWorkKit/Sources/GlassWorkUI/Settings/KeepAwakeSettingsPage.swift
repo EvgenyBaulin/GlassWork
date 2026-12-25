@@ -17,7 +17,17 @@ struct KeepAwakeSettingsContent: View {
     var removeApp: (String) -> Void = { _ in }
     var chooseApp: () -> Void = {}
     var chooseFolder: () -> Void = {}
+    var showsDeveloperTriggers = true
     @State var showsAdvanced = false
+    @Environment(\.settingsHighlight) private var highlight
+
+    /// A search result inside Advanced has to be seen, so it opens the section.
+    private var advancedIsOpen: Binding<Bool> {
+        Binding(
+            get: { showsAdvanced || ["keepAwake.presets", "keepAwake.ownLength"].contains(highlight) },
+            set: { showsAdvanced = $0 }
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -29,7 +39,7 @@ struct KeepAwakeSettingsContent: View {
                 KeepAwakeScheduleSettings(options: $options)
             }
             appList
-            KeepAwakeAdvancedSettings(options: $options, isExpanded: $showsAdvanced, chooseFolder: chooseFolder)
+            KeepAwakeAdvancedSettings(options: $options, isExpanded: advancedIsOpen, chooseFolder: chooseFolder)
             Text(loc("If you turn Keep Awake off while a condition holds, it stays off until they all end."))
                 .font(.system(size: 11))
                 .foregroundStyle(PageStyle.caption)
@@ -65,10 +75,10 @@ struct KeepAwakeSettingsContent: View {
     }
 
     private var start: some View {
-        SettingsGroup(loc("Keep awake for")) {
+        SettingsGroup(loc("Keep awake now")) {
             SettingsRow(
-                loc("Start now"),
-                caption: loc("Starts it again if it is on, with the new length"),
+                loc("Pick how long"),
+                caption: loc("If it is already on, the time starts again"),
                 systemImage: "timer"
             )
             SettingsButtonRow {
@@ -87,7 +97,7 @@ struct KeepAwakeSettingsContent: View {
     }
 
     private var behaviour: some View {
-        SettingsGroup(loc("Options")) {
+        SettingsGroup(loc("How it works")) {
             SettingsRow(
                 loc("Default duration"),
                 caption: loc("How long the switch keeps the Mac awake"),
@@ -101,8 +111,6 @@ struct KeepAwakeSettingsContent: View {
                     )
                 )
             }
-            SettingsDivider()
-            KeepAwakeLengthSettings(options: $options)
             SettingsDivider()
             SettingsToggleRow(
                 loc("Let the display sleep"),
@@ -139,7 +147,7 @@ struct KeepAwakeSettingsContent: View {
 
     private var automatic: some View {
         SettingsGroup(loc("Turns on by itself")) {
-            ForEach(Array(KeepAwakeTriggerRow.all.enumerated()), id: \.element.trigger) { index, row in
+            ForEach(Array(triggerRows.enumerated()), id: \.element.trigger) { index, row in
                 if index > 0 {
                     SettingsDivider()
                 }
@@ -150,6 +158,14 @@ struct KeepAwakeSettingsContent: View {
                     systemImage: row.symbol
                 )
             }
+        }
+    }
+
+    /// The conditions about code are shown to people who use the programmer modules, or who already turned one on.
+    private var triggerRows: [KeepAwakeTriggerRow] {
+        KeepAwakeTriggerRow.all.filter { row in
+            ![.agents, .building].contains(row.trigger) || showsDeveloperTriggers
+                || rule.triggers.enabled.contains(row.trigger)
         }
     }
 
@@ -303,7 +319,10 @@ struct KeepAwakeSettingsSection: View {
             addApp: { saveApps(chosen + [$0]) },
             removeApp: { id in saveApps(chosen.filter { $0 != id }) },
             chooseApp: chooseApp,
-            chooseFolder: chooseFolder
+            chooseFolder: chooseFolder,
+            showsDeveloperTriggers: OnboardingSet.developer.modules.contains {
+                (store.settings.module($0)?.mode ?? .off) != .off
+            }
         )
         .task { runningApps = KeepAwakeApp.running() }
     }

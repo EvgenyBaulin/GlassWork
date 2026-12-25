@@ -248,8 +248,8 @@ public struct NetworkProtectionPage: View {
                 .networkProtection,
                 heading: loc("Network Protection"),
                 note: loc("Pauses traffic when your public IP is not in a country you allowed."),
-                title: loc("Not part of this build"),
-                detail: loc("This build of GlassWork does not include the network filter.")
+                title: loc("Not available in this version"),
+                detail: loc("This version of GlassWork does not include the network filter.")
             )
         }
     }

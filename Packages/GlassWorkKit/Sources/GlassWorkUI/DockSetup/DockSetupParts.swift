@@ -29,6 +29,8 @@ struct DockHeading: View {
         Text(title)
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Color.primary.opacity(0.7))
+            // Lines the title up with the rows of the card under it.
+            .padding(.leading, 14)
     }
 }
 

@@ -96,7 +96,7 @@ public struct GlobalShortcut: Codable, Hashable, Sendable {
         // The Hub.
         GlobalShortcut([.control, .option], .space),
         // Quick paste.
-        GlobalShortcut([.shift, .command], .letterV),
+        GlobalShortcut([.control, .option], .letterV),
         // Text capture.
         GlobalShortcut([.shift, .command], .digit2),
         // Quick quit palette.

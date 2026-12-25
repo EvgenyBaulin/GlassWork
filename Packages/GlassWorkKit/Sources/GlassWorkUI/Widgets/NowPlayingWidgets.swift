@@ -105,7 +105,7 @@ struct NowPlayingWidget: View {
         // Without a cover or a queue the track takes the free height instead of leaving the lower half empty.
         let isTextOnly = !show.showsArtwork && !hasQueue
         return VStack(alignment: .leading, spacing: tight ? 6 : 10) {
-            MediaHeader(title: loc("Now Playing"), source: show.showsSource ? data.session.sourceName : nil)
+            MediaHeader(title: loc("Now Playing"), source: show.showsSource ? data.session.shownSourceName : nil)
             if isTextOnly {
                 Spacer(minLength: 0)
             }
@@ -155,7 +155,7 @@ struct NowPlayingWidget: View {
                 VStack(alignment: .leading, spacing: 0) {
                     labels(data, titleSize: 20, titleLines: 3)
                     Spacer(minLength: 4)
-                    if show.showsSource, let source = data.session.sourceName {
+                    if show.showsSource, let source = data.session.shownSourceName {
                         HStack(spacing: 6) {
                             ModuleIcon(.nowPlaying, size: 18)
                             Text(source).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -215,7 +215,7 @@ struct NowPlayingWidget: View {
     }
 
     private func emptyQueue(_ data: NowPlayingWidgetData) -> String {
-        guard let source = data.session.sourceName else { return loc("This player does not share its queue.") }
+        guard let source = data.session.shownSourceName else { return loc("This player does not share its queue.") }
         return loc("\(source) does not share its queue.")
     }
 }

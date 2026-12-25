@@ -33,7 +33,7 @@ struct DeveloperSettingsContent: View {
     var store: SettingsStore?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 if module == .docker {
                     SettingsRow(loc("Container status")) {
@@ -52,17 +52,10 @@ struct DeveloperSettingsContent: View {
                 SettingsNote(loc("Applies to the menu bar, panels, Dock and widgets."))
             }
             data
-            SettingsGroup(loc("Advanced")) {
-                DisclosureGroup(loc("Enter sources by hand"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingsNote(
-                            loc("Enter one exact source per line. Missing sources stay hidden until they return.")
-                        )
-                        ForEach(keys, id: \.self) { manualField($0) }
-                    }
-                }
-                .padding(.vertical, 8)
-                SettingsDivider()
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                Text(loc("Enter sources by hand")).font(.subheadline.weight(.semibold)).padding(.top, 8)
+                SettingsNote(loc("Enter one exact source per line. Missing sources stay hidden until they return."))
+                ForEach(keys, id: \.self) { manualField($0) }
                 SettingsButtonRow {
                     SettingsButton(loc("Restore display defaults")) {
                         values = DeveloperDisplayOptions.resetting(values)
@@ -75,7 +68,7 @@ struct DeveloperSettingsContent: View {
     /// Settings of the collector itself; GitHub and Simulators have none.
     @ViewBuilder private var data: some View {
         if let store, [.git, .docker, .devServers].contains(module) {
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 let specs = ModuleOptionSpec.rows(for: module)
                 ForEach(specs) { spec in
                     if spec.id != specs.first?.id { SettingsDivider() }

@@ -114,7 +114,8 @@ struct EverydayButtonStyle: ButtonStyle {
             .font(.system(size: 13, weight: .semibold))
             .lineLimit(1)
             .foregroundStyle(kind == .primary ? Color.white : ink.strong)
-            .padding(.horizontal, 14)
+            // A stretched label is centered anyway; a wide padding would only cut long words off.
+            .padding(.horizontal, fills ? 4 : 14)
             .frame(maxWidth: fills ? .infinity : nil, minHeight: 28, maxHeight: 28)
             .background(kind == .primary ? Self.blue : ink.button, in: .rect(cornerRadius: 10))
             .opacity(configuration.isPressed ? 0.75 : isEnabled ? 1 : 0.45)

@@ -66,7 +66,10 @@ struct KeepAwakeApp: Identifiable, Equatable {
         let name = url.map { FileManager.default.displayName(atPath: $0.path(percentEncoded: false)) }
         self.init(
             id: bundleID,
-            name: name.map { $0.hasSuffix(".app") ? String($0.dropLast(4)) : $0 } ?? bundleID,
+            name: MediaAppName.localized(
+                bundleID: bundleID,
+                fallback: name.map { $0.hasSuffix(".app") ? String($0.dropLast(4)) : $0 } ?? bundleID
+            ),
             icon: url.map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
         )
     }

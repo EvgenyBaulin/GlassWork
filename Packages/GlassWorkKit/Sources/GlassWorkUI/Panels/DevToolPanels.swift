@@ -187,7 +187,7 @@ struct DevServersPanel: View {
     }
 
     private func detail(_ server: DevServer) -> String {
-        let uptime = server.uptime.map { loc("up \(CompactDuration.format($0))") }
+        let uptime = server.uptime.map { loc("up \(CompactDuration.localized($0))") }
         return [server.project, uptime].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
@@ -222,9 +222,10 @@ struct DockerPanel: View {
             case .notInstalled:
                 PanelMessage(
                     symbol: "shippingbox",
-                    title: loc("docker not found"),
-                    detail: loc("Install Docker Desktop, OrbStack or Colima.")
+                    title: loc("Docker is not on this Mac"),
+                    detail: loc("This item is for programmers — you can turn it off.")
                 )
+                TurnOffItemButton(module: .docker)
                 recovery(choosesBinary: true)
             case .notRunning:
                 PanelMessage(
@@ -236,7 +237,7 @@ struct DockerPanel: View {
             case .permissionDenied:
                 PanelMessage(
                     symbol: "exclamationmark.triangle",
-                    title: loc("Permission denied on docker.sock"),
+                    title: loc("No access to Docker"),
                     tint: Palette.orange
                 )
                 recovery(choosesBinary: false)

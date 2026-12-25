@@ -54,6 +54,17 @@ struct KeepAwakeRatesSettingsSnapshotTests {
         snapshotPanel(page(content, dark: dark), name: "keepawake-off", dark: dark)
     }
 
+    /// Without any module for programmers, the triggers about AI agents and builds are not offered.
+    @Test(arguments: [true, false])
+    func keepAwakeEverydayTriggers(dark: Bool) {
+        var content = KeepAwakeSettingsContent(
+            state: KeepAwakeCardState(isOn: false, ends: nil, keepsDisplayOn: true, blockers: [], at: Self.now),
+            options: .constant([:])
+        )
+        content.showsDeveloperTriggers = false
+        snapshotPanel(page(content, dark: dark), name: "keepawake-everyday", dark: dark)
+    }
+
     private func quote(_ base: String, _ quote: String, _ source: RateSource, _ value: Double) -> RateQuote {
         RateQuote(
             pair: RatePair(base: base, quote: quote), source: source, value: value, change: value / 100,

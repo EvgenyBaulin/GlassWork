@@ -127,7 +127,7 @@ struct EthernetSignalWidget: View {
     @ViewBuilder
     private var facts: some View {
         WidgetFact(title: loc("Interface"), value: link.interfaceName)
-        WidgetFact(title: loc("Ping"), value: ping)
+        WidgetFact(title: loc("Internet response"), value: ping)
     }
 
     private func chart(seconds: TimeInterval, height: CGFloat) -> some View {
@@ -135,7 +135,7 @@ struct EthernetSignalWidget: View {
         return InteractiveChart(
             series: [ChartSeries(
                 id: "ethernet-ping",
-                title: loc("Ping"),
+                title: loc("Internet response"),
                 color: Palette.teal,
                 points: (context.snapshot.ethernetHistory ?? []).filter { $0.date >= since },
                 format: { loc("\(Int($0.rounded())) ms") }

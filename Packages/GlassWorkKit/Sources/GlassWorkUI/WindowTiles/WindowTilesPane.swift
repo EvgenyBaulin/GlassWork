@@ -107,7 +107,7 @@ public struct WindowTilesPane: View {
         let previous = label(.previousDisplay)
         let next = label(.nextDisplay)
         return loc(
-            "Press a half again to move through thirds. \(previous) and \(next) send a window to another display."
+            "Press the same shortcut again: half, two thirds, one third. \(previous) and \(next) move it to another screen."
         )
     }
 }
@@ -127,12 +127,13 @@ private struct TileCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             TileThumbnail(region: layout.region())
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // A long name, as in Russian, takes a second line instead of being cut off.
                 Text(layout.title)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.primary.opacity(0.95))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text(verbatim: shortcut)
                     .font(.system(size: 11, weight: .medium))
@@ -141,7 +142,8 @@ private struct TileCard: View {
             }
         }
         .padding(10)
-        .frame(maxWidth: .infinity)
+        // As tall as the tallest card of the row.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(SetupStyle.card, in: .rect(cornerRadius: 10))
     }
 }
