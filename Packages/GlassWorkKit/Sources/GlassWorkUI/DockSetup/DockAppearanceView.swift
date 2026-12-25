@@ -75,13 +75,19 @@ struct DockAppearanceView: View {
     }
 
     private func valueSlider(value: Binding<Double>, range: ClosedRange<Double>, label: String) -> some View {
-        HStack(spacing: 10) {
+        VStack(spacing: 0) {
             SetupSlider(value: value, range: range, label: label)
-            Text(loc("\(Int(value.wrappedValue)) px"))
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(Color.primary.opacity(0.8))
-                .monospacedDigit()
+                .accessibilityValue(loc("\(Int(value.wrappedValue)) pt"))
+            HStack {
+                Text(loc("Small"))
+                Spacer(minLength: 0)
+                Text(loc("Large"))
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(Color.primary.opacity(0.55))
+            .accessibilityHidden(true)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

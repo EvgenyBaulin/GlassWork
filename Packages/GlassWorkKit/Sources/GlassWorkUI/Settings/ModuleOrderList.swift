@@ -76,9 +76,12 @@ struct ModuleOrderRow: View {
             ModuleIcon(setting.id, size: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(setting.id.title)
-                Text(verbatim: setting.mode == .menuBar ? setting.style.title : "—")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                // Only an item of the menu bar has a style; without one the title sits in the middle.
+                if setting.mode == .menuBar {
+                    Text(verbatim: setting.style.title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             ModePicker(module: setting.id, store: store).frame(width: 150)

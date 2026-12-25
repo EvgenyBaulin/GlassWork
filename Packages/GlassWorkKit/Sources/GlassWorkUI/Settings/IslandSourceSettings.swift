@@ -43,7 +43,7 @@ struct IslandSourceSettings: View {
             caption: loc("Choose which connected devices can show headphone events")
         )
         if devices.isEmpty {
-            SettingsRow(loc("Devices appear here once they have been connected."))
+            SettingsNote(loc("Devices appear here once they have been connected."))
         }
         ForEach(devices, id: \.self) { name in
             SettingsToggleRow(name, isOn: Binding(

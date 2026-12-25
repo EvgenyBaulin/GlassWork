@@ -1874,7 +1874,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld ещё сегодня"
+            "value" : "Ещё %lld сегодня"
           }
         }
       }
@@ -1996,16 +1996,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld пт"
-          }
-        }
-      }
-    },
-    "%lld px" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld пикс."
           }
         }
       }
@@ -2856,15 +2846,51 @@
     "+%lld more sensors in the app" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld more sensors in the app"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more sensor in the app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more sensors in the app"
+                }
+              }
+            }
           }
         },
         "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ещё %lld датчиков в приложении"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld датчик в приложении"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld датчика в приложении"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld датчиков в приложении"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ещё %lld датчика в приложении"
+                }
+              }
+            }
           }
         }
       }
@@ -2874,7 +2900,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld ещё сегодня"
+            "value" : "Ещё %lld сегодня"
           }
         }
       }
@@ -3893,7 +3919,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отфильтрованный плеер считается так, будто ничего не играет."
+            "value" : "Если плеер выключен здесь, считается, что ничего не играет."
           }
         }
       }
@@ -3923,7 +3949,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала действует выключение по низкому заряду. Затем ваш переключатель. Среди условий по порядку: приложения, сборка, ИИ-инструменты, загрузки, расписание, питание."
+            "value" : "Низкий заряд выключает режим всегда. Дальше решает ваш переключатель, затем условия по порядку: приложения, сборка, ИИ-инструменты, загрузки, расписание, питание."
           }
         }
       }
@@ -6016,7 +6042,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Искать в ~/Developer сами"
+            "value" : "Находить репозитории в ~/Developer автоматически"
           }
         }
       }
@@ -6155,7 +6181,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средняя температура CPU превысила 95 °C. «Макс.» останется включённым, пока вы не выберете режим."
+            "value" : "Средняя температура CPU превысила 95 °C. Режим «Макс.» останется, пока вы не выберете другой."
           }
         }
       }
@@ -8063,7 +8089,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено %lld дн назад"
+            "value" : "Проверено %lld\u00a0дн.\u00a0назад"
           }
         }
       }
@@ -8079,7 +8105,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено %lld ч назад"
+            "value" : "Проверено %lld\u00a0ч\u00a0назад"
           }
         }
       }
@@ -8095,7 +8121,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено %lld мин назад"
+            "value" : "Проверено %lld\u00a0мин\u00a0назад"
           }
         }
       }
@@ -8105,7 +8131,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено %lld с назад"
+            "value" : "Проверено %lld\u00a0с\u00a0назад"
           }
         }
       }
@@ -14531,7 +14557,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Макс. %1$@  Мин. %2$@"
+            "value" : "Макс. %1$@ · мин. %2$@"
           }
         }
       }
@@ -18228,7 +18254,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Макс. останется, пока вы не выберете режим."
+            "value" : "Режим «Макс.» останется, пока вы не выберете другой."
           }
         }
       }
@@ -18244,7 +18270,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Макс., пока вы не переключите"
+            "value" : "Режим «Макс.» останется, пока вы не выберете другой"
           }
         }
       }
@@ -25286,12 +25312,12 @@
         }
       }
     },
-    "Read-only status. Manage in Terminal: make auto-update-on / make auto-update-off." : {
+    "Read-only status. Manage in Terminal:\nmake auto-update-on / make auto-update-off." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только просмотр состояния. Управление в Терминале: make auto-update-on / make auto-update-off."
+            "value" : "Только просмотр состояния. Управление в Терминале:\nmake auto-update-on / make auto-update-off."
           }
         }
       }
@@ -29984,26 +30010,6 @@
         }
       }
     },
-    "Status: off" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Состояние: выключено"
-          }
-        }
-      }
-    },
-    "Status: on" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Состояние: включено"
-          }
-        }
-      }
-    },
     "Stop" : {
       "localizations" : {
         "ru" : {
@@ -31058,7 +31064,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock macOS скрыт, пока работает этот. Он вернётся как был, когда вы выключите этот, выйдете из GlassWork или GlassWork упадёт."
+            "value" : "Пока работает Dock GlassWork, системный Dock скрыт. Он вернётся в прежнем виде, если выключить переключатель, выйти из GlassWork или если GlassWork завершится с ошибкой."
           }
         }
       }
@@ -31068,7 +31074,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock macOS работает как обычно. Включите этот, и он скроется, пока вы не выключите этот, не выйдете из GlassWork или GlassWork не упадёт."
+            "value" : "Системный Dock работает как обычно. Если включить переключатель, он скроется, пока вы не выключите переключатель, не выйдете из GlassWork или GlassWork не завершится с ошибкой."
           }
         }
       }
@@ -31520,7 +31526,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свои настройки этой карточки находятся в ней самой."
+            "value" : "Настройки этой карточки — в ней самой."
           }
         }
       }
@@ -37256,7 +37262,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "мин %@ · макс %@ (за час)"
+            "value" : "мин. %1$@ · макс. %2$@ (за час)"
           }
         }
       }

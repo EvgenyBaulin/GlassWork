@@ -88,6 +88,25 @@ public struct SettingsCard<Content: View>: View {
     }
 }
 
+/// An explanatory sentence inside a card: a caption, not a row title.
+public struct SettingsNote: View {
+    private let text: String
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public var body: some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(PageStyle.caption)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
+    }
+}
+
 public struct SettingsDivider: View {
     public init() {}
 
