@@ -27,7 +27,7 @@ public struct HiddenBarListsView: View {
                 HStack(alignment: .top, spacing: 10) {
                     list(.visible, title: loc("Menu bar"))
                     list(.hidden, title: loc("Hidden Bar"))
-                    list(.alwaysHidden, title: loc("Always hidden"))
+                    list(.alwaysHidden, title: loc("Always hidden items"))
                 }
                 .disabled(!model.hasAccessibility)
                 footer
@@ -43,6 +43,13 @@ public struct HiddenBarListsView: View {
         let isOff = section == .alwaysHidden && !model.hasAlwaysHidden
         return GroupBox {
             VStack(alignment: .leading, spacing: 0) {
+                if section == .alwaysHidden {
+                    Text(loc("Not shown even when the Hidden Bar is open. Hold ⌥ while opening it to see them."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(6)
+                }
                 if isOff {
                     placeholder(loc("Off. Items here stay hidden when the Hidden Bar opens.")) {
                         Button(loc("Turn On")) { model.actions.turnOnAlwaysHidden() }
@@ -144,9 +151,15 @@ public struct HiddenBarListsView: View {
                 Button {
                     model.actions.refresh()
                 } label: {
-                    Label(loc("Read Again"), systemImage: "arrow.clockwise")
+                    Label(loc("Refresh"), systemImage: "arrow.clockwise")
                 }
                 .disabled(!model.hasAccessibility || model.isLoading)
+            }
+            if let reason = hideEverythingDisabledReason {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -157,6 +170,14 @@ public struct HiddenBarListsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// Why "Hide Everything Left of GlassWork" is greyed out.
+    private var hideEverythingDisabledReason: String? {
+        if !model.hasAccessibility {
+            return loc("These buttons need Accessibility: allow it above.")
+        }
+        return HiddenBarItems.isEverythingHidden(model.items) ? loc("Everything on the left is already hidden.") : nil
     }
 
     private var permissions: some View {

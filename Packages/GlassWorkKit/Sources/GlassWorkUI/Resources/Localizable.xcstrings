@@ -235,6 +235,106 @@
         }
       }
     },
+    "short.updates" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "UPD" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ОБН" } } } },
+    "short.overview" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "ALL" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВСЁ" } } } },
+    "short.cpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПРОЦ" } } } },
+    "short.memory" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "MEM" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПАМ" } } } },
+    "short.disk" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "DISK" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ДИСК" } } } },
+    "short.network" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "NET" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "СЕТЬ" } } } },
+    "short.battery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "BATT" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "БАТ" } } } },
+    "short.gpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "GPU" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ГРАФ" } } } },
+    "short.sensors" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "TEMP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ТЕМП" } } } },
+    "short.fans" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "FAN" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВЕНТ" } } } },
+    "short.uptime" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "UP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВКЛ" } } } },
+    "short.ai" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "AI" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ИИ" } } } },
+    "short.docker" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CTR" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "КОНТ" } } } },
+    "short.ping" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "PING" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПИНГ" } } } },
+    "short.weather" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "WTHR" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПОГ" } } } },
+    "short.rates" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "RATE" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "КУРС" } } } },
+    "short.nowPlaying" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "SONG" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "МУЗ" } } } },
+    "short.clipboard" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLIP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "БУФ" } } } },
+    "short.shelf" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "SHLF" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПОЛК" } } } },
+    "gallery.city" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "London" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Москва" } } } },
+    "gallery.event" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Yoga" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Йога" } } } },
+    "gallery.reminder" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy groceries" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Купить продукты" } } } },
+    "gallery.song" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Northern Lights" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Северное сияние" } } } },
+    "gallery.artist" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Paper Satellites" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Бумажные спутники" } } } },
+    "disk.free" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "free" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "свободно" } } } },
+    "Always hidden items" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всегда скрытые" } } } },
+    "Not shown even when the Hidden Bar is open. Hold ⌥ while opening it to see them." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Их не видно даже в скрытой панели. Чтобы увидеть, открывайте её, удерживая ⌥." } } } },
+    "These buttons need Accessibility: allow it above." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для этих кнопок нужен «Универсальный доступ»: разрешите его выше." } } } },
+    "Everything on the left is already hidden." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всё слева уже скрыто." } } } },
+    "Refresh" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обновить" } } } },
+    "Scroll down to see the other widgets." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Прокрутите вниз — там остальные виджеты." } } } },
+    "This is a catalog with example figures. To add a widget, follow the steps above." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Это каталог с примерами. Чтобы добавить виджет, выполните шаги выше." } } } },
+    "If this stays, open GlassWork" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Если долго — откройте GlassWork" } } } },
+    "From which currency → to which" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Из какой валюты → в какую" } } } },
+    "One colour, no green and red" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "One color, no green and red" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Одним цветом, без зелёного и красного" } } } },
+    "For the day’s change in the menu bar" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Изменение за день в строке меню" } } } },
+    "Default decimals" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Знаков: как ниже" } } } },
+    "In the menu bar" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "В строке меню" } } } },
+    "A click on a widget opens its card." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нажатие на виджет открывает его карточку." } } } },
+    "Apps and app groups" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приложения и группы" } } } },
+    "Drag to reorder. Drop one app on another to group them." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Перетащите, чтобы поменять порядок. Бросьте одно приложение на другое, чтобы объединить их в группу." } } } },
+    "New app group" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Новая группа приложений" } } } },
+    "Group name" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Название группы" } } } },
+    "Folders from your disk, such as Downloads." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Папки с диска, например «Загрузки»." } } } },
+    "New group" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Новая группа" } } } },
+    "Add folder from disk" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавить папку с диска" } } } },
+    "Change in System Settings…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Изменить в Системных настройках…" } } } },
+    "What clicking a widget does" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Что делает нажатие на виджет" } } } },
+    "A click opens the card" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нажатие открывает карточку" } } } },
+    "When off, a click does the job at once and holding opens the card" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Если выключено, нажатие сразу выполняет действие, а удержание открывает карточку" } } } },
+    "The usual Dock comes back by itself" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обычный Dock вернётся сам" } } } },
+    "Also if GlassWork closes because of an error" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Даже если GlassWork закроется из-за ошибки" } } } },
+    "Settings for one event" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Настройки отдельного события" } } } },
+    "Show in the compact island" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показывать в свёрнутом островке" } } } },
+    "Keep awake now" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не давать уснуть сейчас" } } } },
+    "Pick how long" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выберите, на сколько" } } } },
+    "If it is already on, the time starts again" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Если уже включено, время отсчитается заново" } } } },
+    "Quit another app…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Закрыть другое приложение…" } } } },
+    "Pause or resume data collection" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приостановить или возобновить сбор данных" } } } },
+    "Space" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Пробел" } } } },
+    "Drag ≡ to reorder, minus removes. A crossed-out eye: in the list, not in the menu bar." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Порядок меняют за ≡, минус убирает. Перечёркнутый глаз: только в списке, не в строке меню." } } } },
+    "Add more (%lld)" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавить ещё (%lld)" } } } },
+    "All history" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вся история" } } } },
+    "Bring back timers and modes after a restart" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вернуть таймеры и режимы после перезапуска" } } } },
+    "You have 10 seconds to undo it" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Есть 10 секунд, чтобы отменить" } } } },
+    "Yes, with Undo" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Да, с кнопкой отмены" } } } },
+    "Yes, without asking" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Да, без вопросов" } } } },
+    "No" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет" } } } },
+    "Busiest right now" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Больше всего нагружают" } } } },
+    "Copy home network address" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скопировать адрес в домашней сети" } } } },
+    "Address at home (IP)" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "On your network (IP)" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Адрес в домашней сети (IP)" } } } },
+    "Address on the internet (IP)" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Адрес в интернете (IP)" } } } },
+    "Hidden until you turn it on. It asks an outside service for the address once." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скрыт, пока вы не включите. Адрес один раз спрашивается у внешнего сервиса." } } } },
+    "Memory on disk" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Память на диске" } } } },
+    "Enough" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Хватает" } } } },
+    "Running low" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Заканчивается" } } } },
+    "Very low" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Очень мало" } } } },
+    "There is enough free memory" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободной памяти хватает" } } } },
+    "Free memory is running low" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободная память заканчивается" } } } },
+    "Very little free memory, apps may slow down" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободной памяти очень мало, приложения могут тормозить" } } } },
+    "On for" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Работает" } } } },
+    "Restart to free up memory" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Перезагрузите, чтобы освободить память" } } } },
+    "Memory · last %lld min" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Память · последние %lld мин" } } } },
+    "Memory · last hour" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Память · последний час" } } } },
+    "memory on disk" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "память на диске" } } } },
+    "%@ more than usual" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "на %@ больше обычного" } } } },
+    "%@ less than usual" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "на %@ меньше обычного" } } } },
+    "%lld min of work, %lld min of rest" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld мин работы, %2$lld мин отдыха" } } } },
+    "Average CPU temperature" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Средняя температура процессора" } } } },
+    "Hottest CPU core" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Самое горячее ядро процессора" } } } },
+    "Average GPU temperature" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Средняя температура видеокарты" } } } },
+    "Average chip temperature" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Средняя температура чипа" } } } },
+    "Average CPU temperature %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Средняя температура процессора %@" } } } },
+    "Modes" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Режимы" } } } },
+    "Data: Open-Meteo" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Данные: Open-Meteo" } } } },
+    "Using the most: %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Больше всех нагружает: %@" } } } },
+    "Show it" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показать" } } } },
+    "Press the same shortcut again: half, two thirds, one third. %@ and %@ move it to another screen." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нажмите то же сочетание ещё раз: половина, две трети, треть. %1$@ и %2$@ переносят окно на другой экран." } } } },
+    "On the left" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Слева" } } } },
+    "On the right" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Справа" } } } },
     "%@ free of %@" : {
       "localizations" : {
         "ru" : {
@@ -4001,7 +4101,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор меняет виджеты и свои папки. Ваши приложения и стопки остаются."
+            "value" : "Набор меняет виджеты и свои папки. Ваши приложения и папки остаются."
           }
         }
       }
@@ -13447,10 +13547,16 @@
     },
     "First third" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left third"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Первая треть"
+            "value" : "Левая треть"
           }
         }
       }
@@ -14849,7 +14955,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Макс.: %1$@ мин.: %2$@"
+            "value" : "Макс. %1$@ · мин. %2$@"
           }
         }
       }
@@ -15909,7 +16015,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не используются"
+            "value" : "Свободны"
           }
         }
       }
@@ -17366,10 +17472,16 @@
     },
     "Last third" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right third"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Последняя треть"
+            "value" : "Правая треть"
           }
         }
       }
@@ -21374,7 +21486,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ничего не идёт"
+            "value" : "Таймеров нет"
           }
         }
       }
@@ -27859,7 +27971,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Работа от батареи при подключённой сети прекращается перед сном и когда приложение молчит 10 с."
+            "value" : "Работа от батареи при подключённой сети прекращается перед сном и если GlassWork не отвечает 10 с."
           }
         }
       }
@@ -30628,7 +30740,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стопка"
+            "value" : "Папка"
           }
         }
       }
@@ -30638,7 +30750,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стопки"
+            "value" : "Папки"
           }
         }
       }
@@ -31866,13 +31978,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The helper returns to Auto if the app is silent for 10 s."
+            "value" : "The helper returns to Auto if GlassWork does not respond for 10 s."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вспомогательная программа вернёт «Авто», если приложение молчит 10 с."
+            "value" : "Вспомогательная программа вернёт «Авто», если GlassWork не отвечает 10 с."
           }
         }
       }
@@ -33824,7 +33936,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите 90s, 7:30 или 1h 15m и, если нужно, название"
+            "value" : "Введите 90с, 7:30 или 1ч 15м и, если нужно, название"
           }
         }
       }
@@ -34015,7 +34127,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разобрать папку"
+            "value" : "Разгруппировать"
           }
         }
       }
@@ -34293,7 +34405,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дальше"
+            "value" : "Ближайшее событие"
           }
         }
       }
@@ -35014,7 +35126,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включить раскладку окон"
+            "value" : "Включить расположение окон"
           }
         }
       }
@@ -36617,7 +36729,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Раскладка окон"
+            "value" : "Расположение окон"
           }
         }
       }
@@ -37202,7 +37314,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "все доступны"
+            "value" : "всё работает"
           }
         }
       }

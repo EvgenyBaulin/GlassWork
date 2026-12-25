@@ -104,6 +104,7 @@ public final class MenuBarItemRenderer {
 
     private func signature(_ content: ItemContent, size: CGSize) -> String {
         var parts = [content.figure, content.secondLine ?? "", "\(style)", "\(size.width)", "\(content.alert != nil)"]
+        parts.append(content.markedFigure ?? "")
         parts.append("\(spinAngle)")
         parts += [content.prefix ?? "", content.symbol ?? "", content.label ?? "", content.accent?.text ?? ""]
         parts += ["\(content.isDimmed)", "\(content.accent?.color != nil)", appearance?.name.rawValue ?? ""]

@@ -1,8 +1,17 @@
 import AppKit
 
-/// Menu bar text with its direction marks (↑ ↓) drawn as SF Symbols: system weight, the text's own size and colour.
+/// Menu bar text with its marks drawn as SF Symbols: system weight, the text's own size and colour. The marks are
+/// the directions (↑ ↓) and the small glyph that says what a number of Overview is.
 enum MenuBarArrowText {
-    private static let symbols: [Character: String] = ["↑": "arrow.up", "↓": "arrow.down"]
+    static let cpuMark: Character = "\u{E000}"
+    static let memoryMark: Character = "\u{E001}"
+    static let graphicsMark: Character = "\u{E002}"
+    static let diskMark: Character = "\u{E003}"
+
+    private static let symbols: [Character: String] = [
+        "↑": "arrow.up", "↓": "arrow.down", cpuMark: "cpu", memoryMark: "memorychip", graphicsMark: "cube",
+        diskMark: "internaldrive",
+    ]
 
     static func attributed(_ string: String, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
         guard string.contains(where: { symbols[$0] != nil }) else {
