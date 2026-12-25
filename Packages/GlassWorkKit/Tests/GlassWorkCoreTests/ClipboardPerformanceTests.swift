@@ -173,20 +173,18 @@ struct ClipboardDiskTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let entries = (0 ..< 2000).map { clipboardSample("item \($0) " + String(repeating: "text ", count: 200)) }
         try await ClipboardDisk(folder: folder).save(ClipboardHistory(entries: entries))
-        let clock = ContinuousClock()
-        let start = clock.now
-        let loaded = try await ClipboardDisk(folder: folder).load()
-        let loadTime = start.duration(to: clock.now)
-        let searchStart = clock.now
-        let matches = await Task.detached { loaded.matching("item 1999", kind: .text) }.value
-        let searchTime = searchStart.duration(to: clock.now)
+        let (loaded, loadTime) = try await ClipboardDisk(folder: folder).costOfLoad()
+        let (matches, searchTime) = await Task.detached {
+            var matches: [ClipboardEntry] = []
+            let cost = threadCPUTime { matches = loaded.matching("item 1999", kind: .text) }
+            return (matches, cost)
+        }.value
         #expect(loaded.entries.count == 2000)
         #expect(matches.map(\.id) == [entries[1999].id])
+        // CPU time of the reading thread: other suites on a shared runner do not count.
         #expect(loadTime < .seconds(15))
-        // Shared runners can suspend this task for seconds while other suites run.
-        // Catch a stalled search while checking its exact result independently above.
         #expect(searchTime < .seconds(30))
-        print("Clipboard 2000 entries: load=\(loadTime), search=\(searchTime)")
+        print("Clipboard 2000 entries: load=\(loadTime), search=\(searchTime) of CPU")
     }
 
     @Test func aMissingPayloadIsSkippedWithoutCleanup() async throws {
@@ -290,5 +288,13 @@ struct ClipboardThumbnailTests {
         try FileManager.default.removeItem(at: url)
         let cached = await cache.load(url, size: 56)
         #expect(cached === row)
+    }
+}
+
+private extension ClipboardDisk {
+    func costOfLoad() throws -> (ClipboardHistory, Duration) {
+        var history = ClipboardHistory()
+        let cost = try threadCPUTime { history = try load() }
+        return (history, cost)
     }
 }

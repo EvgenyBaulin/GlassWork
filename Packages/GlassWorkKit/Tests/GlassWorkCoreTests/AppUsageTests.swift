@@ -410,16 +410,20 @@ struct AppUsageReaderTests {
     }
 }
 
+private extension AppUsageReader {
+    /// The reads run back to back on the actor's current thread, so its CPU time is their cost and nothing else's.
+    func costOfReads(_ reads: Int, of apps: [RunningAppInfo], from start: Date) -> Duration {
+        threadCPUTime {
+            for index in 1 ... reads {
+                _ = read(apps, at: start.addingTimeInterval(Double(index) * 60))
+            }
+        }
+    }
+}
+
 /// Reads the real process list and nothing else: nothing is started, signalled or written.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
 struct AppUsageCostTests {
-    private static func ownCPUTime() -> Double {
-        var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
-        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
-            + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
-    }
-
     private let thisTest = RunningAppInfo(
         pid: ProcessInfo.processInfo.processIdentifier,
         name: "Test",
@@ -428,21 +432,18 @@ struct AppUsageCostTests {
         role: .regular
     )
 
-    /// The app is watched for its own CPU use, so this keeps the price of a read in sight. The time is the whole test
-    /// process, so other tests running alongside inflate it: run this one alone for the real figure.
+    /// The app is watched for its own CPU use, so this keeps the price of a read in sight.
     @Test
     func aReadStaysCheap() async {
         let reader = AppUsageReader()
         let start = Date()
         _ = await reader.read([thisTest], at: start)
         let reads = 40
-        let before = Self.ownCPUTime()
-        for index in 1 ... reads {
-            _ = await reader.read([thisTest], at: start.addingTimeInterval(Double(index) * 60))
-        }
-        let perRead = (Self.ownCPUTime() - before) / Double(reads)
+        let cost = await reader.costOfReads(reads, of: [thisTest], from: start)
+        let perRead = cost / .seconds(1) / Double(reads)
         let share = perRead / AppUsageStore.backgroundInterval * 100
         print("App usage read: \(perRead * 1000) ms of CPU, \(share)% of a core in the background")
+        #expect(perRead > 0)
         #expect(perRead < 0.05)
     }
 

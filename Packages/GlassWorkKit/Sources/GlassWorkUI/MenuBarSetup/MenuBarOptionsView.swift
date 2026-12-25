@@ -80,7 +80,7 @@ public struct MenuBarOptionsView: View {
                 .padding(.vertical, 3)
                 .setupCard()
                 Button(action: openMore) {
-                    Text(loc("Hiding and Hub settings…"))
+                    Text(loc("Hiding and list settings…"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Palette.blue)
                 }

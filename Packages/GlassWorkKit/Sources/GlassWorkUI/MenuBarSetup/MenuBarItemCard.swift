@@ -139,7 +139,7 @@ struct MenuBarItemCard: View {
 
     static func title(of mode: ModuleMode) -> String {
         switch mode {
-        case .menuBar: loc("In bar")
+        case .menuBar: loc("In menu bar")
         case .hubOnly: loc("In list")
         case .off: loc("Off")
         }

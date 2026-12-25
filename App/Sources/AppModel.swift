@@ -549,6 +549,12 @@ private extension AppModel {
 
 /// Builds the models that talk to the privileged helper.
 extension AppModel {
+    /// The welcome again, from the Help menu.
+    func showWelcome() {
+        panels.closeTransient()
+        settingsWindow.showWelcome()
+    }
+
     /// Settings are sections of the main window: a module's options under Menu Bar, the rest under Settings.
     func showSettings(module: ModuleID? = nil) {
         panels.closeTransient()

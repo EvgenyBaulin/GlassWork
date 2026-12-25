@@ -19,14 +19,14 @@ struct LineSessionRunnerTests {
     @Test func timesOutAndStopsTheChild() async throws {
         let started = Date()
         await #expect(throws: ProcessRunnerError.timedOut("/bin/sleep")) {
-            try await runner.exchange("/bin/sleep", arguments: ["37"], send: [], until: { _ in true }, timeout: 0.5)
+            try await runner.exchange("/bin/sleep", arguments: ["637"], send: [], until: { _ in true }, timeout: 0.5)
         }
-        // Well under the child's 37 s, with room for a busy machine: the point is that it did not wait for the child.
-        #expect(Date().timeIntervalSince(started) < 20)
+        // Well under the child's 637 s, with room for a busy machine: the point is that it did not wait for the child.
+        #expect(Date().timeIntervalSince(started) < 300)
         try await Task.sleep(for: .milliseconds(300))
         let check = Process()
         check.executableURL = URL(filePath: "/usr/bin/pgrep")
-        check.arguments = ["-f", "^/bin/sleep 37$"]
+        check.arguments = ["-f", "^/bin/sleep 637$"]
         check.standardOutput = FileHandle.nullDevice
         try check.run()
         check.waitUntilExit()

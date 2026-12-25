@@ -244,7 +244,7 @@ struct RatePairsEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PanelSection(title: loc("Pairs · drag to reorder"), caption: loc("In bar")) {
+            PanelSection(title: loc("Pairs · drag to reorder"), caption: loc("In menu bar")) {
                 List {
                     ForEach(store.settings.pairs) { pair in
                         row(pair)

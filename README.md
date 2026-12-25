@@ -27,7 +27,7 @@ Release builds do not include network protection yet.
 - **Dock.** A Dock replacement on any edge of the screen, with live widgets beside your apps, folders, stacks,
   Downloads and presets. It is off until you turn it on.
 - **Main window.** What every app uses right now and over the last week, with helpers counted in. Apps can be
-  quit from there, the Hub, the CPU and Memory panels, the Dock and a palette on ⌃⌥Q.
+  quit from there, the GlassWork list, the CPU and Memory panels, the Dock and a palette on ⌃⌥Q.
 - **Window Tiles.** Keyboard shortcuts that send the front window to a half, a third, a quarter or another
   display. Off until you turn it on, and it needs Accessibility.
 
