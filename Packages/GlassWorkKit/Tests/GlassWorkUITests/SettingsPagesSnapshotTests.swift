@@ -42,7 +42,10 @@ struct SettingsPagesSnapshotTests {
                 temperature: .constant(.system),
                 runningLanguage: .system
             )
-            AutoUpdateSection(status: updates, hasLog: true, usesLocalBuild: true, viewLog: {}) {}
+            AutoUpdateSection(
+                status: updates, hasLog: true, usesLocalBuild: true, checkoutPath: "~/Developer/GlassWork",
+                viewLog: {}
+            ) {}
         }
         snapshotPanel(page(content, dark: dark), name: "general", dark: dark)
     }

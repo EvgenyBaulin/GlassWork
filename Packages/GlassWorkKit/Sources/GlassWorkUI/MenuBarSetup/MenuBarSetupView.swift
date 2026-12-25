@@ -54,7 +54,7 @@ public struct MenuBarSetupView: View {
                     now: now,
                     selected: selected?.id,
                     message: loc("Your menu bar, live. Drag icons here or between the groups below."),
-                    restore: { store.update { $0.resetModuleOrder() } },
+                    restore: restoreLayout,
                     select: { selection = $0 },
                     drop: { move($0, to: .menuBar, before: $1) }
                 )
@@ -78,6 +78,16 @@ public struct MenuBarSetupView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+
+    /// Puts the order back and says so, with Undo. Nothing is said when nothing moved: Undo would then take back
+    /// an earlier change.
+    private func restoreLayout() {
+        let before = store.settings.modules
+        store.update { $0.resetModuleOrder() }
+        if store.settings.modules != before {
+            didMove(loc("Layout restored"))
         }
     }
 

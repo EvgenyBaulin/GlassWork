@@ -75,17 +75,25 @@ public struct SettingsFileSection: View {
     private let backups: [SettingsBackupRow]
     private let error: String?
     private let isUnreadable: Bool
+    private let restoreLastWorking: (() -> Void)?
     private let reveal: () -> Void
     private let reload: () -> Void
     private let export: () -> Void
     private let importFile: () -> Void
     private let reset: () -> Void
+    @State private var showsDetails: Bool
+    @State private var showsAdvanced: Bool
 
+    /// - Parameters:
+    ///   - restoreLastWorking: Goes back to the last settings that worked. Nil when there are none.
+    ///   - expanded: Opens "Details" and "Advanced", for snapshots.
     public init(
         path: String,
         backups: [SettingsBackupRow],
         error: String?,
         isUnreadable: Bool = false,
+        expanded: Bool = false,
+        restoreLastWorking: (() -> Void)? = nil,
         reveal: @escaping () -> Void,
         reload: @escaping () -> Void,
         export: @escaping () -> Void,
@@ -96,60 +104,28 @@ public struct SettingsFileSection: View {
         self.backups = backups
         self.error = error
         self.isUnreadable = isUnreadable
+        self.restoreLastWorking = restoreLastWorking
         self.reveal = reveal
         self.reload = reload
         self.export = export
         self.importFile = importFile
         self.reset = reset
+        _showsDetails = State(initialValue: expanded)
+        _showsAdvanced = State(initialValue: expanded)
     }
 
     public var body: some View {
         SettingsGroup(loc("Settings file")) {
             if isUnreadable {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(loc(
-                        // swiftlint:disable:next line_length
-                        "settings.json can’t be read, so changes are not being saved. A copy is in the Backups folder next to it. Fix the file or reset the settings."
-                    ))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(PageStyle.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 12) {
-                        SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
-                        SettingsButton(loc("Reveal in Finder"), action: reveal)
-                    }
-                }
-                .padding(.vertical, 8)
+                damaged
+                SettingsDivider()
+            } else if let error {
+                errorText(error).padding(.vertical, 6)
                 SettingsDivider()
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: path)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .padding(.horizontal, 7)
-                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                    .background(PageStyle.field, in: .rect(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(PageStyle.fieldBorder, lineWidth: 1) }
-                HStack(spacing: 12) {
-                    SettingsButton(loc("Reveal in Finder"), action: reveal)
-                    SettingsButton(loc("Reload"), action: reload)
-                    SettingsButton(loc("Export…"), action: export)
-                    SettingsButton(loc("Import…"), action: importFile)
-                    Spacer(minLength: 0)
-                    Text(loc("Edits to the file apply live"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(PageStyle.caption)
-                }
-            }
-            .padding(.top, 6)
-            .padding(.bottom, 0)
-            KeyboardNavigationRows(backups, activate: { $0.restore() }) { backup in
-                SettingsDivider().padding(.top, 6)
-                SettingsRow(backup.title) {
-                    SettingsButton(loc("Restore")) { backup.restore() }
-                }
-            }
-            if let error {
-                Text(error).font(.system(size: 11)).foregroundStyle(PageStyle.red).padding(.vertical, 6)
+            disclosure(loc("Advanced"), isOpen: $showsAdvanced)
+            if showsAdvanced {
+                advanced
             }
         }
         SettingsGroup(loc("Reset")) {
@@ -161,5 +137,97 @@ public struct SettingsFileSection: View {
                     .foregroundStyle(PageStyle.caption)
             }
         }
+    }
+
+    /// Plain words and the way out first; the system's own words and the path wait under "Details".
+    private var damaged: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(
+                restoreLastWorking == nil
+                    ? loc("""
+                    Your settings are damaged, so changes are not being saved right now. Click “Reset all settings”.
+                    """)
+                    : loc("""
+                    Your settings are damaged, so changes are not being saved right now. \
+                    Click “Restore the last working ones” or “Reset all settings”.
+                    """)
+            )
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(PageStyle.red)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                if let restoreLastWorking {
+                    SettingsButton(loc("Restore the last working ones"), kind: .primary, action: restoreLastWorking)
+                }
+                SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
+            }
+            disclosure(loc("Details"), isOpen: $showsDetails)
+            if showsDetails {
+                if let error {
+                    errorText(error)
+                }
+                pathField
+                SettingsButton(loc("Reveal in Finder"), action: reveal)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private var advanced: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            pathField
+            HStack(spacing: 12) {
+                SettingsButton(loc("Reveal in Finder"), action: reveal)
+                SettingsButton(loc("Reload"), action: reload)
+                SettingsButton(loc("Export…"), action: export)
+                SettingsButton(loc("Import…"), action: importFile)
+                Spacer(minLength: 0)
+                Text(loc("Edits to the file apply live"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(PageStyle.caption)
+            }
+        }
+        .padding(.bottom, 4)
+        KeyboardNavigationRows(backups, activate: { $0.restore() }) { backup in
+            SettingsDivider().padding(.top, 6)
+            SettingsRow(backup.title) {
+                SettingsButton(loc("Restore")) { backup.restore() }
+            }
+        }
+    }
+
+    private var pathField: some View {
+        Text(verbatim: path)
+            .font(.system(size: 12, weight: .medium, design: .monospaced))
+            .padding(.horizontal, 7)
+            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+            .background(PageStyle.field, in: .rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(PageStyle.fieldBorder, lineWidth: 1) }
+    }
+
+    private func errorText(_ error: String) -> some View {
+        Text(error)
+            .font(.system(size: 11))
+            .foregroundStyle(PageStyle.red)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func disclosure(_ title: String, isOpen: Binding<Bool>) -> some View {
+        Button {
+            isOpen.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0))
+                Text(title).font(.system(size: 12, weight: .medium))
+            }
+            .foregroundStyle(PageStyle.caption)
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isOpen.wrappedValue ? loc("Expanded") : loc("Collapsed"))
     }
 }

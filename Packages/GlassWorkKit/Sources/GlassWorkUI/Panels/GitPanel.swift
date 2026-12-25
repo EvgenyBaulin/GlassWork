@@ -48,9 +48,10 @@ struct GitPanel: View {
             case .notInstalled:
                 PanelMessage(
                     symbol: "arrow.triangle.branch",
-                    title: loc("git not found"),
-                    detail: loc("Install the Command Line Tools, then reopen this panel.")
+                    title: loc("Git is not on this Mac"),
+                    detail: loc("This item is for programmers — you can turn it off.")
                 )
+                TurnOffItemButton(module: .git)
             case .repositories where repositories.isEmpty:
                 PanelMessage(
                     symbol: "folder",

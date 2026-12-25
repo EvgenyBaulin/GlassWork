@@ -134,7 +134,8 @@ struct PermissionPageRow: View {
                 Text(model.permission.purpose)
                     .font(.system(size: 11))
                     .foregroundStyle(PageStyle.caption)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             status
@@ -147,7 +148,7 @@ struct PermissionPageRow: View {
                 button
             }
         }
-        .frame(height: 51)
+        .frame(minHeight: 51)
         .accessibilityElement(children: .combine)
     }
 

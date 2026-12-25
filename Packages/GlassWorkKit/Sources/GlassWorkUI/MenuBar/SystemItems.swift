@@ -199,8 +199,15 @@ extension ItemContent {
     static func uptime(since boot: Date, now: Date = Date(), options: [String: String]) -> ItemContent {
         let interval = now.timeIntervalSince(boot)
         return switch options.choice(ItemOption.uptimeFormat, default: UptimeFormat.compact) {
-        case .compact: ItemContent(figure: CompactDuration.format(interval), template: "99d 23h")
-        case .days: ItemContent(figure: loc("\(UptimeFormat.wholeDays(interval)) days"), template: "999 days")
+        case .compact: ItemContent(
+                figure: CompactDuration.localized(interval),
+                // 99 days 23 hours, the widest the slot is sized for.
+                template: CompactDuration.localized(8_636_400)
+            )
+        case .days: ItemContent(
+                figure: loc("\(UptimeFormat.wholeDays(interval)) days"),
+                template: loc("\(999) days")
+            )
         case .hours: ItemContent(figure: UptimeFormat.hoursText(interval), template: "9999:59")
         }
     }

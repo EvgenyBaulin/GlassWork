@@ -109,6 +109,8 @@ public enum ItemOption {
     public static let greenWhenConnected = "greenWhenConnected"
     public static let warnMilliseconds = "warnMilliseconds"
     public static let weakSignal = "weakSignal"
+    /// Wi-Fi panel: the row with noise and signal-to-noise ratio, for those who know what they are.
+    public static let showsNoise = "showsNoise"
     public static let sunPlace = "place"
     public static let followsSun = "followSun"
     public static let sunShows = "shows"

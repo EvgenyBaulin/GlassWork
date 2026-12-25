@@ -42,7 +42,11 @@ struct IslandExpandedCard: View {
             Spacer(minLength: 4)
             if event.kind != .devServers {
                 Text(presentation.value)
-                    .font(.system(size: event.kind == .inProgress ? 19 : 14, weight: .medium, design: .monospaced))
+                    .font(.system(
+                        size: event.kind == .inProgress ? 19 : 14,
+                        weight: .medium,
+                        design: IslandPresentation.design(ofValue: presentation.value)
+                    ))
                     .foregroundStyle(presentation.tint)
                     .fixedSize()
             }
@@ -142,7 +146,7 @@ struct IslandExpandedCard: View {
                     HStack {
                         Text(file.name).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
                         Spacer()
-                        Text(file.isDownloading ? file.progress.map { Format.percent($0) } ?? "…" : loc("done"))
+                        Text(file.isDownloading ? file.progress.map { Format.percent($0) } ?? "…" : loc("island.done"))
                             .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }

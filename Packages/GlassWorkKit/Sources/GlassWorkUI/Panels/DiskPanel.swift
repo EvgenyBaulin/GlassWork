@@ -27,10 +27,13 @@ struct DiskPanelContent: View {
             footerTitle: loc("Open Disk Utility"),
             footerAction: { actions.openApp("com.apple.DiskUtility") }
         ) {
-            KeyboardNavigationRows(volumes) { volume in
-                row(volume)
+            // With no volumes, the header's divider is the only one needed.
+            if !volumes.isEmpty {
+                KeyboardNavigationRows(volumes) { volume in
+                    row(volume)
+                }
+                Divider()
             }
-            Divider()
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))

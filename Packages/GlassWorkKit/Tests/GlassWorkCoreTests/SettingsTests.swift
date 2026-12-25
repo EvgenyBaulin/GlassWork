@@ -209,4 +209,37 @@ struct UndoAndBackupTests {
         }
         #expect(backups.list().count == SettingsBackups.limit)
     }
+
+    @Test func aDamagedFileCanGoBackToTheLastSettingsThatWorked() async throws {
+        let file = SettingsFile(
+            url: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkDamaged-\(UUID().uuidString)/settings.json")
+        )
+        let first = SettingsStore(file: file)
+        first.update { $0.numberStyle = .precise }
+        await first.flush()
+        try Data("{ broken".utf8).write(to: file.url)
+
+        let store = SettingsStore(file: file)
+
+        #expect(store.isFileUnreadable)
+        #expect(store.backups.newestWorking()?.numberStyle == .precise)
+        // The copy is not one of the dated backups.
+        #expect(store.backups.list().isEmpty)
+    }
+
+    @Test func withoutALastWorkingCopyTheNewestReadableBackupIsUsed() throws {
+        let backups = SettingsBackups(
+            directory: FileManager.default.temporaryDirectory
+                .appending(path: "GlassWorkNewest-\(UUID().uuidString)")
+        )
+        #expect(backups.newestWorking() == nil)
+        var settings = AppSettings()
+        settings.numberStyle = .precise
+        backups.create(from: settings, at: Date(timeIntervalSince1970: 0))
+        let damaged = backups.directory.appending(path: "settings-later.json")
+        try Data("{ broken".utf8).write(to: damaged)
+
+        #expect(backups.newestWorking()?.numberStyle == .precise)
+    }
 }

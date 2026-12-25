@@ -250,7 +250,10 @@ extension SettingsIndex {
             ),
             page("page.dock", "Dock", "Dock", .dock, ["Dock"], keywords: ["док"]),
             page("page.fans", "Fans", "Вентиляторы", .fans, ["Fans"], keywords: ["rpm", "обороты", "кулер", "helper"]),
-            page("page.curves", "Curves", "Кривые", .fans, ["Fans", "Curves"], keywords: ["кривая", "fan curve"]),
+            page(
+                "page.curves", "My modes", "Свои режимы", .fans, ["Fans", "Curves"],
+                keywords: ["кривая", "кривые", "curve", "fan curve"]
+            ),
             page(
                 "page.control",
                 "Control",

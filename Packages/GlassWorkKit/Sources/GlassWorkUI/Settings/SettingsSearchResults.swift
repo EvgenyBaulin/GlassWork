@@ -22,7 +22,7 @@ public struct SettingsSearchResults: View {
         let results = SettingsIndex.search(query)
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                Text(loc("\(results.count) results · EN + RU keywords"))
+                Text(loc("\(results.count) found"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10)

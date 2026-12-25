@@ -153,9 +153,15 @@ public struct WidgetsSetupSection<Options: View>: View {
     }
 
     private var howToAdd: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { instructions }
-            VStack(alignment: .leading, spacing: 8) { instructions }
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { instructions }
+                VStack(alignment: .leading, spacing: 8) { instructions }
+            }
+            Text(loc("Sizes: S — small, M — medium, L — large, XL — extra large."))
+                .font(.system(size: 10.5))
+                .foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -165,7 +171,8 @@ public struct WidgetsSetupSection<Options: View>: View {
     @ViewBuilder private var instructions: some View {
         step(1, loc("Right-click desktop"))
         step(2, loc("Edit Widgets…"))
-        step(3, loc("Drag a widget out"))
+        step(3, loc("Find “GlassWork” in the list on the left"))
+        step(4, loc("Drag a widget out"))
     }
 
     private func step(_ number: Int, _ title: String) -> some View {

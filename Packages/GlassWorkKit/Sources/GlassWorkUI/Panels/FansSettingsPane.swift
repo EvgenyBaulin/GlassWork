@@ -46,7 +46,7 @@ public struct FansSettingsPane: View {
         VStack(spacing: 0) {
             Picker("", selection: $tab) {
                 Text(loc("Control")).tag(Tab.control)
-                Text(loc("Curves")).tag(Tab.curves)
+                Text(loc("My modes")).tag(Tab.curves)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -84,13 +84,15 @@ struct FanControlForm: View {
             SettingsCard {
                 SettingsToggleRow(
                     loc("Enable fan control"),
-                    caption: loc("Installs GlassWorkFanHelper once · admin password"),
+                    caption: loc("Asks for your Mac password once"),
                     isOn: isEnabled
                 )
+                note(FanHelperCard.usuallyNotNeeded)
                 SettingsDivider()
-                SettingsRow(loc("Helper status")) { statusChip }
+                SettingsRow(loc("Helper program")) { statusChip }
                 if control.helperState == .needsApproval {
                     SettingsDivider()
+                    note(FanHelperCard.ifRefused)
                     SettingsButtonRow {
                         SettingsButton(loc("Open Login Items")) { control.openApproval() }
                     }
@@ -109,18 +111,23 @@ struct FanControlForm: View {
                 SettingsDivider()
                 FanSafetyRow("timer", loc("The helper returns to Auto if the app is silent for 10 s."))
                 SettingsDivider()
-                FanSafetyRow("thermometer.high", loc("Average CPU above 95 °C switches Curve and Custom to Max."))
+                FanSafetyRow("thermometer.high", loc("""
+                In “By temperature” and “Custom”, the fans switch to Max when the processor gets above 95 °C.
+                """))
                 SettingsDivider()
-                FanSafetyRow("arrow.left.and.right", loc("Speeds are clamped to each fan's SMC minimum and maximum."))
+                FanSafetyRow(
+                    "arrow.left.and.right",
+                    loc("Speed never goes beyond the limits Apple set for each fan.")
+                )
             }
             if control.helperState == .installed {
                 VStack(alignment: .leading, spacing: 6) {
                     SettingsCard {
                         SettingsButtonRow {
-                            SettingsButton(loc("Uninstall helper…")) { confirmsUninstall = true }
+                            SettingsButton(loc("Uninstall helper program…")) { confirmsUninstall = true }
                         }
                     }
-                    Text(loc("Removes the LaunchDaemon; fans go back to Auto."))
+                    Text(loc("Removes the helper program; fans go back to Auto."))
                         .font(.system(size: 11))
                         .foregroundStyle(PageStyle.caption)
                         .fixedSize(horizontal: false, vertical: true)
@@ -128,12 +135,21 @@ struct FanControlForm: View {
                 }
             }
         }
-        .confirmationDialog(loc("Uninstall the fan helper?"), isPresented: $confirmsUninstall) {
+        .confirmationDialog(loc("Uninstall the fan helper program?"), isPresented: $confirmsUninstall) {
             Button(loc("Uninstall"), role: .destructive) {
                 Task { await control.uninstall() }
             }
             Button(loc("Cancel"), role: .cancel) {}
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(PageStyle.caption)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
     }
 
     private var launchMode: Binding<FanMode> {

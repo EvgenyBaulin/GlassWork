@@ -83,7 +83,7 @@ public struct HubView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("GlassWork").font(.system(size: 15, weight: .semibold))
-                Text(isEditing ? loc("Editing · drag ⋮⋮ to reorder · (−) turns a module off") : summary)
+                Text(isEditing ? loc("Drag to reorder. Minus removes, plus adds.") : summary)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

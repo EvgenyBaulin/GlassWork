@@ -848,7 +848,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · своп %@"
+            "value" : "%@ · подкачка %@"
           }
         }
       }
@@ -1969,7 +1969,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выключено: %lld · + Добавить модули…"
+            "value" : "Выключено: %lld · + Добавить показатели…"
           }
         }
       }
@@ -2086,36 +2086,12 @@
         }
       }
     },
-    "%lld results · EN + RU keywords" : {
+    "%lld found" : {
       "localizations" : {
         "ru" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld результат · по-русски и по-английски"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld результата · по-русски и по-английски"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld результатов · по-русски и по-английски"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld результата · по-русски и по-английски"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено: %lld"
           }
         }
       }
@@ -4457,7 +4433,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавьте город в модуле «Погода»"
+            "value" : "Добавьте город в показателе «Погода»"
           }
         }
       }
@@ -4483,7 +4459,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавьте город в модуле «Погода», и здесь появятся восход и закат."
+            "value" : "Добавьте город в показателе «Погода», и здесь появятся восход и закат."
           }
         }
       }
@@ -4971,7 +4947,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Все модули"
+            "value" : "Все показатели"
           }
         }
       }
@@ -5148,18 +5124,12 @@
         }
       }
     },
-    "Allow Accessibility for the full Dock" : {
+    "Let GlassWork see your windows" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow Accessibility for the full Dock"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите универсальный доступ для полного Dock"
+            "value" : "Разрешите GlassWork видеть окна"
           }
         }
       }
@@ -5376,7 +5346,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите службу вентиляторов: Системные настройки › Объекты входа."
+            "value" : "Разрешите программу управления вентиляторами: Системные настройки › Объекты входа."
           }
         }
       }
@@ -5494,7 +5464,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать и модули из строки меню"
+            "value" : "Показывать и показатели из строки меню"
           }
         }
       }
@@ -5661,18 +5631,12 @@
         }
       }
     },
-    "Anything that uses this curve switches to Balanced." : {
+    "Anything that uses this mode switches to Balanced." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anything that uses this curve switches to Balanced."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё, что использует эту кривую, перейдёт на «Сбалансированный»."
+            "value" : "Всё, что использует этот режим, перейдёт на «Сбалансированный»."
           }
         }
       }
@@ -6154,18 +6118,12 @@
         }
       }
     },
-    "Average CPU above 95 °C switches Curve and Custom to Max." : {
+    "In “By temperature” and “Custom”, the fans switch to Max when the processor gets above 95 °C." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average CPU above 95 °C switches Curve and Custom to Max."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средняя температура CPU выше 95 °C переключает «Кривую» и «Свой» на «Макс.»."
+            "value" : "В режимах «По температуре» и «Свой» вентиляторы включаются на максимум, если процессор нагрелся выше 95 °C."
           }
         }
       }
@@ -6328,18 +6286,12 @@
         }
       }
     },
-    "Back to Curve" : {
+    "Back to temperature mode" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to Curve"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вернуться к кривой"
+            "value" : "Вернуться к режиму по температуре"
           }
         }
       }
@@ -9442,18 +9394,12 @@
         }
       }
     },
-    "Continue in limited mode" : {
+    "Continue without it" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continue in limited mode"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продолжить в ограниченном режиме"
+            "value" : "Продолжить без этого"
           }
         }
       }
@@ -10034,44 +9980,32 @@
         }
       }
     },
-    "Curve" : {
+    "By temperature" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curve"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кривая"
+            "value" : "По температуре"
           }
         }
       }
     },
-    "Curve sensor" : {
+    "Temperature sensor" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curve sensor"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Датчик кривой"
+            "value" : "Датчик температуры"
           }
         }
       }
     },
-    "Curve: %@" : {
+    "By temperature: %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кривая: %@"
+            "value" : "По температуре: %@"
           }
         }
       }
@@ -10081,13 +10015,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curves"
+            "value" : "My modes"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кривые"
+            "value" : "Свои режимы"
           }
         }
       }
@@ -11029,7 +10963,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Параметры Dock…"
+            "value" : "Настройки Dock…"
           }
         }
       }
@@ -11775,7 +11709,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждую пару считает один сервис, который её публикует. Курсы загружаются, пока модуль «Курсы» в строке меню или открыта его панель."
+            "value" : "Каждую пару считает один сервис, который её публикует. Курсы загружаются, пока показатель «Курсы» в строке меню или открыта его панель."
           }
         }
       }
@@ -11830,18 +11764,12 @@
         }
       }
     },
-    "Edit curves…" : {
+    "Edit modes…" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit curves…"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изменить кривые…"
+            "value" : "Изменить режимы…"
           }
         }
       }
@@ -11872,12 +11800,12 @@
         }
       }
     },
-    "Editing · drag ⋮⋮ to reorder · (−) turns a module off" : {
+    "Drag to reorder. Minus removes, plus adds." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Правка · ⋮⋮ меняет порядок · (−) выключает модуль"
+            "value" : "Перетащите, чтобы поменять порядок. Минус убирает, плюс добавляет."
           }
         }
       }
@@ -12088,18 +12016,12 @@
         }
       }
     },
-    "Enable fan control to edit curves" : {
+    "Turn on fan control to change modes" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable fan control to edit curves"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите управление вентиляторами, чтобы менять кривые"
+            "value" : "Включите управление вентиляторами, чтобы менять режимы"
           }
         }
       }
@@ -12445,7 +12367,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Все модули включены."
+            "value" : "Все показатели включены."
           }
         }
       }
@@ -14084,12 +14006,12 @@
         }
       }
     },
-    "GitHub CLI not found" : {
+    "GitHub CLI is not on this Mac" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub CLI не найден"
+            "value" : "На этом Mac нет GitHub CLI"
           }
         }
       }
@@ -14278,18 +14200,12 @@
         }
       }
     },
-    "GlassWork installs a small helper (GlassWorkFanHelper) to change fan speed. macOS asks for an administrator password once. Reading speeds works without it." : {
+    "To change the speed GlassWork adds a small helper program. macOS asks for your Mac password once. Viewing speeds works without it." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GlassWork installs a small helper (GlassWorkFanHelper) to change fan speed. macOS asks for an administrator password once. Reading speeds works without it."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GlassWork устанавливает небольшую службу (GlassWorkFanHelper) для смены оборотов. macOS один раз запросит пароль администратора. Чтение оборотов работает и без неё."
+            "value" : "Чтобы менять скорость, GlassWork ставит маленькую вспомогательную программу. macOS один раз спросит пароль от Mac. Смотреть скорость можно и без неё."
           }
         }
       }
@@ -14310,12 +14226,12 @@
         }
       }
     },
-    "GlassWork module" : {
+    "GlassWork item" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Модуль GlassWork"
+            "value" : "Показатель GlassWork"
           }
         }
       }
@@ -14474,18 +14390,12 @@
         }
       }
     },
-    "Graph span" : {
+    "Graph covers" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graph span"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Период графика"
+            "value" : "За какое время график"
           }
         }
       }
@@ -14677,12 +14587,12 @@
         }
       }
     },
-    "Helper" : {
+    "If you say no, the Mac keeps running the fans itself." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Служба"
+            "value" : "Если отказаться, вентиляторами продолжит управлять Mac."
           }
         }
       }
@@ -14698,23 +14608,17 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Служба работает · Авто при выходе, сне и сбое"
+            "value" : "Программа работает · Авто при выходе, сне и сбое"
           }
         }
       }
     },
-    "Helper status" : {
+    "Helper program" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Helper status"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Состояние службы"
+            "value" : "Вспомогательная программа"
           }
         }
       }
@@ -14940,7 +14844,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрыть модули"
+            "value" : "Скрыть показатели"
           }
         }
       }
@@ -15483,18 +15387,12 @@
         }
       }
     },
-    "Hysteresis 3 °C · 5 s rolling average · at most 300 rpm/s" : {
+    "Speed changes smoothly, without jumps" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hysteresis 3 °C · 5 s rolling average · at most 300 rpm/s"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Гистерезис 3 °C · среднее за 5 с · не быстрее 300 об/мин в секунду"
+            "value" : "Скорость меняется плавно, без рывков"
           }
         }
       }
@@ -15581,12 +15479,12 @@
         }
       }
     },
-    "If GlassWork ever crashes, the macOS Dock stays hidden until you open GlassWork again." : {
+    "If GlassWork ever closes by itself, the regular Dock comes back automatically." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если GlassWork аварийно завершится, Dock macOS будет скрыт, пока вы снова не откроете GlassWork."
+            "value" : "Если GlassWork вдруг закроется сам, обычный Dock вернётся автоматически."
           }
         }
       }
@@ -15973,28 +15871,22 @@
         }
       }
     },
-    "Install Docker Desktop, OrbStack or Colima." : {
+    "Collecting data…" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install Docker Desktop, OrbStack or Colima."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установите Docker Desktop, OrbStack или Colima."
+            "value" : "Собираю данные…"
           }
         }
       }
     },
-    "Install Helper…" : {
+    "Install helper program…" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установить службу…"
+            "value" : "Установить вспомогательную программу…"
           }
         }
       }
@@ -16009,28 +15901,28 @@
         }
       }
     },
-    "Install and sign in with gh; GlassWork never stores tokens." : {
+    "For programmers. You can remove this tile from the Dock." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установите gh и войдите в него; GlassWork не хранит токены."
+            "value" : "Нужно программистам. Эту плитку можно убрать из Dock."
           }
         }
       }
     },
-    "Install the Command Line Tools, then reopen this panel." : {
+    "island.done" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install the Command Line Tools, then reopen this panel."
+            "value" : "done"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установите Command Line Tools и откройте панель снова."
+            "value" : "готово"
           }
         }
       }
@@ -16093,18 +15985,12 @@
         }
       }
     },
-    "Installs GlassWorkFanHelper once · admin password" : {
+    "Asks for your Mac password once" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installs GlassWorkFanHelper once · admin password"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Один раз устанавливает GlassWorkFanHelper · пароль администратора"
+            "value" : "Один раз попросит пароль от Mac"
           }
         }
       }
@@ -18905,7 +18791,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки модуля"
+            "value" : "Настройки показателя"
           }
         }
       }
@@ -18915,7 +18801,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Модули"
+            "value" : "Показатели"
           }
         }
       }
@@ -18925,7 +18811,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Модули, которые не нужны"
+            "value" : "Показатели, которые не нужны"
           }
         }
       }
@@ -19291,7 +19177,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нужна служба GlassWork"
+            "value" : "Нужна вспомогательная программа GlassWork"
           }
         }
       }
@@ -19893,7 +19779,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Без пресета"
+            "value" : "Без набора"
           }
         }
       }
@@ -21153,12 +21039,12 @@
         }
       }
     },
-    "Not part of this build" : {
+    "Not available in this version" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет в этой сборке"
+            "value" : "Недоступно в этой версии"
           }
         }
       }
@@ -21398,7 +21284,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сейчас ничего не нужно. Каждый модуль попросит доступ только при включении."
+            "value" : "Сейчас ничего не нужно. Каждый показатель попросит доступ только при включении."
           }
         }
       }
@@ -21763,18 +21649,12 @@
         }
       }
     },
-    "Off: the selected curve is used on any power source." : {
+    "Off: the selected mode is used on any power source." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off: the selected curve is used on any power source."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выкл.: выбранная кривая работает при любом питании."
+            "value" : "Выкл.: выбранный режим работает при любом питании."
           }
         }
       }
@@ -22311,7 +22191,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть Island"
+            "value" : "Открыть Островок"
           }
         }
       }
@@ -22879,7 +22759,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Параметры"
+            "value" : "Настройки"
           }
         }
       }
@@ -23750,18 +23630,12 @@
         }
       }
     },
-    "Permission denied on docker.sock" : {
+    "This item is for programmers — you can turn it off." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permission denied on docker.sock"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет доступа к docker.sock"
+            "value" : "Этот показатель нужен программистам — его можно выключить."
           }
         }
       }
@@ -24279,7 +24153,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пресет"
+            "value" : "Набор"
           }
         }
       }
@@ -25312,12 +25186,12 @@
         }
       }
     },
-    "Read-only status. Manage in Terminal:\nmake auto-update-on / make auto-update-off." : {
+    "Your settings are damaged, so changes are not being saved right now. Click “Reset all settings”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только просмотр состояния. Управление в Терминале:\nmake auto-update-on / make auto-update-off."
+            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите „Сбросить все настройки“."
           }
         }
       }
@@ -25465,7 +25339,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показания работают без службы"
+            "value" : "Скорость видна и без вспомогательной программы"
           }
         }
       }
@@ -25967,34 +25841,22 @@
         }
       }
     },
-    "Removes the LaunchDaemon; fans go back to Auto." : {
+    "Removes the helper program; fans go back to Auto." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes the LaunchDaemon; fans go back to Auto."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удаляет службу; вентиляторы вернутся в режим «Авто»."
+            "value" : "Удаляет вспомогательную программу; вентиляторы вернутся в режим «Авто»."
           }
         }
       }
     },
-    "Rename curve" : {
+    "Rename mode" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rename curve"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переименовать кривую"
+            "value" : "Переименовать режим"
           }
         }
       }
@@ -26345,7 +26207,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезагрузите, чтобы освободить своп и память"
+            "value" : "Перезагрузите, чтобы освободить подкачку и память"
           }
         }
       }
@@ -26872,7 +26734,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Или правый клик по пустому месту Dock → «Новая папка», по приложению → «Параметры» → «Добавить в папку»."
+            "value" : "Или правый клик по пустому месту Dock → «Новая папка», по приложению → «Настройки» → «Добавить в папку»."
           }
         }
       }
@@ -26974,7 +26836,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Правила переключают Dock в своё время по своим дням. Пресет, выбранный вручную, держится до следующего правила."
+            "value" : "Правила переключают Dock в своё время по своим дням. Набор, выбранный вручную, держится до следующего правила."
           }
         }
       }
@@ -27256,7 +27118,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Как в модуле Git"
+            "value" : "Как в показателе Git"
           }
         }
       }
@@ -27419,18 +27281,12 @@
         }
       }
     },
-    "Save curve as" : {
+    "Save mode as" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save curve as"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранить кривую как"
+            "value" : "Сохранить режим как"
           }
         }
       }
@@ -27693,17 +27549,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поиск датчиков"
-          }
-        }
-      }
-    },
-    "Search sensors or SMC keys" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поиск датчиков или ключей SMC"
+            "value" : "Поиск датчика"
           }
         }
       }
@@ -27936,18 +27782,12 @@
         }
       }
     },
-    "Separate curve per fan" : {
+    "Separate settings for each fan" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Separate curve per fan"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отдельная кривая для каждого вентилятора"
+            "value" : "Отдельная настройка для каждого вентилятора"
           }
         }
       }
@@ -28121,7 +27961,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройка"
+            "value" : "Настроить"
           }
         }
       }
@@ -28156,12 +27996,12 @@
         }
       }
     },
-    "settings.json can’t be read, so changes are not being saved. A copy is in the Backups folder next to it. Fix the file or reset the settings." : {
+    "Your settings are damaged, so changes are not being saved right now. Click “Restore the last working ones” or “Reset all settings”." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся прочитать settings.json, поэтому изменения не сохраняются. Копия лежит в папке Backups рядом с ним. Исправьте файл или сбросьте настройки."
+            "value" : "Настройки повреждены, поэтому изменения сейчас не сохраняются. Нажмите „Вернуть последние рабочие“ — или „Сбросить все настройки“."
           }
         }
       }
@@ -28187,7 +28027,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Занято + своп"
+            "value" : "Занято + подкачка"
           }
         }
       }
@@ -28751,7 +28591,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показать модули"
+            "value" : "Показать показатели"
           }
         }
       }
@@ -28867,7 +28707,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывать своп в панели"
+            "value" : "Показывать подкачку в панели"
           }
         }
       }
@@ -29137,18 +28977,12 @@
         }
       }
     },
-    "Signal (RSSI)" : {
+    "Wi-Fi signal" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signal (RSSI)"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сигнал (RSSI)"
+            "value" : "Сигнал Wi-Fi"
           }
         }
       }
@@ -29722,18 +29556,12 @@
         }
       }
     },
-    "Speeds are clamped to each fan's SMC minimum and maximum." : {
+    "Speed never goes beyond the limits Apple set for each fan." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speeds are clamped to each fan's SMC minimum and maximum."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обороты ограничены минимумом и максимумом SMC для каждого вентилятора."
+            "value" : "Скорость не выйдет за пределы, заданные Apple для каждого вентилятора."
           }
         }
       }
@@ -30345,7 +30173,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Своп"
+            "value" : "Подкачка"
           }
         }
       }
@@ -30381,7 +30209,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Менять пресеты по расписанию"
+            "value" : "Менять наборы по расписанию"
           }
         }
       }
@@ -30853,7 +30681,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Связь со службой потеряна."
+            "value" : "Связь со вспомогательной программой потеряна."
           }
         }
       }
@@ -30868,12 +30696,12 @@
         }
       }
     },
-    "The curve takes over again %@ above this." : {
+    "“By temperature” takes over again %@ above this." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кривая вернётся на %@ выше этого значения."
+            "value" : "Режим «По температуре» вернётся на %@ выше этого значения."
           }
         }
       }
@@ -30987,18 +30815,12 @@
         }
       }
     },
-    "The helper could not be installed: %@" : {
+    "The helper program could not be installed: %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The helper could not be installed: %@"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось установить службу: %@"
+            "value" : "Не удалось установить вспомогательную программу: %@"
           }
         }
       }
@@ -31008,7 +30830,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Служба не ответила, поэтому зарядка снова обычная."
+            "value" : "Вспомогательная программа не ответила, поэтому зарядка снова обычная."
           }
         }
       }
@@ -31024,7 +30846,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Служба вернёт «Авто», если приложение молчит 10 с."
+            "value" : "Вспомогательная программа вернёт «Авто», если приложение молчит 10 с."
           }
         }
       }
@@ -31064,7 +30886,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пока работает Dock GlassWork, системный Dock скрыт. Он вернётся в прежнем виде, если выключить переключатель, выйти из GlassWork или если GlassWork завершится с ошибкой."
+            "value" : "Пока работает Dock GlassWork, системный Dock скрыт. Он вернётся в прежнем виде, если выключить переключатель, завершить GlassWork или если GlassWork закроется из-за ошибки."
           }
         }
       }
@@ -31074,7 +30896,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Системный Dock работает как обычно. Если включить переключатель, он скроется, пока вы не выключите переключатель, не выйдете из GlassWork или GlassWork не завершится с ошибкой."
+            "value" : "Системный Dock работает как обычно. Если включить переключатель, он скроется, пока вы не выключите переключатель, не завершите GlassWork или GlassWork не закроется из-за ошибки."
           }
         }
       }
@@ -31186,7 +31008,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зарядкой управляет та же служба, что и вентиляторами. Пароль спрашивается один раз."
+            "value" : "Зарядкой управляет та же вспомогательная программа, что и вентиляторами. Пароль спрашивается один раз."
           }
         }
       }
@@ -31505,12 +31327,12 @@
         }
       }
     },
-    "This build of GlassWork does not include the network filter." : {
+    "This version of GlassWork does not include the network filter." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В этой сборке GlassWork нет сетевого фильтра."
+            "value" : "В этой версии GlassWork нет сетевого фильтра."
           }
         }
       }
@@ -32261,7 +32083,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виджет «Топ приложений»: сортировка"
+            "value" : "Виджет «Топ приложений» сортирует по"
           }
         }
       }
@@ -32679,7 +32501,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отключить пресеты"
+            "value" : "Отключить наборы"
           }
         }
       }
@@ -32710,18 +32532,12 @@
         }
       }
     },
-    "Turn it on in Terminal: make auto-update-on" : {
+    "Update from source (for developers)" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn it on in Terminal: make auto-update-on"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите в Терминале: make auto-update-on"
+            "value" : "Обновление из исходников (для разработчика)"
           }
         }
       }
@@ -32813,7 +32629,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите модуль «Полка», чтобы этим пользоваться"
+            "value" : "Включите показатель «Полка», чтобы этим пользоваться"
           }
         }
       }
@@ -33183,34 +32999,22 @@
         }
       }
     },
-    "Uninstall helper…" : {
+    "Uninstall helper program…" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uninstall helper…"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить службу…"
+            "value" : "Удалить вспомогательную программу…"
           }
         }
       }
     },
-    "Uninstall the fan helper?" : {
+    "Uninstall the fan helper program?" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uninstall the fan helper?"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить службу вентиляторов?"
+            "value" : "Удалить вспомогательную программу вентиляторов?"
           }
         }
       }
@@ -34188,18 +33992,12 @@
         }
       }
     },
-    "Use a different curve on battery" : {
+    "Use a different mode on battery" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use a different curve on battery"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Другая кривая при работе от батареи"
+            "value" : "Другой режим при работе от батареи"
           }
         }
       }
@@ -35309,7 +35107,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда вы закроете GlassWork или выключите его Dock, Dock macOS вернётся таким же, как был."
+            "value" : "Когда вы завершите GlassWork или выключите его Dock, Dock macOS вернётся таким же, как был."
           }
         }
       }
@@ -35369,7 +35167,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пока играет музыка; нужен модуль или виджет «Сейчас играет»"
+            "value" : "Пока играет музыка; нужен показатель или виджет «Сейчас играет»"
           }
         }
       }
@@ -35503,7 +35301,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Параметры виджетов…"
+            "value" : "Настройки виджетов…"
           }
         }
       }
@@ -36470,18 +36268,12 @@
         }
       }
     },
-    "docker not found" : {
+    "Docker is not on this Mac" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "docker not found"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "docker не найден"
+            "value" : "На этом Mac нет Docker"
           }
         }
       }
@@ -36690,18 +36482,12 @@
         }
       }
     },
-    "git not found" : {
+    "Git is not on this Mac" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "git not found"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git не найден"
+            "value" : "На этом Mac нет Git"
           }
         }
       }
@@ -37849,7 +37635,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "своп"
+            "value" : "подкачка"
           }
         }
       }
@@ -38431,6 +38217,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Duration"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробности"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развёрнуто"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнуто"
+          }
+        }
+      }
+    },
+    "Restore the last working ones" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть последние рабочие"
+          }
+        }
+      }
+    },
+    "In the window that opens, turn on the switch next to GlassWork, then come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В открывшемся окне включите переключатель рядом с GlassWork и вернитесь сюда."
+          }
+        }
+      }
+    },
+    "You usually don't need this: the Mac runs its fans by itself. Turn it on if you want it quieter or cooler." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обычно это не нужно: Mac сам управляет вентиляторами. Включайте, если хотите тише или холоднее."
+          }
+        }
+      }
+    },
+    "My modes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свои режимы"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим"
+          }
+        }
+      }
+    },
+    "Show noise and SNR" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать шум и SNR"
+          }
+        }
+      }
+    },
+    "Disk used as memory when RAM runs out" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память на диске, когда обычной не хватает"
+          }
+        }
+      }
+    },
+    "Layout restored" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порядок восстановлен"
+          }
+        }
+      }
+    },
+    "Sizes: S — small, M — medium, L — large, XL — extra large." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размеры: S — маленький, M — средний, L — большой, XL — очень большой."
+          }
+        }
+      }
+    },
+    "Find “GlassWork” in the list on the left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищите „GlassWork“ в списке слева"
           }
         }
       }

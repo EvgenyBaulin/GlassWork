@@ -77,7 +77,7 @@ struct MenuBarItemCard: View {
             ModuleIcon(module, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(module.title).font(.system(size: 14, weight: .semibold))
-                Text(loc("GlassWork module"))
+                Text(loc("GlassWork item"))
                     .font(.system(size: 11))
                     .foregroundStyle(SetupStyle.note)
             }

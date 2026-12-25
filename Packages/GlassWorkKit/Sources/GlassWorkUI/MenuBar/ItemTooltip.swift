@@ -57,7 +57,7 @@ public struct FanTooltipContext: Equatable, Sendable {
     var title: String {
         let label = switch mode {
         case .auto: loc("Auto")
-        case .curve: loc("Curve: \(presetName)")
+        case .curve: loc("By temperature: \(presetName)")
         case .max: loc("Max")
         case .custom: loc("Custom")
         }
