@@ -20,13 +20,13 @@ public extension Permission {
     var purpose: String {
         switch self {
         case .menuBar: loc("GlassWork's items in the menu bar")
-        case .calendars: loc("Events in Calendar, Ends In and the agenda")
+        case .calendars: loc("Show your events")
         case .reminders: loc("The To-Do list")
         case .location: loc("Weather for where you are")
-        case .screenRecording: loc("Text Capture reads text from the screen")
-        case .accessibility: loc("Paste on click and Window Tiles")
+        case .screenRecording: loc("To copy text from a picture on screen")
+        case .accessibility: loc("Lets GlassWork arrange windows and paste for you")
         case .notifications: loc("Alerts, timers, usage limits and outages")
-        case .fullDiskAccess: loc("Time Machine backup history")
+        case .fullDiskAccess: loc("To show backup history. Usually not needed.")
         case .photos: loc("On This Day")
         case .contacts: loc("Birthdays")
         }
@@ -63,7 +63,7 @@ public struct PermissionRowModel: Identifiable, Equatable, Sendable {
     }
 }
 
-/// A permission with its state and a button to the right pane of System Settings.
+/// A permission with its state and, while it is not granted, a button that asks for it.
 public struct PermissionRow: View {
     private let model: PermissionRowModel
     private let open: () -> Void
@@ -80,13 +80,20 @@ public struct PermissionRow: View {
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.permission.title)
-                Text(model.permission.purpose).font(.caption).foregroundStyle(.secondary)
+                Text(model.permission.purpose)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
+            Spacer(minLength: 0)
             Label(stateText, systemImage: stateSymbol)
                 .foregroundStyle(stateColor)
                 .font(.callout)
-            Button(model.state == .granted ? loc("Open Settings") : loc("Allow…"), action: open)
+                .fixedSize()
+            // Nothing is left to do for a granted one.
+            if model.state != .granted {
+                Button(loc("Allow…"), action: open).fixedSize()
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -293,14 +300,13 @@ public struct PermissionsPaneView: View {
                     }
                 }
                 if needsRestart {
-                    restartCard
+                    RestartToFinishCard(restart: restart)
                 }
-                Text(loc("Not needed means no enabled module uses it. The list updates by itself."))
+                Text(loc("“Not needed”: nothing you turned on uses it."))
                     .font(.system(size: 11))
                     .foregroundStyle(PageStyle.caption)
                 Text(loc("""
-                Switched on in System Settings but shown as not granted? macOS kept it for an earlier build \
-                of GlassWork. Click Allow… to clear that and allow it again.
+                On in System Settings but shown here as not granted? Click Allow… once more to fix it.
                 """))
                 .font(.system(size: 11))
                 .foregroundStyle(PageStyle.caption)
@@ -312,8 +318,13 @@ public struct PermissionsPaneView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
+}
 
-    private var restartCard: some View {
+/// Screen Recording was allowed, and macOS applies it only to a new start of the app.
+struct RestartToFinishCard: View {
+    let restart: () -> Void
+
+    var body: some View {
         SettingsCard {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.clockwise.circle.fill")
@@ -327,10 +338,13 @@ public struct PermissionsPaneView: View {
                     Text(loc("macOS turns on Screen Recording for GlassWork after it starts again."))
                         .font(.system(size: 11))
                         .foregroundStyle(PageStyle.caption)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 SettingsButton(loc("Restart GlassWork"), kind: .primary, action: restart)
             }
+            // Room above and below when a narrow window wraps the texts.
+            .padding(.vertical, 8)
             .frame(minHeight: 51)
         }
     }

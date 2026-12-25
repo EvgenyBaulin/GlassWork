@@ -35,7 +35,11 @@ struct SettingsPagesSnapshotTests {
     func general(dark: Bool) {
         let content = SettingsPageScroll {
             SettingsGroup("Startup") {
-                SettingsToggleRow("Launch at login", caption: "Adds GlassWork to Login Items", isOn: .constant(true))
+                SettingsToggleRow(
+                    "Launch at login",
+                    caption: "GlassWork starts by itself when you turn the Mac on",
+                    isOn: .constant(true)
+                )
             }
             RegionalSection(
                 settings: .constant(RegionalSettings()),

@@ -117,7 +117,7 @@ extension SettingsIndex {
                 ["Menu Bar", "Sun and Moon"],
                 keywords: ["city", "город"]
             ),
-            page("shortcut.hub", "Open the Hub", "Открыть Хаб", .shortcuts, ["Shortcuts"]),
+            page("shortcut.hub", "Open the GlassWork list", "Открыть список GlassWork", .shortcuts, ["Shortcuts"]),
             page("shortcut.quickPaste", "Clipboard history", "История буфера обмена", .shortcuts, ["Shortcuts"]),
             page(
                 "shortcut.textCapture",
@@ -364,7 +364,7 @@ extension SettingsIndex {
             ),
             page("menuBar.resetOrder", "Reset order", "Сбросить порядок", .menuBar, ["Menu Bar"]),
             page("menuBar.defaults", "Restore defaults", "Вернуть по умолчанию", .menuBar, ["Menu Bar"]),
-            page("menuBar.allHub", "All to Hub", "Всё в Хаб", .menuBar, ["Menu Bar"]),
+            page("menuBar.allHub", "All to list", "Всё в список", .menuBar, ["Menu Bar"]),
             page("menuBar.allBar", "All to menu bar", "Всё в строку меню", .menuBar, ["Menu Bar"]),
             page("menuBar.allOff", "All off", "Выключить все", .menuBar, ["Menu Bar"]),
             page("dock.use", "Use GlassWork Dock", "Использовать Dock GlassWork", .dock, ["Dock"]),

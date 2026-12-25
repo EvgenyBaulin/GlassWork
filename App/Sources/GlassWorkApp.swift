@@ -26,7 +26,11 @@ struct GlassWorkApp: App {
                         .keyboardShortcut("i", modifiers: [.command, .option])
                         .disabled(!delegate.isIslandEnabled)
                 }
-                CommandGroup(replacing: .help) {}
+                CommandGroup(replacing: .help) {
+                    Button(loc("How to Use GlassWork")) { AppHelp.openGuide() }
+                    Button(loc("Show Welcome Again")) { delegate.showWelcome() }
+                    Button(loc("Report a Problem…")) { AppHelp.reportProblem() }
+                }
             }
     }
 }
@@ -115,5 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showSettings() {
         model?.showSettings()
+    }
+
+    func showWelcome() {
+        model?.showWelcome()
     }
 }

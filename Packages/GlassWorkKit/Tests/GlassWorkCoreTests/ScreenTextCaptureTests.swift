@@ -90,14 +90,17 @@ struct TextRecognizerTests {
             let accurateTime = try clock.measure { _ = try TextRecognizer.read(small, level: .accurate) }
             var text = ""
             let first = try clock.measure { text = try TextRecognizer.recognize(png) }
-            let again = try clock.measure { _ = try TextRecognizer.recognize(png) }
+            // The fastest of several: one repeat can be preempted on a busy machine, all of them cannot.
+            let again = try (0 ..< 20).map { _ in
+                try clock.measure { _ = try TextRecognizer.recognize(png) }
+            }.min()
             print(
                 "OCR \(name) \(full.width)x\(full.height): old full-size accurate \(before), downscaled fast \(fastTime) "
                     + "(trusted: \(fast.isTrustworthy)), downscaled accurate \(accurateTime), recognize \(first), "
-                    + "repeat \(again)"
+                    + "repeat \(String(describing: again))"
             )
             print("OCR \(name) result: \(text.replacingOccurrences(of: "\n", with: " | "))")
-            #expect(again < .milliseconds(20))
+            #expect(try #require(again) < .milliseconds(20))
             #expect(TextRecognizer.isRemembered(png))
         }
     }

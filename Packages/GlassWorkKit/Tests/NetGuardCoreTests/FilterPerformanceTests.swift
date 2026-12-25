@@ -17,12 +17,11 @@ struct FilterPerformanceTests {
     }
 
     func measure(_ label: String, iterations: Int, _ body: () -> Void) -> Double {
-        let clock = ContinuousClock()
-        let start = clock.now
-        for _ in 0 ..< iterations {
-            body()
+        let elapsed = threadCPUTime {
+            for _ in 0 ..< iterations {
+                body()
+            }
         }
-        let elapsed = clock.now - start
         let nanos = Double(elapsed.components.seconds) * 1e9 + Double(elapsed.components.attoseconds) / 1e9
         let perCall = nanos / Double(iterations)
         print("perf: \(label): \(Int(perCall)) ns")

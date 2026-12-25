@@ -60,7 +60,7 @@ public struct MenuBarSetupView: View {
                 )
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 8) {
-                        group(.menuBar, title: loc("In bar"), note: loc("Always visible"))
+                        group(.menuBar, title: loc("In menu bar"), note: loc("Always visible"))
                         group(.hubOnly, title: loc("In list"), note: loc("One click away"))
                         offGroup
                     }
@@ -244,10 +244,13 @@ struct MenuBarBanner: View {
     let modules: [ModuleSettings]
     var now: Date?
     var selected: ModuleID?
-    let message: String
+    /// Nil leaves out the line under the bar, as in the welcome, which has its own text.
+    var message: String?
     var restore: (() -> Void)?
     var select: (ModuleID) -> Void = { _ in }
     var drop: ([String], ModuleID?) -> Bool = { _, _ in false }
+    /// Circles the GlassWork icon, to show where to click.
+    var highlightsGlassWork = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
@@ -257,27 +260,30 @@ struct MenuBarBanner: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        // Alone, the bar sits in the middle, which leaves room for the circle around the GlassWork icon.
+        ZStack(alignment: message == nil ? .center : .top) {
             SetupWallpaper(angle: 172.31036528594387)
             VStack(spacing: 0) {
                 strip
-                HStack {
-                    Text(message)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.primary.opacity(0.85))
-                    Spacer(minLength: 0)
-                    if let restore {
-                        Button(loc("Restore layout"), action: restore)
-                            .buttonStyle(.plain)
+                if let message {
+                    HStack {
+                        Text(message)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.primary.opacity(0.7))
+                            .foregroundStyle(.primary.opacity(0.85))
+                        Spacer(minLength: 0)
+                        if let restore {
+                            Button(loc("Restore layout"), action: restore)
+                                .buttonStyle(.plain)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.primary.opacity(0.7))
+                        }
                     }
+                    .padding(.horizontal, 14)
+                    .frame(maxHeight: .infinity)
                 }
-                .padding(.horizontal, 14)
-                .frame(maxHeight: .infinity)
             }
         }
-        .frame(height: 64)
+        .frame(height: message == nil ? 44 : 64)
         .clipShape(.rect(cornerRadius: 10))
     }
 
@@ -304,7 +310,13 @@ struct MenuBarBanner: View {
                     .dropDestination(for: String.self) { ids, _ in drop(ids, setting.id) }
                 }
             }
-            glassWorkControl.padding(.leading, 6)
+            glassWorkControl
+                .overlay {
+                    if highlightsGlassWork {
+                        RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.orange, lineWidth: 2).padding(-3)
+                    }
+                }
+                .padding(.leading, 6)
             SetupAsset("MenuBarControlCentre", width: 13.625, height: 9.875)
                 .frame(width: 15, height: 15)
                 .padding(.leading, 8)

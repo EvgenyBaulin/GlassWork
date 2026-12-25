@@ -79,14 +79,21 @@ struct OverviewSnapshotTests {
 
 struct OverviewReadingsTests {
     @Test
-    func aMissingReadingShowsADash() {
+    func beforeTheFirstReadingTheCardsSayDataIsComing() {
         let readings = OverviewReadings()
-        #expect(readings.cpuText == "–")
-        #expect(readings.memoryText == "–")
-        #expect(readings.diskText == "–")
-        #expect(readings.networkText == "–")
-        #expect(readings.temperatureText == "–")
+        #expect(readings.cpuText == "Collecting data…")
+        #expect(readings.memoryText == "Collecting data…")
+        #expect(readings.diskText == "Collecting data…")
+        #expect(readings.networkText == "Collecting data…")
+        #expect(readings.temperatureText == "Collecting data…")
         #expect(readings.batteryText == nil)
+    }
+
+    @Test
+    func sensorsWithoutATemperatureSaySo() {
+        var readings = OverviewReadings()
+        readings.hasSensorSample = true
+        #expect(readings.temperatureText == "No data")
     }
 
     @Test

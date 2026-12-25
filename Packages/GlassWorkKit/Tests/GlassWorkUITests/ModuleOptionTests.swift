@@ -85,7 +85,7 @@ struct OptionTableTests {
         "Used": "Занято",
         "Free": "Свободно",
         "Overview panel": "Панель обзора",
-        "Hub": "Хаб",
+        "GlassWork list": "Список GlassWork",
         "2 hours": "2 часа",
         "20%": "20%",
         "30%": "30%",

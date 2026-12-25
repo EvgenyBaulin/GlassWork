@@ -17,12 +17,16 @@ final class SettingsWindowController {
     }
 
     func showWelcome() {
-        let view = WelcomeView(
-            store: model.store,
-            openSettings: { [weak self] in self?.model.showSettings() },
-            addWidgets: { [weak self] in self?.model.showMainWindow(.widgets) },
-            finish: { [weak self] in self?.welcome?.close() }
-        )
+        // Asked for again from the Help menu while it is already open: bring it forward.
+        if let welcome, welcome.isVisible {
+            NSApp.activate()
+            welcome.makeKeyAndOrderFront(nil)
+            return
+        }
+        let view = WelcomeView(store: model.store, monitor: model.monitor) { [weak self] section in
+            self?.welcome?.close()
+            self?.model.showMainWindow(section)
+        }
         let created = NSWindow(contentViewController: NSHostingController(rootView: view.appLocale()))
         created.title = loc("Welcome to GlassWork")
         created.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -152,7 +156,8 @@ struct SettingsRoot: View {
                             navigation.openedResult = nil
                         }
                     }
-                Spacer(minLength: 0)
+                Spacer(minLength: 12)
+                SettingsUndoHint()
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
@@ -267,8 +272,7 @@ struct SettingsRoot: View {
         case .rates: RatesSettingsPane(store: store, rates: monitor.rates)
         case .menuBar: ModulesPane(store: store)
         case let .module(id): ModulePane(module: id, store: store, monitor: monitor)
-        case .shortcuts:
-            ShortcutsPane(store: store, refused: shortcuts.refused) { shortcuts.setRecording($0) }
+        case .shortcuts: ShortcutsSettingsPane(store: store, shortcuts: shortcuts)
         case .widgets: WidgetsPane(store: store, personal: monitor.personal, activity: monitor.activity)
         case .dock: DockPane(store: store)
         case .fans:
@@ -292,13 +296,13 @@ struct ModulesPane: View {
     /// A `List`, because rows only drag there: `onMove` does nothing inside a `Form`.
     var body: some View {
         List {
-            Text(loc("In menu bar, Hub only or Off. Click a module in the sidebar for its options; drag to reorder."))
+            Text(loc("In menu bar, List only or Off. Click a module in the sidebar for its options; drag to reorder."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ModuleOrderSections(store: store)
             Section {
                 HStack {
-                    Button(loc("All to Hub")) { setAll(.hubOnly) }
+                    Button(loc("All to list")) { setAll(.hubOnly) }
                     Button(loc("All to menu bar")) { setAll(.menuBar) }
                     Button(loc("All off")) { setAll(.off) }
                     Spacer()
@@ -447,7 +451,7 @@ struct GeneralPane: View {
             SettingsGroup(loc("Startup")) {
                 SettingsToggleRow(
                     loc("Launch at login"),
-                    caption: loc("Adds GlassWork to Login Items"),
+                    caption: loc("GlassWork starts by itself when you turn the Mac on"),
                     isOn: $launchAtLogin
                 )
                 .onChange(of: launchAtLogin) { _, enabled in
@@ -460,7 +464,9 @@ struct GeneralPane: View {
                 SettingsDivider()
                 SettingsToggleRow(
                     loc("Show in Dock"),
-                    caption: loc("Without the icon GlassWork keeps working from the menu bar"),
+                    caption: store.settings.showsInDock
+                        ? loc("Without the icon GlassWork keeps working from the menu bar")
+                        : loc("To open the window again: GlassWork icon → Open GlassWork"),
                     isOn: Binding(
                         get: { store.settings.showsInDock },
                         set: { value in store.update { $0.showsInDock = value } }
@@ -489,7 +495,7 @@ struct GeneralPane: View {
                 path: (DiagnosticLog.defaultURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath,
                 size: DiagnosticLog.size(of: DiagnosticLog.defaultURL),
                 reveal: { NSWorkspace.shared.activateFileViewerSelecting([DiagnosticLog.defaultURL]) },
-                send: sendLog
+                send: AppHelp.reportProblem
             )
             SettingsFileSection(
                 path: (SettingsFile.defaultURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath,
@@ -554,13 +560,6 @@ extension GeneralPane {
             get: { store.settings.keepsDiagnosticLog },
             set: { value in store.update { $0.keepsDiagnosticLog = value } }
         )
-    }
-
-    /// Opens a draft and stops there: sending it, and to whom, stays with the user.
-    func sendLog() {
-        guard let service = NSSharingService(named: .composeEmail) else { return }
-        service.subject = loc("GlassWork diagnostic log")
-        service.perform(withItems: [DiagnosticLog.defaultURL])
     }
 
     /// macOS asks for permission the first time this is turned on.

@@ -259,7 +259,7 @@ public enum SettingsIndex {
                         + (spec.title.localizedCaseInsensitiveContains("swap") ? ["своп"] : [])
                 ),
                 destination: spec.module.map(SettingsDestination.module) ?? .menuBar,
-                path: ["Menu Bar", module?.english ?? "Hub"]
+                path: ["Menu Bar", module?.english ?? "GlassWork list"]
             )
         }
     }

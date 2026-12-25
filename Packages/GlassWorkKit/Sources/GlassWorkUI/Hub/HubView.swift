@@ -117,7 +117,7 @@ public struct HubView: View {
     private var summary: String {
         let inBar = available.filter { $0.mode == .menuBar }.count
         let hubOnly = available.filter { $0.mode == .hubOnly }.count
-        return loc("\(inBar) in menu bar · \(hubOnly) Hub only")
+        return loc("\(inBar) in menu bar · \(hubOnly) list only")
     }
 
     @ViewBuilder
@@ -233,7 +233,7 @@ public struct HubView: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(Color.primary.opacity(0.12), in: .rect(cornerRadius: 4))
-                Text(loc("opens the Hub from anywhere · click the GlassWork icon also works"))
+                Text(loc("opens the list from anywhere · clicking the GlassWork icon works too"))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
             }
@@ -258,7 +258,7 @@ public struct HubView: View {
             Button {
                 selected = nil
             } label: {
-                Label(loc("Hub"), systemImage: "chevron.left")
+                Label(loc("List"), systemImage: "chevron.left")
                     .imageScale(.small)
                     .fontWeight(.medium)
             }
@@ -424,8 +424,8 @@ struct HubTileBody: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.tertiary)
                 .fixedSize()
-                .help(loc("Hub only"))
-                .accessibilityLabel(loc("Hub only"))
+                .help(loc("List only"))
+                .accessibilityLabel(loc("List only"))
         }
     }
 }
