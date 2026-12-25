@@ -344,7 +344,10 @@
     "short.uptime" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "UP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВКЛ" } } } },
     "short.ai" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "AI" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ИИ" } } } },
     "short.docker" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CTR" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "КОНТ" } } } },
-    "short.ping" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "PING" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПИНГ" } } } },
+    "short.ping" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "RESP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ОТКЛ" } } } },
+    "Internet" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Интернет" } } } },
+    "Disk speed" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скорость диска" } } } },
+    "Internet response is back to normal" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Отклик интернета в норме" } } } },
     "short.weather" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "WTHR" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПОГ" } } } },
     "short.rates" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "RATE" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "КУРС" } } } },
     "short.nowPlaying" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "SONG" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "МУЗ" } } } },
@@ -24613,22 +24616,6 @@
         }
       }
     },
-    "Ping" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пинг"
-          }
-        }
-      }
-    },
     "Ping (sound)" : {
       "localizations" : {
         "en" : {
@@ -24641,16 +24628,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Звон"
-          }
-        }
-      }
-    },
-    "Ping back to normal" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пинг в норме"
           }
         }
       }
@@ -26033,16 +26010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить"
-          }
-        }
-      }
-    },
-    "Read · Write" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтение · запись"
           }
         }
       }
@@ -36348,12 +36315,12 @@
         }
       }
     },
-    "Wi-Fi lost, VPN off, ping back to normal, traffic paused" : {
+    "Wi-Fi lost, VPN off, internet is fast again, traffic paused" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пропал Wi-Fi, отключился VPN, пинг пришёл в норму, трафик приостановлен"
+            "value" : "Пропал Wi-Fi, отключился VPN, интернет снова отвечает быстро, трафик приостановлен"
           }
         }
       }

@@ -29,6 +29,8 @@ struct MenuBarGallerySnapshotTests {
             var content = try #require(await MenuBarSamples.content(for: module))
             // An item that would leave the bar still has to be seen here.
             content.isHidden = false
+            // The app's items get their label this way; the samples are built by hand.
+            content.nameLabel(module)
             return try DisplayStyle.allCases.map { style in
                 let renderer = MenuBarItemRenderer(
                     module: module, style: style, numbers: .compact, monitor: Coverage.monitor()

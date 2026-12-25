@@ -40,6 +40,28 @@ struct MenuBarPreviewTests {
         #expect(content.isHidden)
     }
 
+    /// A store with nothing read yet: every preview shows an example, the live item keeps its dash.
+    @Test(arguments: [
+        ModuleID.cpu, .overview, .network, .calendar, .worldClocks, .todos, .git, .ping, .wifi, .rates, .sunMoon,
+    ])
+    func aPreviewNeverShowsADash(module: ModuleID) {
+        let monitor = Coverage.monitor()
+        let content = ItemContent.content(module, monitor: monitor, style: .compact)
+        let preview = content.forPreview(module: module, monitor: monitor)
+        #expect(!preview.figure.contains("—"))
+        #expect(preview.markedFigure?.contains("—") != true)
+        #expect(preview.accent?.text != "—")
+    }
+
+    @Test func aLabelledItemMakesRoomForItsWholeLabel() {
+        var content = ItemContent(figure: "42%", template: "100%")
+        let bare = MenuBarItemView.width(content, style: .labelled)
+        content.label = "MEM"
+        let labelled = MenuBarItemView.width(content, style: .labelled)
+        #expect(labelled == bare + MenuBarItemRenderer.labelWidth("MEM") + 4)
+        #expect(MenuBarItemRenderer.labelWidth("MEM") > 8)
+    }
+
     @Test(arguments: [ModuleID.keepAwake, .clipboard])
     func aStateItemDoesNotAcquireAFictionalHistory(module: ModuleID) {
         let content = ItemContent(figure: "24", template: "999")

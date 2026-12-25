@@ -209,7 +209,7 @@ extension IslandEventKind {
         case .inProgress: loc("The time left until it ends")
         case .timers: loc("While a timer runs")
         case .systemAlert: loc("A hot CPU or a startup disk running out of space")
-        case .network: loc("Wi-Fi lost, VPN off, ping back to normal, traffic paused")
+        case .network: loc("Wi-Fi lost, VPN off, internet is fast again, traffic paused")
         case .build: loc("Xcode builds running and finished")
         case .devServers: loc("A new local server, a container that stopped")
         case .charging: loc("When the power cable goes in")

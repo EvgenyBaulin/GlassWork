@@ -137,6 +137,13 @@ public struct ItemContent {
     /// How fast the fan glyph turns, from 0 (stopped) to 1.
     public var spin = 0.0
 
+    /// Gives the content its Labelled text, so the item can be measured without knowing the module.
+    mutating func nameLabel(_ module: ModuleID) {
+        if label == nil, !module.shortLabel.isEmpty {
+            label = module.shortLabel
+        }
+    }
+
     static func content(
         _ module: ModuleID,
         monitor: SystemMonitor,
@@ -144,6 +151,7 @@ public struct ItemContent {
         options: [String: String] = [:]
     ) -> ItemContent {
         var result = baseContent(module, monitor: monitor, style: style, options: options)
+        result.nameLabel(module)
         if HardwareDisplayOptions.modules.contains(module) {
             let display = HardwareDisplayOptions(options: options)
             if let period = display.period { result.graphSpan = period }
@@ -400,7 +408,7 @@ public struct MenuBarItemView: View {
                 16 + graphGap + graph + padding
             }
         case .graphAndFigure: graph + graphGap + text + padding
-        case .labelled: 8 + 4 + text + padding
+        case .labelled: (content.label.map { MenuBarItemRenderer.labelWidth($0) + 4 } ?? 0) + text + padding
         }
     }
 }

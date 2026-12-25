@@ -37,7 +37,7 @@ struct DiskPanelContent: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(loc("Read · Write")).font(.system(size: 12, weight: .semibold))
+                        Text(loc("Disk speed")).font(.system(size: 12, weight: .semibold))
                         Spacer(minLength: 8)
                         Text(loc("R \(DiskText.rate(activity?.read ?? 0)) · W \(DiskText.rate(activity?.write ?? 0))"))
                             .font(.system(size: 11, design: .monospaced))

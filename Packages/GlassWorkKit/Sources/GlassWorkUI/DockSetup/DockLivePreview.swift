@@ -46,6 +46,8 @@ struct DockLivePreview: View {
                     needsSpace: { _ in }
                 )
             )
+            // While the Dock is off this is only a preview; the live one says honestly what it has not read.
+            .environment(\.showsSampleValues, !settings.isEnabled)
             .frame(width: size.width, height: size.height)
             .scaleEffect(Self.scale)
             .frame(width: size.width * Self.scale, height: size.height * Self.scale)

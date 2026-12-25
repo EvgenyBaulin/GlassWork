@@ -298,14 +298,14 @@ struct IslandExpandedCard: View {
 
     private func pingTitle(_ detail: IslandNetworkDetail) -> String {
         if case .pingRecovered = detail {
-            return loc("Ping back to normal")
+            return loc("Internet response is back to normal")
         }
         if let previous = event.context.previousPing, let current = event.context.ping,
            !isHealthyPing(previous), isHealthyPing(current)
         {
-            return loc("Ping back to normal")
+            return loc("Internet response is back to normal")
         }
-        return loc("Ping")
+        return loc("Internet response")
     }
 
     private func isHealthyPing(_ ping: PingOutcome) -> Bool {
