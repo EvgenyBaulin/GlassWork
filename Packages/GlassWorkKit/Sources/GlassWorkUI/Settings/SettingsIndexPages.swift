@@ -161,7 +161,13 @@ extension SettingsIndex {
             ),
             page(
                 "island.compact", "Show in the compact island", "Показывать в свёрнутом островке",
-                .island, ["Island", "Advanced"], keywords: ["labels", "подписи", "compact", "компактный"]
+                .island, ["Island", "Advanced"], keywords: [
+                    "labels",
+                    "подписи",
+                    "compact",
+                    "компактный",
+                    "компактном острове",
+                ]
             ),
             page(
                 "island.hoverDelay", "Hover delay", "Задержка наведения",

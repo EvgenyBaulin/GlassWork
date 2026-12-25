@@ -43,7 +43,7 @@ public struct HiddenBarListsView: View {
         let isOff = section == .alwaysHidden && !model.hasAlwaysHidden
         return GroupBox {
             VStack(alignment: .leading, spacing: 0) {
-                if section == .alwaysHidden {
+                if section == .alwaysHidden, !isOff {
                     Text(loc("Not shown even when the Hidden Bar is open. Hold ⌥ while opening it to see them."))
                         .font(.caption)
                         .foregroundStyle(.secondary)

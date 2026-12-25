@@ -392,11 +392,13 @@ struct HubTileBody: View {
             }
             .padding(.trailing, isEditing ? 14 : 0)
             HStack(alignment: .bottom) {
-                Text(setting.id == .updates && content.figure.isEmpty ? "0" : content.text(for: .figure))
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                MenuBarArrowText.label(
+                    setting.id == .updates && content.figure.isEmpty ? "0" : content.text(for: .figure)
+                )
+                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
                 if isEditing, setting.mode == .hubOnly {
                     badge

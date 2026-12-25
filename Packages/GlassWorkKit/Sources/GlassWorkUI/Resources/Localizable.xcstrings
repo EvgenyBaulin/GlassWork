@@ -241,7 +241,7 @@
     "short.memory" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "MEM" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПАМ" } } } },
     "short.disk" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "DISK" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ДИСК" } } } },
     "short.network" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "NET" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "СЕТЬ" } } } },
-    "short.battery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "BATT" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "БАТ" } } } },
+    "short.battery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "BAT" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "БАТ" } } } },
     "short.gpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "GPU" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ГРАФ" } } } },
     "short.sensors" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "TEMP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ТЕМП" } } } },
     "short.fans" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "FAN" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВЕНТ" } } } },
@@ -314,7 +314,7 @@
     "Very low" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Очень мало" } } } },
     "There is enough free memory" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободной памяти хватает" } } } },
     "Free memory is running low" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободная память заканчивается" } } } },
-    "Very little free memory, apps may slow down" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Свободной памяти очень мало, приложения могут тормозить" } } } },
+    "Very little free memory, apps may slow down" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Памяти очень мало, всё может тормозить" } } } },
     "On for" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Работает" } } } },
     "Restart to free up memory" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Перезагрузите, чтобы освободить память" } } } },
     "Memory · last %lld min" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Память · последние %lld мин" } } } },
@@ -13565,12 +13565,6 @@
     },
     "First third" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Left third"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17490,12 +17484,6 @@
     },
     "Last third" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right third"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
