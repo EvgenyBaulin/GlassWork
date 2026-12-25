@@ -13,12 +13,37 @@ public extension DockPreset {
         case nil: name
         }
     }
+
+    /// One line about what a built-in preset puts in the Dock. Nil for the owner's presets and for a built-in
+    /// whose widgets were changed, where the line would no longer be true.
+    var summary: String? {
+        guard let id = DockPresetID(rawValue: id),
+              widgets.filter({ $0 != .battery })
+              == DockPresets.builtIn(id, exists: { _ in false }).widgets.filter({ $0 != .battery })
+        else { return nil }
+        return switch id {
+        case .everyday: loc("Clocks, calendar, music and notes")
+        case .developer: loc("Servers, Git, Docker and AI tools")
+        case .productivity: loc("Meetings, reminders, timers and clipboard")
+        case .student: loc("Calendar, timers and countdown")
+        case .systemMonitor: loc("Load, network and disk")
+        }
+    }
 }
 
 public extension DockPresets {
-    /// Every preset on offer, on this Mac and in this language.
-    static func offered(in dock: DockSettings) -> [DockPreset] {
-        all(in: dock, exists: { FileManager.default.fileExists(atPath: $0) }, title: folderTitle)
+    /// Every preset on offer, on this Mac and in this language. A Mac without a battery gets no Battery widget.
+    static func offered(
+        in dock: DockSettings,
+        hardware: HardwareAvailability = .current
+    ) -> [DockPreset] {
+        var presets = all(in: dock, exists: { FileManager.default.fileExists(atPath: $0) }, title: folderTitle)
+        if !hardware.hasBattery {
+            for index in presets.indices {
+                presets[index].widgets.removeAll { $0 == .battery }
+            }
+        }
+        return presets
     }
 
     /// The key is built first: written inside the value it would become "Folder %@", which is not in the catalog.

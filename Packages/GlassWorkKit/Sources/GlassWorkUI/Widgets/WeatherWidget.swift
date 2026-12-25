@@ -27,8 +27,8 @@ struct WeatherWidget: View {
         } else {
             WidgetEmptyState(
                 symbol: "location",
-                title: loc("Weather needs a place"),
-                detail: loc("Add a city or turn on location in GlassWork Settings."),
+                title: loc("Choose a city in GlassWork"),
+                detail: loc("The weather will show here."),
                 tint: Palette.blue
             )
         }

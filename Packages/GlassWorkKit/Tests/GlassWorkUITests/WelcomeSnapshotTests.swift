@@ -31,13 +31,14 @@ struct WelcomeSnapshotTests {
         name: String,
         language: AppLanguage,
         dark: Bool,
+        hardware: HardwareAvailability = .all,
         testName: String = #function
     ) {
         AppLocalization.$override.withValue(language) {
             let localized = view()
                 .environment(\.locale, Locale(identifier: language == .russian ? "ru_RU" : "en_US"))
                 .environment(\.timeZone, .gmt)
-                .environment(\.hardware, .all)
+                .environment(\.hardware, hardware)
             snapshotPanel(
                 localized,
                 name: "\(name)-\(language == .russian ? "ru" : "en")",
@@ -78,6 +79,18 @@ struct WelcomeSnapshotTests {
         check(window(sets: [.mac], step: .sets), name: "sets", language: language, dark: dark)
     }
 
+    /// A desktop Mac: neither the first step nor the sets mention a battery.
+    @Test(arguments: cases)
+    func withoutBattery(language: AppLanguage, dark: Bool) {
+        for (step, name) in [(WelcomeFlow.Step.welcome, "welcome"), (.sets, "sets")] {
+            check(
+                window(sets: [.mac], step: step),
+                name: "desktop-\(name)", language: language, dark: dark,
+                hardware: HardwareAvailability(hasBattery: false)
+            )
+        }
+    }
+
     @Test(arguments: cases)
     func access(language: AppLanguage, dark: Bool) {
         check(
@@ -91,7 +104,8 @@ struct WelcomeSnapshotTests {
         check(window(sets: [.mac], step: .done), name: "done", language: language, dark: dark)
     }
 
-    /// The tallest access step: every permission a card can ask for, and the card to restart.
+    /// The tallest access step. No card asks to record the screen, so the card to restart stays away even when the
+    /// app says it was asked for.
     @Test(arguments: cases)
     func accessWithRestart(language: AppLanguage, dark: Bool) {
         check(

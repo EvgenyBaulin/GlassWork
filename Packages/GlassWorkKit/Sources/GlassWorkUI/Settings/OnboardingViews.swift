@@ -10,9 +10,11 @@ public extension OnboardingSet {
         }
     }
 
-    var summary: String {
+    /// What the set shows on this Mac: no battery, no word about one.
+    func summary(hasBattery: Bool) -> String {
         switch self {
-        case .mac: loc("Load, memory, disk, network, battery, temperature")
+        case .mac where hasBattery: loc("Load, memory, disk, network, battery, temperature")
+        case .mac: loc("Load, memory, disk, network, temperature")
         case .day: loc("Calendar, timers, clocks of other cities, music")
         case .developer: loc("Git, Docker, servers, AI tool usage. Skip it if you don't write code.")
         }
@@ -30,6 +32,7 @@ public extension OnboardingSet {
 /// Cards for the three sets; a tap adds or removes one.
 public struct OnboardingSetPicker: View {
     @Binding private var selected: Set<OnboardingSet>
+    @Environment(\.hardware) private var hardware
 
     public init(selected: Binding<Set<OnboardingSet>>) {
         _selected = selected
@@ -50,13 +53,14 @@ public struct OnboardingSetPicker: View {
                         Image(systemName: set.symbol).font(.title3).frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(set.title).font(.headline)
-                            Text(set.summary)
+                            Text(set.summary(hasBattery: hardware.hasBattery))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                        // Squares, not circles: more than one card can be ticked.
+                        Image(systemName: isOn ? "checkmark.square.fill" : "square")
                             .foregroundStyle(isOn ? Color.accentColor : .secondary)
                     }
                     .padding(10)
@@ -129,12 +133,13 @@ public struct OnboardingSummaryView: View {
             Toggle(loc("Start when the Mac turns on"), isOn: $launchAtLogin)
                 .toggleStyle(.checkbox)
                 .padding(.bottom, 8)
-            Button(loc("Open GlassWork"), action: openApp)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
-            Button(loc("Add desktop widgets"), action: addWidgets)
-            Button(loc("Try the GlassWork Dock"), action: tryDock)
+            // Optional ways on, all alike: the window's own Done button is the main one.
+            Group {
+                Button(loc("Open the GlassWork window"), action: openApp)
+                Button(loc("Add desktop widgets"), action: addWidgets)
+                Button(loc("Try the GlassWork Dock"), action: tryDock)
+            }
+            .buttonStyle(.link)
         }
     }
 }

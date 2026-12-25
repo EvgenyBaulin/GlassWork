@@ -4280,18 +4280,12 @@
         }
       }
     },
-    "Accessibility shows badges and window lists. Without it the Dock runs in limited mode." : {
+    "Without Accessibility the Dock works, but shows no counts on icons and no window lists." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility shows badges and window lists. Without it the Dock runs in limited mode."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Универсальный доступ показывает значки и списки окон. Без него Dock работает в ограниченном режиме."
+            "value" : "Без универсального доступа Dock работает, но не показывает счётчики на значках и списки окон."
           }
         }
       }
@@ -4572,22 +4566,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавьте город в настройках погоды, и здесь появятся восход и закат."
-          }
-        }
-      }
-    },
-    "Add a city or turn on location in GlassWork Settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a city or turn on location in GlassWork Settings."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте город или включите геопозицию в настройках GlassWork."
           }
         }
       }
@@ -4996,18 +4974,12 @@
         }
       }
     },
-    "Alerts, timers, usage limits and outages" : {
+    "When a timer ends or something goes wrong" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alerts, timers, usage limits and outages"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Оповещения, таймеры, лимиты использования и сбои"
+            "value" : "Когда закончился таймер или что-то сломалось"
           }
         }
       }
@@ -5414,6 +5386,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешите геопозицию в Системных настройках или добавьте город ниже."
+          }
+        }
+      }
+    },
+    "This is the GlassWork icon — click it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это значок GlassWork — нажмите на него"
+          }
+        }
+      }
+    },
+    "Pick one or more. You can change this later." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно выбрать несколько. Всё можно поменять позже."
+          }
+        }
+      }
+    },
+    "Open the GlassWork window" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть окно GlassWork"
+          }
+        }
+      }
+    },
+    "Restart GlassWork to finish turning on text copying from the screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы копировать текст с экрана, перезапустите GlassWork"
+          }
+        }
+      }
+    },
+    "Clipboard history is off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История буфера выключена"
+          }
+        }
+      }
+    },
+    "Turn it on and everything you copy will appear here. Passwords are never saved. macOS will ask to allow pasteboard access." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите её, и здесь будет появляться всё, что вы копируете. Пароли не сохраняются. macOS спросит разрешение на доступ к буферу обмена."
+          }
+        }
+      }
+    },
+    "Turn on history" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить историю"
+          }
+        }
+      }
+    },
+    "Choose a city in GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите город в GlassWork"
+          }
+        }
+      }
+    },
+    "The weather will show here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тогда здесь появится погода."
+          }
+        }
+      }
+    },
+    "Clocks, calendar, music and notes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часы городов, календарь, музыка, заметки"
+          }
+        }
+      }
+    },
+    "Servers, Git, Docker and AI tools" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серверы, Git, Docker и ИИ-инструменты"
+          }
+        }
+      }
+    },
+    "Meetings, reminders, timers and clipboard" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встречи, напоминания, таймеры, буфер обмена"
+          }
+        }
+      }
+    },
+    "Calendar, timers and countdown" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Календарь, таймеры, обратный отсчёт"
+          }
+        }
+      }
+    },
+    "Load, network and disk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нагрузка, сеть и диск"
           }
         }
       }
@@ -14759,7 +14871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Granted"
+            "value" : "Allowed"
           }
         },
         "ru" : {
@@ -21604,7 +21716,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not granted"
+            "value" : "Not allowed"
           }
         },
         "ru" : {
@@ -21679,6 +21791,33 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«Не нужно» — ничто из включённого этим не пользуется."
+          }
+        }
+      }
+    },
+    "“Not needed yet”: nothing you turned on uses it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Пока не нужно» — ничто из включённого этим не пользуется."
+          }
+        }
+      }
+    },
+    "Permission location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Геопозиция"
           }
         }
       }
@@ -23646,22 +23785,12 @@
         }
       }
     },
-    "Nothing can break: any change can be undone with ⌘Z or reset." : {
+    "Nothing can break: any change can be undone with Command-Z or reset." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ничего не сломается: любую настройку можно отменить ⌘Z или сбросить."
-          }
-        }
-      }
-    },
-    "Tick what you care about. You can change everything later." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отметьте, что вам интересно. Всё можно поменять позже."
+            "value" : "Ничего не сломается: любую настройку можно отменить (Command-Z) или сбросить."
           }
         }
       }
@@ -23823,6 +23952,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проблема в GlassWork"
+          }
+        }
+      }
+    },
+    "Load, memory, disk, network, temperature" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка, память, диск, сеть, температура"
+          }
+        }
+      }
+    },
+    "GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load and memory. Click the GlassWork icon to open the list with everything else." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GlassWork показывает в строке меню (вверху экрана), как дела у вашего Mac: загрузку и память. Нажмите на значок GlassWork — откроется список со всем остальным."
           }
         }
       }
@@ -25060,13 +25209,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "System Monitor"
+            "value" : "Mac Status"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мониторинг системы"
+            "value" : "Состояние Mac"
           }
         }
       }
@@ -27064,16 +27213,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезагрузите, чтобы освободить подкачку и память"
-          }
-        }
-      }
-    },
-    "Restart to finish" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перезапустите, чтобы завершить"
           }
         }
       }
@@ -31267,6 +31406,12 @@
     },
     "On in System Settings but shown here as not granted? Click Allow… once more to fix it." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On in System Settings but shown here as not allowed? Click Allow… once more to fix it."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35813,22 +35958,6 @@
         }
       }
     },
-    "Weather needs a place" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weather needs a place"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите место для погоды"
-          }
-        }
-      }
-    },
     "Week" : {
       "localizations" : {
         "en" : {
@@ -36151,12 +36280,12 @@
         }
       }
     },
-    "When you quit GlassWork or turn its Dock off, the macOS Dock comes back as it was." : {
+    "When you quit GlassWork or turn its Dock off, the regular Dock comes back as it was." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда вы завершите GlassWork или выключите его Dock, Dock macOS вернётся таким же, как был."
+            "value" : "Когда вы завершите GlassWork или выключите его Dock, обычный Dock вернётся таким же, как был."
           }
         }
       }
@@ -36181,7 +36310,7 @@
         }
       }
     },
-    "While GlassWork Dock is on, the macOS Dock is hidden." : {
+    "While GlassWork Dock is on, the regular Dock is hidden." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -39227,12 +39356,12 @@
         }
       }
     },
-    "In the window that opens, turn on the switch next to GlassWork, then come back." : {
+    "System Settings → Privacy & Security → Accessibility: turn on the switch next to GlassWork, then come back." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В открывшемся окне включите переключатель рядом с GlassWork и вернитесь сюда."
+            "value" : "Системные настройки → Конфиденциальность и безопасность → Универсальный доступ: включите переключатель рядом с GlassWork и вернитесь сюда."
           }
         }
       }
