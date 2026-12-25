@@ -154,7 +154,7 @@ struct OptionTableTests {
         "Read / write": "Чтение и запись",
         "Running (containers)": "Запущенные",
         "Share": "Доля",
-        "Share + swap": "Занято + своп",
+        "Share + swap": "Занято + подкачка",
         "Small": "Маленький",
         "Sunrise": "Восход",
         "Sunset": "Закат",
@@ -223,7 +223,7 @@ struct OptionTableTests {
 
     @Test func advancedRowsAreWhereTheDesignPutsThem() {
         let modules = Set(ModuleOptionSpec.all.filter(\.isAdvanced).compactMap(\.module))
-        #expect(modules == [.cpu, .sensors])
+        #expect(modules == [.cpu, .sensors, .wifi])
     }
 }
 

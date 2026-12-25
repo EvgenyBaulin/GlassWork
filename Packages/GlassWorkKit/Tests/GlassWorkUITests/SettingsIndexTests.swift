@@ -76,7 +76,7 @@ struct SettingsIndexTests {
     }
 
     @Test func theExamplesFromTheDesignWork() {
-        #expect(titles("кривая").first == "Curves")
+        #expect(titles("кривая").first == "My modes")
         #expect(titles("горячие клавиши").first == "Shortcuts")
     }
 

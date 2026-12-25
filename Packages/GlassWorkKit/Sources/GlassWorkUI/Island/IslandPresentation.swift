@@ -10,6 +10,12 @@ struct IslandPresentation {
     var locale = RegionalFormat.locale
     var timeZone = TimeZone.current
 
+    /// Figures are monospaced so they do not jump. Words, such as "no network", are not: a monospaced space
+    /// pulls them far apart.
+    static func design(ofValue value: String) -> Font.Design {
+        value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
+    }
+
     var tint: Color {
         switch event.detail {
         case .meeting, .devServers: Palette.red
@@ -295,14 +301,14 @@ struct IslandPresentation {
     /// Short enough for a wing, which sizes itself for proportional text although the value is monospaced.
     private func buildCompactOutcome(_ result: BuildResult) -> String {
         if result.succeeded {
-            return loc("done")
+            return loc("island.done")
         }
         return result.errors > 0 ? loc("\(result.errors) err") : loc("failed")
     }
 
     private func buildOutcome(_ result: BuildResult) -> String {
         if result.succeeded {
-            return loc("done")
+            return loc("island.done")
         }
         return result.errors > 0 ? loc("\(result.errors) errors") : loc("failed")
     }
@@ -364,7 +370,7 @@ struct IslandPresentation {
     }
 
     private func downloadsValue(_ files: [DockFile]) -> String {
-        guard files.contains(where: \.isDownloading) else { return loc("done") }
+        guard files.contains(where: \.isDownloading) else { return loc("island.done") }
         return DockFiles.overallProgress(files).map { Format.percent($0) } ?? "…"
     }
 

@@ -300,4 +300,33 @@ struct FanSnapshotTests {
             name: "settings-curves-locked"
         )
     }
+
+    /// The words a novice reads: the card in the panel, the Control tab and the mode names, in Russian.
+    @Test(arguments: [ColorScheme.dark, .light])
+    func russian(scheme: ColorScheme) async {
+        let running = await running(.curve)
+        AppLocalization.$override.withValue(.russian) {
+            snapshot(
+                panel(model(.notInstalled, enabled: false)),
+                width: 340, height: 700, name: "ru-helper-off-\(scheme)", scheme: scheme
+            )
+            snapshot(
+                panel(model(.needsApproval)),
+                width: 340, height: 700, name: "ru-approval-\(scheme)", scheme: scheme
+            )
+            snapshot(panel(running), width: 340, height: 680, name: "ru-curve-\(scheme)", scheme: scheme)
+            snapshot(
+                FansSettingsPane(control: model(.installed), sample: sample, isOnAC: true),
+                width: 640, height: 600, name: "settings-ru-control-\(scheme)", scheme: scheme
+            )
+            snapshot(
+                FansSettingsPane(control: model(.needsApproval), sample: sample, isOnAC: true),
+                width: 640, height: 600, name: "settings-ru-approval-\(scheme)", scheme: scheme
+            )
+            snapshot(
+                FansSettingsPane(control: model(.installed), sample: sample, isOnAC: true, showsCurves: true),
+                width: 640, height: 1120, name: "settings-ru-modes-\(scheme)", scheme: scheme
+            )
+        }
+    }
 }

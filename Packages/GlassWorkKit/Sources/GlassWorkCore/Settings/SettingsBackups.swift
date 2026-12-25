@@ -78,6 +78,26 @@ public struct SettingsBackups: Sendable {
         try? SettingsFile(url: backup.url).load()
     }
 
+    /// The bytes of the last settings.json that read well. The name does not end in `.json`, so it is not listed
+    /// among the backups and never pushed out by them.
+    private var lastWorkingURL: URL {
+        directory.appending(path: "settings.json.last-working")
+    }
+
+    func keepWorking(_ data: Data) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: lastWorkingURL, options: .atomic)
+    }
+
+    /// What to go back to when settings.json is damaged: the last one that read well, or else the newest backup
+    /// that still reads.
+    public func newestWorking() -> AppSettings? {
+        if let settings = try? SettingsFile(url: lastWorkingURL).load() {
+            return settings
+        }
+        return list().lazy.compactMap(load).first
+    }
+
     private func prune() {
         for backup in list().dropFirst(Self.limit) {
             try? FileManager.default.removeItem(at: backup.url)

@@ -69,7 +69,7 @@ public enum SessionRestoreSummary {
             let mode = switch state.fans.mode {
             case .max: loc("Max")
             case .custom: loc("Custom")
-            case .curve: loc("Curve")
+            case .curve: loc("By temperature")
             case .auto: loc("Auto")
             }
             items.append(loc("Fans — \(mode)"))

@@ -108,9 +108,7 @@ extension Color {
 
 /// Second line of a row: where it came from, when, and how big for images and files.
 func clipboardCaption(_ entry: ClipboardEntry, now: Date) -> String {
-    let formatter = RelativeDateTimeFormatter()
-    formatter.unitsStyle = .short
-    var parts = [entry.appName, formatter.localizedString(for: entry.date, relativeTo: now)].compactMap(\.self)
+    var parts = [entry.appName, LocalizedFormat.relative(entry.date, to: now)].compactMap(\.self)
     if entry.kind == .image {
         parts.append(Format.bytes(Double(entry.byteCount), style: .precise))
     }

@@ -508,6 +508,10 @@ struct GeneralPane: View {
                 },
                 error: store.lastError,
                 isUnreadable: store.isFileUnreadable,
+                restoreLastWorking: store.backups.newestWorking().map { working in
+                    // No backup first: what is in memory is not what was in the damaged file.
+                    { store.replace(with: working, backup: false) }
+                },
                 reveal: { NSWorkspace.shared.activateFileViewerSelecting([SettingsFile.defaultURL]) },
                 reload: { store.reload() },
                 export: exportSettings,

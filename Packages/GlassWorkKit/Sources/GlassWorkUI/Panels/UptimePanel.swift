@@ -27,7 +27,7 @@ struct UptimePanelContent: View {
                 row(loc("Last wake"), history.lastWake.map(stamp) ?? "—")
                 row(loc("Sleeps since boot"), "\(history.sleepCount)", monospaced: true)
                 if let awake = history.awakeTime(now: now) {
-                    row(loc("Awake time"), CompactDuration.format(awake))
+                    row(loc("Awake time"), CompactDuration.localized(awake))
                 }
             }
             let sessions = history.sessions(limit: Self.shownSessions)
@@ -38,7 +38,7 @@ struct UptimePanelContent: View {
                         .font(.system(size: 12, weight: .semibold))
                         .frame(height: 22, alignment: .top)
                     KeyboardNavigationRows(sessions) { session in
-                        row(range(session), CompactDuration.format(session.duration(now: now)))
+                        row(range(session), CompactDuration.localized(session.duration(now: now)))
                     }
                 }
             }

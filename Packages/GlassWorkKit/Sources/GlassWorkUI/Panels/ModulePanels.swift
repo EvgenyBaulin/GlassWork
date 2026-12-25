@@ -330,7 +330,8 @@ struct MemoryPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .memory,
-            subtitle: loc("\(MemoryText.bytes(memory?.total ?? 0)) unified memory"),
+            // Before the first reading there is no total to show, and zero would be a wrong one.
+            subtitle: memory.map { loc("\(MemoryText.bytes($0.total)) unified memory") } ?? loc("Collecting data…"),
             footerTitle: loc("Open Activity Monitor"),
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
@@ -418,6 +419,10 @@ struct MemoryPanelContent: View {
                 }
                 .font(.system(size: 12))
                 .padding(.top, 15)
+                Text(loc("Disk used as memory when RAM runs out"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 2)
             }
         }
     }

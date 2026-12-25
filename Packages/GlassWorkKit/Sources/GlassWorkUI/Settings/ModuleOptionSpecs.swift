@@ -96,7 +96,7 @@ func option(
 /// How much history the module's menu bar graph draws.
 func graphSpan(_ module: ModuleID) -> ModuleOptionSpec {
     option(
-        module, ItemOption.graphMinutes, "Graph span", "Период графика",
+        module, ItemOption.graphMinutes, "Graph covers", "За какое время график",
         .choice([OptionChoice("1", "1 min"), OptionChoice("5", "5 min"), OptionChoice("15", "15 min")]),
         fallback: "1"
     )
@@ -202,7 +202,7 @@ public extension ModuleOptionSpec {
                 .number(1 ... 10, step: 1, unit: ""), fallback: "4"
             ),
             option(
-                .cpu, Key.topAppsRanking, "Top Apps widget ranks by", "Виджет «Топ приложений»: сортировка",
+                .cpu, Key.topAppsRanking, "Top Apps widget ranks by", "Виджет «Топ приложений» сортирует по",
                 .choice([
                     OptionChoice(TopAppsRanking.cpu.rawValue, "CPU"),
                     OptionChoice(TopAppsRanking.memory.rawValue, "Memory"),
@@ -250,7 +250,7 @@ public extension ModuleOptionSpec {
                 ]),
                 fallback: MemoryFigure.share.rawValue
             ),
-            toggle(.memory, Key.showsSwap, "Show swap in panel", "Показывать своп в панели", fallback: true),
+            toggle(.memory, Key.showsSwap, "Show swap in panel", "Показывать подкачку в панели", fallback: true),
             toggle(.memory, Key.colorsByPressure, "Colour by pressure", "Цвет по давлению памяти", fallback: true),
             option(
                 .disk, Key.diskFigure, "Show", "Показывать",
@@ -473,6 +473,10 @@ public extension ModuleOptionSpec {
                 .wifi, Key.weakSignal, "Weak signal below", "Слабый сигнал ниже",
                 .number(-90 ... -50, step: 5, unit: "dBm"), fallback: "-75"
             ),
+            toggle(
+                .wifi, Key.showsNoise, "Show noise and SNR", "Показывать шум и SNR",
+                fallback: false, isAdvanced: true
+            ),
         ]
     }
 
@@ -496,7 +500,7 @@ public extension ModuleOptionSpec {
             ),
             hub(
                 "showsMenuBarModules", "Also show modules that are in the menu bar",
-                "Показывать и модули из строки меню", .toggle,
+                "Показывать и показатели из строки меню", .toggle,
                 read: { String($0.showsMenuBarModules) },
                 write: { $0.showsMenuBarModules = $1 == "true" }
             ),

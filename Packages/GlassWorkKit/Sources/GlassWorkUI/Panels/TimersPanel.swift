@@ -92,10 +92,14 @@ struct TimersPanel: View {
                             .strokeBorder(Palette.blue.opacity(isTyping ? 0.9 : 0), lineWidth: 2)
                     }
                     .onSubmit { startCustom(store) }
-                Button(loc("Start")) { startCustom(store) }
-                    .buttonStyle(EverydayButtonStyle(fills: true))
-                    .frame(width: 76)
-                    .disabled(Self.parseEntry(typed) == nil)
+                Button {
+                    startCustom(store)
+                } label: {
+                    // At least 76 pt with the style's padding, and wider where the word needs it.
+                    Text(loc("Start")).frame(minWidth: 48)
+                }
+                .buttonStyle(EverydayButtonStyle())
+                .disabled(Self.parseEntry(typed) == nil)
             }
             Text(loc("Type 90s, 7:30 or 1h 15m, then an optional name"))
                 .font(.system(size: 11))

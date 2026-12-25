@@ -116,7 +116,7 @@ struct SensorsPanelContent: View {
             TextField(
                 "",
                 text: $query,
-                prompt: Text(loc("Search sensors or SMC keys")).font(.system(size: 12)).foregroundStyle(.tertiary)
+                prompt: Text(loc("Search sensors")).font(.system(size: 12)).foregroundStyle(.tertiary)
             )
             .textFieldStyle(.plain)
             .font(.system(size: 12))
@@ -127,31 +127,56 @@ struct SensorsPanelContent: View {
     }
 
     private func averages(_ sample: SensorSample) -> some View {
-        HStack(spacing: 8) {
-            average(loc("avg CPU"), sample.averageCPU, Palette.blue, groups: [.cpuPerformance, .cpuEfficiency], sample)
-            average(loc("avg GPU"), sample.averageGPU, Palette.purple, groups: [.gpu], sample)
-            average(loc("avg SoC"), sample.averageSoC, Palette.green, groups: [.soc], sample)
-            average(loc("avg SSD"), sample.average(of: [.storage]), Palette.cyan, groups: [.storage], sample)
+        let tiles: [AverageTile] = [
+            .init(loc("avg CPU"), sample.averageCPU, Palette.blue, [.cpuPerformance, .cpuEfficiency]),
+            .init(loc("avg GPU"), sample.averageGPU, Palette.purple, [.gpu]),
+            .init(loc("avg SoC"), sample.averageSoC, Palette.green, [.soc]),
+            .init(loc("avg SSD"), sample.average(of: [.storage]), Palette.cyan, [.storage]),
+        ]
+        return HStack(spacing: Self.tileGap) {
+            ForEach(tiles, id: \.title, content: average)
+        }
+        // One hover area for the whole row: the tooltip is wider than a tile, and placed over the row it stays
+        // inside the panel. Over the tile alone it would hang past the panel's edge.
+        .hoverReadout(
+            initialHover: tiles.firstIndex { $0.title == hoveredAverage }.map { CGPoint(x: 8 + $0 * 80, y: 8) }
+        ) { point, size in
+            let step = (size.width + Self.tileGap) / CGFloat(tiles.count)
+            let index = min(max(Int(point.x / step), 0), tiles.count - 1)
+            return rows(of: tiles[index], in: sample)
         }
     }
 
-    /// A chip 46 pt tall: the title at 10 pt in the group's colour, the value below it at 18 pt.
-    private func average(
-        _ title: String,
-        _ value: Double?,
-        _ tint: Color,
-        groups: [SensorGroup],
-        _ sample: SensorSample
-    ) -> some View {
-        let members = sample.readings.filter { groups.contains($0.group) }
-        let rows = TemperatureHover.rows(
-            celsius: value,
+    private static let tileGap: CGFloat = 8
+
+    private struct AverageTile {
+        let title: String
+        let value: Double?
+        let tint: Color
+        let groups: [SensorGroup]
+
+        init(_ title: String, _ value: Double?, _ tint: Color, _ groups: [SensorGroup]) {
+            self.title = title
+            self.value = value
+            self.tint = tint
+            self.groups = groups
+        }
+    }
+
+    private func rows(of tile: AverageTile, in sample: SensorSample) -> [ChartTooltip.Row] {
+        let members = sample.readings.filter { tile.groups.contains($0.group) }
+        return TemperatureHover.rows(
+            celsius: tile.value,
             hottest: members.map(\.celsius).max(),
             peak: members.compactMap { tracker.track(for: $0.key)?.maximum }.max()
-        )
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint.asText).lineLimit(1)
-            Text(value.map { SensorText.degrees($0) } ?? "—")
+        ).map(\.tooltipRow)
+    }
+
+    /// A chip 46 pt tall: the title at 10 pt in the group's colour, the value below it at 18 pt.
+    private func average(_ tile: AverageTile) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(tile.title).font(.system(size: 10, weight: .semibold)).foregroundStyle(tile.tint.asText).lineLimit(1)
+            Text(tile.value.map { SensorText.degrees($0) } ?? "—")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .monospacedDigit()
         }
@@ -159,9 +184,6 @@ struct SensorsPanelContent: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .topLeading)
         .background(Color.primary.opacity(0.06), in: .rect(cornerRadius: 10))
-        .hoverReadout(initialHover: hoveredAverage == title ? CGPoint(x: 8, y: 8) : nil) { _, _ in
-            rows.map(\.tooltipRow)
-        }
     }
 
     private var columnHeader: some View {
