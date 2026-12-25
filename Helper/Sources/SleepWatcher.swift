@@ -9,6 +9,7 @@ final class SleepWatcher {
     // The C macros `kIOMessageCanSystemSleep` and `kIOMessageSystemWillSleep` do not reach Swift.
     private static let canSystemSleep: UInt32 = 0xE000_0270
     private static let systemWillSleep: UInt32 = 0xE000_0280
+    private static let systemHasPoweredOn: UInt32 = 0xE000_0300
 
     private let server: FanHelperServer
     private var rootPort: io_connect_t = 0
@@ -33,8 +34,10 @@ final class SleepWatcher {
     private func handle(_ message: UInt32, _ argument: UnsafeMutableRawPointer?) {
         switch message {
         case Self.systemWillSleep:
-            server.systemWillSleep()
+            guard server.systemWillSleep() else { exit(EXIT_FAILURE) }
             IOAllowPowerChange(rootPort, Int(bitPattern: argument))
+        case Self.systemHasPoweredOn:
+            server.systemDidWake()
         case Self.canSystemSleep:
             IOAllowPowerChange(rootPort, Int(bitPattern: argument))
         default:

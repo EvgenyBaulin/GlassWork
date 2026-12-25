@@ -60,6 +60,21 @@ struct SettingsPagesSnapshotTests {
         snapshotPanel(page(content, dark: dark), name: "general-file", dark: dark)
     }
 
+    /// settings.json cannot be read: the reason, and the two ways out.
+    @Test(arguments: [true, false])
+    func generalFileUnreadable(dark: Bool) {
+        let content = SettingsPageScroll {
+            SettingsFileSection(
+                path: "~/Library/Application Support/GlassWork/settings.json",
+                backups: [],
+                error: "The data couldn’t be read because it isn’t in the correct format.",
+                isUnreadable: true,
+                reveal: {}, reload: {}, export: {}, importFile: {}, reset: {}
+            )
+        }
+        snapshotPanel(page(content, dark: dark), name: "general-file-unreadable", dark: dark)
+    }
+
     @Test(arguments: [true, false])
     func permissions(dark: Bool) {
         let rows = [

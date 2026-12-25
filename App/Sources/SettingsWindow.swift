@@ -516,6 +516,7 @@ struct GeneralPane: View {
                     }
                 },
                 error: store.lastError,
+                isUnreadable: store.isFileUnreadable,
                 reveal: { NSWorkspace.shared.activateFileViewerSelecting([SettingsFile.defaultURL]) },
                 reload: { store.reload() },
                 export: exportSettings,

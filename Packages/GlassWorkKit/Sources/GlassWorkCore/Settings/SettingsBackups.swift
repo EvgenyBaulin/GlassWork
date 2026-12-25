@@ -44,6 +44,36 @@ public struct SettingsBackups: Sendable {
         }
     }
 
+    /// Keeps the bytes of a settings.json that could not be read, once per content. The name does not end in
+    /// `.json`, so the copy is neither offered for restoring nor pushed out by ordinary backups.
+    @discardableResult
+    public func keepBroken(_ data: Data, at date: Date = Date()) -> URL? {
+        guard !data.isEmpty else { return nil }
+        let copies = brokenCopies()
+        if let same = copies.first(where: { (try? Data(contentsOf: $0)) == data }) {
+            return same
+        }
+        let stamp = date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true))
+        let url = directory.appending(path: "settings.json.broken-\(stamp.replacing(":", with: "-"))")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            return nil
+        }
+        for old in brokenCopies().dropFirst(Self.limit) {
+            try? FileManager.default.removeItem(at: old)
+        }
+        return url
+    }
+
+    /// Newest first: the time stamps in the names sort.
+    public func brokenCopies() -> [URL] {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return urls.filter { $0.lastPathComponent.hasPrefix("settings.json.broken-") }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
     public func load(_ backup: Backup) -> AppSettings? {
         try? SettingsFile(url: backup.url).load()
     }

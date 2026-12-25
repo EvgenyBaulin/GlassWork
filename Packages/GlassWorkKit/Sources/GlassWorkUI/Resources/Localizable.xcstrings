@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Couldn’t save reminder. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save reminder. Try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить напоминание. Повторите попытку."
+          }
+        }
+      }
+    },
     "% CPU" : {
       "localizations" : {
         "ru" : {
@@ -9658,6 +9674,16 @@
         }
       }
     },
+    "Copying files" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идёт копирование файлов"
+          }
+        }
+      }
+    },
     "Core %lld: %@" : {
       "localizations" : {
         "ru" : {
@@ -12963,6 +12989,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заполнить"
+          }
+        }
+      }
+    },
+    "Files that failed in total: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всего не удалось перенести файлов: %lld"
           }
         }
       }
@@ -28094,6 +28130,16 @@
         }
       }
     },
+    "settings.json can’t be read, so changes are not being saved. A copy is in the Backups folder next to it. Fix the file or reset the settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удаётся прочитать settings.json, поэтому изменения не сохраняются. Копия лежит в папке Backups рядом с ним. Исправьте файл или сбросьте настройки."
+          }
+        }
+      }
+    },
     "Share" : {
       "localizations" : {
         "ru" : {
@@ -31171,6 +31217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переключение звука на них и заряд их батарей"
+          }
+        }
+      }
+    },
+    "The system Dock could not be restored. Choose Restore System Dock in the Dock settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось восстановить системный Dock. Нажмите «Восстановить системный Dock» в настройках Dock."
           }
         }
       }

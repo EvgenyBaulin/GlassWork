@@ -92,6 +92,8 @@ struct StackTile: View {
     /// What a drag from the tile carries. Without it the tile is only a button, as in Settings.
     var dragItems: (() -> [DockDragItem])?
     var dragging: (Bool) -> Void = { _ in }
+    /// Files dropped here are still being moved or copied.
+    var isBusy = false
     let action: () -> Void
 
     private var progress: Double? {
@@ -139,6 +141,17 @@ struct StackTile: View {
                 }
             }
             .frame(width: size, height: size)
+            .overlay(alignment: .topTrailing) {
+                if isBusy {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: size * 0.2, weight: .bold))
+                        .symbolEffect(.rotate, options: .repeat(.continuous))
+                        .foregroundStyle(.white)
+                        .frame(width: size * 0.36, height: size * 0.36)
+                        .background(.black.opacity(0.6), in: .circle)
+                        .accessibilityLabel(loc("Copying files"))
+                }
+            }
         }
     }
 }

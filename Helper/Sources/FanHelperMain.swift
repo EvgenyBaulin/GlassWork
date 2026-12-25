@@ -9,7 +9,8 @@ enum FanHelperMain {
     private static let chargeMarker = URL(filePath: "/private/var/db/\(FanHelperIdentity.helperIdentifier).charging")
 
     static func main() {
-        guard let smc = SMCWriter() else { exit(EXIT_FAILURE) }
+        guard let writer = SMCWriter() else { exit(EXIT_FAILURE) }
+        let smc = DeadlineSMCAccess(base: writer)
         let server = FanHelperServer(
             service: FanHelperService(smc: smc),
             charging: ChargeHelperService(smc: smc, marker: FileChargeHoldMarker(url: chargeMarker)),

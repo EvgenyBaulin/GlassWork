@@ -18,17 +18,20 @@ public struct SettingsFile: Sendable {
         return try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: url))
     }
 
+    /// With `merging` false nothing of the file that is there is kept.
     @discardableResult
-    public func save(_ settings: AppSettings) throws -> Data {
+    public func save(_ settings: AppSettings, merging: Bool = true) throws -> Data {
         var settings = settings
         settings.dock.normalize()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         let encoded = try encoder.encode(settings)
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
-        let existing = existingObject()
+        let existing = merging ? existingObject() : [:]
         let merged = Self.overlay(object, on: existing)
-        guard !NSDictionary(dictionary: merged).isEqual(to: existing) else { return try Data(contentsOf: url) }
+        guard !merging || !NSDictionary(dictionary: merged).isEqual(to: existing) else {
+            return try Data(contentsOf: url)
+        }
         let data = try JSONSerialization.data(
             withJSONObject: merged,
             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -50,7 +53,7 @@ public struct SettingsFile: Sendable {
 
     /// Recursively applies `new` over `old`; keys only present in `old` survive.
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
-        var result = old
+        var result = removingCleared(from: old, keeping: new)
         for (key, value) in new {
             if key == "pairDecimals" || (key == "options" && new["id"] is String) {
                 result[key] = value
@@ -60,7 +63,7 @@ public struct SettingsFile: Sendable {
             } else if ["modules", "pairs", "places"].contains(key),
                       let rows = value as? [[String: Any]], let previous = old[key] as? [[String: Any]]
             {
-                result[key] = rows.map { row in
+                let merged = rows.map { row in
                     let existing = previous.first { candidate in
                         if let id = row["id"] {
                             return String(describing: candidate["id"] ?? "") == String(describing: id)
@@ -70,10 +73,35 @@ public struct SettingsFile: Sendable {
                     } ?? [:]
                     return overlay(row, on: existing)
                 }
+                result[key] = key == "modules" ? merged + unreadModules(in: previous, besides: rows) : merged
             } else {
                 result[key] = value
             }
         }
         return result
+    }
+
+    /// Settings whose nil means "none". The encoder leaves a nil out, so the old value must not survive it.
+    private static let clearableKeys = [
+        "activePreset", "presetID", "calendarIDs", "weatherPlaceID", "barPair", "decimalPlaces",
+        "symbol", "emoji", "tint",
+    ]
+
+    static func removingCleared(from old: [String: Any], keeping new: [String: Any]) -> [String: Any] {
+        var result = old
+        for key in clearableKeys where new[key] == nil {
+            result[key] = nil
+        }
+        return result
+    }
+
+    /// Modules of a newer version are skipped on reading; saving must not delete them.
+    private static func unreadModules(in old: [[String: Any]], besides new: [[String: Any]]) -> [[String: Any]] {
+        let written = Set(new.compactMap { $0["id"] as? String })
+        return old.filter { row in
+            guard let id = row["id"] as? String, !written.contains(id),
+                  let data = try? JSONSerialization.data(withJSONObject: row) else { return false }
+            return (try? JSONDecoder().decode(ModuleSettings.self, from: data)) == nil
+        }
     }
 }

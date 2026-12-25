@@ -10,15 +10,6 @@ extension DockController {
         updateReveal()
     }
 
-    func watchPointer(_ wanted: Bool) {
-        if wanted {
-            pointerWatcher.start()
-        } else {
-            pointerWatcher.stop()
-            cancelRevealWakeup()
-        }
-    }
-
     func cancelRevealWakeup() {
         revealWakeup?.cancel()
         revealWakeup = nil
@@ -40,6 +31,14 @@ extension DockController {
         input.autoHides = state.settings.autoHides
         input.separateSpaces = NSScreen.screensHaveSeparateSpaces
         input.pauseReasons = model.pauseReasons
+        // Global mouse monitors run on every move in any app, so only while a move can matter.
+        if !model.pauseReasons.isPaused, DockAutoHide.needsPointer(
+            autoHides: input.autoHides, displays: input.displays, separateSpaces: input.separateSpaces
+        ) {
+            pointerWatcher.start()
+        } else {
+            pointerWatcher.stop()
+        }
         if let screen {
             // Launch bounce reserves extra transparent room; it must not become a pointer hold zone.
             input.dockFrame = frame(for: requested, on: screen)
@@ -100,8 +99,8 @@ extension DockController {
     func pauseChanged() {
         guard window != nil else { return }
         let paused = model.pauseReasons.isPaused
-        watchPointer(!paused)
         model.shortcuts.setActive(.dockAutoHide, !paused)
+        folders.setPaused(paused)
         if paused {
             shrink?.cancel()
             expiry?.cancel()

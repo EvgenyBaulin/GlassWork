@@ -1,7 +1,6 @@
 import AppKit
 import GlassWorkCore
 import GlassWorkUI
-import SwiftUI
 
 /// Gives the system Dock back when GlassWork ends in a way the normal quit path does not cover.
 ///
@@ -13,7 +12,6 @@ import SwiftUI
 enum SystemDockGuard {
     private static var termination: DispatchSourceSignal?
     private static var isInstalled = false
-    private static var toast: NSPanel?
 
     /// Safe to call again. Called when the Dock takes the system Dock over.
     static func install() {
@@ -35,8 +33,31 @@ enum SystemDockGuard {
     private static var watchdog: Process?
 
     private static var watchdogRestarts = 0
-    /// Why the system Dock is still on screen next to GlassWork's, if it is.
+    /// Why the system Dock is not as it should be: still on screen next to GlassWork's, or not given back.
     private(set) static var failure: DockTakeoverResult?
+
+    /// Gives the system Dock back, trying twice. The watchdog is let go only once that worked: after a failure it
+    /// stays and tries again when this process ends.
+    @discardableResult
+    static func restore() -> Bool {
+        noteRestore(SystemDock.restoreRetrying())
+    }
+
+    /// As `restore()`, and also brings back a Dock left hidden with nothing saved.
+    @discardableResult
+    static func forceRestore() -> Bool {
+        noteRestore(SystemDock.forceRestore())
+    }
+
+    private static func noteRestore(_ restored: Bool) -> Bool {
+        if restored {
+            stopWatchdog()
+            failure = nil
+        } else {
+            failure = .notRestored
+        }
+        return restored
+    }
 
     /// Hides the system Dock, once a watchdog is there to give it back.
     static func takeOver() {
@@ -82,14 +103,11 @@ enum SystemDockGuard {
         watchdog = nil
         guard SystemDock.hasMarker else { return }
         watchdogRestarts += 1
-        if watchdogRestarts > 2 || !startWatchdog() {
-            SystemDock.restore()
-            failure = .noWatchdog
-        }
+        if watchdogRestarts > 2 || !startWatchdog(), restore() { failure = .noWatchdog }
     }
 
     /// The system Dock is back through a clean path: the helper has nothing left to watch.
-    static func stopWatchdog() {
+    private static func stopWatchdog() {
         if watchdog?.isRunning == true {
             watchdog?.terminate()
         }
@@ -111,47 +129,14 @@ enum SystemDockGuard {
         case .clearMarker:
             SystemDock.clearMarker()
         case .restore:
-            SystemDock.restore()
-            showRestoredToast()
+            // A failure shows in the Dock settings; claiming a restore would be wrong.
+            if restore() { showRestoredToast() }
         case .announce:
             showRestoredToast()
         }
     }
 
-    /// A small label at the top of the screen that goes by itself.
     private static func showRestoredToast() {
-        let hosting = NSHostingView(
-            rootView: Text(loc("The system Dock was restored after an unexpected quit"))
-                .font(.system(size: 13, weight: .medium))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .glassEffect(.regular, in: .capsule)
-        )
-        let size = hosting.fittingSize
-        let panel = NSPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.level = .statusBar
-        panel.ignoresMouseEvents = true
-        panel.isReleasedWhenClosed = false
-        panel.contentView = hosting
-        if let screen = NSScreen.screens.first {
-            let origin = CGPoint(x: screen.frame.midX - size.width / 2, y: screen.visibleFrame.maxY - size.height - 16)
-            panel.setFrame(CGRect(origin: origin, size: size), display: true)
-        }
-        panel.orderFrontRegardless()
-        toast = panel
-        Task {
-            try? await Task.sleep(for: .seconds(6))
-            panel.orderOut(nil)
-            if toast === panel {
-                toast = nil
-            }
-        }
+        AppToast.show(loc("The system Dock was restored after an unexpected quit"))
     }
 }
