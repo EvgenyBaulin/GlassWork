@@ -28,7 +28,8 @@ struct SharedDataSettings: View {
                         module: module,
                         store: store,
                         sensors: snapshot?.instanceData?.hardware?.sensors ?? snapshot?.sensors,
-                        devices: snapshot?.instanceData?.hardware?.devices ?? snapshot?.devices ?? []
+                        devices: snapshot?.instanceData?.hardware?.devices ?? snapshot?.devices ?? [],
+                        layout: .cards
                     )
                 } else if module == .aiUsage {
                     AIUsageSettingsSection(store: store, reading: snapshot?.aiUsage)

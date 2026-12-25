@@ -148,7 +148,7 @@ struct PermissionPageRow: View {
             status
             // A column as wide as the widest button, so the status pills of all rows line up.
             ZStack(alignment: .trailing) {
-                Button(loc("Open System Settings")) {}
+                Button(loc("Open Settings")) {}
                     .buttonStyle(.borderedProminent)
                     .hidden()
                     .accessibilityHidden(true)
@@ -165,11 +165,12 @@ struct PermissionPageRow: View {
         // Nothing is left to do: a bare "Open" did not say what it opens.
         case .granted: EmptyView()
         case .notGranted:
-            let title = model.permission.canAsk ? loc("Allow…") : loc("Open System Settings")
+            // The short label: the full name of System Settings does not fit the row in Russian.
+            let title = model.permission.canAsk ? loc("Allow…") : loc("Open Settings")
             SettingsButton(title, kind: .primary, action: open)
         case .notNeeded:
             // Nothing uses it yet, but it can be allowed ahead of time.
-            SettingsButton(model.permission.canAsk ? loc("Allow…") : loc("Open System Settings"), action: open)
+            SettingsButton(model.permission.canAsk ? loc("Allow…") : loc("Open Settings"), action: open)
         }
     }
 

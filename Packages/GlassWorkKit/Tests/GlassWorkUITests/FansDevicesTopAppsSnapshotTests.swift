@@ -65,6 +65,18 @@ struct FansDevicesTopAppsSnapshotTests {
         render(.topApps, snapshot, name: "top-apps-memory", sizes: [.medium, .large])
     }
 
+    /// The note in the header is longer when processes are listed on their own, and it must fit whole.
+    @Test(arguments: ["en", "ru"])
+    func topAppsExtraLargeWithIndividualProcesses(language: String) {
+        var snapshot = apps
+        snapshot.processes = snapshot.apps ?? []
+        snapshot.topAppsOptions = TopAppsOptions(ranking: .cpu)
+        snapshot.topAppsOptions?.usesProcesses = true
+        AppLocalization.$override.withValue(language == "ru" ? .russian : .english) {
+            render(.topApps, snapshot, name: "top-apps-processes-\(language)", sizes: [.extraLarge])
+        }
+    }
+
     @Test func topAppsByCPUWithAChosenCount() {
         var snapshot = apps
         snapshot.topAppsOptions = TopAppsOptions(ranking: .cpu, count: 3)
