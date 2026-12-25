@@ -8,10 +8,7 @@ import Testing
 struct AssetCatalogTests {
     /// Exported from the design and drawn nowhere yet. Using one of them, or removing it, fails the test below,
     /// so this list cannot go stale.
-    private static let knownOrphans: Set<String> = [
-        "MainSearch", "MenuBarToggleOff", "MenuBarToggleOffLight", "MenuBarToggleOn", "SettingsChevronUpDown",
-        "StatusFailLarge",
-    ]
+    private static let knownOrphans: Set<String> = []
 
     /// Names that are put together at run time.
     private static var computedNames: Set<String> {
