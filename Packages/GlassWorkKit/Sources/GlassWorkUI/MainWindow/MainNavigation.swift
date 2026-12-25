@@ -160,7 +160,7 @@ public final class MainNavigation {
     /// Called after every move.
     @ObservationIgnored public var onChange: (() -> Void)?
 
-    public init(start: MainRoute = MainRoute(section: .apps)) {
+    public init(start: MainRoute = MainRoute(section: .overview)) {
         history = RouteHistory(start: start.availableRoute)
     }
 

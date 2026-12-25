@@ -187,7 +187,7 @@ public extension ModuleOptionSpec {
                 .overview, Key.overviewClick, "Clicking opens", "По клику открывать",
                 .choice([
                     OptionChoice(OverviewClick.panel.rawValue, "Overview panel"),
-                    OptionChoice(OverviewClick.hub.rawValue, "Hub"),
+                    OptionChoice(OverviewClick.hub.rawValue, "GlassWork list"),
                 ]),
                 fallback: OverviewClick.panel.rawValue
             ),

@@ -257,7 +257,7 @@ public enum SettingsIndex {
                     keywords: [module?.english, module?.russian].compactMap(\.self) + choices
                 ),
                 destination: spec.module.map(SettingsDestination.module) ?? .menuBar,
-                path: ["Menu Bar", module?.english ?? "Hub"]
+                path: ["Menu Bar", module?.english ?? "GlassWork list"]
             )
         }
     }
