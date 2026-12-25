@@ -1,7 +1,7 @@
 import Foundation
 
-/// Which accessories count towards the Device Batteries figure. Devices are left out by name, so one that
-/// has not been seen yet is included, and the default is every device.
+/// Accessory selection shared by every display. Stable IDs and legacy names can both exclude a device;
+/// a device that has not been seen yet is included.
 public struct DeviceSelection: Sendable, Equatable {
     /// Names the user unticked.
     public private(set) var excluded: Set<String>
@@ -18,7 +18,7 @@ public struct DeviceSelection: Sendable, Equatable {
     }
 
     public func filter(_ devices: [DeviceBattery]) -> [DeviceBattery] {
-        devices.filter { includes($0.name) }
+        devices.filter { includes($0.name) && includes($0.id) }
     }
 
     /// The stored `excludedDevices` value after one device is ticked or unticked.

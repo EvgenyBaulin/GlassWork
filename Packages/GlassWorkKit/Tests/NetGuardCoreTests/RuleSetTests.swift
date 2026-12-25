@@ -179,7 +179,6 @@ struct RegexSafetyTests {
             String(repeating: "a", count: 252) + "c", String(repeating: "1.", count: 126) + "x",
             String(repeating: "a.", count: 126) + "x", String(repeating: "ad.", count: 84) + "x",
         ]
-        let clock = ContinuousClock()
         let shapes = [
             "^a*a*b$", "^(a+)?b$", "a*b", "^.*.*x$", "^(a|aa)?a*c$", String(repeating: "(a|a)", count: 4) + "b",
         ]
@@ -187,9 +186,8 @@ struct RegexSafetyTests {
             #expect(RegexSafety.isSafe(pattern), "\(pattern)")
             let rules = RuleSet.parse("regexp:\(pattern)").rules
             for host in hosts {
-                let start = clock.now
-                _ = rules.match(host)
-                #expect(clock.now - start < .milliseconds(100), "\(pattern) on \(host.prefix(4))")
+                let cost = threadCPUTime { _ = rules.match(host) }
+                #expect(cost < .milliseconds(100), "\(pattern) on \(host.prefix(4))")
             }
         }
     }
@@ -374,11 +372,8 @@ struct RegexBudgetTests {
         let fit = try Self.fit
         let parsed = RuleSet.parse((0 ..< fit).map { "regexp:" + Self.heavy($0 % 10) }.joined(separator: "\n"))
         #expect(parsed.issues.isEmpty)
-        let clock = ContinuousClock()
         for host in [String(repeating: "a", count: 252) + "c", String(repeating: "a.", count: 126) + "x"] {
-            let start = clock.now
-            _ = parsed.rules.match(host)
-            #expect(clock.now - start < .milliseconds(100))
+            #expect(threadCPUTime { _ = parsed.rules.match(host) } < .milliseconds(100))
         }
     }
 }

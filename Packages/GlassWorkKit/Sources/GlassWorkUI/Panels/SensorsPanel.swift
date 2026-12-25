@@ -33,6 +33,7 @@ struct SensorsPanel: View {
             tracker: monitor.sensorTracks,
             groups: SensorGroupOptions(options: options).shownGroups,
             showsKeys: options.flag(ItemOption.showsSensorKeys, default: true),
+            display: HardwareDisplayOptions(options: options),
             range: range,
             setRange: { range = $0 }
         )
@@ -55,6 +56,7 @@ struct SensorsPanelContent: View {
     let groups: [SensorGroup]
     /// Off, rows read "Sensor 1, 2…" within their group instead of the raw SMC key.
     var showsKeys = true
+    var display = HardwareDisplayOptions()
     /// Starts a sparkline as if the cursor were on its newest point, for tests of the hover state.
     var hoveredKey: String?
     /// Starts an average tile (by its title) as if the cursor were on it, for tests of the hover state.
@@ -75,7 +77,10 @@ struct SensorsPanelContent: View {
             if let sample, !sample.readings.isEmpty {
                 searchField
                 averages(sample)
-                RangePicker(range: Binding(get: { range }, set: setRange))
+                if display.showsHistory, display.period == nil { RangePicker(range: Binding(
+                    get: { range },
+                    set: setRange
+                )) }
                 VStack(alignment: .leading, spacing: 0) {
                     columnHeader.frame(height: 20, alignment: .top)
                     ScrollView {
@@ -172,7 +177,8 @@ struct SensorsPanelContent: View {
     }
 
     private var rangeTitle: String {
-        switch range {
+        if let period = display.period { return loc("Last \(Int(period / 60)) min") }
+        return switch range {
         case .minute: loc("1 MIN")
         case .hour: loc("1 H")
         case .day: loc("24 H")
@@ -219,7 +225,10 @@ struct SensorsPanelContent: View {
             title: title,
             isKey: showsKeys,
             tint: tint,
-            points: tracker.track(for: reading.key)?.points(in: range, now: now) ?? [],
+            points: display.history(
+                tracker.track(for: reading.key)?.points(in: display.period == nil ? range : .hour, now: now),
+                at: now
+            ) ?? [],
             track: tracker.track(for: reading.key),
             hovered: hoveredKey == reading.key
         )

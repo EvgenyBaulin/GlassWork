@@ -8,7 +8,8 @@ import Testing
 struct WidgetSettingsRouteTests {
     @Test func everyRouteLeadsSomewhere() {
         #expect(WidgetKind.weather.featurePageModule == nil)
-        #expect(WidgetKind.fans.featurePageModule == .fans)
+        #expect(WidgetKind.fans.featurePageModule == nil)
+        #expect(WidgetKind.uptime.featurePageModule == .uptime)
         #expect(WidgetKind.github.featurePageModule == nil)
         for kind in WidgetKind.allCases where kind.sharedSettingsModule != nil {
             #expect(SharedDataSettings.modules.contains(kind.sharedSettingsModule ?? .overview))

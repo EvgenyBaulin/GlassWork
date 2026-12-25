@@ -284,18 +284,17 @@ struct ListRulesInSnapshotTests {
 
     @Test func matchingStaysFastWithTensOfThousandsOfRules() {
         let lines = (0 ..< 60000).map { "domain:site\($0).example\($0 % 97).com" }
-        let parseStart = ContinuousClock.now
-        let set = RuleSet.parse(lines.joined(separator: "\n")).rules
-        let parseTime = ContinuousClock.now - parseStart
+        var set = RuleSet.parse("").rules
+        let parseTime = threadCPUTime { set = RuleSet.parse(lines.joined(separator: "\n")).rules }
         #expect(set.count == 60000)
 
-        let start = ContinuousClock.now
         var hits = 0
-        for index in 0 ..< 20000 {
-            if set.match("cdn.site\(index * 3).example\((index * 3) % 97).com") != nil { hits += 1 }
-            if set.match("nothing\(index).other.org") != nil { hits += 1 }
+        let elapsed = threadCPUTime {
+            for index in 0 ..< 20000 {
+                if set.match("cdn.site\(index * 3).example\((index * 3) % 97).com") != nil { hits += 1 }
+                if set.match("nothing\(index).other.org") != nil { hits += 1 }
+            }
         }
-        let elapsed = ContinuousClock.now - start
         #expect(hits == 20000)
         // 40,000 lookups; a linear scan of 60,000 rules would take minutes.
         #expect(elapsed < .seconds(2))

@@ -8,6 +8,7 @@ public struct IslandInput: Sendable, Equatable {
     public var processes: [ProcessUsage] = []
     public var volumes: [DiskVolume] = []
     public var alerts = AlertSettings()
+    public var hardwareOptions: [String: [String: String]] = [:]
     /// No shared disk alert threshold exists. Decimal bytes match Finder's capacity units.
     public var lowSpaceBytes: UInt64 = 10_000_000_000
     public var wifi: WiFiReading?
@@ -73,7 +74,11 @@ public struct IslandInput: Sendable, Equatable {
         calendarEvents = monitor.agenda.events
         timers = monitor.everyday.data.timers
         sensors = monitor.sensors
-        processes = monitor.processes
+        processes = TopAppsOptions(options: monitor.hardwareOptions[ModuleID.cpu.rawValue] ?? [:]).project(
+            monitor.processes,
+            cores: monitor.cpuInfo.performanceCores + monitor.cpuInfo.efficiencyCores,
+            limit: 128
+        )
         volumes = monitor.volumes
         self.alerts = alerts
         wifi = monitor.developer.wifi
@@ -85,6 +90,7 @@ public struct IslandInput: Sendable, Equatable {
         pingHost = monitor.developer.options.pingHost
         docker = monitor.developer.docker
         devServers = monitor.developer.devServers
+        hardwareOptions = monitor.hardwareOptions
         battery = monitor.battery
         cpu = monitor.cpu
         memory = monitor.memory
@@ -100,7 +106,7 @@ public struct IslandInput: Sendable, Equatable {
         outputDevice = monitor.nowPlaying.outputDevice
         nowPlayingOptions = monitor.nowPlaying.options
         clipboardEntry = monitor.clipboard.history.entries.first
-        deviceBatteries = monitor.deviceBatteries
+        deviceBatteries = monitor.displayedDevices
         rain = monitor.weather.isActive ? IslandRain.reading(from: monitor.weather.primaryReport, now: Date()) : nil
         rain?.weatherOptions = monitor.weather.settings.options
         clipboardImageURL = clipboardEntry.flatMap { monitor.clipboard.imageURL(for: $0) }

@@ -1,13 +1,13 @@
 import GlassWorkCore
 import SwiftUI
 
-/// Shared feature settings from the gallery and Dock.
+/// One settings sheet for module options, gallery details and Dock cards.
 struct SharedDataSettings: View {
     /// The features this sheet has a section for.
-    static let modules: Set<ModuleID> = [
+    static let modules: Set<ModuleID> = HardwareDisplayOptions.modules.union([
         .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake, .aiUsage,
         .git, .docker, .devServers, .github, .simulators,
-    ]
+    ])
 
     let module: ModuleID
     let store: SettingsStore
@@ -23,7 +23,14 @@ struct SharedDataSettings: View {
         VStack(spacing: 0) {
             SettingsPageScroll {
                 Text(module.title).font(.title2.weight(.semibold))
-                if module == .aiUsage {
+                if HardwareDisplayOptions.modules.contains(module) {
+                    HardwareSettingsSection(
+                        module: module,
+                        store: store,
+                        sensors: snapshot?.instanceData?.hardware?.sensors ?? snapshot?.sensors,
+                        devices: snapshot?.instanceData?.hardware?.devices ?? snapshot?.devices ?? []
+                    )
+                } else if module == .aiUsage {
                     AIUsageSettingsSection(store: store, reading: snapshot?.aiUsage)
                 } else if DeveloperSettingsSection.modules.contains(module) {
                     DeveloperSettingsSection(module: module, store: store, snapshot: snapshot)

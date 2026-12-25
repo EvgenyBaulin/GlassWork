@@ -9,7 +9,8 @@ struct OverviewPanel: View {
             cpu: monitor.cpu,
             memory: monitor.memory,
             disk: monitor.volumes.first,
-            processes: monitor.processes
+            processes: monitor.processes,
+            gpu: monitor.gpus.first
         )
     }
 }
@@ -20,6 +21,7 @@ struct OverviewPanelContent: View {
     let memory: MemorySample?
     let disk: DiskVolume?
     let processes: [ProcessUsage]
+    var gpu: GPUSample?
     @Environment(\.panelActions) private var actions
 
     var body: some View {
@@ -30,19 +32,29 @@ struct OverviewPanelContent: View {
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {
             HStack(alignment: .top, spacing: 0) {
-                ring(
+                if actions.moduleOptions(.overview).flag(ItemOption.showsCPU, default: true) { ring(
                     cpu?.total,
                     Palette.blue,
                     loc("CPU"),
                     cpu.map { loc("User \(Format.percent($0.user)) · Sys \(Format.percent($0.system))") }
                 )
-                ring(memory?.usedShare, Palette.green, loc("Memory"), memory.map(MemoryText.usedOfTotal))
-                ring(
+                }
+                if actions.moduleOptions(.overview).flag(ItemOption.showsMemory, default: true) { ring(
+                    memory?.usedShare,
+                    Palette.green,
+                    loc("Memory"),
+                    memory.map(MemoryText.usedOfTotal)
+                ) }
+                if actions.moduleOptions(.overview).flag(ItemOption.showsDisk, default: true) { ring(
                     disk.map { 1 - $0.freeShare },
                     Palette.cyan,
                     loc("Disk"),
                     disk.map { loc("\(DiskText.size(Double($0.free))) free") }
                 )
+                }
+                if actions.moduleOptions(.overview)[ItemOption.showsGPU] == "true" {
+                    ring(gpu?.utilization, Palette.purple, loc("GPU"), gpu?.name)
+                }
             }
             .padding(.bottom, 2)
             Divider()
