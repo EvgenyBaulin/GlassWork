@@ -19,6 +19,8 @@ public struct DockFirstRunView: View {
     @State private var step: DockFirstRunStep
     @State private var chosen: String?
     @State private var trusted: Bool
+    /// System Settings was opened from here; only then is there something to wait for.
+    @State private var isWaiting: Bool
 
     /// - Parameters:
     ///   - presets: The presets to choose from. With none, there is no preset step.
@@ -30,6 +32,7 @@ public struct DockFirstRunView: View {
         isTrusted: @escaping () -> Bool = { AXIsProcessTrusted() },
         openAccessibilitySettings: @escaping () -> Void = DockFirstRunView.openSystemSettings,
         startingAt step: DockFirstRunStep = .intro,
+        waiting: Bool = false,
         proceed: @escaping () -> Void,
         applyPreset: @escaping (DockPreset) -> Void = { _ in },
         cancel: @escaping () -> Void
@@ -42,6 +45,7 @@ public struct DockFirstRunView: View {
         self.cancel = cancel
         _step = State(initialValue: step)
         _trusted = State(initialValue: isTrusted())
+        _isWaiting = State(initialValue: waiting)
     }
 
     public nonisolated static func openSystemSettings() {
@@ -153,14 +157,17 @@ private extension DockFirstRunView {
                 if trusted {
                     Label(loc("Accessibility is on"), systemImage: "checkmark")
                         .foregroundStyle(Palette.green)
-                } else {
+                } else if isWaiting {
                     ProgressView().controlSize(.small)
                     Text(loc("Waiting for permission…")).foregroundStyle(.secondary)
                 }
             }
             .font(.system(size: 13))
             HStack(spacing: 12) {
-                Button(loc("Not now"), action: cancel).keyboardShortcut(.cancelAction)
+                // Without the permission, two ways on are enough; Esc still closes the sheet.
+                if trusted {
+                    Button(loc("Not now"), action: cancel).keyboardShortcut(.cancelAction)
+                }
                 Spacer()
                 if trusted {
                     Button(loc("Continue"), action: advance)
@@ -168,10 +175,20 @@ private extension DockFirstRunView {
                         .buttonStyle(.borderedProminent)
                 } else {
                     Button(loc("Continue without it"), action: advance)
-                    // The shorter words: the longer ones do not fit beside the two other buttons in Russian.
-                    Button(loc("Open Settings"), action: openAccessibilitySettings)
-                        .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
+                    Button(loc("Open Settings")) {
+                        isWaiting = true
+                        openAccessibilitySettings()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .background {
+                if !trusted {
+                    Button(loc("Not now"), action: cancel)
+                        .keyboardShortcut(.cancelAction)
+                        .opacity(0)
+                        .accessibilityHidden(true)
                 }
             }
             if !trusted {
@@ -205,7 +222,7 @@ private extension DockFirstRunView {
             VStack(spacing: 6) {
                 presetRow(id: nil, title: loc("No Preset"))
                 ForEach(presets) { preset in
-                    presetRow(id: preset.id, title: preset.title)
+                    presetRow(id: preset.id, title: preset.title, summary: preset.summary)
                 }
             }
             HStack(spacing: 12) {
@@ -218,12 +235,17 @@ private extension DockFirstRunView {
         }
     }
 
-    func presetRow(id: String?, title: String) -> some View {
+    func presetRow(id: String?, title: String, summary: String? = nil) -> some View {
         Button {
             chosen = id
         } label: {
             HStack {
-                Text(title).font(.system(size: 13))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(size: 13))
+                    if let summary {
+                        Text(summary).font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 if chosen == id {
                     Image(systemName: "checkmark").foregroundStyle(Palette.purple)

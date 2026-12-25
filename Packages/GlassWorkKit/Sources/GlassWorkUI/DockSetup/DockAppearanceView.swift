@@ -140,7 +140,18 @@ private struct DockPresetTile: View {
                 Text(preset.title)
                     .font(.system(size: 11.5, weight: isActive ? .semibold : .regular))
                     .foregroundStyle(isActive ? Color.primary : Color.primary.opacity(0.75))
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .padding(.horizontal, 3)
+                if let summary = preset.summary {
+                    Text(summary)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color.primary.opacity(0.55))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 3)
+                }
             }
             .contentShape(.rect)
         }
