@@ -55,8 +55,10 @@ extension ItemContent {
         case .sensors: "54°"
         case .weather: "12°"
         case .fans: loc("\(Format.rpm(1850)) rpm")
-        case .calendar: isTile ? loc("\(25) min") : loc("in \(span(25 * 60)) · \(loc("gallery.event"))")
-        case .nowPlaying: isTile ? "1:24" : loc("gallery.song")
+        case .calendar where isTile: loc("\(25) min")
+        case .calendar: loc("in \(span(25 * 60)) · \(loc("gallery.event"))")
+        case .nowPlaying where isTile: "1:24"
+        case .nowPlaying: loc("gallery.song")
         case .worldClocks: "14:30"
         case .timers: "4:12"
         case .countdown: loc("\(12) d")
