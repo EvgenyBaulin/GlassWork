@@ -38,7 +38,7 @@ struct WorldClockSettingsContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 flag(loc("Show city labels"), key: "clockShowLabels")
                 SettingsDivider()
@@ -51,7 +51,7 @@ struct WorldClockSettingsContent: View {
             SettingsGroup(loc("Source")) {
                 SettingsRow(loc("Main clock city")) {
                     SettingsPopUp(
-                        [("", loc("Local"))] + cities.map { ($0.id, options.label(for: $0)) },
+                        [("", loc("Your city"))] + cities.map { ($0.id, options.label(for: $0)) },
                         selection: Binding(
                             get: { cities.contains { $0.id == options.primaryCityID } ? options.primaryCityID : "" },
                             set: { values["clockPrimaryCity"] = $0 }
@@ -65,7 +65,7 @@ struct WorldClockSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                TextField(loc("Add a city"), text: $query)
+                TextField(loc("Add a city"), text: $query, prompt: Text(loc("For example, London")))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(loc("Add a city"))
                     .padding(.vertical, 6)
@@ -111,18 +111,13 @@ struct WorldClockSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show two cities in the menu bar"), key: ItemOption.showsTwoCities, fallback: false)
             }
-            SettingsCard {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingsRow(loc("Working day starts")) { hourPicker("clockWorkStart", fallback: 9) }
-                        SettingsRow(loc("Working day ends")) { hourPicker("clockWorkEnd", fallback: 18) }
-                        SettingsNote(loc("Working hours follow each city's local time and daylight saving time."))
-                        SettingsNote(loc("System widgets may update seconds less often."))
-                        Button(loc("Restore clock defaults")) { values = WorldClockOptions.resetting(values) }
-                            .padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 8)
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                SettingsRow(loc("Working day starts")) { hourPicker("clockWorkStart", fallback: 9) }
+                SettingsRow(loc("Working day ends")) { hourPicker("clockWorkEnd", fallback: 18) }
+                SettingsNote(loc("Working hours follow each city's local time and daylight saving time."))
+                SettingsNote(loc("System widgets may update seconds less often."))
+                Button(loc("Restore clock defaults")) { values = WorldClockOptions.resetting(values) }
+                    .padding(.bottom, 8)
             }
         }
     }

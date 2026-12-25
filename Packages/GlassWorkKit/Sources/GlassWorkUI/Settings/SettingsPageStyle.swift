@@ -54,14 +54,20 @@ public struct SettingsGroup<Content: View>: View {
         self.content = content()
     }
 
+    @Environment(\.settingsUsesFormSections) private var usesFormSections
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(PageStyle.sectionTitle)
-                .padding(.leading, 10)
-                .padding(.bottom, 6)
-            SettingsCard { content }
+        if usesFormSections {
+            Section(title) { content }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PageStyle.sectionTitle)
+                    .padding(.leading, 10)
+                    .padding(.bottom, 6)
+                SettingsCard { content }
+            }
         }
     }
 }
@@ -74,16 +80,79 @@ public struct SettingsCard<Content: View>: View {
         self.content = content()
     }
 
+    @Environment(\.settingsUsesFormSections) private var usesFormSections
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            content
+        if usesFormSections {
+            Section { content }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                content
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(PageStyle.cardFill, in: .rect(cornerRadius: PageStyle.cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: PageStyle.cornerRadius)
+                    .strokeBorder(PageStyle.cardBorder, lineWidth: 0.5)
+            }
         }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PageStyle.cardFill, in: .rect(cornerRadius: PageStyle.cornerRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: PageStyle.cornerRadius)
-                .strokeBorder(PageStyle.cardBorder, lineWidth: 0.5)
+    }
+}
+
+extension EnvironmentValues {
+    /// Set on the grouped form of a module page, so shared cards draw as the form's own sections, not inside one.
+    @Entry var settingsUsesFormSections = false
+}
+
+public extension View {
+    /// Gives a module page one layout: every card of the shared sections becomes a section of the form.
+    func settingsSectionsInForm() -> some View {
+        environment(\.settingsUsesFormSections, true)
+    }
+}
+
+/// Stacks a page's cards. Inside a grouped form it steps aside, so that each card is a section of its own.
+struct SettingsStack<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.settingsUsesFormSections) private var usesFormSections
+
+    var body: some View {
+        if usesFormSections {
+            content
+        } else {
+            VStack(alignment: .leading, spacing: 14) { content }
+        }
+    }
+}
+
+/// The one "advanced" row of a module page: the same words wherever rare settings fold away.
+struct AdvancedLabel: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(loc("Advanced")).font(.system(size: 13, weight: .semibold))
+            Text(loc("rarely needed settings"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A card that holds nothing but the advanced row and what it unfolds.
+struct AdvancedSettings<Content: View>: View {
+    @Binding var isExpanded: Bool
+    @ViewBuilder let content: Content
+    @Environment(\.settingsUsesFormSections) private var usesFormSections
+
+    var body: some View {
+        SettingsCard {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                VStack(alignment: .leading, spacing: 0) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                AdvancedLabel()
+            }
+            .padding(.vertical, usesFormSections ? 0 : 8)
         }
     }
 }
@@ -110,8 +179,11 @@ public struct SettingsNote: View {
 public struct SettingsDivider: View {
     public init() {}
 
+    @Environment(\.settingsUsesFormSections) private var usesFormSections
+
     public var body: some View {
-        Divider()
+        // A form draws its own separators, and a divider there would be a row.
+        if !usesFormSections { Divider() }
     }
 }
 

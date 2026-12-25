@@ -54,7 +54,7 @@ extension SettingsIndex {
             ["clocks.date", "Show date", "Показывать дату"],
             ["clocks.offset", "Show time difference", "Показывать разницу во времени"],
             ["clocks.workingHours", "Show working hours", "Показывать рабочие часы"],
-            ["clocks.primary", "Main clock city", "Город основных часов"],
+            ["clocks.primary", "Main clock city", "Основные часы"],
             ["clocks.search", "Add a city", "Добавить город"],
             ["clocks.format", "Clock format", "Формат часов"],
             ["clocks.seconds", "Seconds", "Секунды"],

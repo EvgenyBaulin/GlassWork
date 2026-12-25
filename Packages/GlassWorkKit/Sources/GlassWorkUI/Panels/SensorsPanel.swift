@@ -4,8 +4,8 @@ import SwiftUI
 public extension SensorGroup {
     var title: String {
         switch self {
-        case .cpuPerformance: loc("CPU · Performance")
-        case .cpuEfficiency: loc("CPU · Efficiency")
+        case .cpuPerformance: loc("CPU: fast cores")
+        case .cpuEfficiency: loc("CPU: efficient cores")
         case .gpu: loc("GPU")
         case .soc: loc("SoC and memory")
         case .battery: loc("Battery")

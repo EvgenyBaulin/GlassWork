@@ -128,7 +128,7 @@ public struct ItemContent {
     func format(_ value: Double) -> String {
         switch metric {
         case .cpu, .memory, .gpu: Format.percent(value)
-        case .download, .upload, .diskRead, .diskWrite: Format.rate(value)
+        case .download, .upload, .diskRead, .diskWrite: LocalizedFormat.rate(value)
         case .temperature: Format.temperature(value)
         default: "\(Int(value))"
         }

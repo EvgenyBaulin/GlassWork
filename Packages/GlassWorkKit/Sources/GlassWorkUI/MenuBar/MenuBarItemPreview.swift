@@ -8,6 +8,11 @@ extension ItemContent {
         var content = self
         // A hidden status item still needs a visible style picker.
         content.isHidden = false
+        // A dash teaches nothing: before the first reading the preview shows an example figure.
+        // Sensors write which reading it is before the dash.
+        if content.figure.hasSuffix("—"), let sample = Self.sampleFigure(module) {
+            content.figure = content.figure.replacing("—", with: sample)
+        }
         guard content.glyph == nil else { return content }
         let history = graphValues(monitor) ?? []
         if history.count > 1 {
@@ -18,6 +23,16 @@ extension ItemContent {
             content.values = samples.map { range.lowerBound + $0 * (range.upperBound - range.lowerBound) }
         }
         return content
+    }
+
+    private static func sampleFigure(_ module: ModuleID) -> String? {
+        switch module {
+        case .cpu, .memory, .gpu, .disk: "42%"
+        case .battery: "82%"
+        case .sensors: "54°"
+        case .weather: "12°"
+        default: nil
+        }
     }
 }
 

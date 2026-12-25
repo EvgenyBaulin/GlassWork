@@ -30,7 +30,7 @@ extension SettingsIndex {
             page(
                 "keepAwake.automatic",
                 "Turns on by itself",
-                "Включается сама",
+                "Включать автоматически",
                 .keepAwake,
                 ["Keep Awake"],
                 keywords: ["builds", "downloads", "agents", "apps", "сборка", "загрузки", "агенты", "приложения"]
@@ -455,8 +455,8 @@ extension SettingsIndex {
                 ["Window Tiles"]
             ),
             page(
-                "weather.location", "Use current location", "Использовать геопозицию",
-                .module(.weather), ["Menu Bar", "Weather"], keywords: ["GPS"]
+                "weather.location", "Find my city automatically", "Определять город автоматически",
+                .module(.weather), ["Menu Bar", "Weather"], keywords: ["GPS", "location", "геопозиция"]
             ),
             page(
                 "rates.mono", "One colour, no green and red", "Одним цветом, без зелёного и красного",
@@ -472,7 +472,7 @@ extension SettingsIndex {
             page(
                 "clipboard.paste",
                 "Paste on click",
-                "Вставлять по клику",
+                "Вставлять по нажатию",
                 .module(.clipboard),
                 ["Menu Bar", "Clipboard"]
             ),
@@ -501,7 +501,14 @@ extension SettingsIndex {
                 .module(.nowPlaying),
                 ["Menu Bar", "Now Playing"]
             ),
-            page("ping.host", "Host", "Сервер", .module(.ping), ["Menu Bar", "Ping"], keywords: ["сервер"]),
+            page(
+                "ping.host",
+                "Host",
+                "Сервер",
+                .module(.ping),
+                ["Menu Bar", "Internet response"],
+                keywords: ["сервер"]
+            ),
         ] + chargingPages
     }
 

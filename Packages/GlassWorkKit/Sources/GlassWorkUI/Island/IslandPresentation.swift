@@ -201,7 +201,8 @@ struct IslandPresentation {
             }
         case let .systemAlert(alert):
             [
-                alert.averageCPU.map { loc("CPU \(Format.temperature($0))") },
+                // The title already says the Mac is hot; naming the processor again wraps the line in Russian.
+                alert.averageCPU.map { Format.temperature($0) },
                 event.context.fanRPM.map { loc("fans \(Format.groupedRPM($0)) rpm") },
             ]
             .compactMap(\.self).joined(separator: " · ")

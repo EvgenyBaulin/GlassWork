@@ -62,7 +62,7 @@ public extension ModuleID {
         case .git: loc("Git")
         case .devServers: loc("Dev Servers")
         case .docker: loc("Docker")
-        case .ping: loc("Ping")
+        case .ping: loc("Internet response")
         case .vpn: loc("VPN")
         case .wifi: loc("Wi-Fi")
         case .worldClocks: loc("World Clocks")

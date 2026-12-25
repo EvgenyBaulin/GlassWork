@@ -21,6 +21,7 @@ struct AIUsageSettingsContent: View {
     @Binding var values: [String: String]
     var store: SettingsStore?
     var reading: AIUsageReading?
+    @State private var showsAdvanced = false
 
     private var order: [AITool] {
         let saved = AIUsagePresentation(options: values).order
@@ -28,7 +29,7 @@ struct AIUsageSettingsContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 SettingsRow(loc("Widget window")) {
                     SettingsPopUp(
@@ -89,7 +90,7 @@ struct AIUsageSettingsContent: View {
                     )
                 }
             }
-            SettingsGroup(loc("Advanced")) {
+            AdvancedSettings(isExpanded: $showsAdvanced) {
                 SettingsRow(loc("Warn at (share)")) {
                     SettingsPopUp(
                         stride(from: 50, through: 100, by: 5).map { (String($0), "\($0)%") },

@@ -40,7 +40,8 @@ public struct ModuleOptionRows: View {
         let main = rows.filter { !$0.isAdvanced }
         let advanced = rows.filter(\.isAdvanced)
         if !main.isEmpty {
-            Section(loc("Options")) {
+            // No heading: "Settings" on a settings page says nothing.
+            Section {
                 ForEach(main) { OptionRow(spec: $0, store: store) }
             }
         }
@@ -60,12 +61,7 @@ public struct ModuleOptionRows: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 8) {
-                        Text(loc("Advanced")).font(.system(size: 13, weight: .semibold))
-                        Text(loc("\(advanced.count) rarely needed options"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
+                    AdvancedLabel()
                 }
             }
         }

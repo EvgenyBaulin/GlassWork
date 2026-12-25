@@ -18,7 +18,7 @@ struct PingPanel: View {
         ) {
             VStack(alignment: .leading, spacing: 2) {
                 headline
-                Text(host).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                Text(loc("Server: \(host)")).font(.system(size: 11)).foregroundStyle(.secondary)
             }
             if isChangingHost {
                 PingHostField(host: host) { value in
@@ -53,6 +53,11 @@ struct PingPanel: View {
         .contentTransition(.numericText())
     }
 
+    /// Under a few milliseconds the rounded axis labels would repeat, so the scale does not go below 0 to 4 ms.
+    private var quietDomain: ClosedRange<Double>? {
+        (log.latency.map(\.value).max() ?? 0) < 4 ? 0 ... 4 : nil
+    }
+
     private var chart: some View {
         VStack(spacing: 4) {
             InteractiveChart(series: [
@@ -79,7 +84,7 @@ struct PingPanel: View {
                     isPlotted: false,
                     format: DeveloperText.milliseconds
                 ),
-            ], height: 56, initialHover: initialHover, axes: .values)
+            ], domain: quietDomain, height: 56, initialHover: initialHover, axes: .values)
             HStack {
                 Text(loc("30 min ago"))
                 Spacer()

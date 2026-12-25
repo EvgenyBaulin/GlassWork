@@ -29,7 +29,7 @@ struct WeatherSettingsContent: View {
     @State private var results: [WeatherPlace] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        SettingsStack {
             SettingsGroup(loc("What to show")) {
                 flag(loc("Feels like"), \.showsFeelsLike)
                 SettingsDivider()
@@ -46,7 +46,7 @@ struct WeatherSettingsContent: View {
                 count(loc("Days in the forecast"), selection: $settings.options.days, choices: [3, 5, 7])
             }
             SettingsGroup(loc("Source")) {
-                SettingsToggleRow(loc("Use current location"), isOn: $settings.useCurrentLocation)
+                SettingsToggleRow(loc("Find my city automatically"), isOn: $settings.useCurrentLocation)
                 if locationStatus == .denied {
                     SettingsRow(
                         loc("Location access is off"),
@@ -117,22 +117,17 @@ struct WeatherSettingsContent: View {
                     ))
                 }
             }
-            SettingsCard {
-                DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingsRow(loc("Refresh every")) {
-                            Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
-                                ForEach(WeatherSettings.refreshChoices, id: \.self) {
-                                    Text(loc("\($0) minutes")).tag($0)
-                                }
-                            }.labelsHidden().fixedSize()
+            AdvancedSettings(isExpanded: $showsAdvanced) {
+                SettingsRow(loc("Refresh every")) {
+                    Picker(loc("Refresh every"), selection: $settings.refreshMinutes) {
+                        ForEach(WeatherSettings.refreshChoices, id: \.self) {
+                            Text(loc("\($0) minutes")).tag($0)
                         }
-                        SettingsNote(loc("Your location is used only to ask Open-Meteo for the forecast."))
-                        Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
-                            .padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 8)
+                    }.labelsHidden().fixedSize()
+                }
+                SettingsNote(loc("Your location is used only to ask Open-Meteo for the forecast."))
+                Button(loc("Restore weather appearance")) { settings.options = WeatherOptions() }
+                    .padding(.bottom, 8)
             }
         }
     }
