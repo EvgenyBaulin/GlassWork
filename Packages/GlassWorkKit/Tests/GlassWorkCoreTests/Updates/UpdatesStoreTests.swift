@@ -41,6 +41,33 @@ private actor UpdateBarrier {
     }
 }
 
+/// A process that ignores cancellation and runs until the test releases it.
+private actor UpdateHeldRunner: ProcessRunning {
+    private(set) var started = false
+    private(set) var finished = false
+    private var released = false
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    func run(_: String, arguments _: [String], timeout _: TimeInterval) async throws -> ProcessOutput {
+        started = true
+        // Only reached when the store waits for the process: end the test with a failure instead of a hang.
+        let safety = Task {
+            try await Task.sleep(for: .seconds(300))
+            release()
+        }
+        if !released { await withCheckedContinuation { continuation = $0 } }
+        safety.cancel()
+        finished = true
+        return ProcessOutput(status: 0, stdout: "", stderr: "")
+    }
+
+    func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
+    }
+}
+
 private func updateIsOnMainThread() -> Bool { Thread.isMainThread }
 
 @MainActor
@@ -92,18 +119,26 @@ struct UpdatesStoreTests {
     }
 
     @Test func deadlineDoesNotWaitForAnUncooperativeProcess() async {
-        // The process takes far longer than any plausible scheduling delay on a busy test machine, so the
-        // bound below only fails if the store really waited for it.
-        let runner = UpdateTestRunner(delay: 30)
-        let commands = await runner.commands(installed: ["npm"])
-        let source = UpdateTestSource(id: .npm, timeout: 0.01) { try await NPMUpdateSource(commands: commands).check() }
-        let store = UpdatesStore(sources: [source, UpdateTestSource(id: .gems) { [] }])
-        let start = ContinuousClock.now
-        await store.check()
-        #expect(start.duration(to: .now) < .seconds(15))
-        #expect(store.errorsBySource[.npm] != nil)
-        #expect(store.errorsBySource[.gems] == nil)
-        #expect(!store.isChecking)
+        // No wall-clock bound: a loaded runner delays the store's resumption by many seconds. Instead the process
+        // stays running until the test releases it, so a store that waited for it would see it finished.
+        // A short deadline can expire before a starved worker even starts the process, so it is raised until it has.
+        for timeout in [0.01, 1, 10, 60] {
+            let runner = UpdateHeldRunner()
+            let commands = UpdateCommandReader(runner: runner, timeout: 600, resolve: { $0 })
+            let source = UpdateTestSource(id: .npm, timeout: timeout) {
+                try await NPMUpdateSource(commands: commands).check()
+            }
+            let store = UpdatesStore(sources: [source, UpdateTestSource(id: .gems) { [] }])
+            await store.check()
+            let started = await runner.started
+            #expect(await !runner.finished)
+            #expect(store.errorsBySource[.npm] != nil)
+            #expect(store.errorsBySource[.gems] == nil)
+            #expect(!store.isChecking)
+            await runner.release()
+            if started { return }
+        }
+        Issue.record("The process never started before the deadline")
     }
 
     @Test func sixHourHookCanBePausedAndManualCheckStillRuns() async {

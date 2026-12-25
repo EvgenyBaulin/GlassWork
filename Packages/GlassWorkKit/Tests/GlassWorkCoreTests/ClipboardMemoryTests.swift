@@ -121,16 +121,16 @@ struct ClipboardSummaryTests {
         #expect(store.history.matching("zebrafish", kind: nil).isEmpty)
 
         let search = ClipboardSearch()
-        let clock = ContinuousClock()
-        let elapsed = await clock.measure {
-            await search.update(
-                history: store.history,
-                request: ClipboardSearchRequest(query: "ZEBRAFISH", kind: nil, revision: 1),
-                payloads: store.payloadMatcher
-            )
-        }
-        print("full-text search over 500 payloads of about 20 KB: \(elapsed)")
+        await search.update(
+            history: store.history,
+            request: ClipboardSearchRequest(query: "ZEBRAFISH", kind: nil, revision: 1),
+            payloads: store.payloadMatcher
+        )
         #expect(search.result.entries.map(\.id) == [full[321].id])
+
+        // The scan is the costly part; its CPU time does not grow with other suites running alongside.
+        let elapsed = await ClipboardDisk(folder: folder).costOfScan(ids: full.map(\.id), query: "zebrafish")
+        print("full-text search over 500 payloads of about 20 KB: \(elapsed) of CPU")
         #expect(elapsed < .seconds(5))
     }
 
@@ -348,4 +348,13 @@ private final class ReleaseCounter: Sendable {
     private let value = Mutex(0)
     func hit() { value.withLock { $0 += 1 } }
     var count: Int { value.withLock { $0 } }
+}
+
+private extension ClipboardDisk {
+    func costOfScan(ids: [UUID], query: String) -> Duration {
+        var found: Set<UUID> = []
+        let cost = threadCPUTime { found = payloadMatches(ids: ids, query: query) }
+        #expect(found.count == 1)
+        return cost
+    }
 }
