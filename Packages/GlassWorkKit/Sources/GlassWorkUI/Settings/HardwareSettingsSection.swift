@@ -188,7 +188,9 @@ public struct HardwareSettingsSection: View {
                     set: { shown in store.update { settings in
                         settings.update(module) { SensorGroupOptions.set(group, isShown: shown, in: &$0.options) }
                     } }
-                )).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                )).labelsHidden().toggleStyle(.switch)
+                    // Same size as the form's own switches; the card sheet keeps its larger ones.
+                    .controlSize(layout == .cards ? .small : .mini)
             }
         }
     }
