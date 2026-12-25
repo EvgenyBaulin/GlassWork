@@ -168,7 +168,8 @@ private extension DockFirstRunView {
                         .buttonStyle(.borderedProminent)
                 } else {
                     Button(loc("Continue without it"), action: advance)
-                    Button(loc("Open Accessibility Settings"), action: openAccessibilitySettings)
+                    // The shorter words: the longer ones do not fit beside the two other buttons in Russian.
+                    Button(loc("Open Settings"), action: openAccessibilitySettings)
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
                 }

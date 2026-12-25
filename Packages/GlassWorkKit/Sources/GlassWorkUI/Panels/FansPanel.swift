@@ -156,6 +156,8 @@ struct FansPanelContent: View {
                         .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.75))
                         .lineLimit(1)
+                        // A long name takes the room it needs, and the short ones give it up.
+                        .fixedSize()
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                         .background(
