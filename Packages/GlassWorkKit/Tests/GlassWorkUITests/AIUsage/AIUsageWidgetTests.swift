@@ -171,7 +171,7 @@ struct AIUsageWidgetTests {
 
     /// Hovering a limit bar shows its breakdown through the shared tooltip. The small widget's bar sits near its
     /// bottom edge and the tooltip hangs below the cursor, so the small one is drawn on a taller canvas.
-    @Test(arguments: [WidgetSize.small, .large], [true, false])
+    @Test(arguments: WidgetSize.allCases, [true, false])
     func hoveringALimitBar(size: WidgetSize, dark: Bool) {
         let widget = AIUsageWidget(
             context: context(size, sample),
@@ -183,7 +183,7 @@ struct AIUsageWidgetTests {
                 height: size == .small ? 138 : nil,
                 alignment: .topLeading
             ),
-            size: .large,
+            size: size == .small ? .large : size,
             dark: dark,
             named: "hover-\(size.rawValue)-\(dark ? "dark" : "light")"
         )
