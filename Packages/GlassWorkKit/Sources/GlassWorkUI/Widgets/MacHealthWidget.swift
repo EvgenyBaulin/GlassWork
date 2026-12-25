@@ -257,7 +257,7 @@ struct MacHealthWidget: View {
                 Text(words.name).font(.system(size: titleSize, weight: titleSize == 13 ? .medium : .semibold))
                     .lineLimit(1)
                 Text(words.detail).font(.system(size: detailSize)).foregroundStyle(.tertiary).lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.75)
             }
             .frame(width: indicatorX, alignment: .leading)
             HealthIndicator(check: check, dot: 8, barWidth: 48, barHeight: 4)
