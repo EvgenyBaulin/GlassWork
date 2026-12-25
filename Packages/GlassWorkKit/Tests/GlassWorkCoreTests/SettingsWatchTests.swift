@@ -273,6 +273,51 @@ struct SettingsWatchTests {
         #expect(loaded.rates.barPair == nil)
     }
 
+    @Test func aRemovedDictionaryEntryStaysRemovedAfterReloading() throws {
+        let file = file()
+        var settings = AppSettings()
+        settings.dock.cardOptions = ["cpu": DockCardOptions(), "memory": DockCardOptions()]
+        settings.rates.pairDecimals = ["EUR-USD": 2]
+        let display = DisplayInfo(id: 1, name: "Built-in", visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 900))
+        settings.detachedPanels.remember(.cpu, frame: display.visibleFrame, on: display, at: .distantPast)
+        try file.save(settings)
+
+        settings.dock.cardOptions["memory"] = nil
+        settings.rates.pairDecimals = [:]
+        settings.detachedPanels = DetachedPanelMemory()
+        try file.save(settings)
+
+        let loaded = try #require(try file.load())
+        #expect(loaded.dock.cardOptions.keys.sorted() == ["cpu"])
+        #expect(loaded.rates.pairDecimals.isEmpty)
+        #expect(loaded.detachedPanels.records.isEmpty)
+    }
+
+    @Test func unknownKeysSurviveInsideDictionaryValuesAndAtTheTop() throws {
+        let file = file()
+        var settings = AppSettings()
+        settings.dock.cardOptions = ["cpu": DockCardOptions()]
+        try file.save(settings)
+        var json = try object(at: file.url)
+        json["fromTheFuture"] = 1
+        var dock = try #require(json["dock"] as? [String: Any])
+        var cards = try #require(dock["cardOptions"] as? [String: [String: Any]])
+        cards["cpu"]?["extra"] = 3
+        dock["cardOptions"] = cards
+        json["dock"] = dock
+        try JSONSerialization.data(withJSONObject: json).write(to: file.url)
+
+        settings = try #require(try file.load())
+        settings.dock.cardOptions["cpu"]?.timerMinutes = 30
+        try file.save(settings)
+
+        let saved = try object(at: file.url)
+        let row = ((saved["dock"] as? [String: Any])?["cardOptions"] as? [String: [String: Any]])?["cpu"]
+        #expect(saved["fromTheFuture"] as? Int == 1)
+        #expect(row?["extra"] as? Int == 3)
+        #expect(row?["timerMinutes"] as? Int == 30)
+    }
+
     @Test func modulesOfANewerVersionSurviveSaving() throws {
         let file = file()
         try file.save(AppSettings())

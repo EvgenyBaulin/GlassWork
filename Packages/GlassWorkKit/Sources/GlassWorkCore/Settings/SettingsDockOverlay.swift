@@ -8,6 +8,10 @@ enum SettingsDockOverlay {
             // These are model-owned path keys. Retaining an old spelling would count its launches again.
             if key == "launchCounts" {
                 result[key] = value
+            } else if SettingsFile.entryMaps.contains(key), let inner = value as? [String: Any],
+                      let existing = old[key] as? [String: Any]
+            {
+                result[key] = SettingsFile.overlayEntries(inner, on: existing)
             } else if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
                 result[key] = overlay(inner, on: existing)
             } else if ["items", "apps", "folders", "presets", "schedule"].contains(key),

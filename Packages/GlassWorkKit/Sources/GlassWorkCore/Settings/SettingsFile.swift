@@ -51,12 +51,31 @@ public struct SettingsFile: Sendable {
         return object
     }
 
-    /// Recursively applies `new` over `old`; keys only present in `old` survive.
+    /// Dictionaries whose entries the model adds and removes. It reads every key, a newer version's included, so
+    /// an entry it no longer has was removed. Maps keyed by a kind or an option name are not listed: every known
+    /// key is always written there, and the others belong to a newer version.
+    static let entryMaps: Set = ["cardOptions", "records"]
+
+    /// The entries of `new` alone, each keeping the unknown keys inside its old value.
+    static func overlayEntries(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: new.map { key, value in
+            guard let inner = value as? [String: Any], let existing = old[key] as? [String: Any] else {
+                return (key, value)
+            }
+            return (key, overlay(inner, on: existing))
+        })
+    }
+
+    /// Recursively applies `new` over `old`; keys only present in `old` survive, except in `entryMaps`.
     static func overlay(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {
         var result = removingCleared(from: old, keeping: new)
         for (key, value) in new {
             if key == "pairDecimals" || (key == "options" && new["id"] is String) {
                 result[key] = value
+            } else if entryMaps.contains(key), let inner = value as? [String: Any],
+                      let existing = old[key] as? [String: Any]
+            {
+                result[key] = overlayEntries(inner, on: existing)
             } else if let inner = value as? [String: Any], let existing = old[key] as? [String: Any] {
                 result[key] = key == "dock"
                     ? SettingsDockOverlay.overlay(inner, on: existing) : overlay(inner, on: existing)
