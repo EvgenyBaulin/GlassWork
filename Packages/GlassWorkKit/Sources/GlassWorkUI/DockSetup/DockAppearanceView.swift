@@ -96,8 +96,8 @@ extension DockPosition {
     var shortTitle: String {
         switch self {
         case .bottom: loc("Bottom")
-        case .left: loc("Left")
-        case .right: loc("Right")
+        case .left: loc("On the left")
+        case .right: loc("On the right")
         }
     }
 }

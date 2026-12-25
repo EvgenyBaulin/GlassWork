@@ -5,13 +5,13 @@ import SwiftUI
 enum PageStyle {
     static let horizontalInset: CGFloat = 20
     static let cornerRadius: CGFloat = 10
-    /// The grouped card: white on the light window, a lifted tone on the dark one.
+    /// The grouped card: a shade off the window in both themes. White on the white light window could not be seen.
     static let cardFill = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor.white.withAlphaComponent(0.07)
-            : NSColor.controlBackgroundColor
+            : NSColor.black.withAlphaComponent(0.035)
     })
-    static let cardBorder = Color(nsColor: .separatorColor).opacity(0.5)
+    static let cardBorder = Color(nsColor: .separatorColor)
     static let caption = Color.secondary
     static let value = Color.secondary
     static let sectionTitle = Color.secondary
