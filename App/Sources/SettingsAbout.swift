@@ -13,7 +13,13 @@ struct AboutPane: View {
     }
 
     var body: some View {
-        AboutPageView(icon: Image(nsImage: NSApp.applicationIconImage), version: version, build: build)
+        AboutPageView(
+            icon: Image(nsImage: NSApp.applicationIconImage),
+            version: version,
+            build: build,
+            openGuide: AppHelp.openGuide,
+            reportProblem: AppHelp.reportProblem
+        )
     }
 }
 
@@ -37,7 +43,7 @@ extension SettingsChange {
         case .clipboard: loc("Clipboard")
         case .fans: loc("Fans")
         case .windowTiles: loc("Window Tiles")
-        case .hub: loc("Hub")
+        case .hub: loc("GlassWork list")
         case .island: loc("Island")
         case .diagnosticLog: loc("Diagnostic log")
         case .shortcuts: loc("Shortcuts")

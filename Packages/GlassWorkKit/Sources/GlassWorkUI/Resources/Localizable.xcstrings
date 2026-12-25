@@ -1683,12 +1683,12 @@
         }
       }
     },
-    "%lld in menu bar · %lld Hub only" : {
+    "%lld in menu bar · %lld list only" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В строке меню: %lld · только в Хабе: %lld"
+            "value" : "В строке меню: %lld · только в списке: %lld"
           }
         }
       }
@@ -4750,18 +4750,12 @@
         }
       }
     },
-    "Add widgets" : {
+    "Add desktop widgets" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add widgets"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавить виджеты"
+            "value" : "Добавить виджеты на рабочий стол"
           }
         }
       }
@@ -4814,12 +4808,12 @@
         }
       }
     },
-    "Adds GlassWork to Login Items" : {
+    "GlassWork starts by itself when you turn the Mac on" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавляет GlassWork в объекты входа"
+            "value" : "GlassWork запустится сам, когда вы включите Mac"
           }
         }
       }
@@ -5130,12 +5124,12 @@
         }
       }
     },
-    "All to Hub" : {
+    "All to list" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё в Хаб"
+            "value" : "Всё в список"
           }
         }
       }
@@ -7652,18 +7646,12 @@
         }
       }
     },
-    "Calendar, timers, world clocks, Now Playing and Ends In" : {
+    "Calendar, timers, clocks of other cities, music" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calendar, timers, world clocks, Now Playing and Ends In"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Календарь, таймеры, мировые часы, «Сейчас играет» и «Заканчивается через»"
+            "value" : "Календарь, таймеры, часы других городов, музыка"
           }
         }
       }
@@ -12684,18 +12672,12 @@
         }
       }
     },
-    "Events in Calendar, Ends In and the agenda" : {
+    "Show your events" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Events in Calendar, Ends In and the agenda"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "События для Календаря, «Заканчивается через» и повестки"
+            "value" : "Показывать ваши события"
           }
         }
       }
@@ -14422,18 +14404,12 @@
         }
       }
     },
-    "Git, dev servers, Docker, Ping, VPN, Wi-Fi and AI usage" : {
+    "Git, Docker, servers, AI tool usage. Skip it if you don't write code." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Git, dev servers, Docker, Ping, VPN, Wi-Fi and AI usage"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Git, dev-серверы, Docker, Ping, VPN, Wi-Fi и AI Usage"
+            "value" : "Git, Docker, серверы, расход ИИ-инструментов. Не нужно, если вы не пишете код."
           }
         }
       }
@@ -15512,12 +15488,12 @@
         }
       }
     },
-    "Hiding and Hub settings…" : {
+    "Hiding and list settings…" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрытие и настройки Хаба…"
+            "value" : "Скрытие и настройки списка…"
           }
         }
       }
@@ -15912,22 +15888,22 @@
         }
       }
     },
-    "Hub" : {
+    "GlassWork list" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Хаб"
+            "value" : "Список GlassWork"
           }
         }
       }
     },
-    "Hub only" : {
+    "List only" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только в Хабе"
+            "value" : "Только в списке"
           }
         }
       }
@@ -16126,12 +16102,12 @@
         }
       }
     },
-    "In bar" : {
+    "Clear search" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В строке"
+            "value" : "Очистить поиск"
           }
         }
       }
@@ -16156,22 +16132,22 @@
         }
       }
     },
-    "In menu bar, Hub only or Off. Click a module in the sidebar for its options." : {
+    "In menu bar, List only or Off. Click a module in the sidebar for its options." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В строке меню, только в Хабе или выключен. Настройки модуля — в боковом меню."
+            "value" : "В строке меню, только в списке или выключен. Настройки модуля — в боковом меню."
           }
         }
       }
     },
-    "In menu bar, Hub only or Off. Click a module in the sidebar for its options; drag to reorder." : {
+    "In menu bar, List only or Off. Click a module in the sidebar for its options; drag to reorder." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В строке меню, только в Хабе или выключен. Нажмите на модуль в боковом меню, чтобы открыть его настройки. Порядок меняется перетаскиванием."
+            "value" : "В строке меню, только в списке или выключен. Нажмите на модуль в боковом меню, чтобы открыть его настройки. Порядок меняется перетаскиванием."
           }
         }
       }
@@ -18054,12 +18030,12 @@
         }
       }
     },
-    "Live figures in your menu bar, with everything else one click away in the Hub." : {
+    "GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load, memory, battery. Click the GlassWork icon to open the list with everything else." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Живые цифры в строке меню, а всё остальное — в один клик в Хабе."
+            "value" : "GlassWork показывает в строке меню (вверху экрана), как дела у вашего Mac: загрузку, память, заряд. Нажмите на значок GlassWork — откроется список со всем остальным."
           }
         }
       }
@@ -21787,12 +21763,12 @@
         }
       }
     },
-    "Not needed means no enabled module uses it. The list updates by itself." : {
+    "“Not needed”: nothing you turned on uses it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Не нужно» — значит, ни один включённый модуль его не использует. Список обновляется сам."
+            "value" : "„Не нужно“ — ничто из включённого этим не пользуется."
           }
         }
       }
@@ -22057,18 +22033,12 @@
         }
       }
     },
-    "Nothing is needed for what you chose. Each module asks for access only when you turn it on." : {
+    "You can say no: the app keeps working, that part just stays empty. Turn it on later in Settings → Permissions." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing is needed for what you chose. Each module asks for access only when you turn it on."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для выбранного ничего не нужно. Каждый модуль запрашивает доступ только при включении."
+            "value" : "Можно отказать: приложение продолжит работать, просто эта часть останется пустой. Включить позже: Настройки → Разрешения."
           }
         }
       }
@@ -23380,12 +23350,12 @@
         }
       }
     },
-    "Open the Hub" : {
+    "Open the GlassWork list" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть Хаб"
+            "value" : "Открыть список GlassWork"
           }
         }
       }
@@ -23760,60 +23730,202 @@
         }
       }
     },
-    "Overview, CPU and Memory are in the menu bar. Everything else waits in the Hub." : {
+    "Step %lld of %lld" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview, CPU and Memory are in the menu bar. Everything else waits in the Hub."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обзор, CPU и память в строке меню. Всё остальное ждёт в Хабе."
+            "value" : "Шаг %lld из %lld"
           }
         }
       }
     },
-    "Overview, CPU and Memory start in the menu bar. Everything else waits in the Hub." : {
+    "Nothing can break: any change can be undone with ⌘Z or reset." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обзор, CPU и Память будут в строке меню. Всё остальное ждёт в Хабе."
+            "value" : "Ничего не сломается: любую настройку можно отменить ⌘Z или сбросить."
           }
         }
       }
     },
-    "Overview, CPU and Memory start in the menu bar. Pick sets to add more." : {
+    "Tick what you care about. You can change everything later." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview, CPU and Memory start in the menu bar. Pick sets to add more."
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обзор, CPU и память стартуют в строке меню. Выберите наборы, чтобы добавить ещё."
+            "value" : "Отметьте, что вам интересно. Всё можно поменять позже."
           }
         }
       }
     },
-    "Overview, CPU, memory, disk, network, battery, sensors and fans" : {
+    "Allow access" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overview, CPU, memory, disk, network, battery, sensors and fans"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обзор, CPU, память, диск, сеть, батарея, датчики и вентиляторы"
+            "value" : "Разрешите доступ"
+          }
+        }
+      }
+    },
+    "GlassWork is already in your menu bar. Click any item to see the details." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значки GlassWork уже в строке меню. Нажмите на любой — увидите подробности."
+          }
+        }
+      }
+    },
+    "Start when the Mac turns on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускать при включении Mac"
+          }
+        }
+      }
+    },
+    "Try the GlassWork Dock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать Dock GlassWork"
+          }
+        }
+      }
+    },
+    "My Mac" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мой Mac"
+          }
+        }
+      }
+    },
+    "My day" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мой день"
+          }
+        }
+      }
+    },
+    "For programmers" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для программистов"
+          }
+        }
+      }
+    },
+    "Made a mistake? ⌘Z undoes the last change." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ошиблись? ⌘Z отменит последнее изменение."
+          }
+        }
+      }
+    },
+    "To open the window again: GlassWork icon → Open GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть окно снова: значок GlassWork → Открыть GlassWork"
+          }
+        }
+      }
+    },
+    "To copy text from a picture on screen, allow Screen Recording." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы копировать текст с картинки на экране, разрешите запись экрана."
+          }
+        }
+      }
+    },
+    "No data" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет данных"
+          }
+        }
+      }
+    },
+    "How to Use GlassWork" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как пользоваться GlassWork"
+          }
+        }
+      }
+    },
+    "Show Welcome Again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать приветствие ещё раз"
+          }
+        }
+      }
+    },
+    "Report a Problem…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщить о проблеме…"
+          }
+        }
+      }
+    },
+    "Describe what went wrong:" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опишите, что пошло не так:"
+          }
+        }
+      }
+    },
+    "GlassWork problem report" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблема в GlassWork"
+          }
+        }
+      }
+    },
+    "Load, memory, disk, network, battery, temperature" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка, память, диск, сеть, батарея, температура"
           }
         }
       }
@@ -24058,18 +24170,12 @@
         }
       }
     },
-    "Paste on click and Window Tiles" : {
+    "Lets GlassWork arrange windows and paste for you" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste on click and Window Tiles"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вставка по клику и плитки окон"
+            "value" : "Чтобы GlassWork мог расставлять окна и вставлять текст за вас"
           }
         }
       }
@@ -31327,28 +31433,12 @@
         }
       }
     },
-    "Switched on in System Settings but shown as not granted? macOS kept it for an earlier build of GlassWork. Click Allow… to clear that and allow it again." : {
+    "On in System Settings but shown here as not granted? Click Allow… once more to fix it." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В Системных настройках включено, а здесь «Не выдано»? macOS сохранил разрешение для прежней сборки GlassWork. Нажмите «Разрешить…», чтобы сбросить его и выдать заново."
-          }
-        }
-      }
-    },
-    "Switched on: %@. They wait in the Hub, and the main ones are in the menu bar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched on: %@. They wait in the Hub, and the main ones are in the menu bar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включено: %@. Они ждут в Хабе, а главные — в строке меню."
+            "value" : "В Системных настройках включено, а здесь «Не разрешено»? Нажмите «Разрешить…» ещё раз — это исправит."
           }
         }
       }
@@ -31582,18 +31672,12 @@
         }
       }
     },
-    "Text Capture reads text from the screen" : {
+    "To copy text from a picture on screen" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text Capture reads text from the screen"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Захват текста читает текст с экрана"
+            "value" : "Чтобы копировать текст с картинки на экране"
           }
         }
       }
@@ -32690,18 +32774,12 @@
         }
       }
     },
-    "Time Machine backup history" : {
+    "To show backup history. Usually not needed." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time Machine backup history"
-          }
-        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "История копий Time Machine"
+            "value" : "Чтобы показывать историю резервных копий. Обычно не нужно."
           }
         }
       }
@@ -36139,12 +36217,12 @@
         }
       }
     },
-    "What to enable" : {
+    "What to show" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Что включить"
+            "value" : "Что показывать"
           }
         }
       }
@@ -38563,12 +38641,12 @@
         }
       }
     },
-    "opens the Hub from anywhere · click the GlassWork icon also works" : {
+    "opens the list from anywhere · clicking the GlassWork icon works too" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "открывает Хаб откуда угодно · значок GlassWork тоже подойдёт"
+            "value" : "открывает список откуда угодно · значок GlassWork тоже подойдёт"
           }
         }
       }
@@ -39299,12 +39377,12 @@
         }
       }
     },
-    "⌃⌥Space opens the Hub" : {
+    "Collecting data…" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌃⌥Пробел открывает Хаб"
+            "value" : "Собираю данные…"
           }
         }
       }

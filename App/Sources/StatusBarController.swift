@@ -285,10 +285,36 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             withTitle: loc("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""
         )
         updates.target = self
+        menu.addItem(.separator())
+        addHelpItems(to: menu)
+        menu.addItem(.separator())
         menu.addItem(withTitle: loc("Quit GlassWork"), action: #selector(quit), keyEquivalent: "q").target = self
         hub.menu = menu
         hub.button?.performClick(nil)
         hub.menu = nil
+    }
+
+    private func addHelpItems(to menu: NSMenu) {
+        let items: [(String, Selector)] = [
+            (loc("How to Use GlassWork"), #selector(openGuide)),
+            (loc("Show Welcome Again"), #selector(showWelcome)),
+            (loc("Report a Problem…"), #selector(reportProblem)),
+        ]
+        for (title, action) in items {
+            menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+        }
+    }
+
+    @objc private func openGuide() {
+        AppHelp.openGuide()
+    }
+
+    @objc private func showWelcome() {
+        model.showWelcome()
+    }
+
+    @objc private func reportProblem() {
+        AppHelp.reportProblem()
     }
 
     private func addPauseItems(to menu: NSMenu) {

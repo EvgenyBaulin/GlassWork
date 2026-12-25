@@ -14,6 +14,8 @@ struct OverviewReadings {
     var batteryCharge: Double?
     var isCharging = false
     var celsius: Double?
+    /// The sensors answered at least once, so a missing temperature is not on its way.
+    var hasSensorSample = false
     var cpuPoints: Points = []
     var memoryPoints: Points = []
     var downloadPoints: Points = []
@@ -34,6 +36,7 @@ extension OverviewReadings {
         batteryCharge = monitor.battery?.charge
         isCharging = monitor.battery?.isCharging ?? false
         celsius = monitor.sensors?.celsius(for: monitor.temperatureSource)
+        hasSensorSample = monitor.sensors != nil
         cpuPoints = monitor.points(.cpu, in: .minute)
         memoryPoints = monitor.points(.memory, in: .minute)
         downloadPoints = monitor.points(.download, in: .minute)
@@ -42,25 +45,26 @@ extension OverviewReadings {
         apps = monitor.apps.apps
     }
 
-    private func text(_ value: Double?, _ format: (Double) -> String) -> String {
-        value.map(format) ?? "–"
+    /// What stands in a card until the first reading arrives.
+    private var collecting: String {
+        loc("Collecting data…")
     }
 
     var cpuText: String {
-        text(cpu) { Format.percent($0) }
+        cpu.map { Format.percent($0) } ?? collecting
     }
 
     var memoryText: String {
-        guard let memoryUsed, let memoryTotal else { return "–" }
+        guard let memoryUsed, let memoryTotal else { return collecting }
         return loc("\(Format.size(memoryUsed)) of \(Format.size(memoryTotal))")
     }
 
     var diskText: String {
-        diskFree.map { loc("\(Format.size($0)) free") } ?? "–"
+        diskFree.map { loc("\(Format.size($0)) free") } ?? collecting
     }
 
     var networkText: String {
-        guard let download, let upload else { return "–" }
+        guard let download, let upload else { return collecting }
         return "↓ \(Format.rate(download))  ↑ \(Format.rate(upload))"
     }
 
@@ -69,7 +73,7 @@ extension OverviewReadings {
     }
 
     var temperatureText: String {
-        text(celsius, Format.temperature)
+        celsius.map(Format.temperature) ?? (hasSensorSample ? loc("No data") : collecting)
     }
 }
 
