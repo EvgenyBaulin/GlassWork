@@ -68,7 +68,7 @@ struct WorldClocksPanel: View {
             } label: {
                 HStack(spacing: 4) {
                     EverydayGlyph(name: "ClocksPlus", width: 9.33333, height: 9.33333, box: 14)
-                    Text(loc("Add city")).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.blue)
+                    Text(loc("Add city")).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.blue.asText)
                 }
                 .contentShape(.rect)
             }

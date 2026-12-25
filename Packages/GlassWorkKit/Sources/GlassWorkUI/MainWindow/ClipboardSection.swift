@@ -146,7 +146,7 @@ public struct ClipboardSection: View {
             Text(loc("Clipboard").uppercased())
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(0.44)
-                .foregroundStyle(Palette.teal)
+                .foregroundStyle(Palette.teal.asText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(subtitle).font(.system(size: 11)).foregroundStyle(SetupStyle.note)
         }
@@ -269,7 +269,7 @@ public struct ClipboardSection: View {
                     Button(loc("Clear all")) { isConfirmingClear = true }
                         .buttonStyle(.plain)
                         .fontWeight(.medium)
-                        .foregroundStyle(Palette.red)
+                        .foregroundStyle(Palette.red.asText)
                 }
             }
             .font(.system(size: 11))

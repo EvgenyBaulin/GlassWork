@@ -78,7 +78,7 @@ struct GitHubTileFace: View {
                 .padding(.top, 22 * unit)
             Text(loc("to review"))
                 .font(.system(size: 7.5 * unit))
-                .foregroundStyle(model.reviewCount > 0 ? Palette.orange : DockUtilityInk.secondary)
+                .foregroundStyle(model.reviewCount > 0 ? Palette.orange.asText : DockUtilityInk.secondary)
                 .padding(.top, 40 * unit)
         }
         .frame(width: size, height: size, alignment: .top)
@@ -109,12 +109,12 @@ struct EndpointsTileFace: View {
             if model.downCount > 0 {
                 Text(loc("\(model.downCount) down"))
                     .font(.system(size: 7.5 * unit, weight: .semibold))
-                    .foregroundStyle(Palette.red)
+                    .foregroundStyle(Palette.red.asText)
                     .padding(.top, 41 * unit)
             } else {
                 Text(loc("all up"))
                     .font(.system(size: 7.5 * unit, weight: .semibold))
-                    .foregroundStyle(model.total == 0 ? DockUtilityInk.secondary : Palette.green)
+                    .foregroundStyle(model.total == 0 ? DockUtilityInk.secondary : Palette.green.asText)
                     .padding(.top, 41 * unit)
             }
         }

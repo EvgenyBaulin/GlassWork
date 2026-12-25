@@ -50,6 +50,7 @@ struct DevicesWidget: View {
                                     design: .rounded
                                 ))
                                 Text(device.name).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -179,7 +180,7 @@ struct WiFiSignalWidget: View {
                     figure(link, size: 30)
                     Text(quality(link.quality).title)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(quality(link.quality).tint)
+                        .foregroundStyle(quality(link.quality).tint.asText)
                     Spacer(minLength: 0)
                     Text(smallFacts(link))
                         .font(.system(size: 10))
@@ -195,7 +196,7 @@ struct WiFiSignalWidget: View {
                         figure(link, size: 32)
                         Text(loc("\(quality(link.quality).title) signal"))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(quality(link.quality).tint)
+                            .foregroundStyle(quality(link.quality).tint.asText)
                         Spacer(minLength: 0)
                         Text(channel(link)).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                         Text(loc("\(Int(link.transmitRate.rounded())) Mb/s"))
@@ -294,7 +295,7 @@ struct WiFiSignalWidget: View {
                 figure(link, size: size)
                 Text(loc("\(quality(link.quality).title) signal"))
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(quality(link.quality).tint)
+                    .foregroundStyle(quality(link.quality).tint.asText)
             }
         }
     }

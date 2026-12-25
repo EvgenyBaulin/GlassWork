@@ -158,7 +158,7 @@ struct RateRow: View {
     @ViewBuilder
     private var middle: some View {
         if isUnavailable {
-            Text(loc("Source unavailable")).font(.system(size: 11)).foregroundStyle(Palette.orange).lineLimit(1)
+            Text(loc("Source unavailable")).font(.system(size: 11)).foregroundStyle(Palette.orange.asText).lineLimit(1)
         } else if let quote, settings.history(of: quote).count > 1 {
             InteractiveChart(
                 series: [series(quote), changeSeries(quote)],
@@ -186,7 +186,7 @@ struct RateRow: View {
                 Text(changeText(quote))
                     .font(.system(size: 11, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(tint)
+                    .foregroundStyle(tint.asText)
                     .lineLimit(1)
             }
         } else {
@@ -281,9 +281,10 @@ struct RatePairsEditor: View {
             if store.settings.pairs.contains(typed) {
                 Text(loc("Already in the list")).foregroundStyle(.secondary).font(.system(size: 11))
             } else if let source = typed.source {
-                Text("✓ \(typed.id) · \(source.title)").foregroundStyle(Palette.green).font(.system(size: 11))
+                Text("✓ \(typed.id) · \(source.title)").foregroundStyle(Palette.green.asText).font(.system(size: 11))
             } else {
-                Text(loc("No source publishes this pair")).foregroundStyle(Palette.orange).font(.system(size: 11))
+                Text(loc("No source publishes this pair")).foregroundStyle(Palette.orange.asText)
+                    .font(.system(size: 11))
             }
         } else {
             Text(loc("Fiat: CBR, ECB · Crypto: CoinGecko")).foregroundStyle(.tertiary).font(.system(size: 11))

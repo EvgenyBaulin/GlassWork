@@ -319,7 +319,7 @@ struct CalendarEventRow: View {
             } else if let trailing {
                 Text(trailing)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(isAccented ? Palette.red : ink.normal)
+                    .foregroundStyle(isAccented ? Palette.red.asText : ink.normal)
                     .lineLimit(1)
             }
         }
@@ -465,7 +465,7 @@ struct EndsInPanelContent: View {
                     }
                     Text(AgendaPanelText.duration(remaining))
                         .font(.system(size: 22, weight: .heavy, design: .rounded))
-                        .foregroundStyle(tint)
+                        .foregroundStyle(tint.asText)
                         .lineLimit(1)
                         .padding(.top, 2)
                 }

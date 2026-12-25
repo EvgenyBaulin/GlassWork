@@ -330,7 +330,7 @@ struct BatteryWidget: View {
                     .monospacedDigit()
                 Text(status(battery))
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(battery.isCharging ? Palette.green : .secondary)
+                    .foregroundStyle(battery.isCharging ? Palette.green.asText : .secondary)
             }
         } else if let devices = snapshot.devices, !devices.isEmpty {
             AccessoryBatteries(size: size, devices: devices)

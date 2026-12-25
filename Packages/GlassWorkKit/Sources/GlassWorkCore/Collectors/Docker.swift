@@ -28,6 +28,16 @@ public struct DockerContainer: Codable, Sendable, Equatable, Identifiable {
         self.ports = ports
         self.project = project
     }
+
+    /// The status with short units, for narrow rows: `Up 3 h`, `Exited (0) 2 days ago`, `Up 5 min`.
+    public var shortStatus: String {
+        let short = [
+            ("About a minute", "1 min"), ("About an hour", "1 h"), ("Less than a second", "1 s"),
+            (" seconds", " s"), (" second", " s"), (" minutes", " min"), (" minute", " min"),
+            (" hours", " h"), (" hour", " h"),
+        ]
+        return short.reduce(status) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+    }
 }
 
 public enum DockerReading: Codable, Sendable, Equatable {

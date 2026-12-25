@@ -22,6 +22,15 @@ struct DockerInventoryTests {
         #expect(DockerInventory(images: [], volumes: []).totalImageBytes == 0)
     }
 
+    @Test(arguments: [
+        ("Up 3 hours", "Up 3 h"), ("Up About a minute", "Up 1 min"), ("Up 45 seconds (healthy)", "Up 45 s (healthy)"),
+        ("Exited (0) 2 days ago", "Exited (0) 2 days ago"), ("Up 5 minutes", "Up 5 min"),
+    ])
+    func shortStatus(status: String, expected: String) {
+        let container = DockerContainer(id: "1", name: "db", image: "db:1", status: status, isRunning: true, ports: [])
+        #expect(container.shortStatus == expected)
+    }
+
     @Test(arguments: [("12B", Int64(12)), ("2.5kB", 2500), ("0B", 0), ("1TB", 1_000_000_000_000)])
     func decimalSizes(text: String, bytes: Int64) {
         #expect(DockerParser.imageBytes(text) == bytes)

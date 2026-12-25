@@ -12,7 +12,7 @@ extension HealthLevel {
 
     /// Text of a value: white while all is well, colored once it needs a look.
     var valueStyle: AnyShapeStyle {
-        self == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(tint)
+        self == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(tint.asText)
     }
 
     var word: String {
@@ -231,7 +231,7 @@ struct MacHealthTitle: View {
             .widgetAccentable()
             Text(text)
                 .font(.system(size: font, weight: .semibold))
-                .foregroundStyle(level == .normal ? AnyShapeStyle(.primary) : AnyShapeStyle(level.tint))
+                .foregroundStyle(level.valueStyle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }

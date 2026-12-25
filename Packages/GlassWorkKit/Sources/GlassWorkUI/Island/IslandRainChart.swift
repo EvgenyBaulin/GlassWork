@@ -26,7 +26,8 @@ struct IslandRainChart: View {
             height: 56,
             tooltipDate: Date.FormatStyle(date: .omitted, time: .shortened).regional,
             style: .bars(unit: .hour),
-            initialHover: initialHover
+            initialHover: initialHover,
+            showsZeroTrack: true
         )
     }
 

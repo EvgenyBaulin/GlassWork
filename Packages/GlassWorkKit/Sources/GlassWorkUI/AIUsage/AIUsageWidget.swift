@@ -204,7 +204,7 @@ struct AIUsageWidget: View {
                 let status = AIToolStatusText.title(goneStatus(gone))
                 Text(loc("\(name) is unavailable: \(status)"))
                     .font(.system(size: 11))
-                    .foregroundStyle(Palette.orange)
+                    .foregroundStyle(Palette.orange.asText)
                     .lineLimit(1)
             }
         }
@@ -230,7 +230,8 @@ struct AIUsageWidget: View {
                 Text(AISpendText.unit(spend)).font(.system(size: 11)).foregroundStyle(.secondary)
                 AISpendView(spend: spend, fontSize: 10)
             } else {
-                Text(Format.percent(share)).font(.widgetFigure(30)).foregroundStyle(tint(share)).widgetAccentable()
+                Text(Format.percent(share)).font(.widgetFigure(30)).foregroundStyle(tint(share).asText)
+                    .widgetAccentable()
                 Text(window.map(windowTitle) ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -301,7 +302,7 @@ struct AIUsageWidget: View {
                 Text(Format.percent(share))
                     .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(tint(share))
+                    .foregroundStyle(tint(share).asText)
             }
             ThinBar(
                 value: share,

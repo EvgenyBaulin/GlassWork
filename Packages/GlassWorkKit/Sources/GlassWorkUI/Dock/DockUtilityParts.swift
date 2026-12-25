@@ -132,7 +132,7 @@ struct DockUtilityCard<Content: View>: View {
             .placed(15, 13)
             Text(module.title.uppercased())
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(titleTint ?? module.tint)
+                .foregroundStyle((titleTint ?? module.tint).asText)
                 .placed(51, 20)
             content
         }

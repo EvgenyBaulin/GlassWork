@@ -96,7 +96,7 @@ struct ProgressWidget: View {
                 Spacer()
                 Text(Format.percent(item.share))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(item.period.tint)
+                    .foregroundStyle(item.period.tint.asText)
                     .monospacedDigit()
                     .widgetAccentable()
             }
@@ -113,7 +113,7 @@ struct ProgressWidget: View {
 
     private func leftText(_ item: PeriodProgress) -> String {
         if item.period == .day {
-            return loc("\(CompactDuration.format(item.end.timeIntervalSince(context.now))) left")
+            return loc("\(CompactDuration.localized(item.end.timeIntervalSince(context.now))) left")
         }
         return item.daysLeft == 0 ? loc("Last day") : loc("Days left: \(item.daysLeft)")
     }
@@ -211,7 +211,7 @@ struct WeekendWidget: View {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(state.isWeekend ? loc("Now!") : figure(state).number)
                     .font(.widgetFigure(state.isWeekend ? 34 : 46))
-                    .foregroundStyle(state.isWeekend ? tint : .primary)
+                    .foregroundStyle(state.isWeekend ? tint.asText : .primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .widgetAccentable()
@@ -233,7 +233,7 @@ struct WeekendWidget: View {
     }
 
     private func caption(_ state: WeekendCountdown) -> String {
-        let time = CompactDuration.format(state.remaining)
+        let time = CompactDuration.localized(state.remaining)
         guard !state.isWeekend else { return loc("\(time) left") }
         return loc("\(time) · until \(state.weekend.start.formatted(.dateTime.weekday(.abbreviated)))")
     }
@@ -267,7 +267,7 @@ struct WeekendWidget: View {
                 Text(loc("done")).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             WidgetDotBar(value: state.progress, tint: Palette.purple, count: 20)
-            Text(loc("\(CompactDuration.format(state.remaining)) left"))
+            Text(loc("\(CompactDuration.localized(state.remaining)) left"))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

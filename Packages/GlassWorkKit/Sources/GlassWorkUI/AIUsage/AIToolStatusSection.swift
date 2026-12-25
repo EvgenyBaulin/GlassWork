@@ -97,7 +97,7 @@ public struct AIToolStatusSection: View {
             Spacer(minLength: 8)
             Text(AIToolStatusText.title(status))
                 .font(.system(size: 12))
-                .foregroundStyle(AIToolStatusText.tint(status))
+                .foregroundStyle(AIToolStatusText.tint(status).asText)
         }
     }
 }

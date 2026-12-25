@@ -87,7 +87,7 @@ struct TodayWidget: View {
     private var weekday: some View {
         Text(now.formatted(.dateTime.weekday(.wide).regional).uppercased())
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Palette.red)
+            .foregroundStyle(Palette.red.asText)
             .lineLimit(1)
             .widgetAccentable()
     }
@@ -137,7 +137,7 @@ struct TodayWidget: View {
                     } else {
                         Text(wait(until: event))
                             .font(.system(size: 12))
-                            .foregroundStyle(Palette.red)
+                            .foregroundStyle(Palette.red.asText)
                             .lineLimit(1)
                             .widgetAccentable()
                     }
@@ -192,7 +192,7 @@ struct TodayWidget: View {
                         Spacer()
                         Text(Format.percent(item.share))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(tint(period))
+                            .foregroundStyle(tint(period).asText)
                             .monospacedDigit()
                     }
                     WidgetDotBar(

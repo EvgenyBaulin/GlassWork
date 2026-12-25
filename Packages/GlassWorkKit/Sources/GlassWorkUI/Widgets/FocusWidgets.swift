@@ -94,7 +94,7 @@ struct PomodoroWidget: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(phaseTitle)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(tint.asText)
                 .lineLimit(1)
                 .widgetAccentable()
             if let state {
@@ -241,7 +241,7 @@ struct FocusTimeWidget: View {
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         topApp(stats)
-                        InfoRow(title: loc("Week average"), value: CompactDuration.format(stats.weekAverage))
+                        InfoRow(title: loc("Week average"), value: CompactDuration.localized(stats.weekAverage))
                     }
                 }
             case .large:
@@ -254,8 +254,8 @@ struct FocusTimeWidget: View {
                     }
                     weekChart(stats)
                     topApp(stats)
-                    InfoRow(title: loc("Yesterday"), value: CompactDuration.format(stats.yesterday))
-                    InfoRow(title: loc("Week average"), value: CompactDuration.format(stats.weekAverage))
+                    InfoRow(title: loc("Yesterday"), value: CompactDuration.localized(stats.yesterday))
+                    InfoRow(title: loc("Week average"), value: CompactDuration.localized(stats.weekAverage))
                 }
             case .extraLarge:
                 HStack(alignment: .top, spacing: 24) {
@@ -265,8 +265,8 @@ struct FocusTimeWidget: View {
                         comparison(stats)
                         Divider()
                         topApp(stats)
-                        InfoRow(title: loc("Yesterday"), value: CompactDuration.format(stats.yesterday))
-                        InfoRow(title: loc("Week average"), value: CompactDuration.format(stats.weekAverage))
+                        InfoRow(title: loc("Yesterday"), value: CompactDuration.localized(stats.yesterday))
+                        InfoRow(title: loc("Week average"), value: CompactDuration.localized(stats.weekAverage))
                         Spacer(minLength: 0)
                     }
                     VStack(alignment: .leading, spacing: 10) {
@@ -296,7 +296,7 @@ struct FocusTimeWidget: View {
     }
 
     private func total(_ stats: FocusStats, size: CGFloat) -> some View {
-        Text(CompactDuration.format(stats.today))
+        Text(CompactDuration.localized(stats.today))
             .font(.system(size: size, weight: .semibold, design: .rounded))
             .minimumScaleFactor(0.5)
             .lineLimit(1)
@@ -304,7 +304,7 @@ struct FocusTimeWidget: View {
 
     private func comparison(_ stats: FocusStats) -> some View {
         let delta = stats.today - stats.yesterday
-        let text = CompactDuration.format(abs(delta))
+        let text = CompactDuration.localized(abs(delta))
         return Group {
             if stats.yesterday == 0 {
                 Text(loc("active today"))
@@ -341,7 +341,7 @@ struct FocusTimeWidget: View {
                     title: loc("Active"),
                     color: Palette.purple,
                     values: stats.week.map { ($0.date, $0.seconds) }
-                ) { CompactDuration.format($0) }],
+                ) { CompactDuration.localized($0) }],
                 height: 80,
                 tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
                 style: .bars(unit: .day, width: 18)
@@ -361,7 +361,7 @@ struct FocusTimeWidget: View {
                     HStack(spacing: 8) {
                         Text(item.app).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         ThinBar(value: item.seconds / peak, tint: Palette.purple).frame(width: 90)
-                        Text(CompactDuration.format(item.seconds))
+                        Text(CompactDuration.localized(item.seconds))
                             .monospacedDigit()
                             .frame(width: 56, alignment: .trailing)
                     }

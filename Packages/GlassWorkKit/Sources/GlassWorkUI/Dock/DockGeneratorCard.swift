@@ -69,7 +69,7 @@ struct GeneratorCard: View {
             DockUtilitySwitch(isOn: binding(\.numbers), label: loc("Numbers")).placed(249, 125)
             Text(Self.title(strength))
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Self.tint(strength))
+                .foregroundStyle(Self.tint(strength).asText)
                 .placed(15, 161)
             DockUtilityBar(
                 fraction: PasswordGenerator.strengthFraction(options),

@@ -337,7 +337,7 @@ struct TodoRow: View {
         if showsPriority, item.level != .none, !item.isCompleted {
             var marks = AttributedString(item.level.marks + " ")
             marks.font = .system(size: 13, weight: .bold)
-            marks.foregroundColor = color
+            marks.foregroundColor = color.asText
             text += marks
         }
         var name = AttributedString(item.title)
@@ -352,9 +352,9 @@ struct TodoRow: View {
     private func dueColor(_ due: Date, ink: EverydayInk) -> Color {
         let calendar = Calendar.current
         if due < calendar.startOfDay(for: now) {
-            return Palette.red
+            return Palette.red.asText
         }
-        return calendar.isDate(due, inSameDayAs: now) ? Palette.orange : ink.caption
+        return calendar.isDate(due, inSameDayAs: now) ? Palette.orange.asText : ink.caption
     }
 }
 

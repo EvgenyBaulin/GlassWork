@@ -38,7 +38,7 @@ struct DockShelfCard: View {
             Text(ModuleID.shelf.title.uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(0.5)
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue.asText)
             Spacer()
         }
     }

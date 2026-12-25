@@ -109,7 +109,10 @@ struct DayAndNightWidget: View {
         case .medium:
             HStack(spacing: 16) {
                 dial(timeSize: 20, caption: lightLeft)
+                    .frame(width: 138)
                 facts
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
             }
         case .large:
             VStack(alignment: .leading, spacing: 10) {
@@ -155,13 +158,13 @@ struct DayAndNightWidget: View {
     /// "51m of light" by day; at night the same place says when the sun comes back.
     private var lightLeft: String {
         guard let next = sky.next else { return place.name }
-        let wait = CompactDuration.format(next.date.timeIntervalSince(now))
+        let wait = CompactDuration.localized(next.date.timeIntervalSince(now))
         return next.isSunrise ? loc("Sunrise in \(wait)") : loc("\(wait) of light")
     }
 
     private var nextEvent: String {
         guard let next = sky.next else { return place.name }
-        let wait = CompactDuration.format(next.date.timeIntervalSince(now))
+        let wait = CompactDuration.localized(next.date.timeIntervalSince(now))
         return next.isSunrise ? loc("Sunrise in \(wait)") : loc("Sunset in \(wait)")
     }
 
@@ -175,14 +178,14 @@ struct DayAndNightWidget: View {
         guard let today = sun.daylight, let before = yesterday.daylight else { return nil }
         let delta = today - before
         guard abs(delta) >= 60 else { return loc("Same as yesterday") }
-        let text = CompactDuration.format(abs(delta))
+        let text = CompactDuration.localized(abs(delta))
         return delta > 0 ? loc("\(text) longer than yesterday") : loc("\(text) shorter than yesterday")
     }
 
     private var facts: some View {
         VStack(alignment: .leading, spacing: 3) {
             WidgetCapsTitle(title: loc("Daylight"), tint: Palette.orange)
-            Text(sun.daylight.map(CompactDuration.format) ?? "—")
+            Text(sun.daylight.map(CompactDuration.localized) ?? "—")
                 .font(.widgetFigure(26))
                 .lineLimit(1)
             if let change {
@@ -194,13 +197,16 @@ struct DayAndNightWidget: View {
             }
             .font(.system(size: 11, weight: .medium))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .fixedSize()
             .padding(.top, 3)
             Spacer(minLength: 0)
-            Text(nextEvent)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Palette.orange)
-                .widgetAccentable()
+            // At night the dial beside already counts down to the sunrise.
+            if sky.next?.isSunrise != true {
+                Text(nextEvent)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.orange.asText)
+                    .widgetAccentable()
+            }
         }
         .padding(.vertical, 4)
     }
@@ -226,7 +232,7 @@ struct DayAndNightWidget: View {
                         .frame(width: 58, alignment: .leading)
                         .lineLimit(1)
                     ThinBar(value: day.seconds / longest * 0.96, tint: Palette.orange)
-                    Text(CompactDuration.format(day.seconds))
+                    Text(CompactDuration.localized(day.seconds))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -297,7 +303,7 @@ struct DayAndNightWidget: View {
             Image(systemName: symbol).foregroundStyle(Palette.orange).widgetAccentable()
             Text(verbatim: "\(title) · \(day.date.formatted(.dateTime.day().month(.abbreviated)))").lineLimit(1)
             Spacer(minLength: 4)
-            Text(CompactDuration.format(day.seconds)).foregroundStyle(.secondary).monospacedDigit()
+            Text(CompactDuration.localized(day.seconds)).foregroundStyle(.secondary).monospacedDigit()
         }
         .font(.system(size: 12))
     }

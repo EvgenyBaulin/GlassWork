@@ -128,7 +128,7 @@ struct RatesWidget: View {
             Text.arrows("\(quote.isUp ? "▲" : "▼") \(text)")
                 .font(.system(size: 12, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(tint(quote))
+                .foregroundStyle(tint(quote).asText)
                 .lineLimit(1)
                 .widgetAccentable()
         }
