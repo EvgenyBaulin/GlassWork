@@ -128,8 +128,8 @@ public struct DockFirstRunView: View {
 
     private var explanation: String {
         [
-            loc("While GlassWork Dock is on, the macOS Dock is hidden."),
-            loc("When you quit GlassWork or turn its Dock off, the macOS Dock comes back as it was."),
+            loc("While GlassWork Dock is on, the regular Dock is hidden."),
+            loc("When you quit GlassWork or turn its Dock off, the regular Dock comes back as it was."),
             loc("If GlassWork ever closes by itself, the regular Dock comes back automatically."),
         ].joined(separator: " ")
     }
@@ -147,7 +147,7 @@ private extension DockFirstRunView {
             VStack(spacing: 10) {
                 Text(loc("Let GlassWork see your windows"))
                     .font(.system(size: 20, weight: .semibold))
-                Text(loc("Accessibility shows badges and window lists. Without it the Dock runs in limited mode."))
+                Text(loc("Without Accessibility the Dock works, but shows no counts on icons and no window lists."))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -192,11 +192,14 @@ private extension DockFirstRunView {
                 }
             }
             if !trusted {
-                Text(loc("In the window that opens, turn on the switch next to GlassWork, then come back."))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(loc("""
+                System Settings → Privacy & Security → Accessibility: turn on the switch next to GlassWork, \
+                then come back.
+                """))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         // Granting it takes a trip to System Settings, so look again every second while this is showing.

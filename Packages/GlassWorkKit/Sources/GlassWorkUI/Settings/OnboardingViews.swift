@@ -10,9 +10,11 @@ public extension OnboardingSet {
         }
     }
 
-    var summary: String {
+    /// What the set shows on this Mac: no battery, no word about one.
+    func summary(hasBattery: Bool) -> String {
         switch self {
-        case .mac: loc("Load, memory, disk, network, battery, temperature")
+        case .mac where hasBattery: loc("Load, memory, disk, network, battery, temperature")
+        case .mac: loc("Load, memory, disk, network, temperature")
         case .day: loc("Calendar, timers, clocks of other cities, music")
         case .developer: loc("Git, Docker, servers, AI tool usage. Skip it if you don't write code.")
         }
@@ -30,6 +32,7 @@ public extension OnboardingSet {
 /// Cards for the three sets; a tap adds or removes one.
 public struct OnboardingSetPicker: View {
     @Binding private var selected: Set<OnboardingSet>
+    @Environment(\.hardware) private var hardware
 
     public init(selected: Binding<Set<OnboardingSet>>) {
         _selected = selected
@@ -50,7 +53,7 @@ public struct OnboardingSetPicker: View {
                         Image(systemName: set.symbol).font(.title3).frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(set.title).font(.headline)
-                            Text(set.summary)
+                            Text(set.summary(hasBattery: hardware.hasBattery))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

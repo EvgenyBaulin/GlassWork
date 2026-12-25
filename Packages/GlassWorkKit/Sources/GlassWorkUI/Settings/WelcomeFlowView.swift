@@ -64,12 +64,9 @@ public struct WelcomeFlowView: View {
         switch flow.step {
         case .welcome:
             title(loc("Welcome to GlassWork"))
-            text(loc("""
-            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load, memory, \
-            battery. Click the GlassWork icon to open the list with everything else.
-            """))
+            text(introduction)
             preview
-            Text(loc("Nothing can break: any change can be undone with ⌘Z or reset."))
+            Text(loc("Nothing can break: any change can be undone with Command-Z or reset."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -101,6 +98,19 @@ public struct WelcomeFlowView: View {
                 tryDock: { finish(.dock) }
             )
         }
+    }
+
+    /// A Mac without a battery hears nothing about one.
+    private var introduction: String {
+        hardware.hasBattery
+            ? loc("""
+            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load, memory, \
+            battery. Click the GlassWork icon to open the list with everything else.
+            """)
+            : loc("""
+            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load and memory. \
+            Click the GlassWork icon to open the list with everything else.
+            """)
     }
 
     private func title(_ string: String) -> some View {

@@ -7,7 +7,8 @@ public extension Permission {
         case .menuBar: loc("Menu Bar")
         case .calendars: loc("Calendars")
         case .reminders: loc("Reminders")
-        case .location: loc("Location")
+        // Its own key: "Location" elsewhere means a saved place.
+        case .location: loc("Permission location")
         case .screenRecording: loc("Screen Recording")
         case .accessibility: loc("Accessibility")
         case .notifications: loc("Notifications")
@@ -25,7 +26,7 @@ public extension Permission {
         case .location: loc("Weather for where you are")
         case .screenRecording: loc("To copy text from a picture on screen")
         case .accessibility: loc("Lets GlassWork arrange windows and paste for you")
-        case .notifications: loc("Alerts, timers, usage limits and outages")
+        case .notifications: loc("When a timer ends or something goes wrong")
         case .fullDiskAccess: loc("To show backup history. Usually not needed.")
         case .photos: loc("On This Day")
         case .contacts: loc("Birthdays")
@@ -289,6 +290,14 @@ public struct PermissionsPaneView: View {
         self.restart = restart
     }
 
+    private var notNeededNote: String? {
+        let unused = rows.filter { $0.state == .notNeeded }
+        guard !unused.isEmpty else { return nil }
+        return unused.allSatisfy { $0.permission == .fullDiskAccess }
+            ? loc("“Not needed”: nothing you turned on uses it.")
+            : loc("“Not needed yet”: nothing you turned on uses it.")
+    }
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -304,9 +313,12 @@ public struct PermissionsPaneView: View {
                 if needsRestart {
                     RestartToFinishCard(restart: restart)
                 }
-                Text(loc("“Not needed”: nothing you turned on uses it."))
-                    .font(.system(size: 11))
-                    .foregroundStyle(PageStyle.caption)
+                // Explains a status only while some row shows it, in that row's words.
+                if let note = notNeededNote {
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
+                }
                 Text(loc("""
                 On in System Settings but shown here as not granted? Click Allow… once more to fix it.
                 """))
