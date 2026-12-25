@@ -74,7 +74,7 @@ public struct AppUsage: Identifiable, Sendable, Equatable {
     }
 }
 
-public enum AppUsageSort: Sendable {
+public enum AppUsageSort: String, Codable, Sendable {
     case cpu, memory
 }
 

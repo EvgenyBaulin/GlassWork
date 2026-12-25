@@ -35,7 +35,7 @@ struct TopAppsWidget: View {
                 processes: options.ranked(snapshot, limit: limit),
                 limit: limit,
                 ranking: options.ranking,
-                showsBar: size != .small,
+                showsBar: size != .small, preservesOrder: true,
                 initialHover: initialHover
             )
         }
@@ -53,7 +53,12 @@ struct TopAppsWidget: View {
     private var large: some View {
         VStack(alignment: .leading, spacing: 0) {
             WidgetFrameHeader(module: .cpu, title: loc("Top Apps"), note: usageNote)
-            RankingSwitch(selected: options.ranking).padding(.top, 10)
+            if snapshot.topAppsHasRankingOverride == true {
+                Text(options.ranking == .cpu ? loc("By CPU") : loc("By memory"))
+                    .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
+            } else {
+                RankingSwitch(selected: options.ranking).padding(.top, 10)
+            }
             AppRankRows(
                 processes: rows(options.ranking),
                 ranking: options.ranking,
@@ -72,13 +77,17 @@ struct TopAppsWidget: View {
                 WidgetFrameHeader(module: .cpu, title: loc("Top Apps"))
                     .frame(width: 348)
                 Spacer(minLength: 0)
-                Text(loc("Apps, not processes: helpers are added to their app."))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.trailing)
-                    .minimumScaleFactor(0.85)
-                    .frame(width: 348, alignment: .trailing)
+                Text(
+                    options.usesProcesses
+                        ? loc("Individual processes; helpers have separate rows.")
+                        : loc("Apps, not processes: helpers are added to their app.")
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+                .minimumScaleFactor(0.85)
+                .frame(width: 348, alignment: .trailing)
             }
             HStack(alignment: .top, spacing: 0) {
                 column(.cpu, heading: loc("By CPU · \(cpuText) in use"), tint: Palette.blue)
@@ -184,7 +193,7 @@ struct AppRankRows: View {
     }
 
     var body: some View {
-        let peak = max(processes.first.map(value) ?? 1, ranking == .cpu ? 0.1 : 1)
+        let peak = max(processes.map(value).max() ?? 1, ranking == .cpu ? 0.1 : 1)
         VStack(alignment: .leading, spacing: 14) {
             ForEach(processes) { process in
                 HStack(spacing: 10) {

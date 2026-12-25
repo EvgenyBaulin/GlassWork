@@ -15,6 +15,7 @@ public struct MonitorDemand: Sendable, Equatable {
     public var gpu = false
     public var sensors = false
     public var sensorDetail = SensorDetail.summary
+    public var widgetTemperatures = false
     public var processes = false
     /// The process list on the slow pace: `ps` every two seconds is too much for a widget.
     public var slowProcesses = false
@@ -72,6 +73,11 @@ public final class SystemMonitor {
     public private(set) var cpu: CPUSample?
     public private(set) var loadAverage: [Double] = []
     public private(set) var memory: MemorySample?
+    public var hardwareOptions: [String: [String: String]] = [:]
+    public internal(set) var knownDeviceBatteries: [DeviceBattery] = []
+    var allNetwork: NetworkSample?
+    @ObservationIgnored var widgetTemperatureTracks: [String: TieredHistory] = [:]
+    @ObservationIgnored var widgetInterfaceTracks: [String: (TieredHistory, TieredHistory)] = [:]
     public private(set) var network: NetworkSample?
     public private(set) var diskActivity: DiskActivity?
     public private(set) var volumes: [DiskVolume] = []
@@ -112,7 +118,7 @@ public final class SystemMonitor {
     /// The volume the Disk module shows. Nil keeps the startup disk first.
     public var volumePath: String? {
         didSet {
-            volumes = volumes.startingWith(volumePath)
+            volumes = volumes.startingWithVolume(volumePath)
         }
     }
 
@@ -330,13 +336,14 @@ public final class SystemMonitor {
             snapshot.nowPlaying = nowPlaying.widgetData
         }
         fillDetails(of: &snapshot, for: kinds, at: date)
+        addHardwareDisplay(to: &snapshot, for: kinds, at: date)
         return snapshot
     }
 
     private func fillDetails(of snapshot: inout WidgetSnapshot, for kinds: Set<WidgetKind>, at date: Date) {
         snapshot.regional = RegionalFormat.settings
         addHistories(to: &snapshot, for: kinds, at: date)
-        if kinds.contains(.diskActivity) {
+        if !kinds.isDisjoint(with: [.diskActivity, .storage]) {
             snapshot.diskActivity = diskActivity
             snapshot.diskMinute = diskHistory(.minute, seconds: 60, at: date)
             snapshot.diskLonger = diskHistory(.hour, seconds: 300, at: date)
@@ -482,6 +489,7 @@ public final class SystemMonitor {
     }
 
     private func applyStorage(_ reading: Sampler.Reading, at date: Date) {
+        recordHardwareSources(sensors: reading.sensors, network: reading.network, at: date)
         if let total = reading.network { networkTracker.record(total, at: date) }
         if let value = reading.network?.only(networkInterface) {
             network = value
@@ -494,7 +502,7 @@ public final class SystemMonitor {
             record(.diskWrite, value.write, date)
         }
         if let value = reading.volumes {
-            volumes = value.startingWith(volumePath)
+            volumes = value.startingWithVolume(volumePath)
         }
     }
 

@@ -103,7 +103,21 @@ struct IslandExpandedCard: View {
                         Spacer()
                         Text(Format.percent(battery.charge)).font(.system(size: 11, design: .monospaced))
                     }
-                    ThinBar(value: battery.charge, tint: battery.charge < 0.2 ? Palette.red : Palette.green)
+                    if HardwareDisplayOptions(
+                        options: event.context
+                            .hardwareOptions[ModuleID.deviceBatteries.rawValue] ?? [:]
+                    )
+                    .showsComponents { DeviceComponents(device: battery) }
+                    ThinBar(
+                        value: battery.charge,
+                        tint: battery
+                            .charge <
+                            HardwareDisplayOptions(
+                                options: event.context
+                                    .hardwareOptions[ModuleID.deviceBatteries.rawValue] ?? [:]
+                            ).warning(for: battery) ? Palette
+                            .red : Palette.green
+                    )
                 }
             }
         }

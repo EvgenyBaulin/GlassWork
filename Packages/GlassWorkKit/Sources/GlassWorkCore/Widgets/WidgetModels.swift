@@ -49,6 +49,10 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var date: Date
     /// How the app writes temperatures, which the widgets follow.
     public var temperatureUnit: TemperatureUnit?
+    public var hardwareOptions: [String: [String: String]]?
+    public var temperatureSource: String?
+    public var networkUsesSelectedInterface: Bool?
+    public var batteryUsesAccessories: Bool?
     /// The clock and week start the user chose, which the widgets follow. Nil in earlier snapshots: System.
     public var regional: RegionalSettings?
     public var cpu: CPUSample?
@@ -121,6 +125,7 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var fanHistory: [Int: [History<Double>.Point]]?
     /// Optional so a snapshot written by an earlier version still decodes: nil is CPU, sized to the widget.
     public var topAppsOptions: TopAppsOptions?
+    public var topAppsHasRankingOverride: Bool?
     /// Means for the selected window, separate from the current readings used by Activity.
     public var topAppsAverages: [ProcessUsage]?
     /// Memory in use over the last hour, for the Mac Health chart. Nil in snapshots from earlier versions.
