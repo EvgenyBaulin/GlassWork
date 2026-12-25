@@ -1,9 +1,9 @@
 import AppKit
 import GlassWorkCore
 
-/// Keeps what is in the Dock's stacks up to date.
+/// Keeps what is in the Dock's stacks up to date. The island uses one of its own for its Downloads folder.
 ///
-/// Told only about folders the owner has added: opening Downloads, Documents or Desktop can raise a macOS prompt.
+/// Told only about folders that are wanted: opening Downloads, Documents or Desktop can raise a macOS prompt.
 /// A folder reports files arriving and leaving by itself, but not a file growing, so it is read again only while
 /// a download is under way (`DockDownloadFollow`).
 @MainActor
