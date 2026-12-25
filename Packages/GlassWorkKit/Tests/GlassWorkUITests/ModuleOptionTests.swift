@@ -75,7 +75,7 @@ struct OptionTableTests {
         "5 apps": "5 приложений",
         "8 apps": "8 приложений",
         "Automatic": "Автоматически",
-        "CPU": "CPU",
+        "CPU": "Процессор",
         "Memory": "Память",
         "1 hour": "1 час",
         "1 min": "1 мин",
@@ -130,10 +130,10 @@ struct OptionTableTests {
         "Overdue": "Просрочено",
         "Flagged": "С флагом",
         "Any time": "Любое время",
-        "Bits/s": "Бит/с",
+        "Bits/s": "Мбит/с",
         "Both": "Оба",
         "By category": "По категориям",
-        "Bytes/s": "Байт/с",
+        "Bytes/s": "МБ/с",
         "Charge": "Заряд",
         "Compact": "Компактно",
         "Custom": "Свой",
@@ -153,12 +153,13 @@ struct OptionTableTests {
         "Pressure": "Давление",
         "Read / write": "Чтение и запись",
         "Running (containers)": "Запущенные",
-        "Share": "Доля",
-        "Share + swap": "Занято + подкачка",
+        "Share": "Проценты",
+        "Share + swap": "Проценты + подкачка",
         "Small": "Маленький",
         "Sunrise": "Восход",
         "Sunset": "Закат",
         "System": "Система",
+        "regional.system": "Как в macOS",
         "Time left": "Время работы",
         "Up (speed)": "Отдача",
         "Weekday, day, month": "День недели, число, месяц",
@@ -178,8 +179,8 @@ struct OptionTableTests {
     /// Reads the compiled catalog, which hosted test runs do not resolve.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["GW_SKIP_SNAPSHOTS"] == nil))
     func aReusedLabelShowsPlainEnglish() {
-        #expect(loc("Down (speed)") == "Down")
-        #expect(loc("Up (speed)") == "Up")
+        #expect(loc("Down (speed)") == "Download")
+        #expect(loc("Up (speed)") == "Upload")
         #expect(loc("Medium (size)") == "Medium")
         #expect(loc("Running (containers)") == "Running")
         #expect(loc("Timeout (ping)") == "Timeout")
@@ -223,7 +224,7 @@ struct OptionTableTests {
 
     @Test func advancedRowsAreWhereTheDesignPutsThem() {
         let modules = Set(ModuleOptionSpec.all.filter(\.isAdvanced).compactMap(\.module))
-        #expect(modules == [.cpu, .sensors, .wifi])
+        #expect(modules == [.cpu, .date, .sensors, .wifi])
     }
 }
 
@@ -462,6 +463,22 @@ struct ModuleOptionSnapshotTests {
     @Test(arguments: [true, false])
     func date(dark: Bool) {
         snapshot(.date, height: 300, name: "date", dark: dark)
+    }
+
+    /// Choosing the custom format opens the pattern field with what it writes today.
+    @Test(arguments: [true, false])
+    func dateCustomFormat(dark: Bool) {
+        let store = store()
+        store.update { $0.update(.date) { $0.options[ItemOption.dateFigure] = DateFigure.custom.rawValue } }
+        let view = Form {
+            ModuleOptionRows(
+                module: .date, store: store, showsAdvanced: false,
+                exampleDate: Date(timeIntervalSince1970: 1_790_596_800)
+            )
+        }
+        .formStyle(.grouped)
+        .frame(width: 620, height: 340)
+        snapshotPanel(view, name: "date-custom", dark: dark)
     }
 
     @Test(arguments: [true, false])

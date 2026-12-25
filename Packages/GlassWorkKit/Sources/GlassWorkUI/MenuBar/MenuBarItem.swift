@@ -323,26 +323,34 @@ public struct MenuBarItemView: View {
     private let numbers: NumberStyle
     private let options: [String: String]
     private let monitor: SystemMonitor
+    /// As wide as what it shows now, so a preview lines up with the rows around it.
+    private let fitsContent: Bool
 
     public init(
         module: ModuleID,
         style: DisplayStyle,
         numbers: NumberStyle,
         options: [String: String] = [:],
-        monitor: SystemMonitor
+        monitor: SystemMonitor,
+        fitsContent: Bool = false
     ) {
         self.module = module
         self.style = style
         self.numbers = numbers
         self.options = options
         self.monitor = monitor
+        self.fitsContent = fitsContent
     }
 
     public var body: some View {
-        MenuBarItemPreview(
+        var content = ItemContent.content(module, monitor: monitor, style: numbers, options: options)
+        if fitsContent {
+            content.template = content.text(for: style)
+        }
+        return MenuBarItemPreview(
             module: module,
             style: style,
-            content: ItemContent.content(module, monitor: monitor, style: numbers, options: options),
+            content: content,
             numbers: numbers,
             monitor: monitor
         )

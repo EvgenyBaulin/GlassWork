@@ -110,12 +110,14 @@ struct ClipboardSettingsContent: View {
     }
 
     private var data: some View {
-        SettingsGroup(loc("Data")) {
+        SettingsGroup(loc("History")) {
             SettingsToggleRow(loc("Keep a clipboard history"), isOn: $settings.isRecording)
             SettingsDivider()
             SettingsRow(loc("Keep for")) {
-                Stepper(value: $settings.retentionDays, in: 1 ... 365) {
-                    Text(loc("\(settings.retentionDays) days"))
+                // The value sits beside its stepper, not at the far side of the row.
+                HStack(spacing: 6) {
+                    Text(loc("\(settings.retentionDays) days")).monospacedDigit()
+                    Stepper(loc("Keep for"), value: $settings.retentionDays, in: 1 ... 365).labelsHidden()
                 }
             }
             SettingsDivider()
@@ -136,7 +138,7 @@ struct ClipboardSettingsContent: View {
     }
 
     private var appearance: some View {
-        SettingsGroup(loc("Appearance")) {
+        SettingsGroup(loc("Behaviour")) {
             SettingsToggleRow(loc("Show the last item in the menu bar"), isOn: $settings.showsLastItem)
             SettingsDivider()
             SettingsToggleRow(loc("Paste on click"), isOn: Binding(

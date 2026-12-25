@@ -62,8 +62,8 @@ public enum SettingsIndex {
         ModuleSearchWords(
             module: .cpu,
             english: "CPU",
-            russian: "CPU",
-            keywords: ["processor", "процессор", "load", "загрузка"]
+            russian: "Процессор",
+            keywords: ["processor", "ЦП", "load", "загрузка"]
         ),
         ModuleSearchWords(
             module: .memory,
@@ -92,7 +92,7 @@ public enum SettingsIndex {
         ModuleSearchWords(
             module: .gpu,
             english: "GPU",
-            russian: "GPU",
+            russian: "Видеокарта",
             keywords: ["graphics", "графика", "видеокарта"]
         ),
         ModuleSearchWords(
@@ -205,7 +205,12 @@ public enum SettingsIndex {
             keywords: ["events", "события", "calendars", "календари", "birthdays", "дни рождения"]
         ),
         ModuleSearchWords(module: .endsIn, english: "Ends In", russian: "До конца", keywords: ["meeting", "встреча"]),
-        ModuleSearchWords(module: .todos, english: "To-Dos", russian: "Задачи", keywords: ["reminders", "напоминания"]),
+        ModuleSearchWords(
+            module: .todos,
+            english: "To-Dos",
+            russian: "Напоминания",
+            keywords: ["reminders", "напоминания"]
+        ),
         ModuleSearchWords(
             module: .weather,
             english: "Weather",

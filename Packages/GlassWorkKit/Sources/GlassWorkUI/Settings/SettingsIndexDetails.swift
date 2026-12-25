@@ -26,8 +26,8 @@ extension SettingsIndex {
             ["weather.wind", "Wind", "Ветер"],
             ["weather.uv", "UV index", "УФ-индекс"],
             ["weather.precipitation", "Precipitation", "Осадки"],
-            ["weather.hourly", "Hourly forecast", "Прогноз по часам"],
-            ["weather.daily", "Daily forecast", "Прогноз по дням"],
+            ["weather.hourly", "Hours in the forecast", "Часов в прогнозе"],
+            ["weather.daily", "Days in the forecast", "Дней в прогнозе"],
             ["weather.city", "Search for a city", "Найти город"],
             ["weather.temperature", "Temperature", "Температура"],
             ["weather.windUnit", "Wind speed", "Скорость ветра"],
@@ -40,10 +40,10 @@ extension SettingsIndex {
         details(.module(.todos), ["Menu Bar", "To-Dos"], [
             ["todos.horizon", "Due within", "Срок выполнения"],
             ["todos.priority", "Minimum priority", "Минимальный приоритет"],
-            ["todos.newItems", "New reminders go to", "Добавлять задачи в список"],
+            ["todos.newItems", "New reminders go to", "Новые напоминания добавлять в список"],
             ["todos.rows", "Maximum rows", "Число строк"],
             ["todos.due", "Show due date", "Показывать срок"],
-            ["todos.list", "Show reminder list", "Показывать список задачи"],
+            ["todos.list", "Show reminder list", "Показывать название списка"],
             ["todos.showPriority", "Show priority", "Показывать приоритет"],
         ])
     }
@@ -52,10 +52,10 @@ extension SettingsIndex {
         details(.module(.worldClocks), ["Menu Bar", "World Clocks"], [
             ["clocks.labels", "Show city labels", "Показывать подписи городов"],
             ["clocks.date", "Show date", "Показывать дату"],
-            ["clocks.offset", "Show UTC offset", "Показывать смещение времени"],
+            ["clocks.offset", "Show time difference", "Показывать разницу во времени"],
             ["clocks.workingHours", "Show working hours", "Показывать рабочие часы"],
             ["clocks.primary", "Main clock city", "Город основных часов"],
-            ["clocks.search", "Search for a time zone", "Поиск часового пояса"],
+            ["clocks.search", "Add a city", "Добавить город"],
             ["clocks.format", "Clock format", "Формат часов"],
             ["clocks.seconds", "Seconds", "Секунды"],
             ["clocks.workStart", "Working day starts", "Начало рабочего дня"],

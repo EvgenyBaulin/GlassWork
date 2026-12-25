@@ -44,11 +44,11 @@ struct WorldClockSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show date"), key: "clockShowDate")
                 SettingsDivider()
-                flag(loc("Show UTC offset"), key: "clockShowOffset")
+                flag(loc("Show time difference"), key: "clockShowOffset")
                 SettingsDivider()
                 flag(loc("Show working hours"), key: "clockShowWorkingHours", fallback: false)
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 SettingsRow(loc("Main clock city")) {
                     SettingsPopUp(
                         [("", loc("Local"))] + cities.map { ($0.id, options.label(for: $0)) },
@@ -65,9 +65,9 @@ struct WorldClockSettingsContent: View {
                     )
                 }
                 SettingsDivider()
-                TextField(loc("Search for a time zone"), text: $query)
+                TextField(loc("Add a city"), text: $query)
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(loc("Search for a time zone"))
+                    .accessibilityLabel(loc("Add a city"))
                     .padding(.vertical, 6)
                 ForEach(matches, id: \.self) { zone in
                     SettingsRow(zone.replacing("_", with: " ")) {
@@ -98,7 +98,7 @@ struct WorldClockSettingsContent: View {
             SettingsGroup(loc("Appearance")) {
                 SettingsRow(loc("Clock format")) {
                     SettingsPopUp([
-                        ("system", loc("Use regional settings")), ("twelveHour", loc("12-hour")),
+                        ("system", loc("Same as General settings")), ("twelveHour", loc("12-hour")),
                         ("twentyFourHour", loc("24-hour")),
                     ], selection: binding("clockFormat", "system"))
                 }

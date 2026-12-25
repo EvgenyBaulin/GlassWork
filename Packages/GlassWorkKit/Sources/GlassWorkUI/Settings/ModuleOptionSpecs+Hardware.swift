@@ -9,14 +9,14 @@ extension ModuleOptionSpec {
             option(
                 .sensors, Key.temperatureUnit, "Temperature units", "Единицы температуры",
                 .choice([
-                    OptionChoice(TemperatureUnit.system.rawValue, "System"),
+                    OptionChoice(TemperatureUnit.system.rawValue, "regional.system"),
                     OptionChoice(TemperatureUnit.celsius.rawValue, "°C"),
                     OptionChoice(TemperatureUnit.fahrenheit.rawValue, "°F"),
                 ]),
                 fallback: TemperatureUnit.system.rawValue
             ),
-            option(.network, Key.networkInterface, "Interface", "Интерфейс", .live(.networkInterfaces), fallback: ""),
-            option(.gpu, Key.gpuName, "GPU", "GPU", .live(.gpus), fallback: ""),
+            option(.network, Key.networkInterface, "Interface", "Подключение", .live(.networkInterfaces), fallback: ""),
+            option(.gpu, Key.gpuName, "GPU", "Видеокарта", .live(.gpus), fallback: ""),
             graphSpan(.gpu),
             option(.disk, Key.volumePath, "Disk", "Диск", .live(.volumes), fallback: ""),
             option(

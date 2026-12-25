@@ -11,7 +11,7 @@ struct IslandNowPlaying: View {
 
     var body: some View {
         let scale = show.textSize.scale
-        let source = [show.showsSource ? session.sourceName : nil, presentation.event.context.outputDevice]
+        let source = [show.showsSource ? session.shownSourceName : nil, presentation.event.context.outputDevice]
             .compactMap(\.self).joined(separator: " · ")
         return VStack(spacing: 12) {
             HStack(spacing: 12) {

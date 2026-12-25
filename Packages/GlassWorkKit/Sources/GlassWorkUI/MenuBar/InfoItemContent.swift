@@ -42,7 +42,7 @@ extension ItemContent {
         let text = [session.track.title, session.track.artist].compactMap(\.self).joined(separator: " — ")
         var content = ItemContent(figure: text, template: text)
         content.figureWidth = figureWidth(text, options: options)
-        content.detail = show.showsSource ? session.sourceName : nil
+        content.detail = show.showsSource ? session.shownSourceName : nil
         content.isHidden = show.hidesPausedItem && !session.isPlaying
         content.glyph = .bars(equalizer(phase: session.isPlaying ? Int(date.timeIntervalSince1970 / 2) : nil))
         if session.isPlaying {

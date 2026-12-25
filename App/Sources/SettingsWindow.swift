@@ -339,7 +339,7 @@ struct ModulePane: View {
 
     private var style: Binding<DisplayStyle> {
         Binding(
-            get: { store.settings.module(module)?.style ?? .figure },
+            get: { module.shownStyle(store.settings.module(module)?.style ?? .figure) },
             set: { value in store.update { $0.update(module) { $0.style = value } } }
         )
     }
@@ -347,16 +347,13 @@ struct ModulePane: View {
     var body: some View {
         Form {
             Section {
-                HStack(spacing: 10) {
-                    ModuleIcon(module, size: 32)
-                    Text(module.title).font(.title3.weight(.semibold))
-                    Spacer()
+                ModuleHeader(module) {
                     ModePicker(module: module, store: store).frame(width: 150)
                 }
             }
             Section(loc("Display style")) {
                 Picker(loc("Style"), selection: style) {
-                    ForEach(DisplayStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(module.supportedStyles, id: \.self) { Text($0.title).tag($0) }
                 }
                 LabeledContent(loc("Preview")) {
                     MenuBarItemView(
@@ -364,7 +361,8 @@ struct ModulePane: View {
                         style: style.wrappedValue,
                         numbers: store.settings.numberStyle,
                         options: options,
-                        monitor: monitor
+                        monitor: monitor,
+                        fitsContent: true
                     )
                 }
             }

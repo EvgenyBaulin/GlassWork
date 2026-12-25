@@ -30,6 +30,10 @@ struct MenuBarItemCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             head
+            Text(verbatim: module.about)
+                .font(.system(size: 11))
+                .foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
             MenuBarItemStylePicker(
                 module: module,
                 content: ItemContent.content(
@@ -75,12 +79,7 @@ struct MenuBarItemCard: View {
     private var head: some View {
         HStack(spacing: 9) {
             ModuleIcon(module, size: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(module.title).font(.system(size: 14, weight: .semibold))
-                Text(loc("GlassWork item"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(SetupStyle.note)
-            }
+            Text(module.title).font(.system(size: 14, weight: .semibold))
             Spacer(minLength: 0)
             SetupChip(title: Self.title(of: setting.mode)) {
                 ForEach([ModuleMode.menuBar, .hubOnly, .off], id: \.self) { mode in

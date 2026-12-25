@@ -77,7 +77,7 @@ struct NowPlayingSettingsContent: View {
                     )
                 }
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 SettingsRow(loc("Show music from"), caption: loc("macOS reports one player at a time")) {
                     SettingsPopUp(
                         [("", loc("Any player"))] + players.map { ($0.id, $0.name) },

@@ -41,7 +41,7 @@ struct CalendarSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Hide birthday and holiday calendars"), key: "hideSpecialCalendars", fallback: false)
             }
-            SettingsGroup(loc("Data")) {
+            SettingsGroup(loc("Source")) {
                 SettingsRow(loc("Show events starting within")) {
                     SettingsPopUp(
                         [
