@@ -64,7 +64,9 @@ public struct SettingsSearchResults: View {
                     Text(caption(result, match: match))
                         .font(.system(size: 11))
                         .foregroundStyle(isOpened ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.secondary))
-                        .lineLimit(1)
+                        // The path to a setting is long in Russian; two lines keep its end readable.
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }

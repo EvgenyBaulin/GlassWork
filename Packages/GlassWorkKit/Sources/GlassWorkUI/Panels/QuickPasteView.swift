@@ -1,7 +1,7 @@
 import GlassWorkCore
 import SwiftUI
 
-/// Compact history opened by ⇧⌘V: type to filter, arrows and Return or a shortcut to use an entry.
+/// Compact history opened by its shortcut: type to filter, arrows and Return or a shortcut to use an entry.
 public struct QuickPasteView: View {
     private let store: ClipboardStore
     private let now: Date?

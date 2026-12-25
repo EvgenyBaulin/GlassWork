@@ -45,7 +45,7 @@ struct IslandExpandedCard: View {
                     .font(.system(
                         size: event.kind == .inProgress ? 19 : 14,
                         weight: .medium,
-                        design: IslandPresentation.design(ofValue: presentation.value)
+                        design: presentation.design(ofValue: presentation.value)
                     ))
                     .foregroundStyle(presentation.tint)
                     .fixedSize()
@@ -173,16 +173,7 @@ struct IslandExpandedCard: View {
         }
     }
 
-    @ViewBuilder
     private func meetingContent(_ meeting: AgendaEvent) -> some View {
-        if meeting.callURL != nil {
-            IslandRow(
-                symbol: "video",
-                title: loc("Join from here"),
-                subtitle: loc("Opens the call link from the event"),
-                tint: Palette.green
-            )
-        }
         HStack(spacing: 8) {
             if let url = meeting.callURL {
                 IslandCapsule(title: loc("Join"), tint: Palette.green) { actions.joinMeeting(url) }
@@ -252,9 +243,9 @@ struct IslandExpandedCard: View {
             if let process = alert.topProcess {
                 IslandRow(
                     symbol: "keyboard",
-                    title: process.name,
+                    title: loc("Using the most: \(process.name)"),
                     subtitle: loc("\(Format.corePercent(process.cpu)) CPU"),
-                    value: loc("Top"),
+                    value: loc("Show it"),
                     tint: Palette.orange,
                     action: actions.showTop
                 )

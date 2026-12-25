@@ -48,7 +48,7 @@ struct NetworkPanelContent: View {
         PanelFrame(
             module: .network,
             subtitle: network?.interfaces.first.map { title($0.name) } ?? "",
-            footerTitle: localIP == nil ? nil : loc("Copy Local IP"),
+            footerTitle: localIP == nil ? nil : loc("Copy home network address"),
             footerAction: localIP.map { address in { copy(address) } }
         ) {
             if network?.isOffline == true {
@@ -116,11 +116,11 @@ struct NetworkPanelContent: View {
                     "↓ \(Format.size(Double(network.sessionReceived)))  ↑ \(Format.size(Double(network.sessionSent)))"
                 )
             }
-            row(loc("Local IP"), localIP ?? "—")
+            row(loc("Address at home (IP)"), localIP ?? "—")
             VStack(alignment: .leading, spacing: 8) {
                 Toggle(isOn: $showsPublicIP) {
                     HStack {
-                        Text(loc("Public IP")).foregroundStyle(.secondary)
+                        Text(loc("Address on the internet (IP)")).foregroundStyle(.secondary)
                         Spacer()
                         Text(showsPublicIP ? publicIP ?? "…" : "•••.•••.•••.•••")
                             .font(.system(size: 12, design: .monospaced))
@@ -143,10 +143,7 @@ struct NetworkPanelContent: View {
     }
 
     private static var publicIPNote: String {
-        loc("""
-        Hidden by default. Turning it on asks a public echo service once — the only Network request that leaves \
-        this Mac.
-        """)
+        loc("Hidden until you turn it on. It asks an outside service for the address once.")
     }
 
     private var rangeTitle: String {

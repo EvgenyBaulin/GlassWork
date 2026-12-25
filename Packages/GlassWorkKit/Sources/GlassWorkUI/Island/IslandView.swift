@@ -183,7 +183,7 @@ public struct IslandView: View {
                         .font(.system(
                             size: 13,
                             weight: .medium,
-                            design: IslandPresentation.design(ofValue: item.compactValue)
+                            design: item.design(ofValue: item.compactValue)
                         ))
                         .foregroundStyle(item.tint).lineLimit(1)
                 }

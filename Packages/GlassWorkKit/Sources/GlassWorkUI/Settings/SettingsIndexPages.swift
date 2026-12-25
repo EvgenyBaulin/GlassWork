@@ -37,8 +37,8 @@ extension SettingsIndex {
             ),
             page(
                 "keepAwake.start",
-                "Keep awake for",
-                "Не спать в течение",
+                "Keep awake now",
+                "Не давать уснуть сейчас",
                 .keepAwake,
                 ["Keep Awake"],
                 keywords: ["duration", "minutes", "длительность", "минуты"]
@@ -126,7 +126,7 @@ extension SettingsIndex {
                 .shortcuts,
                 ["Shortcuts"]
             ),
-            page("shortcut.quickQuit", "Quit an app", "Завершить приложение", .shortcuts, ["Shortcuts"]),
+            page("shortcut.quickQuit", "Quit another app…", "Закрыть другое приложение…", .shortcuts, ["Shortcuts"]),
             page(
                 "general.log",
                 "Keep diagnostic log",
@@ -160,8 +160,8 @@ extension SettingsIndex {
                 .island, ["Island", "Behaviour"], keywords: ["minutes", "минуты", "calendar", "календарь"]
             ),
             page(
-                "island.compact", "Events in the compact island", "События в компактном острове",
-                .island, ["Island", "Appearance"], keywords: ["labels", "подписи", "compact", "компактный"]
+                "island.compact", "Show in the compact island", "Показывать в свёрнутом островке",
+                .island, ["Island", "Advanced"], keywords: ["labels", "подписи", "compact", "компактный"]
             ),
             page(
                 "island.hoverDelay", "Hover delay", "Задержка наведения",
@@ -176,7 +176,7 @@ extension SettingsIndex {
                 .island, ["Island", "Advanced"], keywords: ["city", "город", "headphones", "наушники"]
             ),
             page(
-                "island.priorities", "Event priority and duration", "Приоритет и длительность событий",
+                "island.priorities", "Settings for one event", "Настройки отдельного события",
                 .island, ["Island", "Advanced"], keywords: ["priority", "приоритет"]
             ),
             page(
@@ -242,8 +242,8 @@ extension SettingsIndex {
             page("page.widgets", "Widgets", "Виджеты", .widgets, ["Widgets"]),
             page(
                 "dock.card.actions",
-                "Shared card actions",
-                "Общие действия карточек",
+                "What clicking a widget does",
+                "Что делает нажатие на виджет",
                 .dock,
                 ["Dock"],
                 keywords: ["card", "click", "timer", "карточка", "нажатие", "таймер"]
@@ -265,7 +265,7 @@ extension SettingsIndex {
             page(
                 "page.tiles",
                 "Window Tiles",
-                "Раскладка окон",
+                "Расположение окон",
                 .windowTiles,
                 ["Window Tiles"],
                 keywords: ["windows", "окна", "snap"]
@@ -440,7 +440,7 @@ extension SettingsIndex {
             ),
             page("widgets.commands", "Commands", "Команды", .widgets, ["Widgets"], keywords: ["scripts", "скрипты"]),
             page("widgets.endpoints", "Endpoints", "Адреса", .widgets, ["Widgets"], keywords: ["URL", "сайты"]),
-            page("tiles.use", "Use Window Tiles", "Включить раскладку окон", .windowTiles, ["Window Tiles"]),
+            page("tiles.use", "Use Window Tiles", "Включить расположение окон", .windowTiles, ["Window Tiles"]),
             page(
                 "tiles.preview",
                 "Show a short preview",
@@ -453,7 +453,7 @@ extension SettingsIndex {
                 .module(.weather), ["Menu Bar", "Weather"], keywords: ["GPS"]
             ),
             page(
-                "rates.mono", "Monochrome day change in the menu bar", "Изменение за день без цвета в строке меню",
+                "rates.mono", "One colour, no green and red", "Одним цветом, без зелёного и красного",
                 .module(.rates), ["Menu Bar", "Rates"]
             ),
             page(

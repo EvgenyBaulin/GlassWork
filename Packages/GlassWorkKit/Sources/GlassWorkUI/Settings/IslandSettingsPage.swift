@@ -10,7 +10,6 @@ public struct IslandSettingsContent: View {
     private var places: [WeatherPlace] = []
     private var devices: [String] = []
     @State private var showsSources = false
-    @State private var showsCompactChoices = false
     @State private var showsAdvanced = false
 
     public init(
@@ -26,12 +25,11 @@ public struct IslandSettingsContent: View {
         self.devices = devices
     }
 
-    init(settings: Binding<IslandSettings>, shelfIsOn: Bool, showsAdvanced: Bool, showsCompactChoices: Bool) {
+    init(settings: Binding<IslandSettings>, shelfIsOn: Bool, showsAdvanced: Bool) {
         _settings = settings
         self.shelfIsOn = shelfIsOn
         _showsAdvanced = State(initialValue: showsAdvanced)
         _showsSources = State(initialValue: showsAdvanced)
-        _showsCompactChoices = State(initialValue: showsCompactChoices)
     }
 
     static var groups: [(title: String, kinds: [IslandEventKind])] {
@@ -122,18 +120,6 @@ public struct IslandSettingsContent: View {
     private var appearance: some View {
         SettingsGroup(loc("Appearance")) {
             SettingsToggleRow(loc("Show labels in the compact island"), isOn: $settings.showsCompactLabels)
-            SettingsDivider()
-            DisclosureGroup(loc("Events in the compact island"), isExpanded: $showsCompactChoices) {
-                ForEach(Self.eventKinds, id: \.self) { kind in
-                    SettingsDivider()
-                    SettingsToggleRow(kind.settingsTitle, isOn: Binding(
-                        get: { settings.compactMutedEvents.allows(kind) },
-                        set: { settings.compactMutedEvents.set(kind, allowed: $0) }
-                    ), systemImage: kind.settingsSymbol)
-                        .disabled(!settings.mutedEvents.allows(kind))
-                }
-            }
-            .padding(.vertical, 10)
             SettingsDivider()
             SettingsRow(
                 loc("Motion"),

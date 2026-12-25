@@ -48,10 +48,7 @@ struct RatesSettingsContent: View {
                 }
                 SettingsRow(settings.title(for: pair), caption: caption(of: pair)) {
                     HStack(spacing: 4) {
-                        iconButton(
-                            "menubar.rectangle", help: loc("Show in the menu bar"),
-                            isOn: settings.shownPair == pair
-                        ) { settings.barPair = pair }
+                        barButton(isOn: settings.shownPair == pair) { settings.barPair = pair }
                         iconButton("chevron.up", help: loc("Move up"), isDisabled: index == 0) {
                             settings.move(pair, by: -1)
                         }
@@ -60,7 +57,7 @@ struct RatesSettingsContent: View {
                             isDisabled: index == settings.pairs.count - 1
                         ) { settings.move(pair, by: 1) }
                         SettingsPopUp(
-                            [(-1, loc("Use global decimals")), (0, loc("Auto"))]
+                            [(-1, loc("Default decimals")), (0, loc("Auto"))]
                                 + RatesSettings.decimalChoices.map { ($0, "\($0)") },
                             selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
                                 if $0 == -1 {
@@ -93,22 +90,37 @@ struct RatesSettingsContent: View {
         return "\(name) · \(value)"
     }
 
+    /// Which pair the menu bar shows: a choice in words, as the icon alone did not say what it does.
+    private func barButton(isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(loc("In the menu bar"))
+                .font(.system(size: 11.5, weight: .medium))
+                .fixedSize()
+                .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.75))
+                .padding(.horizontal, 8)
+                .frame(height: 24)
+                .background(
+                    isOn ? AnyShapeStyle(SetupStyle.selection) : AnyShapeStyle(PageStyle.button),
+                    in: .rect(cornerRadius: 8)
+                )
+                .contentShape(.rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     private func iconButton(
         _ symbol: String,
         help: String,
-        isOn: Bool = false,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isOn ? Color.white : Color.primary.opacity(isDisabled ? 0.3 : 0.75))
+                .foregroundStyle(Color.primary.opacity(isDisabled ? 0.3 : 0.75))
                 .frame(width: 26, height: 24)
-                .background(
-                    isOn ? AnyShapeStyle(SetupStyle.selection) : AnyShapeStyle(PageStyle.button),
-                    in: .rect(cornerRadius: 8)
-                )
+                .background(PageStyle.button, in: .rect(cornerRadius: 8))
                 .contentShape(.rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -134,8 +146,8 @@ struct RatesSettingsContent: View {
     }
 
     private var add: some View {
-        SettingsGroup(loc("Data")) {
-            SettingsRow(loc("Base currency / quote"), caption: addCaption, systemImage: "plus.circle") {
+        SettingsGroup(loc("Add a pair")) {
+            SettingsRow(loc("From which currency → to which"), caption: addCaption, systemImage: "plus.circle") {
                 HStack(spacing: 8) {
                     SettingsPopUp(Self.currencyChoices, selection: $settings.baseCurrency)
                     Image(systemName: "arrow.right")
@@ -175,8 +187,8 @@ struct RatesSettingsContent: View {
             SettingsToggleRow(loc("Show currency flags"), isOn: $settings.showsFlags)
             SettingsDivider()
             SettingsToggleRow(
-                loc("Monochrome day change in the menu bar"),
-                caption: loc("Draws the change in the bar's own colour instead of green and red"),
+                loc("One colour, no green and red"),
+                caption: loc("For the day’s change in the menu bar"),
                 isOn: $settings.isMonochrome,
                 systemImage: "circle.lefthalf.filled"
             )

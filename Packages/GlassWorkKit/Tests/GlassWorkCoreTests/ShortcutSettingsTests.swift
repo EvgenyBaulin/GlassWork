@@ -53,7 +53,8 @@ struct ShortcutActionTests {
 
     @Test func theDefaultsAreTheOnesPeopleKnow() {
         #expect(ShortcutAction.hub.defaultShortcut?.label == "⌃⌥Space")
-        #expect(ShortcutAction.quickPaste.defaultShortcut?.label == "⇧⌘V")
+        #expect(ShortcutAction.quickPaste.defaultShortcut?.label == "⌃⌥V")
+        #expect(ShortcutAction.dockAutoHide.defaultShortcut == nil)
         #expect(ShortcutAction.textCapture.defaultShortcut?.label == "⇧⌘2")
         #expect(ShortcutAction.quickQuit.defaultShortcut?.label == "⌃⌥Q")
     }

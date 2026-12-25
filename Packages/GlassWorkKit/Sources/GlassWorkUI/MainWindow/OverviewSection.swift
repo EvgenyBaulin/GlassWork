@@ -65,7 +65,7 @@ extension OverviewReadings {
 
     var networkText: String {
         guard let download, let upload else { return collecting }
-        return "↓ \(Format.rate(download))  ↑ \(Format.rate(upload))"
+        return "↓ \(Format.rate(download, style: .precise))  ↑ \(Format.rate(upload, style: .precise))"
     }
 
     var batteryText: String? {

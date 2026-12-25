@@ -83,9 +83,15 @@ public struct HubView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("GlassWork").font(.system(size: 15, weight: .semibold))
-                Text(isEditing ? loc("Drag to reorder. Minus removes, plus adds.") : summary)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                // Edit mode names both marks of a tile: the three lines to drag by and the crossed-out eye.
+                Text(
+                    isEditing
+                        ? loc("Drag ≡ to reorder, minus removes. A crossed-out eye: in the list, not in the menu bar.")
+                        : summary
+                )
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             if isEditing {
@@ -228,8 +234,8 @@ public struct HubView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             if let shortcut = store.settings.shortcuts.shortcut(for: .hub) {
-                Text(verbatim: shortcut.label)
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                Text(verbatim: shortcut.shownLabel)
+                    .font(.system(size: 11, weight: .semibold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(Color.primary.opacity(0.12), in: .rect(cornerRadius: 4))
@@ -239,7 +245,7 @@ public struct HubView: View {
             }
             Spacer()
             if isEditing {
-                Button(loc("\(offModules.count) off · + Add modules…")) { isAddingModules.toggle() }
+                Button(loc("Add more (\(offModules.count))")) { isAddingModules.toggle() }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
             } else {

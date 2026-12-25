@@ -107,7 +107,7 @@ public struct WindowTilesPane: View {
         let previous = label(.previousDisplay)
         let next = label(.nextDisplay)
         return loc(
-            "Press a half again to move through thirds. \(previous) and \(next) send a window to another display."
+            "Press the same shortcut again: half, two thirds, one third. \(previous) and \(next) move it to another screen."
         )
     }
 }

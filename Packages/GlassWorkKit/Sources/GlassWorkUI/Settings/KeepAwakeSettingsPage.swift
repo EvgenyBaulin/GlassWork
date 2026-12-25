@@ -17,6 +17,7 @@ struct KeepAwakeSettingsContent: View {
     var removeApp: (String) -> Void = { _ in }
     var chooseApp: () -> Void = {}
     var chooseFolder: () -> Void = {}
+    var showsDeveloperTriggers = true
     @State var showsAdvanced = false
 
     var body: some View {
@@ -65,10 +66,10 @@ struct KeepAwakeSettingsContent: View {
     }
 
     private var start: some View {
-        SettingsGroup(loc("Keep awake for")) {
+        SettingsGroup(loc("Keep awake now")) {
             SettingsRow(
-                loc("Start now"),
-                caption: loc("Starts it again if it is on, with the new length"),
+                loc("Pick how long"),
+                caption: loc("If it is already on, the time starts again"),
                 systemImage: "timer"
             )
             SettingsButtonRow {
@@ -139,7 +140,7 @@ struct KeepAwakeSettingsContent: View {
 
     private var automatic: some View {
         SettingsGroup(loc("Turns on by itself")) {
-            ForEach(Array(KeepAwakeTriggerRow.all.enumerated()), id: \.element.trigger) { index, row in
+            ForEach(Array(triggerRows.enumerated()), id: \.element.trigger) { index, row in
                 if index > 0 {
                     SettingsDivider()
                 }
@@ -150,6 +151,14 @@ struct KeepAwakeSettingsContent: View {
                     systemImage: row.symbol
                 )
             }
+        }
+    }
+
+    /// The conditions about code are shown to people who use the programmer modules, or who already turned one on.
+    private var triggerRows: [KeepAwakeTriggerRow] {
+        KeepAwakeTriggerRow.all.filter { row in
+            ![.agents, .building].contains(row.trigger) || showsDeveloperTriggers
+                || rule.triggers.enabled.contains(row.trigger)
         }
     }
 
@@ -303,7 +312,10 @@ struct KeepAwakeSettingsSection: View {
             addApp: { saveApps(chosen + [$0]) },
             removeApp: { id in saveApps(chosen.filter { $0 != id }) },
             chooseApp: chooseApp,
-            chooseFolder: chooseFolder
+            chooseFolder: chooseFolder,
+            showsDeveloperTriggers: OnboardingSet.developer.modules.contains {
+                (store.settings.module($0)?.mode ?? .off) != .off
+            }
         )
         .task { runningApps = KeepAwakeApp.running() }
     }

@@ -12,13 +12,17 @@ struct IslandPresentation {
 
     /// Figures are monospaced so they do not jump. Words, such as "no network", are not: a monospaced space
     /// pulls them far apart.
-    static func design(ofValue value: String) -> Font.Design {
-        value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
+    func design(ofValue value: String) -> Font.Design {
+        // "Join" and "in 4 min" are words about a meeting, not a running figure: in code type they looked like errors.
+        if case .meeting = event.detail { return .default }
+        return value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
     }
 
     var tint: Color {
         switch event.detail {
-        case .meeting, .devServers: Palette.red
+        // A meeting to join is good news, not a fault.
+        case .meeting: Palette.green
+        case .devServers: Palette.red
         case .inProgress: Palette.blue
         case .timers: Palette.orange
         case .systemAlert: event.context.isOverheated ? Palette.orange : Palette.red
