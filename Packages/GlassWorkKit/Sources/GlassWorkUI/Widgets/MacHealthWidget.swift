@@ -99,7 +99,7 @@ struct MacHealthWidget: View {
                     Spacer(minLength: 0)
                     Text(
                         report.advice.contains(.restart)
-                            ? loc("Restart to clear swap and memory")
+                            ? loc("Restart to free up memory")
                             : loc("Last restart: \(LocalizedFormat.date(boot, template: "EEEE"))")
                     )
                     .font(.system(size: 11))
@@ -215,8 +215,8 @@ struct MacHealthWidget: View {
             if snapshot.displayOptions(.memory).showsHistory {
                 Text(
                     (snapshot.displayOptions(.memory).period
-                        .map { loc("Memory pressure · last \(Int($0 / 60)) min") } ??
-                        loc("Memory pressure · last hour"))
+                        .map { loc("Memory · last \(Int($0 / 60)) min") } ??
+                        loc("Memory · last hour"))
                         .uppercased()
                 )
                 .font(.system(size: 10.5, weight: .semibold))
@@ -331,7 +331,7 @@ struct MacHealthWidget: View {
         switch kind {
         case .heat: loc("heat")
         case .memory: loc("memory")
-        case .swap: loc("swap")
+        case .swap: loc("memory on disk")
         case .disk: loc("disk space")
         case .battery: loc("battery health")
         case .timeMachine: loc("backups")
@@ -370,7 +370,7 @@ struct UptimeWidget: View {
             if let memory = snapshot.memory {
                 InfoRow(title: loc("Memory"), value: Format.percent(memory.usedShare))
                 if snapshot.displayOptions(.memory).values.flag(ItemOption.showsSwap, default: true) { InfoRow(
-                    title: loc("Swap used"),
+                    title: loc("Memory on disk"),
                     value: LocalizedFormat.bytes(Double(memory.swapUsed))
                 ) }
             }

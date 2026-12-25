@@ -90,9 +90,16 @@ struct StorageWidget: View {
                     Text(free.number).font(.system(size: figureSize, weight: .heavy, design: .rounded))
                     Text(loc("\(free.unit) free")).font(.system(size: figureSize > 30 ? 13 : 11))
                         .foregroundStyle(.secondary)
-                } else {
-                    Text(main.map { Format.bytes(Double($0.free)) } ?? "—")
+                } else if let main {
+                    // "182 GB" over "free": a bare "182G" in a ring did not say what it counted.
+                    Text(LocalizedFormat.bytes(Double(main.free)))
                         .font(.system(size: figureSize, weight: .semibold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, line + 4)
+                    Text(loc("disk.free")).font(.system(size: 11)).foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: "—").font(.system(size: figureSize, weight: .semibold, design: .rounded))
                 }
             }
         }

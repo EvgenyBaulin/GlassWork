@@ -486,7 +486,7 @@ struct AppTimeWidget: View {
     @ViewBuilder
     private func change(_ stats: AppTimeStats) -> some View {
         if let change = stats.change {
-            WidgetChange(change: change, text: loc("\(Format.percent(abs(change))) vs average"))
+            WidgetChange(change: change, text: WidgetChange.againstUsual(change))
         }
     }
 
