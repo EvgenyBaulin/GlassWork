@@ -20,8 +20,12 @@ final class SoftwareUpdatesController {
     private var workspaceObservers: [any NSObjectProtocol] = []
     private var sessionObservers: [any NSObjectProtocol] = []
 
-    init(model: UpdatesModel) {
+    init(model: UpdatesModel, store: SettingsStore) {
         self.model = model
+        model.exclude = { [weak model] update in
+            guard let known = model?.store.knownUpdates else { return }
+            store.update { $0.updates.exclude(update.id, known: known) }
+        }
         model.open = { action in try await Self.open(action) }
         model.openTerminal = { updates in try await Self.openTerminal(updates) }
         observePauses()
@@ -49,7 +53,8 @@ final class SoftwareUpdatesController {
     private func refreshSchedule() {
         let busy = model.hasRunningUpdate || model.store.isChecking
         let due = schedule.nextRunDate(
-            lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+            lastCheck: model.store.lastCheckDate, automatic: settings.autoCheck, moduleEnabled: moduleEnabled,
+            interval: settings.checkInterval
         )
         timer.schedule(at: !stopped && !busy && !settings.enabledSources.isEmpty ? due : nil)
     }
@@ -68,7 +73,7 @@ final class SoftwareUpdatesController {
         guard !model.hasRunningUpdate, !model.store.isChecking, !settings.enabledSources.isEmpty,
               schedule.isDue(
                   at: Date(), lastCheck: model.store.lastCheckDate,
-                  automatic: settings.autoCheck, moduleEnabled: moduleEnabled
+                  automatic: settings.autoCheck, moduleEnabled: moduleEnabled, interval: settings.checkInterval
               )
         else { return }
         let previousCount = model.count

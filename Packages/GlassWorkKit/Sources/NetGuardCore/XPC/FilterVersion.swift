@@ -12,8 +12,41 @@ public enum FilterVersion {
         return "\(short) (\(build))"
     }
 
-    public static func pingReply(revision: Int, version: String) -> String {
-        "NetGuardFilter revision \(revision)\(marker)\(version)"
+    /// Listed in the ping reply by an extension that ends a temporary pause by itself.
+    private static let pauseFeature = " pause-deadline"
+
+    public static func pingReply(
+        revision: Int, version: String, activePauseEnd: Date? = nil, pauseRemaining: TimeInterval? = nil
+    ) -> String {
+        let pause = activePauseEnd.map { String($0.timeIntervalSince1970) } ?? "none"
+        let left = pauseRemaining.map { " pause-left=\($0)" } ?? ""
+        return "NetGuardFilter revision \(revision) pause-state=\(pause)\(left)\(pauseFeature)\(marker)\(version)"
+    }
+
+    /// Only a live pause reported by the extension may be restored by the app. Missing status (older
+    /// extensions), no record and ended records all leave protection on.
+    public static func activePauseEnd(inPing reply: String) -> Date? {
+        guard supportsPauseDeadline(pingReply: reply),
+              let token = reply.split(separator: " ").first(where: { $0.hasPrefix("pause-state=") }),
+              let seconds = TimeInterval(token.dropFirst("pause-state=".count)), seconds.isFinite
+        else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// Older replies cannot bound restoration after a wall-clock rollback.
+    public static func pauseRemaining(inPing reply: String) -> TimeInterval? {
+        guard supportsPauseDeadline(pingReply: reply),
+              let token = reply.split(separator: " ").first(where: { $0.hasPrefix("pause-left=") }),
+              let seconds = TimeInterval(token.dropFirst("pause-left=".count)),
+              seconds.isFinite, seconds > 0
+        else { return nil }
+        return seconds
+    }
+
+    /// Without it the extension ignores a pause's end and keeps blocking.
+    public static func supportsPauseDeadline(pingReply reply: String) -> Bool {
+        guard reply.hasPrefix("NetGuardFilter revision "), let range = reply.range(of: marker) else { return false }
+        return reply[..<range.lowerBound].hasSuffix(pauseFeature)
     }
 
     /// nil for a reply without a version (an extension older than this check).

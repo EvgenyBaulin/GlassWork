@@ -35,16 +35,16 @@ struct NetGuardTextTests {
         #expect(NetGuardText.flag("1A").isEmpty)
     }
 
-    @Test func proxyTitleNamesTheEndpoint() {
+    @Test func proxyTitleIsInPlainWords() {
         var settings = GuardSettings()
         settings.proxyWatch = ProxyEndpoint(host: "127.0.0.1", port: 1080)
         let title = NetGuardText.title(.blocked(.proxyDown), settings: settings)
 
-        #expect(title.contains("127.0.0.1:1080"))
+        #expect(title == loc("The VPN app is not answering"))
     }
 
     @Test func emptyCountryListAsksForCountries() {
-        #expect(NetGuardText.title(.off, settings: GuardSettings()) == loc("Add allowed countries"))
+        #expect(NetGuardText.title(.off, settings: GuardSettings()) == loc("Add a country to turn protection on"))
     }
 
     @Test func ruleIssuesNameTheLine() throws {

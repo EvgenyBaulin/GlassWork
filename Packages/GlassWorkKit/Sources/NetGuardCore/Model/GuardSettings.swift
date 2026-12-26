@@ -23,8 +23,10 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public var appAbsentPolicy: AppAbsentPolicy = .block
     public var launchAtLogin = true
     /// Not stored: the settings file exists but could not be read, so protection stays on and pauses
-    /// everything until the file is fixed or replaced (any edit replaces it).
+    /// everything until the file is fixed or the settings are reset. Ordinary edits are refused.
     public var unreadable = false
+    /// Not stored: protection is paused until then. The saved on/off choice stays as it is.
+    public var pausedUntil: Date?
     /// With a system proxy set: accept the country seen through the proxy when the direct IPv4/IPv6 checks
     /// cannot connect at all (a network where only the proxy works). Off: the direct path must be confirmed
     /// too, so such a network stays paused. Direct answers must agree with the proxy either way.
@@ -37,6 +39,41 @@ public struct GuardSettings: Codable, Equatable, Sendable {
     public static let listRefreshChoices = [1, 5, 30, 60, 720, 1440]
 
     public init() {}
+
+    /// Bounds exposed by the UI and applied to file edits before timers are scheduled.
+    public mutating func normalizeAdvanced() {
+        intervalAllowed = min(300, max(5, intervalAllowed))
+        intervalBlocked = min(60, max(1, intervalBlocked))
+        quickConfirmDelay = min(10, max(1, quickConfirmDelay))
+        goodChecksToUnblock = min(5, max(1, goodChecksToUnblock))
+        freshnessSeconds = freshnessSeconds.map { min(600, max(15, $0)) }
+    }
+
+    /// Takes only what the advanced controls edit. Never assign a whole edited value instead: the one shown
+    /// while protection is paused for a while says protection is off, and saving it would keep it off.
+    public mutating func applyAdvanced(from edited: GuardSettings) {
+        intervalAllowed = edited.intervalAllowed
+        intervalBlocked = edited.intervalBlocked
+        quickConfirmDelay = edited.quickConfirmDelay
+        goodChecksToUnblock = edited.goodChecksToUnblock
+        freshnessSeconds = edited.freshnessSeconds
+        sources = edited.sources
+    }
+
+    /// What the protection switch shows. Without an allowed country there is nothing to protect against, so it
+    /// is off whatever is stored.
+    public var switchIsOn: Bool {
+        unreadable || (protectionEnabled && !allowedCountries.isEmpty)
+    }
+
+    /// The first allowed country turns protection on; a later one leaves the switch as it is.
+    public mutating func addCountry(_ code: String) {
+        guard !allowedCountries.contains(code) else { return }
+        if allowedCountries.isEmpty {
+            protectionEnabled = true
+        }
+        allowedCountries.append(code)
+    }
 
     /// Settings standing in for a file that exists but cannot be read.
     public static var unreadableFile: GuardSettings {
@@ -52,9 +89,10 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         case listRefreshMinutes, proxyOnlyNetwork
     }
 
-    /// Lenient for most fields: a missing or invalid value falls back to that field's default. A present but
-    /// invalid value of a field that decides what is protected (on/off, countries, mode, rules) cannot be
-    /// replaced by a default without opening traffic, so it marks the settings `unreadable`.
+    /// Decodes a stored file (new settings come from `init()`). Lenient for most fields: a missing or invalid
+    /// value falls back to that field's default. A missing or invalid field that decides what is protected
+    /// (on/off, countries, mode, rules) cannot be replaced by a default without opening traffic, so it marks
+    /// the settings `unreadable`; every saved file has all four.
     public init(from decoder: Decoder) throws {
         self.init()
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -63,7 +101,6 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         }
         var damaged = false
         func critical<T: Decodable>(_ key: CodingKeys, _ current: T) -> T {
-            guard container.contains(key) else { return current }
             guard let value = try? container.decode(T.self, forKey: key) else {
                 damaged = true
                 return current
@@ -99,6 +136,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
                 freshnessSeconds = (try? container.decode(Int.self, forKey: .freshnessSeconds)) ?? freshnessSeconds
             }
         }
+        normalizeAdvanced()
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -117,7 +155,7 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         try container.encode(sources, forKey: .sources)
         try container.encode(hideIP, forKey: .hideIP)
         try container.encode(tunnelWatch, forKey: .tunnelWatch)
-        try container.encodeIfPresent(proxyWatch, forKey: .proxyWatch)
+        try container.encode(proxyWatch, forKey: .proxyWatch)
         try container.encode(freshnessSeconds, forKey: .freshnessSeconds) // explicit null when disabled
         try container.encode(appAbsentPolicy, forKey: .appAbsentPolicy)
         try container.encode(launchAtLogin, forKey: .launchAtLogin)

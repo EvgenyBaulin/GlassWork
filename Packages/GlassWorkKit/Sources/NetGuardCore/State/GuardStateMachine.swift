@@ -33,7 +33,11 @@ public struct GuardStateMachine: Sendable {
 
     /// An unreadable settings file keeps protection on: it is not known what the user allowed.
     public static func isEnabled(_ settings: GuardSettings) -> Bool {
-        settings.unreadable || (settings.protectionEnabled && !settings.allowedCountries.isEmpty)
+        settings.unreadable || (isConfigured(settings) && settings.pausedUntil == nil)
+    }
+
+    private static func isConfigured(_ settings: GuardSettings) -> Bool {
+        settings.protectionEnabled && !settings.allowedCountries.isEmpty
     }
 
     private static func rulesHaveProblems(_ text: String) -> Bool {
@@ -120,18 +124,22 @@ public struct GuardStateMachine: Sendable {
         }
         // Unreadable settings: the rules are unknown, so everything that is not exempt is paused.
         let unreadable = settings.unreadable
+        // A temporary pause is sent as blocking with an end time: the filter lifts the block until then and
+        // applies it again by itself, whether or not the app is still there.
+        let pausedUntil = !unreadable && Self.isConfigured(settings) ? settings.pausedUntil : nil
         return GuardSnapshot(
             revision: revision,
-            enabled: Self.isEnabled(settings),
-            blocked: trafficBlocked,
-            reason: reason,
+            enabled: Self.isEnabled(settings) || pausedUntil != nil,
+            blocked: trafficBlocked || pausedUntil != nil,
+            reason: pausedUntil == nil ? reason : .countryUnknown,
             mode: unreadable ? .allowOnlyListed : settings.mode,
             rules: unreadable ? [] : settings.rulesText.split(whereSeparator: \.isNewline).map(String.init),
             exemptHosts: exemptHosts,
             lastGoodCheckAt: lastGoodCheckAt,
             freshnessSeconds: settings.freshnessSeconds,
             appAbsentPolicy: unreadable ? .block : settings.appAbsentPolicy,
-            rulesHaveProblems: rulesHaveProblems
+            rulesHaveProblems: rulesHaveProblems,
+            pausedUntil: pausedUntil
         )
     }
 

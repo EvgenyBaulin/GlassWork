@@ -45,6 +45,18 @@ private enum NetworkProtectionSamples {
         )
     }
 
+    /// A fresh install: nothing is allowed yet, so the switch is off.
+    static func noCountries() -> NetworkProtectionPageModel {
+        var page = model(.off, country: nil)
+        let settings = GuardSettings()
+        page.status = NetworkProtectionStatusModel(
+            display: .off, settings: settings, pauseEnds: nil, legacyDetected: false
+        )
+        page.protectionOn = settings.switchIsOn
+        page.check.settings = settings
+        return page
+    }
+
     static func drawProxyRow(dark: Bool, language: AppLanguage, name: String, testName: String) {
         let previous = RegionalFormat.settings
         defer { RegionalFormat.apply(previous) }
@@ -130,10 +142,24 @@ struct NetworkProtectionSnapshotTests {
     }
 
     @Test(arguments: [true, false])
+    func missingList(dark: Bool) {
+        var page = NetworkProtectionSamples.model(.blocked(.countryNotAllowed), country: "US")
+        page.check.listMissing = true
+        NetworkProtectionSamples.draw(page, name: "missing-list-en", dark: dark, testName: #function)
+    }
+
+    @Test(arguments: [true, false])
     func legacyDetected(dark: Bool) {
         NetworkProtectionSamples.draw(
             NetworkProtectionSamples.model(.allowed, legacy: true),
             name: "legacy-en", dark: dark, testName: #function
+        )
+    }
+
+    @Test(arguments: [true, false])
+    func noCountries(dark: Bool) {
+        NetworkProtectionSamples.draw(
+            NetworkProtectionSamples.noCountries(), name: "no-countries-en", dark: dark, testName: #function
         )
     }
 
@@ -192,6 +218,11 @@ struct NetworkProtectionRussianSnapshotTests {
             NetworkProtectionSamples.model(.unprotected(.notInstalled), country: nil),
             name: "not-installed-ru", dark: dark, testName: #function
         )
+    }
+
+    @Test(arguments: [true, false])
+    func noCountries(dark: Bool) {
+        draw(NetworkProtectionSamples.noCountries(), name: "no-countries-ru", dark: dark, testName: #function)
     }
 
     @Test(arguments: [true, false])

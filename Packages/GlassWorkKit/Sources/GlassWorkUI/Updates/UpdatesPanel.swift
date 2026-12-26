@@ -68,6 +68,13 @@ struct UpdatesContent: View {
     }
 
     @ViewBuilder
+    private func excludeButton(_ update: AvailableUpdate) -> some View {
+        if let exclude = model.exclude {
+            Button(loc("Don’t show updates for this")) { exclude(update) }
+        }
+    }
+
+    @ViewBuilder
     private func groupSection(_ group: UpdateGroup) -> some View {
         let rows = model.rows(in: group)
         let errors = model.errors(in: group)
@@ -98,6 +105,7 @@ struct UpdatesContent: View {
                             remove: { model.queue.remove(id: update.id) },
                             cancel: { model.queue.cancelRunning() }
                         )
+                        .contextMenu { excludeButton(update) }
                     }
                 }
                 ForEach(errors, id: \.source) { error in

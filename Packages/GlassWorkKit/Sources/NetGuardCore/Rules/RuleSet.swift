@@ -125,7 +125,7 @@ public struct RuleSet: Sendable {
         clean(raw).lowercased().hasPrefix("geosite:")
     }
 
-    private static func clean(_ raw: String) -> String {
+    static func clean(_ raw: String) -> String {
         var text = raw.trimmingCharacters(in: junk)
         if text.hasSuffix(",") {
             text.removeLast(); text = text.trimmingCharacters(in: junk)

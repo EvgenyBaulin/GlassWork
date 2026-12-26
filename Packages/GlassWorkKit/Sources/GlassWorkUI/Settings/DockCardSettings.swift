@@ -36,7 +36,8 @@ public struct DockCardSettings: View {
         .sheet(isPresented: $showsFeature) {
             SharedDataSettings(
                 module: module, store: store, agenda: monitor.agenda, rates: monitor.rates,
-                weather: monitor.weather, everyday: monitor.everyday, player: monitor.nowPlaying,
+                weather: monitor.weather, everyday: monitor.everyday, netGuard: monitor.netGuard,
+                player: monitor.nowPlaying,
                 // The hardware kinds bring the sensor and accessory lists the pickers offer.
                 snapshot: monitor.widgetSnapshot(for: [
                     .git, .containers, .devServers, .github, .temperature, .devices,
@@ -52,7 +53,8 @@ public struct DockCardSettings: View {
     /// The feature's settings: here when they have a sheet, otherwise on their page of the main window. A card
     /// with no page keeps its choices inside the card.
     private var openFeature: (() -> Void)? {
-        if SharedDataSettings.modules.contains(module) {
+        // A build without the filter has no protection section to show.
+        if SharedDataSettings.modules.contains(module), module != .vpn || monitor.netGuard != nil {
             return { showsFeature = true }
         }
         guard !module.isDockOnly || [.endpoints, .photoFrame].contains(module) else { return nil }

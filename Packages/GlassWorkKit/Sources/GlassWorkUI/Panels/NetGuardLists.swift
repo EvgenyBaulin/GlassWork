@@ -55,7 +55,8 @@ struct QuickAddRow: View {
             text = ""
             message = nil
         case let .duplicate(rule):
-            message = loc("“\(rule)” is already in the rules")
+            let name = RuleEntry.entries(in: rule).first.map { NetGuardText.entry($0.kind) } ?? rule
+            message = loc("“\(name)” is already added")
         case .invalid:
             message = loc("Enter a site address or the name of a list")
         }
@@ -148,8 +149,8 @@ struct SiteListPicker: View {
         guard let count = row.entryCount else {
             return row.failed ? loc("Couldn’t download") : (row.isOn ? loc("Not downloaded yet") : "")
         }
-        guard let checkedAt = row.checkedAt else { return loc("Rules: \(count)") }
-        return loc("Rules: \(count) · \(NetGuardText.updated(checkedAt, now: now))")
+        guard let checkedAt = row.checkedAt else { return loc("Sites: \(count)") }
+        return loc("Sites: \(count) · \(NetGuardText.updated(checkedAt, now: now))")
     }
 }
 
@@ -181,7 +182,7 @@ struct SiteListsFooter: View {
                     .disabled(isRefreshing)
             }
             if missing > 0 {
-                Text(loc("Lists not downloaded yet: \(missing). They add no rules."))
+                Text(loc("Lists not downloaded yet: \(missing). Their sites are not included."))
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.orange.asText)
             }
