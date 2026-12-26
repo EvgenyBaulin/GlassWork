@@ -25,7 +25,7 @@ extension UpdateGroup {
         case .macOS: loc("macOS")
         case .appStore: loc("App Store")
         case .homebrew: loc("Homebrew")
-        case .apps: loc("Apps (Sparkle)")
+        case .apps: loc("Other apps")
         case .developer: loc("Developer tools")
         case .tools: loc("AI tools")
         }
@@ -38,7 +38,7 @@ extension UpdateSourceID {
         case .macOS: loc("macOS")
         case .appStore: loc("App Store")
         case .homebrew: loc("Homebrew")
-        case .sparkle: loc("Apps (Sparkle)")
+        case .sparkle: loc("Other apps")
         case .npm: loc("npm")
         case .pipx: loc("pipx")
         case .rustup: loc("Rustup")

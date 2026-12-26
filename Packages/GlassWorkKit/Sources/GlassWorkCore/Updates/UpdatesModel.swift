@@ -27,6 +27,8 @@ public final class UpdatesModel {
     public private(set) var isOpeningTerminal = false
     public private(set) var isOpeningManual = false
     @ObservationIgnored public var open: (@MainActor (UpdateAction) async throws -> Void)?
+    /// Saves "don't show updates for this" from the update list; without it the list does not offer it.
+    @ObservationIgnored public var exclude: (@MainActor (AvailableUpdate) -> Void)?
 
     public init(
         store: UpdatesStore = UpdatesStore(),
@@ -47,7 +49,7 @@ public final class UpdatesModel {
         guard !hasRunningUpdate, !store.isChecking else { return }
         if ifDue {
             guard !store.isPaused, store.lastCheckDate.map({
-                Date().timeIntervalSince($0) >= UpdatesStore.checkInterval
+                Date().timeIntervalSince($0) >= store.settings.checkInterval
             }) ?? true else { return }
             await store.checkIfDue()
         } else {

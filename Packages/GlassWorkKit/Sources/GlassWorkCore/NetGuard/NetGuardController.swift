@@ -35,38 +35,19 @@ public final class NetGuardController {
     }
 
     public typealias SessionState = GlassWorkCore.SessionState.NetGuard
-    public private(set) var isProtectionPaused = false
-    public private(set) var pauseEnds: Date?
+    public internal(set) var isProtectionPaused = false
+    public internal(set) var pauseEnds: Date?
+    /// The running extension confirmed that it ends a pause by itself; pausing is offered only then.
+    public internal(set) var filterSupportsPause = false
     @ObservationIgnored public var onSessionChange: (() -> Void)?
-    @ObservationIgnored private var pauseTask: Task<Void, Never>?
-
-    public var sessionState: SessionState { SessionState(pauseEnds: isProtectionPaused ? pauseEnds : nil) }
-
-    public func restore(_ state: SessionState) { pauseProtection(until: state.pauseEnds) }
-
-    /// Temporary suspension never changes the user's saved protection preference.
-    public func pauseProtection(until end: Date?) {
-        pauseTask?.cancel()
-        pauseTask = nil
-        pauseEnds = end.flatMap { $0 > Date() ? $0 : nil }
-        isProtectionPaused = pauseEnds != nil
-        coordinator.handle(.settingsChanged(settings))
-        reconfigureProxyWatch()
-        onSessionChange?()
-        guard let pauseEnds else { return }
-        pauseTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(0, pauseEnds.timeIntervalSinceNow)))
-            guard !Task.isCancelled else { return }
-            self?.pauseProtection(until: nil)
-        }
-    }
-
-    public func resumeProtection() { setProtectionEnabled(true) }
-
-    public func setProtectionEnabled(_ enabled: Bool) {
-        pauseProtection(until: nil)
-        updateSettings { $0.protectionEnabled = enabled }
-    }
+    @ObservationIgnored var pauseTask: Task<Void, Never>?
+    /// Watches for a changed system clock while a pause runs.
+    @ObservationIgnored var clockTask: Task<Void, Never>?
+    /// Wall-clock time; tests move it.
+    @ObservationIgnored var now: () -> Date = Date.init
+    /// A saved pause waiting for a fresh report of the extension's actual pause state.
+    @ObservationIgnored var pendingPause: Date?
+    @ObservationIgnored var pauseRestoreTask: Task<Void, Never>?
 
     /// True once the filter link has been disconnected for longer than `linkGrace`.
     public private(set) var linkStale = false
@@ -144,7 +125,7 @@ public final class NetGuardController {
         link.checkNowHandler = { [weak self] in
             await self?.coordinator.checkNow() ?? false
         }
-        link.onPing = { [weak self] reply in self?.pingReceived(reply) }
+        link.onPing = { [weak self] reply, elapsed in self?.pingReceived(reply, elapsed: elapsed) }
         coordinator.setDNSResolvers(SystemDNSResolvers.current())
         #if DEBUG
             // `-NetGuardCountryOverride RU` on the command line fakes the country from the first check on.
@@ -169,20 +150,17 @@ public final class NetGuardController {
     }
 
     /// The single entry point for settings changes from the UI.
-    public func updateSettings(_ edit: (inout GuardSettings) -> Void) {
+    public func updateSettings(replacingDamaged: Bool = false, _ edit: (inout GuardSettings) -> Void) {
         let old = store.settings
-        let new = store.update(edit)
+        let new = store.update(replacingDamaged: replacingDamaged, edit)
         guard new != old else { return }
         checker.setSources(new.sources)
         checker.setProxyOnlyNetwork(new.proxyOnlyNetwork)
-        if new.rulesText != old.rulesText {
-            // Before the settings reach the coordinator, so one snapshot carries both.
-            coordinator.setListRules(
-                siteLists.expansions(forRules: new.rulesText),
-                problems: siteLists.expansionProblems(forRules: new.rulesText)
-            )
-        }
-        coordinator.handle(.settingsChanged(settings))
+        coordinator.updateSettings(
+            engineSettings, listRules: siteLists.expansions(forRules: new.rulesText),
+            problems: siteLists.expansionProblems(forRules: new.rulesText),
+            incomplete: siteLists.incompleteExpansion(forRules: new.rulesText)
+        )
         if !new.tunnelWatch {
             tunnelBaseline = nil
         }
@@ -190,6 +168,22 @@ public final class NetGuardController {
         siteLists.setInterval(minutes: new.listRefreshMinutes)
         if new.rulesText != old.rulesText, !siteLists.missingReferences(in: new.rulesText).isEmpty {
             refreshLists(onlyMissing: true)
+        }
+    }
+
+    /// True when this was the first country, which turned protection on.
+    @discardableResult
+    public func addCountry(_ code: String) -> Bool {
+        let first = store.settings.allowedCountries.isEmpty
+        updateSettings { $0.addCountry(code) }
+        return first && store.settings.switchIsOn
+    }
+
+    /// Removing the last country switches protection off, so a running pause ends with it.
+    public func removeCountry(_ code: String) {
+        updateSettings { $0.allowedCountries.removeAll { $0 == code } }
+        if store.settings.allowedCountries.isEmpty {
+            pauseProtection(until: nil)
         }
     }
 
@@ -203,18 +197,20 @@ public final class NetGuardController {
 
     // MARK: Site lists
 
+    private func publishLists(for rules: String) {
+        coordinator.setListRules(
+            siteLists.expansions(forRules: rules),
+            problems: siteLists.expansionProblems(forRules: rules),
+            incomplete: siteLists.incompleteExpansion(forRules: rules)
+        )
+    }
+
     private func startSiteLists() {
         siteLists.onChange = { [weak self] in
             guard let self else { return }
-            coordinator.setListRules(
-                siteLists.expansions(forRules: settings.rulesText),
-                problems: siteLists.expansionProblems(forRules: settings.rulesText)
-            )
+            publishLists(for: settings.rulesText)
         }
-        coordinator.setListRules(
-            siteLists.expansions(forRules: settings.rulesText),
-            problems: siteLists.expansionProblems(forRules: settings.rulesText)
-        )
+        publishLists(for: settings.rulesText)
         siteLists.startSchedule(minutes: settings.listRefreshMinutes) { [weak self] in
             self.map { RuleSet.listReferences(in: $0.settings.rulesText) } ?? []
         }
@@ -263,7 +259,8 @@ public final class NetGuardController {
 
     /// The running extension is not the bundled one (it may not read this app's snapshots): ask the
     /// system to activate the bundled one, which replaces it.
-    private func pingReceived(_ reply: String) {
+    func pingReceived(_ reply: String, elapsed: TimeInterval = 0) {
+        pauseSupportReported(reply, elapsed: elapsed)
         guard !activationRequested,
               FilterVersion.needsActivation(pingReply: reply, appVersion: FilterVersion.of(.main))
         else { return }
@@ -417,7 +414,7 @@ public final class NetGuardController {
 
     // MARK: Local proxy
 
-    private func reconfigureProxyWatch() {
+    func reconfigureProxyWatch() {
         let current = store.settings
         let wanted = current.protectionEnabled && !isProtectionPaused ? current.proxyWatch : nil
         guard wanted != proxyEndpoint || (wanted != nil && proxyTask == nil) else { return }
@@ -486,7 +483,7 @@ public final class NetGuardController {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
             for await _ in wakes {
                 guard let self else { return }
-                if let pauseEnds, pauseEnds <= Date() { pauseProtection(until: nil) }
+                expirePauseIfOver()
                 log.info("netguard: did wake")
                 coordinator.handle(.didWake)
                 siteLists.resume()

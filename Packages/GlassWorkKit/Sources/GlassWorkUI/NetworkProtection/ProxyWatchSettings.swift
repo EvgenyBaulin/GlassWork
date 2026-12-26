@@ -122,11 +122,14 @@ struct ProxyAlternativeHint: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(NetGuardText.proxyHint(watched: watched, alternative: alternative))
+            Text(NetGuardText.proxyHint)
                 .font(.subheadline)
                 .foregroundStyle(Palette.orange.asText)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(loc("Use \(NetGuardText.proxyCandidate(alternative, watched: watched))"), action: use)
+            Text(verbatim: NetGuardText.proxyAddresses(watched: watched, alternative: alternative))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            Button(loc("Yes, watch the other one"), action: use)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }

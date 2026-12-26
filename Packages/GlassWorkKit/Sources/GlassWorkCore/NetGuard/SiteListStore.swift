@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import NetGuardCore
 import Observation
@@ -34,6 +35,8 @@ public final class SiteListStore {
         var etag: String?
         var lastModified: String?
         var checkedAt: Date
+        var byteSize: Int?
+        var sha256: String?
     }
 
     private struct CatalogFile: Codable {
@@ -136,6 +139,15 @@ public final class SiteListStore {
         RuleSet.listReferences(in: text).contains { reference in
             let result = expansion(of: reference)
             return !result.missing.isEmpty || result.truncated || failedNames.contains(reference.name)
+        }
+    }
+
+    /// Part of the domains the rule text names is unknown: a list (or one it includes) is not on disk, cannot
+    /// be read or was cut short. A list kept from before a failed refresh is still known.
+    public func incompleteExpansion(forRules text: String) -> Bool {
+        RuleSet.listReferences(in: text).contains { reference in
+            let result = expansion(of: reference)
+            return !result.missing.isEmpty || result.truncated
         }
     }
 
@@ -253,7 +265,10 @@ public final class SiteListStore {
             }
             let changed = files[name] != file
             files[name] = file
-            meta[name] = Meta(etag: reply.etag, lastModified: reply.lastModified, checkedAt: now())
+            meta[name] = Meta(
+                etag: reply.etag, lastModified: reply.lastModified, checkedAt: now(),
+                byteSize: reply.body.count, sha256: Self.digest(reply.body)
+            )
             failedNames.remove(name)
             writeList(name, data: reply.body)
             return changed ? .updated : .notModified
@@ -381,10 +396,21 @@ public final class SiteListStore {
         for fileName in names where fileName.hasSuffix(".txt") {
             let name = String(fileName.dropLast(4))
             guard SiteListName.isValid(name),
-                  let text = try? String(contentsOf: directory.appending(path: fileName), encoding: .utf8)
+                  let data = try? Data(contentsOf: directory.appending(path: fileName)),
+                  cacheIsComplete(data, metadata: meta[name]),
+                  let text = String(data: data, encoding: .utf8)
             else { continue }
             files[name] = SiteListFile.parse(text)
         }
+    }
+
+    private static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func cacheIsComplete(_ data: Data, metadata: Meta?) -> Bool {
+        guard let size = metadata?.byteSize, let hash = metadata?.sha256 else { return false }
+        return data.count == size && Self.digest(data) == hash
     }
 
     private func writeList(_ name: String, data: Data) {

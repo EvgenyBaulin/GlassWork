@@ -19,9 +19,11 @@ public final class UpdatesStore {
     private static let performance = OSLog(subsystem: "io.github.evgenybaulin.GlassWork", category: "performance")
 
     public private(set) var enabledSources = Set(UpdateSourceID.allCases)
+    public private(set) var settings = UpdatesSettings()
     @ObservationIgnored private var greedyCasks = false
 
     public func apply(_ settings: UpdatesSettings) {
+        self.settings = settings
         enabledSources = settings.enabledSources
         if greedyCasks != settings.greedyCasks {
             greedyCasks = settings.greedyCasks
@@ -30,7 +32,15 @@ public final class UpdatesStore {
     }
 
     public var updates: [AvailableUpdate] {
-        AvailableUpdate.deduplicated(resultsBySource.filter { enabledSources.contains($0.key) }.values.flatMap(\.self))
+        settings.project(
+            resultsBySource.filter { enabledSources.contains($0.key) }.values.flatMap(\.self),
+            known: knownUpdates
+        )
+    }
+
+    /// Every row read so far, before exclusions and deduplication: it carries all the known aliases.
+    public var knownUpdates: [AvailableUpdate] {
+        resultsBySource.values.flatMap(\.self)
     }
 
     public init(
@@ -44,7 +54,8 @@ public final class UpdatesStore {
 
     /// Manual checks remain available during a pause.
     public func checkIfDue(at date: Date = Date()) async {
-        guard !isPaused, lastCheckDate.map({ date.timeIntervalSince($0) >= Self.checkInterval }) ?? true else { return }
+        guard !isPaused,
+              lastCheckDate.map({ date.timeIntervalSince($0) >= settings.checkInterval }) ?? true else { return }
         await check()
     }
 

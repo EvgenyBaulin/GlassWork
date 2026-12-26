@@ -12,6 +12,7 @@ final class FilterState: @unchecked Sendable {
 
     static let snapshotKey = "guardSnapshot"
     static let configuredKey = "guardConfigured"
+    static let pauseKey = "guardPause"
 
     /// If `.pause()` turns out not to work for socket flows on device, set this to `false`: pauses then
     /// become drops (fail closed).
@@ -21,6 +22,8 @@ final class FilterState: @unchecked Sendable {
     /// Writes the snapshot to the App Group storage outside the engine's lock, in adoption order.
     private let writer: SnapshotWriter
     let log = Logger(subsystem: "io.github.evgenybaulin.GlassWork.filter", category: "filter")
+    private let defaults: UserDefaults?
+    private let storedPause = OSAllocatedUnfairLock<PauseRecord?>(initialState: nil)
 
     /// `appGroup` is nil only in a misconfigured build, which the provider refuses to start.
     init(appGroup: String?, identity: SourceIdentity) {
@@ -28,7 +31,11 @@ final class FilterState: @unchecked Sendable {
         writer = SnapshotWriter { Self.store($0, in: defaults) }
         let stored = defaults?.data(forKey: Self.snapshotKey)
         let configured = defaults?.object(forKey: Self.configuredKey) as? Bool
-        let core = FilterCore(stored: stored, configured: configured)
+        let pause = defaults?.data(forKey: Self.pauseKey)
+            .flatMap { try? JSONDecoder().decode(PauseRecord.self, from: $0) }
+        let core = FilterCore(stored: stored, configured: configured, pause: pause)
+        self.defaults = defaults
+        storedPause.withLock { $0 = pause }
         var limits = Engine.Limits()
         limits.usePauseVerdict = Self.usePauseVerdict
         engine = Engine(core: core, limits: limits) { identity.source(token: $0) }
@@ -44,6 +51,7 @@ final class FilterState: @unchecked Sendable {
     func apply(_ data: Data, connection: UInt64, now: Date = Date()) -> (accepted: Bool, effects: Engine.Effects) {
         let prepared = FilterCore.prepare(data, current: engine.core.decider)
         let applied = engine.apply(prepared, data: data, connection: connection, now: now)
+        persistPause()
         writer.persist(applied.persist, sequence: applied.sequence)
         switch applied.result {
         case .adopted:
@@ -120,7 +128,19 @@ final class FilterState: @unchecked Sendable {
     }
 
     func tick(now: Date = Date()) -> Engine.Effects {
-        engine.tick(now: now)
+        let effects = engine.tick(now: now)
+        persistPause()
+        return effects
+    }
+
+    /// Stores the pause record when it changed. Read under the storage lock, so the latest one wins.
+    private func persistPause() {
+        storedPause.withLockUnchecked { stored in
+            let record = engine.pauseRecord
+            guard record != stored else { return }
+            stored = record
+            defaults?.set(record.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.pauseKey)
+        }
     }
 
     // MARK: Flow info

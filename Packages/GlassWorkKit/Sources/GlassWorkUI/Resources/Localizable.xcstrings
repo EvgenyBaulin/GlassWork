@@ -1,6 +1,61 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Protection is off" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита выключена" } } } },
+    "Protection is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита включена" } } } },
+    "Protection is paused until %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита на паузе до %@" } } } },
+    "Network protection is off" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети выключена" } } } },
+    "Network protection is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети включена" } } } },
+    "Network protection is paused until %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети на паузе до %@" } } } },
+    "You don’t normally need to change these." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обычно менять не нужно." } } } },
+    "Where to look for updates" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Где искать обновления" } } } },
+    "Automatic check" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Автоматическая проверка" } } } },
+    "Advanced · for developers" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Дополнительно · для программистов" } } } },
+    "Don’t show updates for this" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не показывать эти обновления" } } } },
+    "Checks which country the internet sees you in. If it is not one you allowed, for example when the VPN disconnects, the internet is paused as chosen below. Keep GlassWork running: without it the listed sites are paused after a few seconds." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Проверяет, в какой стране вас видит интернет. Если это не разрешённая вами страна (например, отключился VPN), интернет ставится на паузу так, как выбрано ниже. Не закрывайте GlassWork: без него через несколько секунд сайты из списка ставятся на паузу." } } } },
+    "Pause when the VPN disconnects" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ставить на паузу, когда VPN отключается" } } } },
+    "Some lines can’t be used. See them under “Advanced”." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Некоторые строки не работают. Они показаны в разделе «Дополнительно»." } } } },
+    "Sites as text" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сайты текстом" } } } },
+    "Check a site" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Проверить сайт" } } } },
+    "Site to check" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Адрес сайта" } } } },
+    "No sites added yet." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сайты пока не добавлены." } } } },
+    "Protection is off. Add a country to turn it on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита выключена. Добавьте страну, чтобы включить её." } } } },
+    "Protection is now on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита теперь включена." } } } },
+    "List “%@”" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Список «%@»" } } } },
+    "Addresses containing “%@”" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Адреса, в которых есть «%@»" } } } },
+    "Advanced rule" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Особое правило" } } } },
+    "“%@” is already added" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "«%@» уже добавлено" } } } },
+    "Sites: %lld" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сайтов: %lld" } } } },
+    "Sites: %lld · %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сайтов: %lld · %@" } } } },
+    "Lists not downloaded yet: %lld. Their sites are not included." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ещё не загружено списков: %lld. Их сайты пока не учитываются." } } } },
+    "Protection not installed" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита не установлена" } } } },
+    "Protection error" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ошибка защиты" } } } },
+    "Protection not responding" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита не отвечает" } } } },
+    "Turned off in macOS" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выключена в macOS" } } } },
+    "Add a country to turn protection on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавьте страну, чтобы включить защиту" } } } },
+    "The VPN disconnected" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "VPN отключился" } } } },
+    "The VPN app is not answering" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приложение VPN не отвечает" } } } },
+    "Your VPN app is not responding. Another one was found. Watch that one instead?" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ваше VPN-приложение не отвечает. Найдено другое. Следить за ним?" } } } },
+    "Install network protection to pause the internet." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Установите защиту сети, чтобы интернет можно было ставить на паузу." } } } },
+    "Allow GlassWork in System Settings → General → Login Items & Extensions." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Разрешите GlassWork: Системные настройки → Основные → Объекты входа и расширения." } } } },
+    "Network protection could not be installed." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не удалось установить защиту сети." } } } },
+    "Network protection is not answering." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети не отвечает." } } } },
+    "Network protection is switched off in System Settings." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети выключена в Системных настройках." } } } },
+    "VPN not answering" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "VPN не отвечает" } } } },
+    "Setup" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Установка" } } } },
+    "Old protection" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Старая защита" } } } },
+    "Protection is installed" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита установлена" } } } },
+    "The old SafeNet app is still protecting" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Старое приложение SafeNet всё ещё защищает сеть" } } } },
+    "Two protections at once can get in each other’s way. Turn the old one off in System Settings › General › Login Items & Extensions › Network Extensions." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Две защиты сразу могут мешать друг другу. Выключите старую: Системные настройки › Основные › Объекты входа и расширения › Сетевые расширения." } } } },
+    "The old SafeNet app is still on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Старое приложение SafeNet всё ещё включено." } } } },
+    "Pausing needs the updated protection component" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для паузы нужно обновить компонент защиты" } } } },
+    "Some added sites can’t be used. Check the list below." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Некоторые добавленные сайты не работают. Проверьте список ниже." } } } },
+    "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from your sites." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Неизвестно, какие сайты в нём перечислены, поэтому в неразрешённой стране весь интернет ставится на паузу. Обновите списки в разрешённой стране или уберите список из своих сайтов." } } } },
+    "Pauses the internet when you appear to be in a country you have not allowed." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ставит интернет на паузу, когда вас видно из страны, которую вы не разрешили." } } } },
+    "This version of GlassWork does not include network protection." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "В этой версии GlassWork нет защиты сети." } } } },
+    "The internet stays paused until you reset the protection settings." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Интернет остаётся на паузе, пока вы не сбросите настройки защиты." } } } },
+    "Allowed countries and added sites are erased. Protection stays off until you add a country." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Разрешённые страны и добавленные сайты будут удалены. Защита останется выключенной, пока вы не добавите страну." } } } },
+    "App, for example npm:typescript" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приложение, например npm:typescript" } } } },
     "Keep the Mac awake" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не давать Mac засыпать" } } } },
     "Off (keep awake)" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Off" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выключено" } } } },
     "On with no time limit" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включено без ограничения" } } } },
@@ -1088,7 +1143,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · трафик не защищён"
+            "value" : "%@ · интернет не защищён"
           }
         }
       }
@@ -4186,6 +4241,22 @@
         }
       }
     },
+    "A site list is not downloaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A site list is not downloaded"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Список сайтов не загружен"
+          }
+        }
+      }
+    },
     "AI Usage" : {
       "localizations" : {
         "en" : {
@@ -4900,6 +4971,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GlassWork запустится сам, когда вы включите Mac"
+          }
+        }
+      }
+    },
+    "GlassWork updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GlassWork updates"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновления GlassWork"
           }
         }
       }
@@ -5650,6 +5737,22 @@
         }
       }
     },
+    "Allowed countries and rules are erased. Protection stays off until you add a country." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed countries and rules are erased. Protection stays off until you add a country."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешённые страны и правила будут удалены. Защита останется выключенной, пока вы не добавите страну."
+          }
+        }
+      }
+    },
     "Allowed countries only" : {
       "localizations" : {
         "ru" : {
@@ -6055,18 +6158,18 @@
         }
       }
     },
-    "Apps (Sparkle)" : {
+    "Other apps" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps (Sparkle)"
+            "value" : "Other apps"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения (Sparkle)"
+            "value" : "Другие приложения"
           }
         }
       }
@@ -6398,18 +6501,18 @@
         }
       }
     },
-    "Automatically check every 6 hours" : {
+    "Automatically check for updates" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatically check every 6 hours"
+            "value" : "Automatically check for updates"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверять автоматически каждые 6 часов"
+            "value" : "Проверять обновления автоматически"
           }
         }
       }
@@ -8394,6 +8497,22 @@
         }
       }
     },
+    "Check a domain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check a domain"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить сайт"
+          }
+        }
+      }
+    },
     "Check every" : {
       "localizations" : {
         "en" : {
@@ -8446,6 +8565,22 @@
         }
       }
     },
+    "Check interval" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check interval"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интервал проверки"
+          }
+        }
+      }
+    },
     "Check now" : {
       "localizations" : {
         "ru" : {
@@ -8462,6 +8597,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверьте написание или поищите в «Словаре»"
+          }
+        }
+      }
+    },
+    "Check while allowed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check while allowed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка при разрешённом трафике"
+          }
+        }
+      }
+    },
+    "Check while paused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check while paused"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка во время паузы"
           }
         }
       }
@@ -8632,6 +8799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверка каждые %1$lld с · последняя в %2$@"
+          }
+        }
+      }
+    },
+    "Checks never install updates. Manual checks remain available when automatic checks are off. Failed sources keep their last results and retry at the next check." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks never install updates. Manual checks remain available when automatic checks are off. Failed sources keep their last results and retry at the next check."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка не устанавливает обновления. Проверить вручную можно и при выключенной автоматической проверке. При ошибке источника сохраняются последние результаты; повторная попытка — при следующей проверке."
           }
         }
       }
@@ -9599,6 +9782,22 @@
         }
       }
     },
+    "Configured in General settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured in General settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настраиваются в разделе «Основные»."
+          }
+        }
+      }
+    },
     "Configure…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9612,6 +9811,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настроить…"
+          }
+        }
+      }
+    },
+    "Confirmation delay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmation delay"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка подтверждения"
           }
         }
       }
@@ -10362,6 +10577,38 @@
         }
       }
     },
+    "Country check freshness" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country check freshness"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Срок актуальности проверки страны"
+          }
+        }
+      }
+    },
+    "Country check sources" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country check sources"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Источники проверки страны"
+          }
+        }
+      }
+    },
     "Country unknown" : {
       "localizations" : {
         "ru" : {
@@ -10617,6 +10864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прогноз по дням"
+          }
+        }
+      }
+    },
+    "Damaged settings file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damaged settings file"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повреждённый файл настроек"
           }
         }
       }
@@ -11599,6 +11862,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker не запущен"
+          }
+        }
+      }
+    },
+    "Domain rules include subdomains; full rules match only the exact domain. Keywords match any part; regular expressions use pattern matching." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domain rules include subdomains; full rules match only the exact domain. Keywords match any part; regular expressions use pattern matching."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правило «domain:» охватывает сайт вместе с его поддоменами, «full:» — только этот адрес. «keyword:» ищет часть имени, «regexp:» — совпадение с регулярным выражением."
+          }
+        }
+      }
+    },
+    "Domain to check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domain to check"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес сайта"
           }
         }
       }
@@ -12669,6 +12964,22 @@
         }
       }
     },
+    "Enter a domain without a URL, path or port." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a domain without a URL, path or port."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите только адрес сайта, например example.com, — без https://, пути и порта."
+          }
+        }
+      }
+    },
     "Enter a host name or an IPv4 address." : {
       "localizations" : {
         "en" : {
@@ -13092,6 +13403,38 @@
         }
       }
     },
+    "Exclude an available update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude an available update"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исключить из доступных обновлений"
+          }
+        }
+      }
+    },
+    "Don’t show updates for" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t show updates for"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не показывать обновления для"
+          }
+        }
+      }
+    },
     "Excluded apps or processes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13105,6 +13448,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Исключённые приложения и процессы"
+          }
+        }
+      }
+    },
+    "Excluded items disappear from lists, counts and Update All. Checks still read the selected sources." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluded items disappear from lists, counts and Update All. Checks still read the selected sources."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исключённые элементы не видны в списках и счётчиках и не входят в «Обновить всё». Проверки по-прежнему обращаются к выбранным источникам."
           }
         }
       }
@@ -14298,6 +14657,22 @@
         }
       }
     },
+    "Freshness is shorter than the check interval. Traffic may pause between checks." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freshness is shorter than the check interval. Traffic may pause between checks."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Срок актуальности не превышает интервал проверки. Между проверками трафик может приостанавливаться."
+          }
+        }
+      }
+    },
     "From" : {
       "localizations" : {
         "en" : {
@@ -14961,6 +15336,22 @@
         }
       }
     },
+    "Good checks before resuming" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good checks before resuming"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Успешных проверок для снятия паузы"
+          }
+        }
+      }
+    },
     "Granted" : {
       "localizations" : {
         "en" : {
@@ -15536,12 +15927,22 @@
         }
       }
     },
-    "Hide the IP address" : {
+    "Don’t show my IP address on screen" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрывать IP-адрес"
+            "value" : "Не показывать мой IP-адрес на экране"
+          }
+        }
+      }
+    },
+    "Only hides the number in GlassWork. Websites still see your address." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только прячет цифры в окне GlassWork. Сайты по-прежнему видят ваш адрес."
           }
         }
       }
@@ -16143,6 +16544,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Свободны"
+          }
+        }
+      }
+    },
+    "If GlassWork stops responding, the filter pauses traffic when this time expires. Turning this off removes that safeguard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If GlassWork stops responding, the filter pauses traffic when this time expires. Turning this off removes that safeguard."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если GlassWork перестанет отвечать, фильтр приостановит трафик по истечении этого времени. При отключении эта мера защиты не действует."
           }
         }
       }
@@ -18054,18 +18471,18 @@
         }
       }
     },
-    "Listed traffic is paused." : {
+    "Sites from the list are paused." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listed traffic is paused."
+            "value" : "Sites from the list are paused."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик из списка на паузе."
+            "value" : "Сайты из списка на паузе."
           }
         }
       }
@@ -18240,6 +18657,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Локальный прокси"
+          }
+        }
+      }
+    },
+    "Local rule preview only. Protection state, IP rules and safety pauses can change the actual result." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local rule preview only. Protection state, IP rules and safety pauses can change the actual result."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это локальная проверка правил. Состояние защиты, правила для IP и защитные паузы могут изменить фактический результат."
           }
         }
       }
@@ -18789,6 +19222,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вручную"
+          }
+        }
+      }
+    },
+    "Matched rule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matched rule"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совпавшее правило"
           }
         }
       }
@@ -21084,6 +21533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ничего не найдено"
+          }
+        }
+      }
+    },
+    "No matching rule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching rule"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совпадений с правилами нет"
           }
         }
       }
@@ -24057,6 +24522,22 @@
         }
       }
     },
+    "Package ID, for example npm:typescript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Package ID, for example npm:typescript"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пакет, например npm:typescript"
+          }
+        }
+      }
+    },
     "Pair" : {
       "localizations" : {
         "ru" : {
@@ -24271,12 +24752,12 @@
         }
       }
     },
-    "Pause Sooner" : {
+    "Pause in advance" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приостанавливать раньше"
+            "value" : "Ставить на паузу заранее"
           }
         }
       }
@@ -24401,6 +24882,22 @@
         }
       }
     },
+    "Pause when country checks become stale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause when country checks become stale"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приостанавливать трафик при устаревших данных о стране"
+          }
+        }
+      }
+    },
     "Pause when the VPN tunnel disappears" : {
       "localizations" : {
         "ru" : {
@@ -24493,6 +24990,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ставит трафик на паузу, если ваш внешний IP не в разрешённой стране."
+          }
+        }
+      }
+    },
+    "Pausing needs the updated filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausing needs the updated filter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для паузы нужно обновить фильтр"
           }
         }
       }
@@ -27154,6 +27667,54 @@
         }
       }
     },
+    "Reset protection settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset protection settings"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить настройки защиты"
+          }
+        }
+      }
+    },
+    "Reset protection settings?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset protection settings?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить настройки защиты?"
+          }
+        }
+      }
+    },
+    "Reset update settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset update settings"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить настройки обновлений"
+          }
+        }
+      }
+    },
     "Resets" : {
       "localizations" : {
         "en" : {
@@ -27198,6 +27759,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сброс через %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Reset…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить…"
           }
         }
       }
@@ -29221,6 +29798,22 @@
         }
       }
     },
+    "Shorter intervals use more network requests. Traffic pauses on the first bad check; confirmations only delay resuming." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorter intervals use more network requests. Traffic pauses on the first bad check; confirmations only delay resuming."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чем короче интервал, тем больше сетевых запросов. Первая неудачная проверка приостанавливает трафик; подтверждения нужны только для снятия паузы."
+          }
+        }
+      }
+    },
     "Shortest day" : {
       "localizations" : {
         "ru" : {
@@ -30536,6 +31129,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Некоторые значки всё ещё видны. Перетащите ‹ к значку GlassWork, удерживая ⌘."
+          }
+        }
+      }
+    },
+    "Some rules are invalid or lists are incomplete, so the filter may act differently from this preview." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some rules are invalid or lists are incomplete, so the filter may act differently from this preview."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В правилах есть ошибки или списки загружены не полностью: фильтр может вести себя не так, как показано здесь."
           }
         }
       }
@@ -32200,6 +32809,22 @@
         }
       }
     },
+    "The settings could not be saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings could not be saved"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить настройки"
+          }
+        }
+      }
+    },
     "The shortcuts tool did not answer" : {
       "localizations" : {
         "ru" : {
@@ -33457,32 +34082,32 @@
         }
       }
     },
-    "Traffic flows as usual" : {
+    "Internet works as usual" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик идёт как обычно"
+            "value" : "Интернет работает как обычно"
           }
         }
       }
     },
-    "Traffic is not checked" : {
+    "The internet is not checked" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не проверяется"
+            "value" : "Интернет не проверяется"
           }
         }
       }
     },
-    "Traffic is not checked until then." : {
+    "The internet is not checked until then." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "До этого времени трафик не проверяется."
+            "value" : "До этого времени интернет не проверяется."
           }
         }
       }
@@ -33492,7 +34117,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не защищён"
+            "value" : "Интернет не защищён"
           }
         }
       }
@@ -33502,23 +34127,23 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не защищён, пока фильтр снова не включён."
+            "value" : "Интернет не защищён, пока защита снова не включена."
           }
         }
       }
     },
-    "Traffic outside the list is paused." : {
+    "Sites not on the list are paused." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traffic outside the list is paused."
+            "value" : "Sites not on the list are paused."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик вне списка на паузе."
+            "value" : "Сайты не из списка на паузе."
           }
         }
       }
@@ -33528,7 +34153,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик приостановлен"
+            "value" : "Интернет на паузе"
           }
         }
       }
@@ -33538,7 +34163,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик возобновлён"
+            "value" : "Интернет снова работает"
           }
         }
       }
@@ -33549,6 +34174,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Трафик на паузе, пока страну не подтвердит каждое соединение (IPv4, IPv6, прокси)."
+          }
+        }
+      }
+    },
+    "Traffic stays paused. Fix netguard.json and reopen GlassWork, or reset the protection settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traffic stays paused. Fix netguard.json and reopen GlassWork, or reset the protection settings."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трафик остаётся на паузе. Исправьте netguard.json и перезапустите GlassWork или сбросьте настройки защиты."
           }
         }
       }
@@ -35093,18 +35734,18 @@
         }
       }
     },
-    "Use %@" : {
+    "Yes, watch the other one" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use %@"
+            "value" : "Yes, watch the other one"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использовать %@"
+            "value" : "Да, следить за другим"
           }
         }
       }
@@ -36193,12 +36834,44 @@
         }
       }
     },
-    "When the country is wrong" : {
+    "When the country is not allowed, this domain pauses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the country is not allowed, this domain pauses."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если страна не разрешена, трафик этого сайта будет приостановлен."
+          }
+        }
+      }
+    },
+    "When the country is not allowed, this domain remains allowed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the country is not allowed, this domain remains allowed."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если страна не разрешена, трафик этого сайта останется разрешённым."
+          }
+        }
+      }
+    },
+    "If the country is not allowed" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда страна не та"
+            "value" : "Если страна не разрешена"
           }
         }
       }
@@ -36286,6 +36959,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отвечают ли ваши адреса"
+          }
+        }
+      }
+    },
+    "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from the rules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from the rules."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неизвестно, какие сайты в нём перечислены, поэтому в неразрешённой стране приостанавливается весь трафик. Обновите списки в разрешённой стране или уберите список из правил."
           }
         }
       }

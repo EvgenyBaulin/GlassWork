@@ -22,7 +22,8 @@ struct NetworkProtectionStatusModelTests {
         let model = status(display)
         #expect(model.kind == .active)
         #expect(model.tone == .good)
-        #expect(model.title == loc("On"))
+        #expect(model.title == loc("Protection is on"))
+        #expect(model.rowTitle == loc("Network protection is on"))
     }
 
     @Test func pausedTrafficIsOnButRed() {
@@ -41,10 +42,11 @@ struct NetworkProtectionStatusModelTests {
         )
         #expect(model.kind == .trafficPaused)
         #expect(model.tone == .bad)
-        #expect(model.title == loc("Proxy not answering"))
-        #expect(model.detail?.contains("127.0.0.1:1080") == true)
+        #expect(model.title == loc("VPN not answering"))
+        // The address is an expert detail: it stays under "Advanced".
+        #expect(model.detail?.contains("127.0.0.1") == false)
         let paused = mode == .blockListed
-            ? loc("Listed traffic is paused.") : loc("Traffic outside the list is paused.")
+            ? loc("Sites from the list are paused.") : loc("Sites not on the list are paused.")
         #expect(model.detail?.contains(paused) == true)
     }
 
@@ -53,7 +55,7 @@ struct NetworkProtectionStatusModelTests {
         let model = status(.off, pauseEnds: end)
         #expect(model.kind == .paused)
         #expect(model.tone == .warning)
-        #expect(model.title == loc("Paused until \(end.timeText)"))
+        #expect(model.title == loc("Protection is paused until \(end.timeText)"))
     }
 
     @Test(arguments: [AppLanguage.english, .russian], [TimeFormat.twelveHour, .twentyFourHour])
@@ -68,7 +70,7 @@ struct NetworkProtectionStatusModelTests {
             let end = Date(timeIntervalSince1970: 1_800_000_000)
             let time = end.formatted(Date.FormatStyle(date: .omitted, time: .shortened).regional)
             let model = status(.off, pauseEnds: end)
-            #expect(model.title == loc("Paused until \(time)"))
+            #expect(model.title == loc("Protection is paused until \(time)"))
             #expect(RegionalFormat.locale.hourCycle == (format == .twelveHour ? .oneToTwelve : .zeroToTwentyThree))
             if language == .russian, format == .twentyFourHour {
                 #expect(!model.title.contains("AM"))
@@ -81,7 +83,8 @@ struct NetworkProtectionStatusModelTests {
         let model = status(.off)
         #expect(model.kind == .off)
         #expect(model.tone == .neutral)
-        #expect(model.title == loc("Off"))
+        #expect(model.title == loc("Protection is off"))
+        #expect(model.rowTitle == loc("Network protection is off"))
     }
 
     @Test func aMissingFilterIsNotInstalled() {
@@ -110,7 +113,7 @@ struct NetworkProtectionStatusModelTests {
         #expect(model.kind == .active)
         #expect(model.tone == .warning)
         #expect(model.legacyDetected)
-        #expect(model.detail == loc("The old SafeNet filter is still on."))
+        #expect(model.detail == loc("The old SafeNet app is still on."))
     }
 
     @Test func theOldFilterDoesNotHideOtherStates() {
@@ -141,9 +144,11 @@ struct NetworkProtectionProxyLocalizationTests {
             let status = NetworkProtectionStatusModel(
                 display: .blocked(.proxyDown), settings: settings, pauseEnds: nil, legacyDetected: false
             )
-            #expect(status.title == "Прокси не отвечает")
-            #expect(NetGuardText.proxyHint(watched: watched, alternative: alternative)
-                == "Прокси 127.0.0.1:1080 не отвечает, а на 10808 есть другой — следить за ним?")
+            #expect(status.title == "VPN не отвечает")
+            #expect(NetGuardText.proxyHint == "Ваше VPN-приложение не отвечает. Найдено другое. Следить за ним?")
+            #expect(NetGuardText.proxyAddresses(watched: watched, alternative: alternative)
+                == "127.0.0.1:1080 → 127.0.0.1:10808")
+            #expect(status.rowTitle == "Защита сети: VPN не отвечает")
             #expect(CompactDuration.localized(40) == "40 с")
             #expect(NetGuardText.countryName("DE") == "Германия")
             let now = Date(timeIntervalSince1970: 1_800_000_000)

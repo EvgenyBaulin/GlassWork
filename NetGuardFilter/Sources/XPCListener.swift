@@ -139,7 +139,12 @@ final class XPCListener: NSObject, NSXPCListenerDelegate, FilterControl, @unchec
             reply("NetGuardFilter superseded connection")
             return
         }
-        reply(FilterVersion.pingReply(revision: state.revision, version: version))
+        let pause = state.engine.pauseRecord
+        let now = Date()
+        reply(FilterVersion.pingReply(
+            revision: state.revision, version: version, activePauseEnd: pause?.activeEnd(now: now),
+            pauseRemaining: pause?.remaining(now: now)
+        ))
     }
 
     func stats(reply: @escaping (Int, Int) -> Void) {

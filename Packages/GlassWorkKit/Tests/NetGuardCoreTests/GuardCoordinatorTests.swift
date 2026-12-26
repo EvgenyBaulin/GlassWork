@@ -267,12 +267,14 @@ struct GuardCoordinatorTests {
             $0.rulesText = "full:a.com\ngeosite:tg\ngeosite:later\ngeosite:bad name\ndomain:b.com"
         }))
         await coordinator.settle()
-        // A list that has not been downloaded adds nothing; a malformed line never reaches the filter.
-        #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:b.com"])
+        // While a named list is not there, no site is left out of the pause.
+        #expect(sink.snapshots.last?.mode == .allowOnlyListed)
+        #expect(sink.snapshots.last?.rules == [])
 
         let before = sink.snapshots.count
         coordinator.setListRules([
             "geosite:tg": ["domain:t.me", "domain:telegram.org"],
+            "geosite:later": [],
             "geosite:unused": ["domain:x.com"],
         ])
         await coordinator.settle()
@@ -281,7 +283,9 @@ struct GuardCoordinatorTests {
         #expect(sink.snapshots.last?.rules == ["full:a.com", "domain:b.com", "domain:t.me", "domain:telegram.org"])
 
         // The same data again, or data nobody refers to, sends nothing.
-        coordinator.setListRules(["geosite:tg": ["domain:t.me", "domain:telegram.org"], "geosite:other": []])
+        coordinator.setListRules([
+            "geosite:tg": ["domain:t.me", "domain:telegram.org"], "geosite:later": [], "geosite:other": [],
+        ])
         await coordinator.settle()
         #expect(sink.snapshots.count == before + 1)
     }

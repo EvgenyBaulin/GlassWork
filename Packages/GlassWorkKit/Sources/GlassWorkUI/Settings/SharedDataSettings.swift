@@ -6,7 +6,7 @@ struct SharedDataSettings: View {
     /// The features this sheet has a section for.
     static let modules: Set<ModuleID> = HardwareDisplayOptions.modules.union([
         .calendar, .endsIn, .rates, .todos, .weather, .worldClocks, .nowPlaying, .clipboard, .keepAwake, .aiUsage,
-        .git, .docker, .devServers, .github, .simulators,
+        .git, .docker, .devServers, .github, .simulators, .updates, .vpn,
     ])
 
     let module: ModuleID
@@ -15,6 +15,7 @@ struct SharedDataSettings: View {
     let rates: RatesStore?
     var weather: WeatherStore?
     var everyday: EverydayStore?
+    var netGuard: NetGuardController?
     var player: NowPlayingStore?
     var snapshot: WidgetSnapshot?
     @Environment(\.dismiss) private var dismiss
@@ -23,7 +24,14 @@ struct SharedDataSettings: View {
         VStack(spacing: 0) {
             SettingsPageScroll {
                 Text(module.title).font(.title2.weight(.semibold))
-                if HardwareDisplayOptions.modules.contains(module) {
+                if module == .updates {
+                    UpdatesSettingsContent(settings: Binding(
+                        get: { store.settings.updates },
+                        set: { value in store.update { $0.updates = value } }
+                    ))
+                } else if module == .vpn, let netGuard {
+                    NetGuardSettingsSection(controller: netGuard)
+                } else if HardwareDisplayOptions.modules.contains(module) {
                     HardwareSettingsSection(
                         module: module,
                         store: store,
