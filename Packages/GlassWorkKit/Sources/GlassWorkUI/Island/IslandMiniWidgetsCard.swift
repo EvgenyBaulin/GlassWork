@@ -80,7 +80,8 @@ struct IslandMiniWidgetsCard: View {
         if reading.widget == .weather, let high = reading.high, let low = reading.low {
             return "\(loc("H")) \(high) · \(loc("L")) \(low)"
         }
-        return reading.detail
+        // Memory's detail is a size written by the core package, which has no catalog for its unit.
+        return reading.widget == .memory ? LocalizedFormat.localizedUnit(reading.detail) : reading.detail
     }
 
     private func clock(_ date: Date) -> String {

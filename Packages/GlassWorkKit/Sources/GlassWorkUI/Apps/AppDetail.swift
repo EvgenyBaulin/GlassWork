@@ -129,7 +129,7 @@ public struct AppDetail: View {
             )
             AppHistoryCard(
                 title: loc("Memory"),
-                peak: peak(points, \.memory, Format.size),
+                peak: peak(points, \.memory, LocalizedFormat.size),
                 series: series(thin, .memory),
                 hover: hover
             )
@@ -155,7 +155,7 @@ public struct AppDetail: View {
 
     private var summary: String {
         guard let app else { return loc("Not running right now.") }
-        let memory = Format.size(Double(app.memory))
+        let memory = LocalizedFormat.size(Double(app.memory))
         let now = loc("\(memory) of memory and \(Format.corePercent(app.cpu)) of CPU right now")
         return app.helpers > 0 ? "\(now), \(loc("with \(app.helpers) helper processes"))." : "\(now)."
     }
@@ -175,7 +175,7 @@ public struct AppDetail: View {
             title: sort == .cpu ? loc("CPU") : loc("Memory"),
             color: Palette.blue,
             points: points.map { $0.chartPoint(sort) },
-            format: { sort == .cpu ? Format.corePercent($0) : Format.size($0) }
+            format: { sort == .cpu ? Format.corePercent($0) : LocalizedFormat.size($0) }
         )
     }
 

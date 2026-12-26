@@ -47,7 +47,7 @@ extension ModuleOptionSpec {
                 "Включать, пока открыты выбранные приложения", fallback: false
             ),
             toggle(
-                .keepAwake, Key.keepAwakeOnPower, "Turn on while on power", "Включать, пока Mac работает от сети",
+                .keepAwake, Key.keepAwakeOnPower, "Turn on while the Mac is charging", "Включать, пока Mac на зарядке",
                 fallback: false
             ),
             toggle(

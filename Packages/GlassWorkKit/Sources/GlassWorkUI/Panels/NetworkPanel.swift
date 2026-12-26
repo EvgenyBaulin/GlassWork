@@ -113,7 +113,7 @@ struct NetworkPanelContent: View {
                 }
                 row(
                     loc("This session"),
-                    "↓ \(Format.size(Double(network.sessionReceived)))  ↑ \(Format.size(Double(network.sessionSent)))"
+                    "↓ \(LocalizedFormat.size(Double(network.sessionReceived)))  ↑ \(LocalizedFormat.size(Double(network.sessionSent)))"
                 )
             }
             row(loc("Address at home (IP)"), localIP ?? "—")

@@ -255,7 +255,20 @@ struct ActivityWidget: View {
         return result
     }
 
+    /// Nothing has arrived from the app yet: a ring at 0% would read as a measurement.
+    private var isWaiting: Bool {
+        snapshot.cpu == nil && snapshot.memory == nil && snapshot.gpu == nil && snapshot.volumes.isEmpty
+    }
+
     var body: some View {
+        if isWaiting, !rings.isEmpty {
+            WidgetChecking(symbol: ModuleID.overview.symbol, tint: Palette.gray)
+        } else {
+            filled
+        }
+    }
+
+    @ViewBuilder private var filled: some View {
         switch size {
         case .small:
             if let first = rings.first {

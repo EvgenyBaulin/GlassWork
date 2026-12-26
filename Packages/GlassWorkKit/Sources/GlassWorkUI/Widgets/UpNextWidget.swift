@@ -9,7 +9,7 @@ struct UpNextWidget: View {
     let snapshot: WidgetSnapshot
     let now: Date
     var calendar = RegionalFormat.calendar
-    var locale = RegionalFormat.locale
+    var locale = AppLocalization.locale
 
     @Environment(\.colorScheme) private var scheme
 

@@ -113,6 +113,23 @@ func toggle(
     option(module, key, title, russian, .toggle, fallback: String(fallback), isAdvanced: isAdvanced)
 }
 
+/// "Keep the screen on", the same way round as the Keep Awake panel. The stored option says the opposite.
+private func keepScreenOn() -> ModuleOptionSpec {
+    let key = ItemOption.letsDisplaySleep
+    return ModuleOptionSpec(
+        module: .keepAwake,
+        key: key,
+        title: "Keep the screen on",
+        russian: "Не гасить экран",
+        kind: .toggle,
+        isAdvanced: false,
+        read: { String($0.module(.keepAwake)?.options[key] != "true") },
+        write: { settings, value in
+            settings.update(.keepAwake) { $0.options[key] = value == "true" ? nil : "true" }
+        }
+    )
+}
+
 private func percent(
     _ module: ModuleID,
     _ key: String,
@@ -380,10 +397,7 @@ public extension ModuleOptionSpec {
                 .timers, Key.timerPresets, "Preset lengths, in minutes", "Длительности, в минутах",
                 .text(placeholder: "1, 5, 10, 25, 60"), fallback: ""
             ),
-            toggle(
-                .keepAwake, Key.letsDisplaySleep, "Let the display sleep", "Разрешить экрану засыпать",
-                fallback: false
-            ),
+            keepScreenOn(),
             option(
                 .notes, Key.panelSize, "Panel size", "Размер панели",
                 .choice([

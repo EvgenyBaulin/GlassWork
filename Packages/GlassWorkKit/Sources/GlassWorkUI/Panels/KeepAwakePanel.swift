@@ -83,7 +83,7 @@ struct KeepAwakePanelContent: View {
                     custom
                 }
                 Divider()
-                PanelSection(title: loc("Turn on by itself")) {
+                PanelSection(title: loc("Turns on by itself")) {
                     triggers
                 }
                 Divider()
@@ -266,8 +266,8 @@ struct KeepAwakePanelContent: View {
             if hardware.hasBattery {
                 trigger(.power, loc("While charging"), loc("Whenever the charger is plugged in"))
             }
-            trigger(.agents, loc("While AI agents work"), loc("Command-line AI tools at work"))
-            trigger(.building, loc("While something is building"), loc("Xcode, Swift, Cargo, npm and similar"))
+            trigger(.agents, loc("While AI agents work"), loc("For developers: while an AI assistant is coding"))
+            trigger(.building, loc("While something is building"), loc("For developers: while a project builds"))
             trigger(.downloads, loc("While downloads run"), loc("A file coming into a download folder"))
             if appNames.isEmpty {
                 row(loc("While apps are open"), loc("No apps chosen yet.")) {

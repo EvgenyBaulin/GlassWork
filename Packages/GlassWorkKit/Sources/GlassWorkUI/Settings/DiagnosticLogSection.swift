@@ -52,7 +52,7 @@ public struct DiagnosticLogSection: View {
     }
 
     private var details: String {
-        "\(path) · \(Format.size(Double(size))) · \(loc("keeps \(DiagnosticLog.keepDays) days"))"
+        "\(path) · \(LocalizedFormat.size(Double(size))) · \(loc("keeps \(DiagnosticLog.keepDays) days"))"
     }
 }
 
@@ -134,7 +134,7 @@ public struct SettingsFileSection: View {
                 SettingsButtonRow {
                     SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
                     Spacer(minLength: 0)
-                    Text(loc("Everything returns to its defaults. ⌘Z takes it back."))
+                    Text(loc("Everything returns to its defaults. Press Command-Z to take it back."))
                         .font(.system(size: 11))
                         .foregroundStyle(PageStyle.caption)
                 }

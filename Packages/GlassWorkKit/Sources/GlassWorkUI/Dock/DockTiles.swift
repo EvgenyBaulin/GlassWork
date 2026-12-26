@@ -373,13 +373,26 @@ struct WidgetTile: View {
         case .counter: String(CounterState(options: panelActions.moduleOptions(.counter)).value)
         case .screenTime: screenTimeCaption
         case .breathe: loc("Breathe")
+        case .updates where content.figure.isEmpty: noUpdatesCaption
+        // The number alone: with the unit it is too small to read on a tile.
+        case .fans: content.figure.replacing(loc("\(Format.rpm(0)) rpm").dropFirst(), with: "")
         default: systemCaption ?? Self.shortened(content.figure)
         }
     }
 
+    private var noUpdatesCaption: String {
+        if monitor.softwareUpdates.store.lastCheckDate != nil {
+            return loc("tile.none")
+        }
+        return showsSampleValues ? "3" : "—"
+    }
+
+    /// Whole hours from the first hour on: "2 h 15 min" is too small to read on a tile.
     private var screenTimeCaption: String {
         let summary = ScreenTimeSummary(log: screenTimeLog ?? monitor.activity.screenTime, at: Date())
-        return showsSampleValues && !summary.hasData ? CompactDuration.localized(8100) : summary.tileText
+        guard summary.hasData || showsSampleValues else { return summary.tileText }
+        let seconds = summary.hasData ? summary.today : 8100
+        return CompactDuration.localized(seconds < 3600 ? seconds : (seconds / 3600).rounded(.down) * 3600)
     }
 
     /// What Sound and Mic & Camera say; a preview with nothing read yet shows an example level.

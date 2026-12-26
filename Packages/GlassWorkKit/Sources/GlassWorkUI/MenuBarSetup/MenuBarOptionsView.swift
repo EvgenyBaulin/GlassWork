@@ -40,12 +40,18 @@ public struct MenuBarOptionsView: View {
                     monitor: monitor,
                     modules: modules,
                     now: now,
-                    message: loc("How the list opens, and when an item shows by itself."),
+                    message: loc("How hidden icons open, and when an icon shows by itself."),
                     restore: nil,
                     toggleMark: toggleMark
                 )
                 HidingSwitchCard(isOn: hiding.isEnabled)
-                Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
+                if !store.settings.hiding.isEnabled {
+                    Text(loc("The greyed-out settings work when Hide icons is on."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(SetupStyle.note)
+                        .padding(.leading, 14)
+                }
+                Text(loc("How to open hidden icons")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
                 VStack(spacing: 0) {
                     needsHiding(row(loc("Open with")) {
                         SetupChip(title: hiding.wrappedValue.showsOnHover ? loc("Hover") : loc("Click")) {
@@ -55,10 +61,10 @@ public struct MenuBarOptionsView: View {
                     })
                     needsHiding(row(loc("Shortcut")) { shortcutChip(.hiddenBar) })
                     // The search works without hiding, over every item of the menu bar.
-                    row(loc("Find an item"), note: loc("Opens the list with search ready")) {
+                    row(loc("Find an item"), note: loc("Search all menu bar icons")) {
                         shortcutChip(.searchMenuBar)
                     }
-                    needsHiding(row(loc("Close after"), note: loc("The list stays while your pointer is on it")) {
+                    needsHiding(row(loc("Close after"), note: loc("Hidden icons stay while your pointer is on them")) {
                         closeAfter
                     })
                     needsHiding(row(loc("Count on the icon"), note: loc("How many items are hidden")) {
@@ -70,7 +76,7 @@ public struct MenuBarOptionsView: View {
                 .setupCard()
                 needsHiding(peeks)
                 Button(action: openMore) {
-                    Text(loc("Hiding and list settings…"))
+                    Text(loc("Hiding and GlassWork list settings…"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Palette.blue)
                 }

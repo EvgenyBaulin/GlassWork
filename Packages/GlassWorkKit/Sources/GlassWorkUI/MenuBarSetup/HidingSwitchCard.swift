@@ -13,7 +13,7 @@ struct HidingSwitchCard: View {
                     Text(loc("Hide icons")).font(.system(size: 12.5, weight: .medium))
                     BetaBadge()
                 }
-                Text(loc("Hides icons left of the ‹ mark. Still in the works and may lag."))
+                Text(loc("Tucks extra icons out of the menu bar; click ‹ to see them. Still in the works and may lag."))
                     .font(.system(size: 11))
                     .foregroundStyle(SetupStyle.note)
                     .fixedSize(horizontal: false, vertical: true)

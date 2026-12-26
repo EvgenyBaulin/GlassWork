@@ -56,11 +56,11 @@ extension OverviewReadings {
 
     var memoryText: String {
         guard let memoryUsed, let memoryTotal else { return collecting }
-        return loc("\(Format.size(memoryUsed)) of \(Format.size(memoryTotal))")
+        return loc("\(LocalizedFormat.size(memoryUsed)) of \(LocalizedFormat.size(memoryTotal))")
     }
 
     var diskText: String {
-        diskFree.map { loc("\(Format.size($0)) free") } ?? collecting
+        diskFree.map { loc("\(LocalizedFormat.size($0)) free") } ?? collecting
     }
 
     var networkText: String {

@@ -112,10 +112,11 @@ struct KeepAwakeSettingsContent: View {
                 )
             }
             SettingsDivider()
+            // The same way round as the panel's switch; the stored option says the opposite.
             SettingsToggleRow(
-                loc("Let the display sleep"),
-                caption: loc("Keeps the Mac running with the screen off. Applies from the next time it is turned on."),
-                isOn: flag(ItemOption.letsDisplaySleep, default: false),
+                loc("Keep the screen on"),
+                caption: loc("Off: the screen turns off while the Mac keeps running. Applies from the next time on."),
+                isOn: keepsScreenOn,
                 systemImage: "display"
             )
             SettingsDivider()
@@ -209,6 +210,11 @@ struct KeepAwakeSettingsContent: View {
         }
     }
 
+    private var keepsScreenOn: Binding<Bool> {
+        let letsSleep = flag(ItemOption.letsDisplaySleep, default: false)
+        return Binding(get: { !letsSleep.wrappedValue }, set: { letsSleep.wrappedValue = !$0 })
+    }
+
     private func flag(_ key: String, default fallback: Bool) -> Binding<Bool> {
         Binding(
             get: { options.flag(key, default: fallback) },
@@ -235,16 +241,16 @@ private struct KeepAwakeTriggerRow {
                 caption: loc("Chosen hours and days"), symbol: "calendar.badge.clock"
             ),
             KeepAwakeTriggerRow(
-                trigger: .power, title: loc("Turn on while on power"),
+                trigger: .power, title: loc("Turn on while the Mac is charging"),
                 caption: loc("Whenever the charger is plugged in"), symbol: "bolt"
             ),
             KeepAwakeTriggerRow(
                 trigger: .agents, title: loc("Turn on while AI agents are running"),
-                caption: loc("Command-line AI tools at work"), symbol: "terminal"
+                caption: loc("For developers: while an AI assistant is coding"), symbol: "terminal"
             ),
             KeepAwakeTriggerRow(
                 trigger: .building, title: loc("Turn on while something is building"),
-                caption: loc("Xcode, Swift, Cargo, npm and similar"), symbol: "hammer"
+                caption: loc("For developers: while a project builds"), symbol: "hammer"
             ),
             KeepAwakeTriggerRow(
                 trigger: .downloads, title: loc("Turn on while a download is in progress"),

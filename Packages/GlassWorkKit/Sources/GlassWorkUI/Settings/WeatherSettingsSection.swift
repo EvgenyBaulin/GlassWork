@@ -45,7 +45,7 @@ struct WeatherSettingsContent: View {
                 SettingsDivider()
                 count(loc("Days in the forecast"), selection: $settings.options.days, choices: [3, 5, 7])
             }
-            SettingsGroup(loc("Source")) {
+            SettingsGroup(loc("City")) {
                 SettingsToggleRow(loc("Find my city automatically"), isOn: $settings.useCurrentLocation)
                 if locationStatus == .denied {
                     SettingsRow(

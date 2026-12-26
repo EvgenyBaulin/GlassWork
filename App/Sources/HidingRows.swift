@@ -19,7 +19,7 @@ struct HidingRows: View {
                 Text(loc("Hide again after \(store.settings.hiding.autoHideSeconds) s"))
             }
             .disabled(!store.settings.hiding.isEnabled)
-            Toggle(loc("Always-hidden section"), isOn: binding(\.hasAlwaysHidden))
+            Toggle(loc("Always-hidden icons"), isOn: binding(\.hasAlwaysHidden))
                 .disabled(!store.settings.hiding.isEnabled)
             Toggle(loc("Show on hover"), isOn: binding(\.showsOnHover))
                 .disabled(!store.settings.hiding.isEnabled)
@@ -37,11 +37,16 @@ struct HidingRows: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             Text(loc("""
-            With the always-hidden section on, items you ⌘-drag left of the second mark stay hidden when ‹ opens. \
+            With always-hidden icons on, icons you ⌘-drag left of the second mark stay hidden when ‹ opens. \
             Option-click ‹, or press the shortcut with Option held, to show them too.
             """))
             .font(.caption)
             .foregroundStyle(.secondary)
+            if !store.settings.hiding.isEnabled {
+                Text(loc("The greyed-out settings work when Hide icons is on."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 

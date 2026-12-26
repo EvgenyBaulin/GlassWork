@@ -348,8 +348,8 @@ extension SettingsIndex {
             ),
             page(
                 "hiding.alwaysHidden",
-                "Always-hidden section",
-                "Всегда скрытая секция",
+                "Always-hidden icons",
+                "Всегда скрытые значки",
                 .menuBar,
                 ["Menu Bar", "Hiding"]
             ),

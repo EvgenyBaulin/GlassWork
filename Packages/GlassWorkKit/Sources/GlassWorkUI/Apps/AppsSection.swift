@@ -37,7 +37,7 @@ struct AppSparkline: View, Equatable {
     private var format: (Double) -> String {
         switch sort {
         case .cpu: Format.corePercent
-        case .memory: Format.size
+        case .memory: LocalizedFormat.size
         }
     }
 
@@ -341,7 +341,7 @@ private struct AppsTableRow: View {
                 ItemOption.normalizesCPU,
                 default: false
             ) ? app.cpu / Double(max(1, coreCount)) : app.cpu)).frame(width: Column.cpu, alignment: .trailing) }
-            if display.columns.contains(.memory) { Text(Format.size(Double(app.memory))).frame(
+            if display.columns.contains(.memory) { Text(LocalizedFormat.size(Double(app.memory))).frame(
                 width: Column.memory,
                 alignment: .trailing
             ) }

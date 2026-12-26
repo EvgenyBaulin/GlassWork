@@ -254,8 +254,8 @@ struct IslandExpandedCard: View {
                 IslandRow(
                     symbol: "internaldrive",
                     title: loc("Disk almost full"),
-                    subtitle: loc("\(Format.size(Double(volume.free))) free on \(volume.name)"),
-                    value: Format.size(Double(volume.free)),
+                    subtitle: loc("\(LocalizedFormat.size(Double(volume.free))) free on \(volume.name)"),
+                    value: LocalizedFormat.size(Double(volume.free)),
                     tint: Palette.red
                 )
             }

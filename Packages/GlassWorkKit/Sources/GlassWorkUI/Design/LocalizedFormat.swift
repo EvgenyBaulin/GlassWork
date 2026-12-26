@@ -11,6 +11,11 @@ public enum LocalizedFormat {
         return value.formatted(style.locale(locale))
     }
 
+    /// `6.2 GB` or `6,2 ГБ`: the figure of `Format.size` with its unit in the app's language.
+    public static func size(_ value: Double) -> String {
+        localizedUnit(Format.size(value))
+    }
+
     /// `4.2 MB/s` or `4.2 МБ/с`: the speed of `Format.rate` with its unit in the app's language.
     public static func rate(_ bytesPerSecond: Double, style: NumberStyle = .compact) -> String {
         localizedUnit(Format.rate(bytesPerSecond, style: style))

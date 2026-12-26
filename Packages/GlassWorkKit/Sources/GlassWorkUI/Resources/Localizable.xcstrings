@@ -5,7 +5,7 @@
     "Off (keep awake)" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Off" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выключено" } } } },
     "On with no time limit" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включено без ограничения" } } } },
     "On until %@ · %@ left" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "On until %1$@ · %2$@ left" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включено до %1$@ · осталось %2$@" } } } },
-    "On by itself: %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включено само: %@" } } } },
+    "On by itself: %@" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "On automatically: %@" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включено автоматически: %@" } } } },
     "For a while" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "На время" } } } },
     "Other time…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Другое время…" } } } },
     "For a length" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "На срок" } } } },
@@ -13,7 +13,6 @@
     "From 1 minute to 24 hours" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "От 1 минуты до 24 часов" } } } },
     "Until %@ today" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "До %@ сегодня" } } } },
     "Until %@ tomorrow" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "До %@ завтра" } } } },
-    "Turn on by itself" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включать само" } } } },
     "While charging" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "На зарядке" } } } },
     "While AI agents work" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Пока работают ИИ-агенты" } } } },
     "While something is building" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Пока идёт сборка" } } } },
@@ -23,7 +22,35 @@
     "Every day" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Каждый день" } } } },
     "Keep the screen on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не гасить экран" } } } },
     "Applies from the next time it is turned on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Подействует со следующего включения" } } } },
-    "Option-click the icon to turn it on or off at once" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "⌥-нажатие на значок — включить или выключить сразу" } } } },
+    "Option-click the icon to turn it on or off at once" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Option-click (⌥) the icon to switch on or off at once" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нажмите на значок с клавишей Option (⌥) — включить или выключить сразу" } } } },
+    "Tucks extra icons out of the menu bar; click ‹ to see them. Still in the works and may lag." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Убирает лишние значки из строки меню; они открываются по нажатию на ‹. Функция ещё дорабатывается и может подтормаживать." } } } },
+    "Works when Hide icons is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Работает, когда включено «Скрывать значки»" } } } },
+    "The greyed-out settings work when Hide icons is on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Серые настройки работают, когда включено «Скрывать значки»." } } } },
+    "Turn this on to choose which icons are always visible and which are hidden." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включите — и здесь появятся колонки: какие значки видны всегда, а какие спрятаны." } } } },
+    "Hiding icons" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide icons" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скрытие значков" } } } },
+    "Hidden icons column" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Hidden" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скрытые" } } } },
+    "Hidden icons" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скрытые значки" } } } },
+    "Hidden icon settings…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Настройки скрытых значков…" } } } },
+    "Not shown even when hidden icons are open. Hold ⌥ while opening them to see these." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Их не видно, даже когда открыты скрытые значки. Чтобы увидеть, открывайте, удерживая ⌥." } } } },
+    "Off. Icons here stay hidden even when the hidden icons are open." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выключено. Значки отсюда не показываются, даже когда открыты скрытые значки." } } } },
+    "Drag icons between columns, or right-click one. This covers macOS icons and other apps too." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Перетаскивайте значки из колонки в колонку или нажмите на значок правой кнопкой. Так можно переместить и значки macOS, и значки других приложений." } } } },
+    "How to open hidden icons" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Как открывать скрытые значки" } } } },
+    "Hidden icons stay while your pointer is on them" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Скрытые значки остаются, пока на них указатель" } } } },
+    "How hidden icons open, and when an icon shows by itself." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Как открываются скрытые значки и когда значок появляется сам." } } } },
+    "Search all menu bar icons" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Поиск по значкам строки меню" } } } },
+    "Hiding and GlassWork list settings…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Настройки скрытия и списка GlassWork…" } } } },
+    "Always-hidden icons" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всегда скрытые значки" } } } },
+    "With always-hidden icons on, icons you ⌘-drag left of the second mark stay hidden when ‹ opens. Option-click ‹, or press the shortcut with Option held, to show them too." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Когда включены всегда скрытые значки, всё, что вы перетащили с ⌘ левее второй метки, остаётся скрытым при открытии ‹. Нажмите ‹, удерживая ⌥, или нажмите сочетание с ⌥, чтобы показать и их." } } } },
+    "Add a date in settings" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавьте дату в настройках" } } } },
+    "For developers: while an AI assistant is coding" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для программистов: пока ИИ-помощник пишет код" } } } },
+    "For developers: while a project builds" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для программистов: пока собирается проект" } } } },
+    "Turn on while the Mac is charging" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Включать, пока Mac на зарядке" } } } },
+    "Off: the screen turns off while the Mac keeps running. Applies from the next time on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Выключено: экран гаснет, а Mac продолжает работать. Действует со следующего включения." } } } },
+    "Made a mistake? Press Command-Z to undo the last change." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ошиблись? Нажмите Command-Z — последнее изменение отменится." } } } },
+    "Everything returns to its defaults. Press Command-Z to take it back." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всё вернётся к значениям по умолчанию. Command-Z вернёт обратно." } } } },
+    "tile.none" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "None" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет" } } } },
+    "Decimals: default" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Знаков: по умолчанию" } } } },
+    "Cities" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Города" } } } },
     "rarely needed settings" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "редкие настройки" } } } },
     "Module settings…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Настроить модуль…" } } } },
     "This takes a few seconds." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Это займёт несколько секунд." } } } },
@@ -36,7 +63,6 @@
     "Which events" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Какие события" } } } },
     "To choose calendars, allow GlassWork to see them." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Чтобы выбрать календари, разрешите GlassWork их видеть." } } } },
     "Allow access…" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Разрешить доступ…" } } } },
-    "Decimals as for all" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Знаков: как у всех" } } } },
     "Decimals: auto" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Знаков: авто" } } } },
     "Major currencies" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Основные валюты" } } } },
     "updated every %lld min" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "обновляется каждые %lld мин" } } } },
@@ -361,7 +387,7 @@
     "short.disk" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "DISK" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ДИСК" } } } },
     "short.network" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "NET" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "СЕТЬ" } } } },
     "short.battery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "BAT" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "БАТ" } } } },
-    "short.gpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "GPU" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ГРАФ" } } } },
+    "short.gpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "GPU" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВИДЕО" } } } },
     "short.sensors" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "TEMP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ТЕМП" } } } },
     "short.fans" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "FAN" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВЕНТ" } } } },
     "short.uptime" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "UP" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "ВКЛ" } } } },
@@ -383,7 +409,6 @@
     "gallery.artist" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Paper Satellites" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Бумажные спутники" } } } },
     "disk.free" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "free" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "свободно" } } } },
     "Always hidden items" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Always hidden icons" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всегда скрытые" } } } },
-    "Not shown even when the Hidden Bar is open. Hold ⌥ while opening it to see them." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Их не видно даже в скрытой панели. Чтобы увидеть, открывайте её, удерживая ⌥." } } } },
     "These buttons need Accessibility: allow it above." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для этих кнопок нужен «Универсальный доступ»: разрешите его выше." } } } },
     "Everything on the left is already hidden." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Всё слева уже скрыто." } } } },
     "Refresh" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обновить" } } } },
@@ -451,7 +476,7 @@
     "Average CPU temperature %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Средняя температура процессора %@" } } } },
     "Modes" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Режимы" } } } },
     "Data: Open-Meteo" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Данные: Open-Meteo" } } } },
-    "Using the most: %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Больше всех нагружает: %@" } } } },
+    "Using the most: %@" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Busiest: %@" } }, "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нагружает: %@" } } } },
     "Show it" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показать" } } } },
     "Press the same shortcut again: half, two thirds, one third. %@ and %@ move it to another screen." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нажмите то же сочетание ещё раз: половина, две трети, треть. %1$@ и %2$@ переносят окно на другой экран." } } } },
     "On the left" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Слева" } } } },
@@ -5508,7 +5533,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Часы городов, календарь, музыка, заметки"
+            "value" : "Мировые часы, календарь, музыка, заметки"
           }
         }
       }
@@ -5745,22 +5770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всегда видны"
-          }
-        }
-      }
-    },
-    "Always-hidden section" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Always-hidden section"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всегда скрытая секция"
           }
         }
       }
@@ -7819,7 +7828,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Календарь, таймеры, часы других городов, музыка"
+            "value" : "Календарь, таймеры, мировые часы, музыка"
           }
         }
       }
@@ -9470,16 +9479,6 @@
         }
       }
     },
-    "Command-line AI tools at work" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Работают ИИ-инструменты в терминале"
-          }
-        }
-      }
-    },
     "Commands" : {
       "localizations" : {
         "ru" : {
@@ -10945,7 +10944,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Значение"
+            "value" : "Слово"
           }
         }
       }
@@ -11884,17 +11883,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетащите файлы на вырез, чтобы они были под рукой"
-          }
-        }
-      }
-    },
-    "Drag items between lists, or right-click an item in the Hidden Bar. This covers macOS items and other apps too." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drag icons between lists, or right-click an icon in the Hidden Bar. This covers macOS icons and other apps too." } },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетаскивайте значки между списками или нажмите на значок в скрытой панели правой кнопкой. Так можно переместить и значки macOS, и значки других приложений."
           }
         }
       }
@@ -12967,22 +12955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всё, что левее ‹, скрывается, в том числе значки macOS: Wi-Fi, батарея. Чтобы выбрать, удерживайте ⌘ и перетащите значок через ‹. Часы и Пункт управления остаются всегда."
-          }
-        }
-      }
-    },
-    "Everything returns to its defaults. ⌘Z takes it back." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Everything returns to its defaults. ⌘Z takes it back."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё вернётся к значениям по умолчанию. ⌘Z вернёт обратно."
           }
         }
       }
@@ -15246,26 +15218,6 @@
         }
       }
     },
-    "Hidden Bar" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрытая панель"
-          }
-        }
-      }
-    },
-    "Hidden Bar settings…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройки скрытой панели…"
-          }
-        }
-      }
-    },
     "Hidden by default. Turning it on asks a public echo service once — the only Network request that leaves this Mac." : {
       "localizations" : {
         "ru" : {
@@ -15439,16 +15391,6 @@
         }
       }
     },
-    "Hides icons left of the ‹ mark. Still in the works and may lag." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прячет значки левее метки ‹. Функция ещё дорабатывается и может подтормаживать."
-          }
-        }
-      }
-    },
     "Hide items" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide icons" } },
@@ -15608,16 +15550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрытие"
-          }
-        }
-      }
-    },
-    "Hiding and list settings…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрытие и настройки списка…"
           }
         }
       }
@@ -15979,17 +15911,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сколько значков скрыто"
-          }
-        }
-      }
-    },
-    "How the list opens, and when an item shows by itself." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "How the list opens, and when an icon shows by itself." } },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Как открывается список и когда значок появляется сам."
           }
         }
       }
@@ -17133,16 +17054,6 @@
         }
       }
     },
-    "Keeps the Mac running with the screen off. Applies from the next time it is turned on." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac работает с выключенным экраном. Действует со следующего включения."
-          }
-        }
-      }
-    },
     "Keeps up to 500 items for %lld days" : {
       "localizations" : {
         "ru" : {
@@ -17793,16 +17704,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отдавать вентиляторы macOS, когда Mac холодный"
-          }
-        }
-      }
-    },
-    "Let the display sleep" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешить экрану засыпать"
           }
         }
       }
@@ -22495,17 +22396,6 @@
         }
       }
     },
-    "Off. Items here stay hidden when the Hidden Bar opens." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off. Icons here stay hidden when the Hidden Bar opens." } },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выключено. Значки отсюда не показываются и в скрытой панели."
-          }
-        }
-      }
-    },
     "Off: charging goes back to normal before the Mac sleeps. On: the pause lasts up to a day." : {
       "localizations" : {
         "ru" : {
@@ -22720,10 +22610,16 @@
     },
     "On power" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "От сети"
+            "value" : "На зарядке"
           }
         }
       }
@@ -23572,32 +23468,12 @@
         }
       }
     },
-    "Opening the list" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открытие списка"
-          }
-        }
-      }
-    },
     "Opens the call link from the event" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Откроется ссылка из события"
-          }
-        }
-      }
-    },
-    "Opens the list with search ready" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открывает список с готовым поиском"
           }
         }
       }
@@ -23915,16 +23791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для программистов"
-          }
-        }
-      }
-    },
-    "Made a mistake? ⌘Z undoes the last change." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ошиблись? ⌘Z отменит последнее изменение."
           }
         }
       }
@@ -29332,17 +29198,6 @@
         }
       }
     },
-    "Show Hidden Bar" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show hidden bar" } },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать скрытую панель"
-          }
-        }
-      }
-    },
     "Show Recent Apps" : {
       "localizations" : {
         "en" : {
@@ -32099,16 +31954,6 @@
         }
       }
     },
-    "The list stays while your pointer is on it" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Список остаётся, пока на нём указатель"
-          }
-        }
-      }
-    },
     "The macOS Dock is hidden while this one runs. It comes back as it was when you turn this off, quit GlassWork, or if GlassWork crashes." : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "The regular Dock is hidden. It comes back when you turn this off or close GlassWork." } },
@@ -33318,10 +33163,16 @@
     },
     "Top Apps" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busiest apps"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Топ приложений"
+            "value" : "Активные приложения"
           }
         }
       }
@@ -33906,16 +33757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включать, пока открыты выбранные приложения"
-          }
-        }
-      }
-    },
-    "Turn on while on power" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включать, пока Mac работает от сети"
           }
         }
       }
@@ -35528,7 +35369,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Больше всего используют"
+            "value" : "Больше всего нагружают"
           }
         }
       }
@@ -36826,22 +36667,6 @@
         }
       }
     },
-    "With the always-hidden section on, items you ⌘-drag left of the second mark stay hidden when ‹ opens. Option-click ‹, or press the shortcut with Option held, to show them too." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With the always-hidden section on, icons you ⌘-drag left of the second mark stay hidden when ‹ opens. Option-click ‹, or press the shortcut with Option held, to show them too."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С включённой всегда скрытой секцией значки, которые вы перетащили с ⌘ левее второй метки, остаются скрытыми при открытии ‹. Нажмите ‹, удерживая ⌥, или нажмите сочетание с ⌥, чтобы показать и их."
-          }
-        }
-      }
-    },
     "Without the icon GlassWork keeps working from the menu bar" : {
       "localizations" : {
         "ru" : {
@@ -37039,16 +36864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xcode, Swift и C"
-          }
-        }
-      }
-    },
-    "Xcode, Swift, Cargo, npm and similar" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xcode, Swift, Cargo, npm и подобные"
           }
         }
       }
@@ -37387,16 +37202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "все проходят"
-          }
-        }
-      }
-    },
-    "all up" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "всё работает"
           }
         }
       }

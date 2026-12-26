@@ -186,7 +186,14 @@ public struct ShortcutsPane: View {
                 toggleRecording(action)
             }
         }
+        .disabled(isOff(action))
+        .opacity(isOff(action) ? 0.45 : 1)
         .keyboardNavigationItem(action, activate: { toggleRecording(action) })
+        if isOff(action) {
+            Text(loc("Works when Hide icons is on"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
         if action == .textCapture, settings.shortcut(for: action) != nil {
             screenRecordingHint
         }
@@ -237,7 +244,13 @@ public struct ShortcutsPane: View {
         return pending?.action == action ? .warning : .normal
     }
 
+    /// The hidden icons' shortcut does nothing while hiding is off. Menu bar search works without it.
+    private func isOff(_ action: ShortcutAction) -> Bool {
+        action == .hiddenBar && !store.settings.hiding.isEnabled
+    }
+
     private func toggleRecording(_ action: ShortcutAction) {
+        guard !isOff(action) else { return }
         pending = nil
         guard recording != action else {
             stopRecording()

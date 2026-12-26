@@ -151,7 +151,7 @@ struct IslandPresentation {
             if event.context.isOverheated {
                 alert.averageCPU.map { Format.temperature($0) } ?? ""
             } else {
-                alert.lowSpaceVolume.map { Format.size(Double($0.free)) } ?? ""
+                alert.lowSpaceVolume.map { LocalizedFormat.size(Double($0.free)) } ?? ""
             }
         case .network(.wifiLost): loc("lost")
         case .network(.vpnOff): loc("off")
@@ -235,7 +235,7 @@ struct IslandPresentation {
             [session.track.artist, event.context.nowPlayingOptions.showsAlbum ? session.track.album : nil]
                 .compactMap(\.self).joined(separator: " — ")
         case let .copied(entry):
-            [entry.appName.map { loc("from \($0)") }, Format.size(Double(entry.byteCount))]
+            [entry.appName.map { loc("from \($0)") }, LocalizedFormat.size(Double(entry.byteCount))]
                 .compactMap(\.self).joined(separator: " · ")
         case let .weather(rain): rainSubtitle(rain)
         case let .levels(levels, .volume): levels.outputName ?? ""

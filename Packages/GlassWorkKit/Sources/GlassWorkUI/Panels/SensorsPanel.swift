@@ -70,7 +70,9 @@ struct SensorsPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .sensors,
-            subtitle: loc("\(sample?.readings.count ?? 0) sensors") + " · " + SensorText.unitSymbol,
+            // "0 sensors" above "no sensors" would say it twice.
+            subtitle: sample?.readings.isEmpty == false
+                ? loc("\(sample?.readings.count ?? 0) sensors") + " · " + SensorText.unitSymbol : "",
             footerTitle: sample?.readings.isEmpty == false ? loc("Copy all") : nil,
             footerAction: sample.map { sample in { copy(sample) } }
         ) {
