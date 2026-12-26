@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-19
+## [1.0.0] - 2026-12-26
 
 ### Added
 
@@ -26,6 +26,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Battery charge management: a charge limit with sailing, heat protection, Top Up and Discharge, and the reason a plugged-in Mac is not charging, including macOS holding the charge to finish later.
 - An Island page in Settings: which events the island reacts to, how long they stay and what it keeps.
 - A Show in Dock switch: GlassWork keeps running from the menu bar without its Dock icon.
+- A Keep Awake panel in the menu bar: a switch, quick and custom lengths (or until a time), and turning on by itself while charging, while AI agents work, during builds, downloads, chosen apps or a schedule.
+- Drag a window by its title bar to the island and drop it on a layout to place it; a Windows section on the Island settings page.
+- Network protection and update settings in detail: allowed countries, sites and lists, pausing, and update sources.
+- A first-run guide, a Permissions page in plain words and honest loading and empty states everywhere.
 
 ### Changed
 
@@ -35,6 +39,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The unfinished Unlock section is hidden.
 - Menu bar panels follow the design more closely; memory is shown in binary units.
 - The Permissions page updates by itself and can ask macOS again when a grant made for an earlier build no longer applies.
+- Hiding menu bar icons is a beta feature, off by default; it is switched off once on update.
+- Plain wording across the app: one name for each thing, no jargon in everyday screens, expert options moved under Advanced.
+- The compact island keeps a build's icon and time visible and shows how long a meeting has left.
+- Network protection stays off until the first allowed country is added.
 
 ### Fixed
 
