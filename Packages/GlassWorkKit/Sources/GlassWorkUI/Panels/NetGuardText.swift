@@ -55,13 +55,13 @@ public enum NetGuardText {
 
     static func title(_ display: NetGuardDisplay, settings: GuardSettings) -> String {
         switch display {
-        case .allowed: loc("Traffic flows as usual")
+        case .allowed: loc("Internet works as usual")
         case .checking: loc("Checking the country…")
         case .off:
             if settings.allowedCountries.isEmpty {
                 loc("Add a country to turn protection on")
             } else {
-                loc("Traffic is not checked")
+                loc("The internet is not checked")
             }
         case .unprotected: loc("Traffic is not protected")
         case let .blocked(reason):
@@ -76,15 +76,13 @@ public enum NetGuardText {
         }
     }
 
-    static func proxyCandidate(_ endpoint: ProxyEndpoint, watched: ProxyEndpoint) -> String {
-        endpoint.host == watched.host ? String(endpoint.port) : endpoint.displayAddress
+    static var proxyHint: String {
+        loc("Your VPN app is not responding. Another one was found. Watch that one instead?")
     }
 
-    static func proxyHint(watched: ProxyEndpoint, alternative: ProxyEndpoint) -> String {
-        let candidate = proxyCandidate(alternative, watched: watched)
-        return loc(
-            "The VPN app at \(watched.displayAddress) is not answering, but another one is at \(candidate). Watch it?"
-        )
+    /// The addresses, shown small under the question.
+    static func proxyAddresses(watched: ProxyEndpoint, alternative: ProxyEndpoint) -> String {
+        "\(watched.displayAddress) → \(alternative.displayAddress)"
     }
 
     static func issue(_ issue: NetGuardFilterIssue) -> String {

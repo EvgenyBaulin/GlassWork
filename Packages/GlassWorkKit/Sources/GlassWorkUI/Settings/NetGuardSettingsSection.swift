@@ -13,10 +13,17 @@ public struct NetGuardSettingsSection: View {
     @State private var turnedOn = false
     @State private var showsLists = false
     @State private var testDomain = ""
+    @State private var showsAdvanced: Bool
 
     public init(controller: NetGuardController) {
+        self.init(controller: controller, showsAdvanced: false)
+    }
+
+    /// `showsAdvanced` opens the disclosure from the start, so a snapshot can draw what is in it.
+    init(controller: NetGuardController, showsAdvanced: Bool) {
         self.controller = controller
         _draft = State(initialValue: RulesDraft(controller.settings.rulesText))
+        _showsAdvanced = State(initialValue: showsAdvanced)
     }
 
     private var settings: GuardSettings {
@@ -54,7 +61,7 @@ public struct NetGuardSettingsSection: View {
             }
             countryGroup
             SettingsGroup(loc("What to Pause")) {
-                SettingsRow(loc("When the country is wrong")) {
+                SettingsRow(loc("If the country is not allowed")) {
                     SettingsPopUp(
                         [
                             (value: BlockMode.blockListed, title: loc("Only the listed sites")),
@@ -67,7 +74,7 @@ public struct NetGuardSettingsSection: View {
                 siteList
                     .padding(.vertical, 8)
             }
-            SettingsGroup(loc("Pause Sooner")) {
+            SettingsGroup(loc("Pause in advance")) {
                 SettingsToggleRow(
                     loc("Pause until the first check after a network change or wake"), isOn: binding(\.strictMode)
                 )
@@ -77,9 +84,13 @@ public struct NetGuardSettingsSection: View {
                 SettingsToggleRow(loc("Pause when the VPN disconnects"), isOn: binding(\.tunnelWatch))
             }
             SettingsGroup(loc("Appearance")) {
-                SettingsToggleRow(loc("Hide the IP address"), isOn: binding(\.hideIP))
+                SettingsToggleRow(
+                    loc("Don’t show my IP address on screen"),
+                    caption: loc("Only hides the number in GlassWork. Websites still see your address."),
+                    isOn: binding(\.hideIP)
+                )
             }
-            DisclosureGroup(loc("Advanced")) {
+            DisclosureGroup(loc("Advanced"), isExpanded: $showsAdvanced) {
                 advanced
             }
         }
@@ -166,6 +177,7 @@ public struct NetGuardSettingsSection: View {
 
     private var advanced: some View {
         VStack(alignment: .leading, spacing: 14) {
+            SettingsNote(loc("You don’t normally need to change these."))
             SettingsGroup(loc("Sites as text")) {
                 rulesEditor
                     .padding(.vertical, 8)

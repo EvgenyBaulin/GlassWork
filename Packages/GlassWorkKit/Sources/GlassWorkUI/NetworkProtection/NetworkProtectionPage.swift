@@ -147,9 +147,7 @@ struct NetworkProtectionContent: View {
                 }
             }
         } else {
-            SettingsRow(loc("Protection is installed"), systemImage: "checkmark.shield", imageTint: Palette.green) {
-                SettingsButton(loc("Open System Settings"), action: actions.openSystemSettings)
-            }
+            SettingsRow(loc("Protection is installed"), systemImage: "checkmark.shield", imageTint: Palette.green)
         }
     }
 
@@ -335,7 +333,7 @@ struct NetworkProtectionRow: View {
             Image(systemName: status.symbol)
                 .foregroundStyle(status.tint.asText)
                 .accessibilityHidden(true)
-            Text(loc("Network Protection: \(status.title)"))
+            Text(status.rowTitle)
                 .font(.system(size: 12))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)

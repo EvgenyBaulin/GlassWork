@@ -20,8 +20,12 @@ final class SoftwareUpdatesController {
     private var workspaceObservers: [any NSObjectProtocol] = []
     private var sessionObservers: [any NSObjectProtocol] = []
 
-    init(model: UpdatesModel) {
+    init(model: UpdatesModel, store: SettingsStore) {
         self.model = model
+        model.exclude = { [weak model] update in
+            guard let known = model?.store.knownUpdates else { return }
+            store.update { $0.updates.exclude(update.id, known: known) }
+        }
         model.open = { action in try await Self.open(action) }
         model.openTerminal = { updates in try await Self.openTerminal(updates) }
         observePauses()

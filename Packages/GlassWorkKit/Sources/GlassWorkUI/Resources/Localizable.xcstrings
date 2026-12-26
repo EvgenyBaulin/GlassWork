@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Protection is off" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита выключена" } } } },
+    "Protection is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита включена" } } } },
+    "Protection is paused until %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита на паузе до %@" } } } },
+    "Network protection is off" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети выключена" } } } },
+    "Network protection is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети включена" } } } },
+    "Network protection is paused until %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита сети на паузе до %@" } } } },
+    "You don’t normally need to change these." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обычно менять не нужно." } } } },
+    "Where to look for updates" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Где искать обновления" } } } },
+    "Automatic check" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Автоматическая проверка" } } } },
+    "Advanced · for developers" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Дополнительно · для программистов" } } } },
+    "Don’t show updates for this" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не показывать эти обновления" } } } },
     "Checks which country the internet sees you in. If it is not one you allowed, for example when the VPN disconnects, the internet is paused as chosen below. Keep GlassWork running: without it the listed sites are paused after a few seconds." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Проверяет, в какой стране вас видит интернет. Если это не разрешённая вами страна (например, отключился VPN), интернет ставится на паузу так, как выбрано ниже. Не закрывайте GlassWork: без него через несколько секунд сайты из списка ставятся на паузу." } } } },
     "Pause when the VPN disconnects" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ставить на паузу, когда VPN отключается" } } } },
     "Some lines can’t be used. See them under “Advanced”." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Некоторые строки не работают. Они показаны в разделе «Дополнительно»." } } } },
@@ -24,7 +35,7 @@
     "Add a country to turn protection on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавьте страну, чтобы включить защиту" } } } },
     "The VPN disconnected" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "VPN отключился" } } } },
     "The VPN app is not answering" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приложение VPN не отвечает" } } } },
-    "The VPN app at %@ is not answering, but another one is at %@. Watch it?" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Приложение VPN по адресу %@ не отвечает, но есть другое — %@. Следить за ним?" } } } },
+    "Your VPN app is not responding. Another one was found. Watch that one instead?" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ваше VPN-приложение не отвечает. Найдено другое. Следить за ним?" } } } },
     "Install network protection to pause the internet." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Установите защиту сети, чтобы интернет можно было ставить на паузу." } } } },
     "Allow GlassWork in System Settings → General → Login Items & Extensions." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Разрешите GlassWork: Системные настройки → Основные → Объекты входа и расширения." } } } },
     "Network protection could not be installed." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Не удалось установить защиту сети." } } } },
@@ -39,7 +50,7 @@
     "The old SafeNet app is still on." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Старое приложение SafeNet всё ещё включено." } } } },
     "Pausing needs the updated protection component" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Для паузы нужно обновить компонент защиты" } } } },
     "Some added sites can’t be used. Check the list below." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Некоторые добавленные сайты не работают. Проверьте список ниже." } } } },
-    "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from your sites." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Неизвестно, какие сайты в нём перечислены, поэтому в неразрешённой стране приостанавливается весь трафик. Обновите списки в разрешённой стране или уберите список из своих сайтов." } } } },
+    "Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update the lists while the country is allowed, or remove the list from your sites." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Неизвестно, какие сайты в нём перечислены, поэтому в неразрешённой стране весь интернет ставится на паузу. Обновите списки в разрешённой стране или уберите список из своих сайтов." } } } },
     "Pauses the internet when you appear to be in a country you have not allowed." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ставит интернет на паузу, когда вас видно из страны, которую вы не разрешили." } } } },
     "This version of GlassWork does not include network protection." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "В этой версии GlassWork нет защиты сети." } } } },
     "The internet stays paused until you reset the protection settings." : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Интернет остаётся на паузе, пока вы не сбросите настройки защиты." } } } },
@@ -1107,7 +1118,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · трафик не защищён"
+            "value" : "%@ · интернет не защищён"
           }
         }
       }
@@ -6138,18 +6149,18 @@
         }
       }
     },
-    "Apps (Sparkle)" : {
+    "Other apps" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps (Sparkle)"
+            "value" : "Other apps"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приложения (Sparkle)"
+            "value" : "Другие приложения"
           }
         }
       }
@@ -13336,18 +13347,18 @@
         }
       }
     },
-    "Excluded apps and packages" : {
+    "Don’t show updates for" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Excluded apps and packages"
+            "value" : "Don’t show updates for"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исключённые приложения и пакеты"
+            "value" : "Не показывать обновления для"
           }
         }
       }
@@ -15854,12 +15865,22 @@
         }
       }
     },
-    "Hide the IP address" : {
+    "Don’t show my IP address on screen" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрывать IP-адрес"
+            "value" : "Не показывать мой IP-адрес на экране"
+          }
+        }
+      }
+    },
+    "Only hides the number in GlassWork. Websites still see your address." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только прячет цифры в окне GlassWork. Сайты по-прежнему видят ваш адрес."
           }
         }
       }
@@ -18413,18 +18434,18 @@
         }
       }
     },
-    "Listed traffic is paused." : {
+    "Sites from the list are paused." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listed traffic is paused."
+            "value" : "Sites from the list are paused."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик из списка на паузе."
+            "value" : "Сайты из списка на паузе."
           }
         }
       }
@@ -24739,12 +24760,12 @@
         }
       }
     },
-    "Pause Sooner" : {
+    "Pause in advance" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Приостанавливать раньше"
+            "value" : "Ставить на паузу заранее"
           }
         }
       }
@@ -34084,32 +34105,32 @@
         }
       }
     },
-    "Traffic flows as usual" : {
+    "Internet works as usual" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик идёт как обычно"
+            "value" : "Интернет работает как обычно"
           }
         }
       }
     },
-    "Traffic is not checked" : {
+    "The internet is not checked" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не проверяется"
+            "value" : "Интернет не проверяется"
           }
         }
       }
     },
-    "Traffic is not checked until then." : {
+    "The internet is not checked until then." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "До этого времени трафик не проверяется."
+            "value" : "До этого времени интернет не проверяется."
           }
         }
       }
@@ -34119,7 +34140,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не защищён"
+            "value" : "Интернет не защищён"
           }
         }
       }
@@ -34129,23 +34150,23 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик не защищён, пока фильтр снова не включён."
+            "value" : "Интернет не защищён, пока защита снова не включена."
           }
         }
       }
     },
-    "Traffic outside the list is paused." : {
+    "Sites not on the list are paused." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traffic outside the list is paused."
+            "value" : "Sites not on the list are paused."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик вне списка на паузе."
+            "value" : "Сайты не из списка на паузе."
           }
         }
       }
@@ -34155,7 +34176,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик приостановлен"
+            "value" : "Интернет на паузе"
           }
         }
       }
@@ -34165,7 +34186,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Трафик возобновлён"
+            "value" : "Интернет снова работает"
           }
         }
       }
@@ -35746,18 +35767,18 @@
         }
       }
     },
-    "Use %@" : {
+    "Yes, watch the other one" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use %@"
+            "value" : "Yes, watch the other one"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использовать %@"
+            "value" : "Да, следить за другим"
           }
         }
       }
@@ -36878,12 +36899,12 @@
         }
       }
     },
-    "When the country is wrong" : {
+    "If the country is not allowed" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда страна не та"
+            "value" : "Если страна не разрешена"
           }
         }
       }

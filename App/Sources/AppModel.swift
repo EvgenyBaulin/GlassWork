@@ -10,7 +10,7 @@ import WidgetKit
 @MainActor
 final class AppModel {
     let updates: UpdateController
-    private(set) lazy var softwareUpdates = SoftwareUpdatesController(model: monitor.softwareUpdates)
+    private(set) lazy var softwareUpdates = SoftwareUpdatesController(model: monitor.softwareUpdates, store: store)
     let store = SettingsStore()
     let sessionStore = SessionStore()
     let sessionBootTime = SessionStore.bootTime()
