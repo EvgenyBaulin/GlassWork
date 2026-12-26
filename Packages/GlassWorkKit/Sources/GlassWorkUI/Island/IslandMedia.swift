@@ -120,8 +120,8 @@ struct IslandClipboardPreview: View {
 
     private var caption: String {
         if let width = entry.pixelWidth, let height = entry.pixelHeight {
-            return loc("\(width) × \(height) · \(Format.size(Double(entry.byteCount)))")
+            return loc("\(width) × \(height) · \(LocalizedFormat.size(Double(entry.byteCount)))")
         }
-        return Format.size(Double(entry.byteCount))
+        return LocalizedFormat.size(Double(entry.byteCount))
     }
 }

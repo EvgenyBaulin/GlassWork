@@ -17,9 +17,15 @@ public struct HiddenBarListsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HidingSwitchCard(isOn: $isHidingOn)
-                // Off, there is nothing to list or to allow.
+                // Off, there is nothing to list or to allow, only what the switch would bring.
                 if isHidingOn {
                     lists
+                } else {
+                    Text(loc("Turn this on to choose which icons are always visible and which are hidden."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 14)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -29,8 +35,7 @@ public struct HiddenBarListsView: View {
     @ViewBuilder
     private var lists: some View {
         Text(loc("""
-        Drag items between lists, or right-click an item in the Hidden Bar. \
-        This covers macOS items and other apps too.
+        Drag icons between columns, or right-click one. This covers macOS icons and other apps too.
         """))
         .font(.callout)
         .foregroundStyle(.secondary)
@@ -40,7 +45,7 @@ public struct HiddenBarListsView: View {
         }
         HStack(alignment: .top, spacing: 10) {
             list(.visible, title: loc("Menu bar"))
-            list(.hidden, title: loc("Hidden Bar"))
+            list(.hidden, title: loc("Hidden icons column"))
             list(.alwaysHidden, title: loc("Always hidden items"))
         }
         .disabled(!model.hasAccessibility)
@@ -55,14 +60,14 @@ public struct HiddenBarListsView: View {
         return GroupBox {
             VStack(alignment: .leading, spacing: 0) {
                 if section == .alwaysHidden, !isOff {
-                    Text(loc("Not shown even when the Hidden Bar is open. Hold ⌥ while opening it to see them."))
+                    Text(loc("Not shown even when hidden icons are open. Hold ⌥ while opening them to see these."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(6)
                 }
                 if isOff {
-                    placeholder(loc("Off. Items here stay hidden when the Hidden Bar opens.")) {
+                    placeholder(loc("Off. Icons here stay hidden even when the hidden icons are open.")) {
                         Button(loc("Turn On")) { model.actions.turnOnAlwaysHidden() }
                     }
                 } else if items.isEmpty {
@@ -154,7 +159,7 @@ public struct HiddenBarListsView: View {
             HStack(spacing: 8) {
                 Button(loc("Hide Everything Left of GlassWork")) { model.actions.hideEverything() }
                     .disabled(!model.hasAccessibility || HiddenBarItems.isEverythingHidden(model.items))
-                Button(loc("Show Hidden Bar")) { model.actions.showBar() }
+                Button(loc("Show hidden items")) { model.actions.showBar() }
                 Spacer()
                 if model.isLoading {
                     ProgressView().controlSize(.small)

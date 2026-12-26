@@ -86,7 +86,7 @@ public final class HiddenBarModel {
     public static func title(_ section: MenuBarSection) -> String {
         switch section {
         case .visible: loc("Keep in menu bar")
-        case .hidden: loc("Hidden Bar")
+        case .hidden: loc("Hidden icons")
         case .alwaysHidden: loc("Always hidden")
         }
     }

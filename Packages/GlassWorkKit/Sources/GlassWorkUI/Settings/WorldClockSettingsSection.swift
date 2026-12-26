@@ -48,7 +48,7 @@ struct WorldClockSettingsContent: View {
                 SettingsDivider()
                 flag(loc("Show working hours"), key: "clockShowWorkingHours", fallback: false)
             }
-            SettingsGroup(loc("Source")) {
+            SettingsGroup(loc("Cities")) {
                 SettingsRow(loc("Main clock city")) {
                     SettingsPopUp(
                         [("", loc("Your city"))] + cities.map { ($0.id, options.label(for: $0)) },

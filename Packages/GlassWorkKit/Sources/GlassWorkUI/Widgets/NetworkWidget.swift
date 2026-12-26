@@ -325,7 +325,7 @@ struct NetworkWidget: View {
     }
 
     static func totals(_ day: NetworkDay) -> String {
-        "↓ \(Format.size(Double(day.received))) · ↑ \(Format.size(Double(day.sent)))"
+        "↓ \(LocalizedFormat.size(Double(day.received))) · ↑ \(LocalizedFormat.size(Double(day.sent)))"
     }
 }
 

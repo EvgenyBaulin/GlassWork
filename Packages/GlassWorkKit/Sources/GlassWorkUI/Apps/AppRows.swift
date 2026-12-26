@@ -133,7 +133,7 @@ struct TopApps: View {
     private func value(_ app: AppUsage) -> String {
         switch sort {
         case .cpu: Format.corePercent(app.cpu)
-        case .memory: Format.size(Double(app.memory))
+        case .memory: LocalizedFormat.size(Double(app.memory))
         }
     }
 

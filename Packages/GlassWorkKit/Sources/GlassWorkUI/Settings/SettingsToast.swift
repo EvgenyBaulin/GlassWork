@@ -20,7 +20,7 @@ public struct SettingsUndoHint: View {
     public init() {}
 
     public var body: some View {
-        Text(loc("Made a mistake? ⌘Z undoes the last change."))
+        Text(loc("Made a mistake? Press Command-Z to undo the last change."))
             .font(.system(size: 11))
             .foregroundStyle(PageStyle.caption)
             .multilineTextAlignment(.trailing)

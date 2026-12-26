@@ -93,7 +93,7 @@ public struct HiddenBarView: View {
             HiddenBarIconButton(symbol: "magnifyingglass", help: loc("Search menu bar items")) {
                 model.actions.openSearch()
             }
-            HiddenBarIconButton(symbol: "gearshape", help: loc("Hidden Bar settings…")) {
+            HiddenBarIconButton(symbol: "gearshape", help: loc("Hidden icon settings…")) {
                 model.actions.openSettings()
             }
         }

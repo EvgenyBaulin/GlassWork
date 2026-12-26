@@ -15,10 +15,21 @@ struct TopAppsWidget: View {
     }
 
     var body: some View {
-        switch size {
-        case .large: large
-        case .extraLarge: extraLarge
-        default: compact
+        if options.ranked(snapshot, limit: 1).isEmpty {
+            noData
+        } else {
+            switch size {
+            case .large: large
+            case .extraLarge: extraLarge
+            default: compact
+            }
+        }
+    }
+
+    private var noData: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            WidgetHeader(title: loc("Top Apps"), symbol: "cpu", tint: Palette.blue)
+            WidgetEmptyState(symbol: "hourglass", title: loc("Not enough data yet"))
         }
     }
 

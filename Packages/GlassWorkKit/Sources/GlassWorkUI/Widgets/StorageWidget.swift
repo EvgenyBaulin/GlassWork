@@ -57,10 +57,14 @@ struct StorageWidget: View {
     }
 
     @ViewBuilder private var storage: some View {
-        switch size {
-        case .small, .medium: compact
-        case .large: large
-        case .extraLarge: extraLarge
+        if main == nil {
+            WidgetChecking(symbol: ModuleID.disk.symbol, tint: Palette.cyan)
+        } else {
+            switch size {
+            case .small, .medium: compact
+            case .large: large
+            case .extraLarge: extraLarge
+            }
         }
     }
 

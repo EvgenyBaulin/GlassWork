@@ -117,7 +117,7 @@ struct DockShelfRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 8)
-            Text(Format.size(Double(item.byteCount)))
+            Text(LocalizedFormat.size(Double(item.byteCount)))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()

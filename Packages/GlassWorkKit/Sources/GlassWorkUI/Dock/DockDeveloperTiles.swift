@@ -111,14 +111,6 @@ struct EndpointsTileFace: View {
                     .font(.system(size: 7.5 * unit, weight: .semibold))
                     .foregroundStyle(Palette.red.asText)
                     .padding(.top, 41 * unit)
-            } else {
-                Text(loc("all up"))
-                    .font(.system(size: 7.5 * unit, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, 4 * unit)
-                    .foregroundStyle(model.total == 0 ? DockUtilityInk.secondary : Palette.green.asText)
-                    .padding(.top, 41 * unit)
             }
         }
         .frame(width: size, height: size, alignment: .top)
@@ -129,6 +121,7 @@ struct EndpointsTileFace: View {
 struct SimulatorsTileFace: View {
     let state: SimulatorState
     let size: CGFloat
+    @Environment(\.showsSampleValues) private var showsSampleValues
 
     private var unit: CGFloat {
         size / 56
@@ -147,11 +140,19 @@ struct SimulatorsTileFace: View {
 
     private var caption: String {
         switch state {
-        case .unknown: "…"
+        case .unknown: unreadCaption
         case .toolsMissing: loc("no Xcode")
         case .failed: loc("error")
         case .devices: bootedCaption
         }
+    }
+
+    /// Not read yet is not "none": only a preview says so.
+    private var unreadCaption: String {
+        if showsSampleValues {
+            return loc("tile.none")
+        }
+        return loc("Loading…")
     }
 
     private var bootedCaption: String {

@@ -129,11 +129,11 @@ struct EjectList: View {
     }
 
     private func detail(_ volume: DiskVolume) -> String {
-        let total = Format.size(Double(volume.total))
+        let total = LocalizedFormat.size(Double(volume.total))
         if volume.isDiskImage == true {
             return loc("Disk image · \(total)")
         }
-        return loc("\(Format.size(Double(volume.free))) free of \(total)")
+        return loc("\(LocalizedFormat.size(Double(volume.free))) free of \(total)")
     }
 
     @ViewBuilder

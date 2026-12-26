@@ -144,7 +144,9 @@ struct TodayWidget: View {
                 }
             }
         } else if context.snapshot.hasCalendarAccess {
-            Text(loc("No more events today")).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+            // The small size has no room for the longer sentence.
+            Text(detail ? loc("No more events today") : loc("No events today"))
+                .font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
         } else {
             calendarAccessNote(size: detail ? 13 : 11)
         }

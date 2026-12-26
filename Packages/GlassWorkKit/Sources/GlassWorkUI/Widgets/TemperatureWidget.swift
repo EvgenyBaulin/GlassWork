@@ -36,6 +36,14 @@ struct TemperatureWidget: View {
     }
 
     var body: some View {
+        if sample == nil {
+            WidgetChecking(symbol: "thermometer.medium", tint: Palette.red)
+        } else {
+            readings
+        }
+    }
+
+    @ViewBuilder private var readings: some View {
         switch size {
         case .small: summary(figure: 44)
         case .medium:

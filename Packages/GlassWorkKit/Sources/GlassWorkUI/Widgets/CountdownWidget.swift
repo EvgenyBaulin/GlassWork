@@ -16,9 +16,16 @@ struct CountdownWidget: View {
             VStack(alignment: .leading, spacing: 4) {
                 WidgetHeader(title: next?.title ?? loc("Countdown"), symbol: "hourglass", tint: Palette.red)
                 Spacer()
-                Text(left.map { "\($0)" } ?? "—")
-                    .font(.system(size: 46, weight: .semibold, design: .rounded))
-                Text(loc("days to go")).font(.system(size: 13)).foregroundStyle(.secondary)
+                if let left {
+                    Text(verbatim: "\(left)")
+                        .font(.system(size: 46, weight: .semibold, design: .rounded))
+                    Text(loc("days to go")).font(.system(size: 13)).foregroundStyle(.secondary)
+                } else {
+                    Text(loc("Add a date in settings"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }

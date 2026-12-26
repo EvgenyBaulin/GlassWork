@@ -26,6 +26,6 @@ struct ActionKeyLocalizationTests {
 
     @Test func formerlyUntranslatedStringsHaveRussian() throws {
         #expect(try russian("Read-only") == "Только чтение")
-        #expect(try russian("How the list opens, and when an item shows by itself.") != nil)
+        #expect(try russian("How hidden icons open, and when an icon shows by itself.") != nil)
     }
 }

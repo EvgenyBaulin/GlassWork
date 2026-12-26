@@ -27,7 +27,7 @@ struct OverviewPanelContent: View {
     var body: some View {
         PanelFrame(
             module: .overview,
-            subtitle: loc("Updated now"),
+            subtitle: cpu == nil && memory == nil && disk == nil ? loc("Collecting data…") : loc("Updated now"),
             footerTitle: loc("Open Activity Monitor"),
             footerAction: { actions.openApp("com.apple.ActivityMonitor") }
         ) {

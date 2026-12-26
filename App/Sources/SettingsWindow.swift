@@ -509,7 +509,7 @@ extension GeneralPane {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = loc("Reset all settings?")
-        alert.informativeText = loc("Everything returns to its defaults. ⌘Z takes it back.")
+        alert.informativeText = loc("Everything returns to its defaults. Press Command-Z to take it back.")
         let backup = NSButton(checkboxWithTitle: loc("Save a backup first"), target: nil, action: nil)
         backup.state = .on
         backup.sizeToFit()

@@ -138,7 +138,7 @@ public struct QuickQuitView: View {
                     .foregroundStyle(isSelected ? .white : .primary)
                     .lineLimit(1)
                 Spacer(minLength: 6)
-                Text(Format.size(Double(app.memory)))
+                Text(LocalizedFormat.size(Double(app.memory)))
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.75)) : AnyShapeStyle(.secondary))

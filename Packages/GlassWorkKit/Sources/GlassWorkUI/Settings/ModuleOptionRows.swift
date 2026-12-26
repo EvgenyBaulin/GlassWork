@@ -39,7 +39,9 @@ public struct ModuleOptionRows: View {
         }
         let main = rows.filter { !$0.isAdvanced }
         let advanced = rows.filter(\.isAdvanced)
-        if !main.isEmpty {
+        if module == .keepAwake {
+            keepAwakeRows(main)
+        } else if !main.isEmpty {
             // No heading: "Settings" on a settings page says nothing.
             Section {
                 ForEach(main) { OptionRow(spec: $0, store: store) }
@@ -69,6 +71,18 @@ public struct ModuleOptionRows: View {
 }
 
 private extension ModuleOptionRows {
+    /// The same two groups, with the same headings and order, as the Keep Awake page of Settings.
+    @ViewBuilder
+    func keepAwakeRows(_ rows: [ModuleOptionSpec]) -> some View {
+        let order = [ItemOption.keepAwakeMinutes, ItemOption.letsDisplaySleep, ItemOption.keepAwakeBatteryFloor]
+        Section(loc("How it works")) {
+            ForEach(order.compactMap { key in rows.first { $0.key == key } }) { OptionRow(spec: $0, store: store) }
+        }
+        Section(loc("Turns on by itself")) {
+            ForEach(rows.filter { !order.contains($0.key) }) { OptionRow(spec: $0, store: store) }
+        }
+    }
+
     /// A search result inside Advanced has to be seen, so it opens the section.
     func advancedIsOpen(_ rows: [ModuleOptionSpec]) -> Binding<Bool> {
         Binding(

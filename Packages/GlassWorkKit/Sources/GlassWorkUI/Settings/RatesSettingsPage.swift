@@ -57,7 +57,7 @@ struct RatesSettingsContent: View {
                             isDisabled: index == settings.pairs.count - 1
                         ) { settings.move(pair, by: 1) }
                         SettingsPopUp(
-                            [(-1, loc("Decimals as for all")), (0, loc("Decimals: auto"))]
+                            [(-1, loc("Decimals: default")), (0, loc("Decimals: auto"))]
                                 + RatesSettings.decimalChoices.map { ($0, "\($0)") },
                             selection: Binding(get: { settings.pairDecimals[pair.id] ?? -1 }, set: {
                                 if $0 == -1 {

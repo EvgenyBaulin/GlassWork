@@ -11,7 +11,7 @@ public enum MenuBarTab: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .items: loc("Menu bar items")
-        case .hiddenBar: loc("Hidden Bar")
+        case .hiddenBar: loc("Hiding icons")
         case .options: loc("Options")
         }
     }

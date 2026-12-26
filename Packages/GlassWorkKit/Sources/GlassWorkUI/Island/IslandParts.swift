@@ -69,7 +69,7 @@ struct IslandRow: View {
         HStack(spacing: 10) {
             Image(systemName: symbol).foregroundStyle(tint).frame(width: 16)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13)).lineLimit(1)
+                Text(title).font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.8)
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
                 }

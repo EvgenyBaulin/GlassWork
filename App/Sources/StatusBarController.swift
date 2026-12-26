@@ -257,7 +257,8 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         let menu = NSMenu()
         menu.addItem(withTitle: loc("Search menu bar items"), action: #selector(searchFromMenu), keyEquivalent: "")
             .target = self
-        menu.addItem(withTitle: loc("Hidden Bar"), action: #selector(openHiddenBar), keyEquivalent: "").target = self
+        menu.addItem(withTitle: loc("Show hidden items"), action: #selector(openHiddenBar), keyEquivalent: "")
+            .target = self
         toggle.menu = menu
         toggle.button?.performClick(nil)
         toggle.menu = nil
