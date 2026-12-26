@@ -8,7 +8,9 @@ struct SoftwareUpdatesSection: View {
         if !updates.usesLocalBuild {
             SettingsToggleRow(
                 loc("Check for updates automatically"),
-                caption: updates.isAvailable ? nil : loc("Updates are unavailable"),
+                caption: updates.isAvailable
+                    ? loc("New versions come from GitHub. GlassWork checks once a day and asks before installing.")
+                    : loc("Updates are unavailable"),
                 isOn: $updates.automaticallyChecks
             )
             .disabled(!updates.isAvailable)
@@ -26,7 +28,7 @@ struct SoftwareUpdatesSection: View {
             }
             SettingsDivider()
             SettingsButtonRow {
-                SettingsButton(loc("Check Now")) { updates.checkNow() }
+                SettingsButton(loc("Check for Updates…")) { updates.checkNow() }
                     .disabled(!updates.canCheck)
             }
         }

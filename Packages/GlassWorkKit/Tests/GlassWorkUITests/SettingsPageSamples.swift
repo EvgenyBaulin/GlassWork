@@ -139,14 +139,18 @@ enum SettingsPageSamples {
     /// The rows the app's `SoftwareUpdatesSection` puts under the Updates heading, before the first check.
     @ViewBuilder
     private static var softwareUpdates: some View {
-        SettingsToggleRow(loc("Check for updates automatically"), isOn: .constant(true))
+        SettingsToggleRow(
+            loc("Check for updates automatically"),
+            caption: loc("New versions come from GitHub. GlassWork checks once a day and asks before installing."),
+            isOn: .constant(true)
+        )
         SettingsDivider()
         SettingsRow(loc("Last update check")) {
             Text(loc("Never")).font(.system(size: 12)).foregroundStyle(.secondary)
         }
         SettingsDivider()
         SettingsButtonRow {
-            SettingsButton(loc("Check Now")) {}
+            SettingsButton(loc("Check for Updates…")) {}
         }
     }
 

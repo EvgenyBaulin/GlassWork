@@ -20583,6 +20583,16 @@
         }
       }
     },
+    "New versions come from GitHub. GlassWork checks once a day and asks before installing." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые версии берутся с GitHub. GlassWork проверяет раз в день и спрашивает перед установкой."
+          }
+        }
+      }
+    },
     "New Folder" : {
       "localizations" : {
         "ru" : {

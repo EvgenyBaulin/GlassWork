@@ -12,7 +12,7 @@ ICONSET := App/Resources/Assets.xcassets/AppIcon.appiconset
 BUILD_NUMBER := $(shell git rev-list --count HEAD)
 XCB := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(DERIVED) -destination 'generic/platform=macOS' CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 
-.PHONY: help generate build build-unsigned test test-core test-scripts snapshots lint format install version bump changelog release publish run clean app-icon auto-update-on auto-update-off auto-update-status
+.PHONY: help generate build build-unsigned test test-core test-scripts snapshots lint format install version bump changelog release publish release-personal publish-personal run clean app-icon auto-update-on auto-update-off auto-update-status
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -33,8 +33,9 @@ TEST_LOCK := /tmp/glasswork-package-tests.lock
 test-core: ## Fast package tests (core logic and UI snapshots)
 	cd $(PACKAGE) && lockf -k $(TEST_LOCK) $(SWIFT) test --quiet
 
-test-scripts: ## Offline version and changelog tests
+test-scripts: ## Offline version, changelog and release script tests
 	sh scripts/tests/version-test.sh
+	scripts/tests/release-test.sh
 
 test: test-scripts test-core build-unsigned ## Script and package tests plus a full app build
 
@@ -76,7 +77,13 @@ release: ## Local signed, notarized, versioned DMG in build/Release (paid team o
 publish: ## Build and publish a GitHub release from main (DRAFT=1 for a draft)
 	scripts/release.sh --publish $(if $(filter 1,$(DRAFT)),--draft)
 
-run: build ## Debug build and launch
+release-personal: ## DMG and update feed signed with a free Personal Team, nothing published
+	scripts/release.sh --personal --no-publish
+
+publish-personal: ## Publish a Personal Team release from main (DRAFT=1 for a draft)
+	scripts/release.sh --personal --publish $(if $(filter 1,$(DRAFT)),--draft)
+
+run:build ## Debug build and launch
 	-pkill -x GlassWork
 	open $(DERIVED)/Build/Products/Debug/GlassWork.app
 

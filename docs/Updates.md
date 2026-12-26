@@ -21,10 +21,11 @@ if the package does not include them. Set the tools directory and run once:
 ```sh
 SPARKLE_BIN=/absolute/path/to/Sparkle/bin
 "$SPARKLE_BIN/generate_keys"
-printf '\nGW_SPARKLE_PUBLIC_KEY = %s\n' "$("$SPARKLE_BIN/generate_keys" -p)" >> Config/Local.xcconfig
+"$SPARKLE_BIN/generate_keys" -p
 ```
 
-The commands put the public key in the ignored `Config/Local.xcconfig`. The private
+Put the printed public key into `Config/Base.xcconfig` as `GW_SPARKLE_PUBLIC_KEY = <key>`
+and commit it; it is safe to publish. A line in the ignored `Config/Local.xcconfig` overrides it. The private
 key stays in the login Keychain. Back it up to encrypted storage with
 `"$SPARKLE_BIN/generate_keys" -x /path/to/secure/backup/GlassWork-sparkle.key` under
 `umask 077`; losing it prevents signing future updates for existing installations.
@@ -32,10 +33,15 @@ Never put that backup in the repository or release assets.
 
 For CI releases, supply the public key from a CI secret as the
 `GW_SPARKLE_PUBLIC_KEY` Xcode build setting. The release signing machine also needs
-the corresponding private key in its Keychain. Use a Developer ID signed and
-notarized build; development-signed network-filter builds stay on local updates.
+the corresponding private key in its Keychain. Network-filter builds stay on local updates.
 
 ## Publishing
+
+Without a paid developer account, `make publish-personal` (`DRAFT=1` for a draft) builds the
+app signed with the Apple Development certificate of the team in `Config/Local.xcconfig`,
+without network protection and without notarization, signs the update feed and publishes the
+release. `make release-personal` does the same without tagging or uploading anything. The
+first launch of such a build needs Open Anyway in System Settings → Privacy & Security.
 
 `make publish` signs the notarized DMG with `scripts/appcast.sh`, writes
 `build/Release/appcast.xml` and uploads it with the DMG to the GitHub release.
