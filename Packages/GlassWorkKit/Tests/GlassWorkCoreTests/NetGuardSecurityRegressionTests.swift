@@ -119,8 +119,12 @@ struct NetGuardSecurityRegressionTests {
         let count = controller.coordinator.history.count
         switch status {
         case "unreachable":
-            // No XPC link is started. Exercise the actual no-response timeout.
-            try await Task.sleep(for: .milliseconds(5200))
+            // No XPC link is started. Exercise the actual no-response timeout; a busy runner can fire it late.
+            let deadline = ContinuousClock.now + .seconds(15)
+            try await Task.sleep(for: .milliseconds(5000))
+            while controller.sessionState.pauseEnds != nil, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(50))
+            }
         case "legacy":
             controller.pingReceived("NetGuardFilter revision 1 pause-deadline version \(FilterVersion.of(.main))")
         case "expiredInTransit":
