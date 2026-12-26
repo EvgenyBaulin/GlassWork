@@ -11,6 +11,7 @@ struct DockItemsView: View {
     @State private var selectedFolder: UUID?
     @State private var configuring: ModuleID?
     @FocusState private var isNaming: Bool
+    @Environment(\.hardware) private var hardware
     private static let tile = 36.96
     private static let gap = 7.0
 
@@ -236,7 +237,9 @@ struct DockItemsView: View {
 
     private var addWidgetMenu: some View {
         Menu {
-            ForEach(ModuleID.dockWidgets.filter { !widgets.contains($0) }) { module in
+            ForEach(ModuleID.dockWidgets.filter {
+                !widgets.contains($0) && ($0 != .battery || hardware.hasBattery)
+            }) { module in
                 Button(module.title) { update { DockLayout.setting(widgets: widgets + [module], in: $0) } }
             }
         } label: {

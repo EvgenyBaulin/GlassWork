@@ -128,13 +128,16 @@ public struct SettingsFileSection: View {
                 advanced
             }
         }
-        SettingsGroup(loc("Reset")) {
-            SettingsButtonRow {
-                SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
-                Spacer(minLength: 0)
-                Text(loc("Everything returns to its defaults. ⌘Z takes it back."))
-                    .font(.system(size: 11))
-                    .foregroundStyle(PageStyle.caption)
+        // With damaged settings the card above already offers the reset; a second button would only puzzle.
+        if !isUnreadable {
+            SettingsGroup(loc("Reset")) {
+                SettingsButtonRow {
+                    SettingsButton(loc("Reset all settings…"), kind: .destructive, action: reset)
+                    Spacer(minLength: 0)
+                    Text(loc("Everything returns to its defaults. ⌘Z takes it back."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(PageStyle.caption)
+                }
             }
         }
     }

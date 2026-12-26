@@ -86,7 +86,7 @@ public struct ClipboardSection: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mainHeaderAccessory {
             HStack(spacing: 8) {
-                Button(store.settings.isRecording ? loc("action.pause") : loc("Start")) {
+                Button(store.settings.isRecording ? loc("action.pause") : loc("Turn on history")) {
                     actions.updateSettings { $0.clipboard.isRecording.toggle() }
                 }
                 Menu {
@@ -114,8 +114,13 @@ public struct ClipboardSection: View {
     private var column: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            ClipboardBanners(store: store)
-            if store.history.entries.isEmpty {
+            let isOffAndEmpty = !store.settings.isRecording && store.history.entries.isEmpty
+            if !isOffAndEmpty {
+                ClipboardBanners(store: store)
+            }
+            if isOffAndEmpty {
+                ClipboardOffState()
+            } else if store.history.entries.isEmpty {
                 PanelEmptyState(
                     symbol: "list.clipboard",
                     title: loc("Nothing copied yet"),
