@@ -448,7 +448,7 @@ extension SettingsIndex {
             page("widgets.endpoints", "Endpoints", "Адреса", .widgets, ["Widgets"], keywords: ["URL", "сайты"]),
             page("tiles.use", "Use Window Tiles", "Включить расположение окон", .windowTiles, ["Window Tiles"]),
             page(
-                "tiles.drag", "Drag windows to the island", "Перетаскивать окна на остров", .windowTiles,
+                "tiles.drag", "Drag windows to the island", "Перетаскивать окна на островок", .windowTiles,
                 ["Window Tiles"]
             ),
             page(

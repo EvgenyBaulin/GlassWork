@@ -44,6 +44,6 @@ extension IslandPresentation {
         } else {
             loc("\(total / 60) h \(total % 60) min")
         }
-        return loc("island.left \(duration)")
+        return loc("island.left", english: "\(duration) left")
     }
 }

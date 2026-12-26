@@ -15,9 +15,23 @@ struct IslandCompactSnapshotTests {
 
     private enum Scene: String, CaseIterable {
         case meetingBuild, inProgressBuild, inProgress, meetingNoLink, buildBesideStatusItem
+        case buildDone, buildFailed, overheating
 
         @MainActor var input: IslandInput {
             var input = IslandInput()
+            switch self {
+            case .buildDone:
+                input.build = IslandSamples.build(.buildSucceeded)
+                return input
+            case .buildFailed:
+                input.build = IslandSamples.build(.buildFailed)
+                return input
+            case .overheating:
+                input = IslandSamples.systemInput()
+                input.volumes = []
+                return input
+            default: break
+            }
             let isRunning = self == .inProgressBuild || self == .inProgress || self == .buildBesideStatusItem
             var meeting = AgendaEvent(
                 id: "help", title: "Help Petr Lukyanchenko with the grant application",
@@ -39,6 +53,12 @@ struct IslandCompactSnapshotTests {
         AppLocalization.$override.withValue(language) {
             for scene in Scene.allCases {
                 let store = IslandStore()
+                // A build is announced as finished only if it was seen running.
+                if scene == .buildDone || scene == .buildFailed {
+                    var previous = IslandInput()
+                    previous.build = IslandSamples.build(.buildRunning)
+                    store.update(input: previous, now: islandNow.addingTimeInterval(-120))
+                }
                 store.update(input: scene.input, now: islandNow)
                 // A status item of our own right beside the notch leaves almost no room on that side.
                 let statusMinX = scene == .buildBesideStatusItem ? Self.geometry.notch.maxX + 45 : nil

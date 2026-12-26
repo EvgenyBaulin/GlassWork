@@ -82,9 +82,9 @@ public struct WindowTilesPane: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc("Move windows from the keyboard"))
+                Text(loc("Window Tiles"))
                     .font(.system(size: 14, weight: .semibold))
-                Text(loc("Sends the front window to a place on the screen. Needs Accessibility."))
+                Text(loc("Puts a window where you want it — by shortcut or by dragging it to the island."))
                     .font(.system(size: 12))
                     .foregroundStyle(SetupStyle.note)
                     .fixedSize(horizontal: false, vertical: true)

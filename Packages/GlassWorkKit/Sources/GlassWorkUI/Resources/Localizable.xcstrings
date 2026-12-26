@@ -12029,7 +12029,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме в острове. Остров должен быть включён."
+            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме в островке. Островок должен быть включён."
           }
         }
       }
@@ -12039,7 +12039,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетаскивать окна на остров"
+            "value" : "Перетаскивать окна на островок"
           }
         }
       }
@@ -12069,7 +12069,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы пользоваться этим, включите остров"
+            "value" : "Чтобы пользоваться этим, включите островок"
           }
         }
       }
@@ -16698,7 +16698,7 @@
         }
       }
     },
-    "island.left %@" : {
+    "island.left" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -19947,16 +19947,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вверх"
-          }
-        }
-      }
-    },
-    "Move windows from the keyboard" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Двигайте окна с клавиатуры"
           }
         }
       }
@@ -25873,6 +25863,16 @@
         }
       }
     },
+    "Puts a window where you want it — by shortcut or by dragging it to the island." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ставит окно в нужное место экрана — сочетанием клавиш или перетаскиванием на островок."
+          }
+        }
+      }
+    },
     "QR Code" : {
       "localizations" : {
         "ru" : {
@@ -28907,16 +28907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отправить разработчику…"
-          }
-        }
-      }
-    },
-    "Sends the front window to a place on the screen. Needs Accessibility." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ставит переднее окно в нужное место экрана. Нужен Универсальный доступ."
           }
         }
       }

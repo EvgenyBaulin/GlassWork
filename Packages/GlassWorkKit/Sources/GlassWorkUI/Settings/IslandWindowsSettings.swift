@@ -43,7 +43,7 @@ struct IslandWindowsSettings: View {
             SettingsGroup(loc("Windows")) {
                 SettingsToggleRow(
                     loc("Use Window Tiles"),
-                    caption: loc("Sends the front window to a place on the screen. Needs Accessibility."),
+                    caption: loc("Puts a window where you want it — by shortcut or by dragging it to the island."),
                     isOn: controls.tiles.isEnabled, systemImage: "rectangle.split.2x2"
                 )
                 SettingsDivider()
