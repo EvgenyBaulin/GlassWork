@@ -114,7 +114,7 @@ struct BirthdaysWidget: View {
     private func column(_ list: [WidgetBirthday], start: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if let first = list.first {
-                WidgetSection(title: first.date.formatted(.dateTime.month(.wide)))
+                WidgetSection(title: first.date.formatted(.dateTime.month(.wide).inAppLanguage))
             }
             ForEach(Array(list.enumerated()), id: \.element.id) { index, person in
                 row(person, index: start + index)
@@ -169,7 +169,7 @@ struct BirthdaysWidget: View {
     }
 
     private func day(_ person: WidgetBirthday) -> String {
-        person.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        person.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().inAppLanguage)
     }
 
     private func detail(_ person: WidgetBirthday) -> String {

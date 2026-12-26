@@ -98,7 +98,7 @@ struct EndpointsWidget: View {
     private var offlineDetail: String {
         let summary = "\(upCount)/\(endpoints.count)"
         guard let lastCheck else { return loc("Checks are paused until the Mac is back online.") }
-        let time = lastCheck.formatted(date: .omitted, time: .shortened)
+        let time = lastCheck.timeText
         return loc("Checks are paused until the Mac is back online. Last results: \(summary) up at \(time).")
     }
 
@@ -148,7 +148,7 @@ struct EndpointsWidget: View {
                 header
                 Spacer()
                 if let lastCheck {
-                    Text(loc("Checked \(lastCheck.formatted(date: .omitted, time: .shortened))"))
+                    Text(loc("Checked \(lastCheck.timeText)"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -198,7 +198,8 @@ struct EndpointsWidget: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 } else if let interval = endpoints.first?.interval {
-                    let time = lastCheck.map { $0.formatted(date: .omitted, time: .standard) } ?? "—"
+                    let style = Date.FormatStyle(date: .omitted, time: .standard).inAppLanguage
+                    let time = lastCheck.map { $0.formatted(style) } ?? "—"
                     Text(loc("Checks every \(Int(interval)) s · last \(time)"))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
@@ -266,7 +267,7 @@ struct EndpointsWidget: View {
         if isUp, now.timeIntervalSince(date) >= 86400 {
             return loc("Up \(CompactDuration.localized(now.timeIntervalSince(date)))")
         }
-        let time = date.formatted(date: .omitted, time: .shortened)
+        let time = date.timeText
         return isUp ? loc("Up since \(time)") : loc("Down since \(time)")
     }
 
@@ -352,7 +353,7 @@ struct EndpointsWidget: View {
     }
 
     private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.1f%%", $0 * 100) } ?? "—"
+        value.map { Format.percent($0, style: .precise) } ?? "—"
     }
 
     private func milliseconds(_ value: Double?) -> String {

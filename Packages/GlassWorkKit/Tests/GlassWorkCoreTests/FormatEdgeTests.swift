@@ -2,6 +2,8 @@ import Foundation
 @testable import GlassWorkCore
 import Testing
 
+/// Main actor: the decimal separator follows the process's regional settings, which widget snapshots change there.
+@MainActor
 struct FormatEdgeTests {
     @Test func decimalUnitBoundariesAndNegativeSizes() {
         #expect(Format.bytes(-1) == "0B")

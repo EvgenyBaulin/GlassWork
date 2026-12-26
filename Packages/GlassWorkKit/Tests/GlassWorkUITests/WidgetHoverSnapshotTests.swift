@@ -19,7 +19,10 @@ struct WidgetHoverSnapshotTests {
         for size in sizes {
             for dark in [true, false] {
                 widgetSnapshot(
-                    view(size).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading),
+                    // The same bounds `WidgetFace` gives its widget, which tooltips stay inside.
+                    view(size)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .keepsTooltipsInside(),
                     size: size,
                     dark: dark,
                     named: "\(name)-\(size.rawValue)-\(dark ? "dark" : "light")",

@@ -24,7 +24,7 @@ struct ScreenWeekChart: View {
                 InteractiveChart(
                     series: series(of: stacked),
                     height: height,
-                    tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                    tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                     style: .stackedBars(unit: .day),
                     emphasized: days.last?.date,
                     showsTotal: true,
@@ -49,7 +49,7 @@ struct ScreenWeekChart: View {
                         format: { WidgetDuration.short($0) }
                     )],
                     height: height,
-                    tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                    tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                     style: .bars(unit: .day),
                     reference: reference,
                     emphasized: days.last?.date,

@@ -803,7 +803,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "в среднем %@ об/мин"
+            "value" : "ср. %@ об/мин"
           }
         }
       }
@@ -9067,7 +9067,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите, чтобы открыть таймеры"
+            "value" : "Открыть таймеры"
           }
         }
       }
@@ -37633,7 +37633,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "закончится через %@"
+            "value" : "ещё %@"
           }
         }
       }
