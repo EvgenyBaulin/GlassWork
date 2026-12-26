@@ -9,10 +9,16 @@ struct HidingRows: View {
 
     var body: some View {
         Section(loc("Hiding")) {
-            Toggle(loc("Hide items behind a separator"), isOn: binding(\.isEnabled))
+            Toggle(isOn: binding(\.isEnabled)) {
+                HStack(spacing: 6) {
+                    Text(loc("Hide items behind a separator"))
+                    BetaBadge()
+                }
+            }
             Stepper(value: binding(\.autoHideSeconds), in: 3 ... 60) {
                 Text(loc("Hide again after \(store.settings.hiding.autoHideSeconds) s"))
             }
+            .disabled(!store.settings.hiding.isEnabled)
             Toggle(loc("Always-hidden section"), isOn: binding(\.hasAlwaysHidden))
                 .disabled(!store.settings.hiding.isEnabled)
             Toggle(loc("Show on hover"), isOn: binding(\.showsOnHover))

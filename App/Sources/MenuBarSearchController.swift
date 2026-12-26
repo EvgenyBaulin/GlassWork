@@ -50,6 +50,7 @@ final class MenuBarSearchController {
         let isTrusted = Accessibility.isTrusted
         let state = MenuBarSearchState(
             phase: isTrusted ? .loading : .needsAccess,
+            isHidingOn: model.store.settings.hiding.isEnabled,
             icon: { NSRunningApplication(processIdentifier: $0.pid)?.icon },
             onActivate: { [weak self] in self?.activate($0) },
             onOpenSettings: { [weak self] in

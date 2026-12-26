@@ -69,9 +69,9 @@ public struct ModuleSettings: Codable, Sendable, Equatable, Identifiable {
 }
 
 public struct HidingSettings: Codable, Sendable, Equatable {
-    /// On for new installs: the separator starts right next to the GlassWork icon, so everything left of it
-    /// is in the Hidden Bar. Settings saved before without the key keep hiding off.
-    public var isEnabled = true
+    /// A beta feature, off until the user turns it on. Turned on, the separator starts right next to the
+    /// GlassWork icon, so everything left of it is in the Hidden Bar.
+    public var isEnabled = false
     public var autoHideSeconds = 10
     /// A second separator to the left of the first. What is dragged left of it stays hidden when the bar opens.
     public var hasAlwaysHidden = false
@@ -146,7 +146,8 @@ public struct AlertSettings: Codable, Sendable, Equatable {
 }
 
 public struct AppSettings: Codable, Sendable, Equatable {
-    public var version = 1
+    /// The layout of the file. `normalize()` brings an older one up to date.
+    public var version = 2
     public var sessionRestore = SessionRestoreBehavior.withUndo
     public var modules: [ModuleSettings]
     public var numberStyle: NumberStyle = .compact
@@ -206,6 +207,11 @@ public struct AppSettings: Codable, Sendable, Equatable {
 
     /// Adds modules introduced after the file was written and drops unknown ones.
     public mutating func normalize() {
+        // Version 2 made hiding a beta feature: settings saved before get it turned off, once.
+        if version < 2 {
+            hiding.isEnabled = false
+            version = 2
+        }
         let known = Set(modules.map(\.id))
         modules += AppSettings.defaultModules.filter { !known.contains($0.id) }
         // A style the module no longer offers becomes the one that looks the same.
