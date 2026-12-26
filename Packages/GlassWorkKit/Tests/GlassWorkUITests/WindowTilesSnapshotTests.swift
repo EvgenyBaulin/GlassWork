@@ -44,6 +44,7 @@ struct WindowTilesSnapshotTests {
         WindowTilesPane(
             isEnabled: .constant(enabled),
             showsPreview: .constant(true),
+            dragsToIsland: .constant(true),
             isTrusted: trusted,
             takenShortcuts: taken,
             openAccessibilitySettings: {}

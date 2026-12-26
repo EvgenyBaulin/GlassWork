@@ -98,8 +98,8 @@ enum SettingsPageSamples {
             )
         case .windowTiles:
             WindowTilesPane(
-                isEnabled: .constant(true), showsPreview: .constant(true), isTrusted: false,
-                openAccessibilitySettings: {}
+                isEnabled: .constant(true), showsPreview: .constant(true), dragsToIsland: .constant(true),
+                isTrusted: false, openAccessibilitySettings: {}
             )
         case .shortcuts:
             ShortcutsPane(store: store, refused: [], setRecording: { _ in })

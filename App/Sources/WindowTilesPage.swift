@@ -13,6 +13,7 @@ struct WindowTilesPage: View {
         WindowTilesPane(
             isEnabled: binding(\.isEnabled),
             showsPreview: binding(\.showsPreview),
+            dragsToIsland: binding(\.dragsToIsland),
             isTrusted: isTrusted,
             takenShortcuts: taken,
             shortcuts: store.settings.shortcuts,

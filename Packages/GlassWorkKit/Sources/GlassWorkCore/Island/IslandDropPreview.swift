@@ -1,5 +1,15 @@
 import Foundation
 
+/// The card of layouts open while a window is dragged to the notch.
+public struct IslandWindowDrop: Sendable, Equatable {
+    /// The layout under the pointer, if any.
+    public var highlighted: TileLayout?
+
+    public init(highlighted: TileLayout? = nil) {
+        self.highlighted = highlighted
+    }
+}
+
 /// What a file drag over the notch carries, for the drop zone.
 public struct IslandDropPreview: Sendable, Equatable {
     public var names: [String]

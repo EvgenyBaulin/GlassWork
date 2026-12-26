@@ -5,6 +5,10 @@ public struct WindowTilesSettings: Codable, Sendable, Equatable {
     public var isEnabled = false
     /// Off moves the window straight away, with nothing drawn first.
     public var showsPreview = true
+    /// Dragging a window to the island offers the layouts there.
+    public var dragsToIsland = true
+
+    public var offersDragToIsland: Bool { isEnabled && dragsToIsland }
 
     public init() {}
 
@@ -13,5 +17,6 @@ public struct WindowTilesSettings: Codable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
         showsPreview = try container.decodeIfPresent(Bool.self, forKey: .showsPreview) ?? true
+        dragsToIsland = try container.decodeIfPresent(Bool.self, forKey: .dragsToIsland) ?? true
     }
 }

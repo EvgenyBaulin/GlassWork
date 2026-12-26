@@ -19,7 +19,7 @@ final class AppModel {
     let buildWatcher = BuildWatcher()
     let focusWatcher = FocusWatcher()
     private lazy var islandController = IslandController(
-        store: island, actions: islandActions,
+        store: island, actions: islandActions, windowTiles: windowTiles,
         statusItemsMinX: { [weak self] in self?.statusBar.leftmostItemX(on: $0) },
         shelfItemCount: { [weak self] in self?.monitor.shelf.items.count ?? 0 },
         dropOnShelf: { [weak self] urls in

@@ -9,6 +9,8 @@ public final class IslandStore {
     public private(set) var page = 0
     /// Files being dragged over the notch; the island shows the drop zone while this is set.
     public private(set) var dropPreview: IslandDropPreview?
+    /// A window being dragged to the notch; the island shows the layouts while this is set.
+    public private(set) var windowDrop: IslandWindowDrop?
 
     /// The chosen mini widgets and what each says, for the card opened with no event on screen.
     public var miniWidgets = IslandMiniSet()
@@ -168,6 +170,20 @@ public final class IslandStore {
         }
     }
 
+    /// Opens the window card, or changes which layout it highlights.
+    public func showWindowDrop(highlighting layout: TileLayout?) {
+        let next = IslandWindowDrop(highlighted: layout)
+        if next != windowDrop {
+            windowDrop = next
+        }
+    }
+
+    public func endWindowDrop() {
+        if windowDrop != nil {
+            windowDrop = nil
+        }
+    }
+
     /// Shows how many files just went onto the shelf. Drops within a few seconds add up.
     public func showShelfDrop(count: Int, now: Date) {
         guard count > 0 else { return }
@@ -207,6 +223,7 @@ public final class IslandStore {
         miniReadings = [:]
         page = 0
         dropPreview = nil
+        windowDrop = nil
         dismissedOngoing = []
         snoozedUntil = [:]
         lastTick = nil

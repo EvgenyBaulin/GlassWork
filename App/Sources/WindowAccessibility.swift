@@ -25,6 +25,12 @@ actor WindowAccessibility {
         return Window(id: id, app: pid, frame: window.frame, isFullScreen: window.isFullScreen, canMove: window.canMove)
     }
 
+    /// Only where the window is, for watching a drag: nothing is kept for a later move.
+    func frame(pid: Int32, primaryHeight: Double) -> CGRect? {
+        guard !Task.isCancelled else { return nil }
+        return FrontWindow.current(pid: pid, primaryHeight: primaryHeight)?.frame
+    }
+
     func place(_ snapshot: Window, target: CGRect, visible: CGRect) async -> CGRect? {
         guard let window = windows.removeValue(forKey: snapshot.id) else { return nil }
         let current = await MainActor.run { NSWorkspace.shared.frontmostApplication?.processIdentifier }
