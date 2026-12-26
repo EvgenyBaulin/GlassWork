@@ -18,7 +18,7 @@ public struct UpdatesPage: View {
                 UpdatesSettingsContent(settings: Binding(
                     get: { store.settings.updates },
                     set: { value in store.update { $0.updates = value } }
-                ), updates: model.updates)
+                ), updates: model.updates, known: model.store.knownUpdates)
             }
             .toggleStyle(.switch)
             .controlSize(.small)

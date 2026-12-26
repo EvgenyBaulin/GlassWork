@@ -31,6 +31,40 @@ struct ProtectionUpdatesSettingsTests {
         #expect(settings.project([unrelated]) == [unrelated])
     }
 
+    /// Excluding the Homebrew row must also hide the same tool once Homebrew is switched off, after a
+    /// relaunch too.
+    @Test func exclusionsOutliveTheSourceThatLinkedThem() async throws {
+        let brew = UpdateFixture.row("brew:cask:codex", source: .homebrew, keys: ["brew:codex"])
+        let tool = UpdateFixture.row("coding-tool:codex", source: .codingTools, keys: ["brew:codex"])
+        let sources: [any UpdateSource] = [
+            UpdateTestSource(id: .homebrew) { [brew] }, UpdateTestSource(id: .codingTools) { [tool] },
+        ]
+        let store = UpdatesStore(sources: sources)
+        await store.check()
+        var settings = UpdatesSettings()
+        settings.exclude(brew.id, known: store.knownUpdates)
+        settings.enabledSources.remove(.homebrew)
+        store.apply(settings)
+        #expect(store.updates.isEmpty)
+
+        let url = FileManager.default.temporaryDirectory.appending(path: "updates-settings-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let file = SettingsFile(url: url)
+        var app = AppSettings()
+        app.updates = settings
+        try file.save(app)
+        let relaunched = UpdatesStore(sources: sources)
+        let loaded = try file.load()
+        let saved = try #require(loaded)
+        relaunched.apply(saved.updates)
+        await relaunched.check()
+        #expect(relaunched.updates.isEmpty)
+
+        app.updates.include(brew.id)
+        try file.save(app)
+        #expect(try file.load()?.updates.excludedAliases.isEmpty == true)
+    }
+
     @Test func intervalRespectsLaunchDelayAndPauses() {
         let now = Date(timeIntervalSince1970: 1000)
         var schedule = UpdatesSchedule(launchedAt: now)

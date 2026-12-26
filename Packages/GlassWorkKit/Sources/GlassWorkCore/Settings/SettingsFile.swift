@@ -54,7 +54,7 @@ public struct SettingsFile: Sendable {
     /// Dictionaries whose entries the model adds and removes. It reads every key, a newer version's included, so
     /// an entry it no longer has was removed. Maps keyed by a kind or an option name are not listed: every known
     /// key is always written there, and the others belong to a newer version.
-    static let entryMaps: Set = ["cardOptions", "records"]
+    static let entryMaps: Set = ["cardOptions", "excludedAliases", "records"]
 
     /// The entries of `new` alone, each keeping the unknown keys inside its old value.
     static func overlayEntries(_ new: [String: Any], on old: [String: Any]) -> [String: Any] {

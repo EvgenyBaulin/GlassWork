@@ -33,6 +33,7 @@ public extension NetGuardController {
         pendingPause = nil
         pauseEnds = end.flatMap { filterSupportsPause && $0 > Date() ? $0 : nil }
         isProtectionPaused = pauseEnds != nil
+        watchClock()
         coordinator.handle(.settingsChanged(engineSettings))
         reconfigureProxyWatch()
         onSessionChange?()
@@ -46,6 +47,26 @@ public extension NetGuardController {
             pauseTask = nil
             pauseProtection(until: nil)
             await coordinator.checkNow()
+        }
+    }
+
+    /// The filter also ends a pause when the wall clock reaches its end; the timer above does not see that
+    /// clock, so the app has to, or it would show a pause and skip country checks while traffic is paused.
+    internal func expirePauseIfOver() {
+        guard let pauseEnds, pauseEnds <= now() else { return }
+        pauseProtection(until: nil)
+        Task { [weak self] in await self?.coordinator.checkNow() }
+    }
+
+    private func watchClock() {
+        clockTask?.cancel()
+        clockTask = nil
+        guard isProtectionPaused else { return }
+        let changes = NotificationCenter.default.notifications(named: .NSSystemClockDidChange)
+        clockTask = Task { [weak self] in
+            for await _ in changes {
+                self?.expirePauseIfOver()
+            }
         }
     }
 
@@ -71,6 +92,8 @@ extension NetGuardController {
             )
         } else if !filterSupportsPause, isProtectionPaused {
             pauseProtection(until: nil)
+        } else {
+            expirePauseIfOver()
         }
     }
 

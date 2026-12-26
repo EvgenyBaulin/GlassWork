@@ -4,12 +4,14 @@ import SwiftUI
 public struct UpdatesSettingsContent: View {
     @Binding private var settings: UpdatesSettings
     private let updates: [AvailableUpdate]
+    private let known: [AvailableUpdate]
     @Environment(\.panelActions) private var actions
     @State private var excludedID = ""
 
-    public init(settings: Binding<UpdatesSettings>, updates: [AvailableUpdate] = []) {
+    public init(settings: Binding<UpdatesSettings>, updates: [AvailableUpdate] = [], known: [AvailableUpdate] = []) {
         _settings = settings
         self.updates = updates
+        self.known = known
     }
 
     public var body: some View {
@@ -26,21 +28,21 @@ public struct UpdatesSettingsContent: View {
                 )
                 ForEach(settings.excludedIDs.sorted(), id: \.self) { id in
                     SettingsRow(id) {
-                        SettingsButton(loc("Remove")) { settings.excludedIDs.remove(id) }
+                        SettingsButton(loc("Remove")) { settings.include(id) }
                     }
                 }
                 HStack {
-                    TextField(loc("Package ID, for example npm:typescript"), text: $excludedID)
+                    TextField(loc("App, for example npm:typescript"), text: $excludedID)
                         .textFieldStyle(.roundedBorder)
                     Button(loc("Add")) {
-                        settings.excludedIDs.insert(excludedID.trimmingCharacters(in: .whitespacesAndNewlines))
+                        settings.exclude(excludedID.trimmingCharacters(in: .whitespacesAndNewlines), known: known)
                         excludedID = ""
                     }.disabled(excludedID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }.padding(.vertical, 8)
                 if !updates.isEmpty {
                     Menu(loc("Exclude an available update")) {
                         ForEach(updates) { update in
-                            Button(update.name) { settings.excludedIDs.insert(update.id) }
+                            Button(update.name) { settings.exclude(update.id, known: known) }
                         }
                     }.padding(.bottom, 8)
                 }

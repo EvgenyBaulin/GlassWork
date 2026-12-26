@@ -41,8 +41,9 @@ struct NetworkProtectionStatusModelTests {
         )
         #expect(model.kind == .trafficPaused)
         #expect(model.tone == .bad)
-        #expect(model.title == loc("Proxy not answering"))
-        #expect(model.detail?.contains("127.0.0.1:1080") == true)
+        #expect(model.title == loc("VPN not answering"))
+        // The address is an expert detail: it stays under "Advanced".
+        #expect(model.detail?.contains("127.0.0.1") == false)
         let paused = mode == .blockListed
             ? loc("Listed traffic is paused.") : loc("Traffic outside the list is paused.")
         #expect(model.detail?.contains(paused) == true)
@@ -110,7 +111,7 @@ struct NetworkProtectionStatusModelTests {
         #expect(model.kind == .active)
         #expect(model.tone == .warning)
         #expect(model.legacyDetected)
-        #expect(model.detail == loc("The old SafeNet filter is still on."))
+        #expect(model.detail == loc("The old SafeNet app is still on."))
     }
 
     @Test func theOldFilterDoesNotHideOtherStates() {
@@ -141,9 +142,9 @@ struct NetworkProtectionProxyLocalizationTests {
             let status = NetworkProtectionStatusModel(
                 display: .blocked(.proxyDown), settings: settings, pauseEnds: nil, legacyDetected: false
             )
-            #expect(status.title == "Прокси не отвечает")
+            #expect(status.title == "VPN не отвечает")
             #expect(NetGuardText.proxyHint(watched: watched, alternative: alternative)
-                == "Прокси 127.0.0.1:1080 не отвечает, а на 10808 есть другой — следить за ним?")
+                == "Приложение VPN по адресу 127.0.0.1:1080 не отвечает, но есть другое — 10808. Следить за ним?")
             #expect(CompactDuration.localized(40) == "40 с")
             #expect(NetGuardText.countryName("DE") == "Германия")
             let now = Date(timeIntervalSince1970: 1_800_000_000)

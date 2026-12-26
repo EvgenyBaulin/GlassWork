@@ -41,6 +41,10 @@ public final class NetGuardController {
     public internal(set) var filterSupportsPause = false
     @ObservationIgnored public var onSessionChange: (() -> Void)?
     @ObservationIgnored var pauseTask: Task<Void, Never>?
+    /// Watches for a changed system clock while a pause runs.
+    @ObservationIgnored var clockTask: Task<Void, Never>?
+    /// Wall-clock time; tests move it.
+    @ObservationIgnored var now: () -> Date = Date.init
     /// A saved pause waiting for a fresh report of the extension's actual pause state.
     @ObservationIgnored var pendingPause: Date?
     @ObservationIgnored var pauseRestoreTask: Task<Void, Never>?
@@ -164,6 +168,22 @@ public final class NetGuardController {
         siteLists.setInterval(minutes: new.listRefreshMinutes)
         if new.rulesText != old.rulesText, !siteLists.missingReferences(in: new.rulesText).isEmpty {
             refreshLists(onlyMissing: true)
+        }
+    }
+
+    /// True when this was the first country, which turned protection on.
+    @discardableResult
+    public func addCountry(_ code: String) -> Bool {
+        let first = store.settings.allowedCountries.isEmpty
+        updateSettings { $0.addCountry(code) }
+        return first && store.settings.switchIsOn
+    }
+
+    /// Removing the last country switches protection off, so a running pause ends with it.
+    public func removeCountry(_ code: String) {
+        updateSettings { $0.allowedCountries.removeAll { $0 == code } }
+        if store.settings.allowedCountries.isEmpty {
+            pauseProtection(until: nil)
         }
     }
 
@@ -463,7 +483,7 @@ public final class NetGuardController {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
             for await _ in wakes {
                 guard let self else { return }
-                if let pauseEnds, pauseEnds <= Date() { pauseProtection(until: nil) }
+                expirePauseIfOver()
                 log.info("netguard: did wake")
                 coordinator.handle(.didWake)
                 siteLists.resume()

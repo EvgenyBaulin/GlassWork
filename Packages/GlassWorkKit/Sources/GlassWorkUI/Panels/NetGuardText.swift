@@ -45,32 +45,33 @@ public enum NetGuardText {
         case .blocked: loc("Traffic paused")
         case .checking: loc("Checking")
         case .off: loc("Protection off")
-        case .unprotected(.notInstalled): loc("Filter not installed")
+        case .unprotected(.notInstalled): loc("Protection not installed")
         case .unprotected(.awaitingApproval): loc("Waiting for approval")
-        case .unprotected(.failed): loc("Filter error")
-        case .unprotected(.notResponding): loc("Filter not responding")
-        case .unprotected(.filterOff): loc("Filter switched off")
+        case .unprotected(.failed): loc("Protection error")
+        case .unprotected(.notResponding): loc("Protection not responding")
+        case .unprotected(.filterOff): loc("Turned off in macOS")
         }
     }
 
     static func title(_ display: NetGuardDisplay, settings: GuardSettings) -> String {
         switch display {
-        case .allowed: return loc("Traffic flows as usual")
-        case .checking: return loc("Checking the country…")
+        case .allowed: loc("Traffic flows as usual")
+        case .checking: loc("Checking the country…")
         case .off:
-            return settings.allowedCountries.isEmpty ? loc("Add allowed countries") : loc("Traffic is not checked")
-        case .unprotected: return loc("Traffic is not protected")
+            if settings.allowedCountries.isEmpty {
+                loc("Add a country to turn protection on")
+            } else {
+                loc("Traffic is not checked")
+            }
+        case .unprotected: loc("Traffic is not protected")
         case let .blocked(reason):
             switch reason {
-            case .countryNotAllowed: return loc("The VPN seems to be down")
-            case .countryUnknown: return loc("Couldn’t find out the country")
-            case .tunnelLost: return loc("The VPN tunnel is gone")
-            case .proxyDown:
-                guard let proxy = settings.proxyWatch else { return loc("The proxy is not responding") }
-                let endpoint = proxy.displayAddress
-                return loc("Proxy \(endpoint) is not responding")
-            case .strictAfterNetworkChange: return loc("Network changed, checking…")
-            case .settingsUnreadable: return loc("The protection settings file can’t be read")
+            case .countryNotAllowed: loc("The VPN seems to be down")
+            case .countryUnknown: loc("Couldn’t find out the country")
+            case .tunnelLost: loc("The VPN disconnected")
+            case .proxyDown: loc("The VPN app is not answering")
+            case .strictAfterNetworkChange: loc("Network changed, checking…")
+            case .settingsUnreadable: loc("The protection settings file can’t be read")
             }
         }
     }
@@ -82,17 +83,18 @@ public enum NetGuardText {
     static func proxyHint(watched: ProxyEndpoint, alternative: ProxyEndpoint) -> String {
         let candidate = proxyCandidate(alternative, watched: watched)
         return loc(
-            "Proxy \(watched.displayAddress) is not responding, but another is listening at \(candidate) — watch it?"
+            "The VPN app at \(watched.displayAddress) is not answering, but another one is at \(candidate). Watch it?"
         )
     }
 
     static func issue(_ issue: NetGuardFilterIssue) -> String {
         switch issue {
-        case .notInstalled: loc("Install the network filter to pause traffic.")
-        case .awaitingApproval: loc("Allow the filter in System Settings → General → Login Items & Extensions.")
-        case .failed: loc("The filter could not be installed.")
-        case .notResponding: loc("GlassWork can’t reach the filter.")
-        case .filterOff: loc("The network filter is switched off in System Settings.")
+        case .notInstalled: loc("Install network protection to pause the internet.")
+        case .awaitingApproval:
+            loc("Allow GlassWork in System Settings → General → Login Items & Extensions.")
+        case .failed: loc("Network protection could not be installed.")
+        case .notResponding: loc("Network protection is not answering.")
+        case .filterOff: loc("Network protection is switched off in System Settings.")
         }
     }
 

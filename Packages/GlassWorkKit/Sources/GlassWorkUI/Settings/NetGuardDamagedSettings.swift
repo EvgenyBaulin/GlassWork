@@ -13,9 +13,7 @@ struct NetGuardDamagedSettings: View {
             SettingsRow(
                 loc("The protection settings file can’t be read"),
                 caption: loc(
-                    """
-                    Traffic stays paused. Fix netguard.json and reopen GlassWork, or reset the protection settings.
-                    """
+                    "The internet stays paused until you reset the protection settings."
                 ),
                 systemImage: "exclamationmark.triangle.fill",
                 imageTint: Palette.orange
@@ -38,7 +36,7 @@ struct NetGuardDamagedSettings: View {
             Button(loc("Reset"), role: .destructive, action: reset)
             Button(loc("Cancel"), role: .cancel) {}
         } message: {
-            Text(loc("Allowed countries and rules are erased. Protection stays off until you add a country."))
+            Text(loc("Allowed countries and added sites are erased. Protection stays off until you add a country."))
         }
     }
 }

@@ -60,6 +60,21 @@ public struct GuardSettings: Codable, Equatable, Sendable {
         sources = edited.sources
     }
 
+    /// What the protection switch shows. Without an allowed country there is nothing to protect against, so it
+    /// is off whatever is stored.
+    public var switchIsOn: Bool {
+        unreadable || (protectionEnabled && !allowedCountries.isEmpty)
+    }
+
+    /// The first allowed country turns protection on; a later one leaves the switch as it is.
+    public mutating func addCountry(_ code: String) {
+        guard !allowedCountries.contains(code) else { return }
+        if allowedCountries.isEmpty {
+            protectionEnabled = true
+        }
+        allowedCountries.append(code)
+    }
+
     /// Settings standing in for a file that exists but cannot be read.
     public static var unreadableFile: GuardSettings {
         var settings = GuardSettings()

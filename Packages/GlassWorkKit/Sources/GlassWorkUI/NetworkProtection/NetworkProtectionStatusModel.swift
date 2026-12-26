@@ -49,7 +49,7 @@ struct NetworkProtectionStatusModel: Equatable {
             // Two filters at once can conflict, so a working protection is not shown as plainly good.
             tone = legacyDetected ? .warning : .good
             title = loc("On")
-            detail = legacyDetected ? loc("The old SafeNet filter is still on.") : NetGuardText.title(
+            detail = legacyDetected ? loc("The old SafeNet app is still on.") : NetGuardText.title(
                 display,
                 settings: settings
             )
@@ -57,7 +57,7 @@ struct NetworkProtectionStatusModel: Equatable {
         case let .blocked(reason):
             kind = .trafficPaused
             tone = .bad
-            title = reason == .proxyDown ? loc("Proxy not answering") : loc("On")
+            title = reason == .proxyDown ? loc("VPN not answering") : loc("On")
             detail = Self.blockedDetail(display, settings: settings)
             symbol = NetGuardText.symbol(display)
         case let .unprotected(issue):
@@ -79,11 +79,10 @@ struct NetworkProtectionStatusModel: Equatable {
     }
 
     private static func blockedDetail(_ display: NetGuardDisplay, settings: GuardSettings) -> String {
-        let reason = NetGuardText.title(display, settings: settings)
-        guard display == .blocked(.proxyDown) else { return reason }
-        let paused = settings.mode == .blockListed
+        // The title already says the VPN app is not answering; the line under it says what that stops.
+        guard display == .blocked(.proxyDown) else { return NetGuardText.title(display, settings: settings) }
+        return settings.mode == .blockListed
             ? loc("Listed traffic is paused.") : loc("Traffic outside the list is paused.")
-        return reason + ". " + paused
     }
 
     var tint: Color {

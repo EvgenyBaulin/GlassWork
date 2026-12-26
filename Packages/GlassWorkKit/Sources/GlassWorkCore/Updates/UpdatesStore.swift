@@ -32,7 +32,15 @@ public final class UpdatesStore {
     }
 
     public var updates: [AvailableUpdate] {
-        settings.project(resultsBySource.filter { enabledSources.contains($0.key) }.values.flatMap(\.self))
+        settings.project(
+            resultsBySource.filter { enabledSources.contains($0.key) }.values.flatMap(\.self),
+            known: knownUpdates
+        )
+    }
+
+    /// Every row read so far, before exclusions and deduplication: it carries all the known aliases.
+    public var knownUpdates: [AvailableUpdate] {
+        resultsBySource.values.flatMap(\.self)
     }
 
     public init(

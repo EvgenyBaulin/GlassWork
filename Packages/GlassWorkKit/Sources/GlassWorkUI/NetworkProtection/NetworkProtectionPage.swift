@@ -47,8 +47,6 @@ struct NetworkProtectionActions {
     var checkNow: () -> Void = {}
     /// System Settings › General › Login Items & Extensions, where extensions are approved and switched off.
     var openSystemSettings: () -> Void = {}
-    var detectProxy: () async -> ProxyEndpoint? = { nil }
-    var setProxy: (ProxyEndpoint?) -> Void = { _ in }
     var useProxyAlternative: () -> Void = {}
 }
 
@@ -61,18 +59,18 @@ struct NetworkProtectionContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsGroup(loc("Status")) { header }
+            SettingsGroup(loc("Status")) {
+                header
+                if let watched = model.check.settings.proxyWatch, let alternative = model.proxyAlternative {
+                    SettingsDivider()
+                    ProxyAlternativeHint(watched: watched, alternative: alternative, use: actions.useProxyAlternative)
+                        .padding(.vertical, 6)
+                }
+            }
             if model.status.legacyDetected {
-                SettingsGroup(loc("Legacy filter")) { legacyRow }
+                SettingsGroup(loc("Old protection")) { legacyRow }
             }
-            SettingsGroup(loc("Network filter")) { filterRows }
-            SettingsGroup(loc("Local proxy")) {
-                ProxyWatchSettings(
-                    endpoint: model.check.settings.proxyWatch, alternative: model.proxyAlternative,
-                    detect: actions.detectProxy, setEndpoint: actions.setProxy,
-                    useAlternative: actions.useProxyAlternative
-                )
-            }
+            SettingsGroup(loc("Setup")) { filterRows }
             if showsCheck {
                 SettingsGroup(loc("Current check")) { checkRows }
             }
@@ -103,6 +101,8 @@ struct NetworkProtectionContent: View {
             pauseControl
             SetupSwitch(isOn: Binding(get: { model.protectionOn }, set: { actions.setProtection($0) }))
                 .accessibilityLabel(loc("Network Protection"))
+                // Without a country the switch could not do anything; the status line above says so.
+                .disabled(model.check.settings.allowedCountries.isEmpty && model.pauseEnds == nil)
         }
         .padding(.vertical, 10)
     }
@@ -114,7 +114,7 @@ struct NetworkProtectionContent: View {
         } else if model.protectionOn, !model.pauseAvailable {
             // Without a filter the rows below already say what is wrong.
             if model.filterIssue == nil {
-                Text(loc("Pausing needs the updated filter"))
+                Text(loc("Pausing needs the updated protection component"))
                     .font(.subheadline)
                     .foregroundStyle(PageStyle.caption)
             }
@@ -147,7 +147,7 @@ struct NetworkProtectionContent: View {
                 }
             }
         } else {
-            SettingsRow(loc("Network filter installed"), systemImage: "checkmark.shield", imageTint: Palette.green) {
+            SettingsRow(loc("Protection is installed"), systemImage: "checkmark.shield", imageTint: Palette.green) {
                 SettingsButton(loc("Open System Settings"), action: actions.openSystemSettings)
             }
         }
@@ -157,14 +157,14 @@ struct NetworkProtectionContent: View {
 
     private var legacyRow: some View {
         SettingsRow(
-            loc("Legacy filter detected"),
+            loc("The old SafeNet app is still protecting"),
             caption: loc("""
-            The filter of the old SafeNet app is still on. Two filters at once can conflict. Turn it off in \
-            System Settings › General › Login Items & Extensions › Network Extensions.
+            Two protections at once can get in each other’s way. Turn the old one off in System Settings › \
+            General › Login Items & Extensions › Network Extensions.
             """),
             systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange
         ) {
-            SettingsButton(loc("Open Network Extensions…"), action: actions.openSystemSettings)
+            SettingsButton(loc("Open System Settings"), action: actions.openSystemSettings)
         }
     }
 
@@ -198,13 +198,13 @@ struct NetworkProtectionContent: View {
                 loc("A site list is not downloaded"),
                 caption: loc("""
                 Which sites it names is unknown, so while the country is not allowed all traffic pauses. Update \
-                the lists while the country is allowed, or remove the list from the rules.
+                the lists while the country is allowed, or remove the list from your sites.
                 """),
                 systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange
             )
         } else if check.rulesHaveProblems {
             SettingsRow(
-                loc("Some rules can’t be used. Check the list in Settings."),
+                loc("Some added sites can’t be used. Check the list below."),
                 systemImage: "exclamationmark.triangle.fill", imageTint: Palette.orange
             )
         }
@@ -265,9 +265,9 @@ public struct NetworkProtectionPage: View {
             SectionPlaceholder(
                 .networkProtection,
                 heading: loc("Network Protection"),
-                note: loc("Pauses traffic when your public IP is not in a country you allowed."),
+                note: loc("Pauses the internet when you appear to be in a country you have not allowed."),
                 title: loc("Not available in this version"),
-                detail: loc("This version of GlassWork does not include the network filter.")
+                detail: loc("This version of GlassWork does not include network protection.")
             )
         }
     }
@@ -282,7 +282,7 @@ public struct NetworkProtectionPage: View {
                 pauseEnds: controller.pauseEnds,
                 legacyDetected: legacyDetected
             ),
-            protectionOn: settings.protectionEnabled || controller.pauseEnds != nil,
+            protectionOn: settings.switchIsOn || controller.pauseEnds != nil,
             pauseEnds: controller.pauseEnds,
             filterIssue: controller.filterIssue,
             installError: controller.installError,
@@ -308,8 +308,6 @@ public struct NetworkProtectionPage: View {
             fixFilter: { controller.fixFilter() },
             checkNow: { Task { await controller.checkNow() } },
             openSystemSettings: { Self.loginItems.map(panelActions.openURL) },
-            detectProxy: { await controller.detectLocalProxy() },
-            setProxy: { endpoint in controller.updateSettings { $0.proxyWatch = endpoint } },
             useProxyAlternative: { controller.useProxyAlternative() }
         )
     }
@@ -339,7 +337,8 @@ struct NetworkProtectionRow: View {
                 .accessibilityHidden(true)
             Text(loc("Network Protection: \(status.title)"))
                 .font(.system(size: 12))
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button(loc("Open settings…"), action: open)
                 .buttonStyle(.link)
