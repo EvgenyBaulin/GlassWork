@@ -34,8 +34,8 @@ struct ProtectionUpdatesSettingsTests {
     /// Excluding the Homebrew row must also hide the same tool once Homebrew is switched off, after a
     /// relaunch too.
     @Test func exclusionsOutliveTheSourceThatLinkedThem() async throws {
-        let brew = UpdateFixture.row("brew:cask:codex", source: .homebrew, keys: ["brew:codex"])
-        let tool = UpdateFixture.row("coding-tool:codex", source: .codingTools, keys: ["brew:codex"])
+        let brew = UpdateFixture.row("brew:cask:swiftlint", source: .homebrew, keys: ["brew:swiftlint"])
+        let tool = UpdateFixture.row("coding-tool:swiftlint", source: .codingTools, keys: ["brew:swiftlint"])
         let sources: [any UpdateSource] = [
             UpdateTestSource(id: .homebrew) { [brew] }, UpdateTestSource(id: .codingTools) { [tool] },
         ]
