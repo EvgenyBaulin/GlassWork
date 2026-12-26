@@ -6,6 +6,7 @@ import SwiftUI
 public struct WindowTilesPane: View {
     @Binding private var isEnabled: Bool
     @Binding private var showsPreview: Bool
+    @Binding private var dragsToIsland: Bool
     private let isTrusted: Bool
     /// Shortcuts another app got to first, which therefore do nothing here.
     private let takenShortcuts: [String]
@@ -15,6 +16,7 @@ public struct WindowTilesPane: View {
     public init(
         isEnabled: Binding<Bool>,
         showsPreview: Binding<Bool>,
+        dragsToIsland: Binding<Bool>,
         isTrusted: Bool,
         takenShortcuts: [String] = [],
         shortcuts: ShortcutSettings = ShortcutSettings(),
@@ -22,6 +24,7 @@ public struct WindowTilesPane: View {
     ) {
         _isEnabled = isEnabled
         _showsPreview = showsPreview
+        _dragsToIsland = dragsToIsland
         self.isTrusted = isTrusted
         self.takenShortcuts = takenShortcuts
         self.shortcuts = shortcuts
@@ -58,6 +61,17 @@ public struct WindowTilesPane: View {
                     .font(.system(size: 12))
                     .foregroundStyle(SetupStyle.note)
                     .fixedSize(horizontal: false, vertical: true)
+                Toggle(loc("Drag windows to the island"), isOn: $dragsToIsland)
+                    .font(.system(size: 13))
+                    .padding(.top, 4)
+                    .disabled(!isEnabled)
+                Text(loc("""
+                Drag a window by its title bar to the top middle of the screen and drop it on a layout in the island. \
+                The Island has to be on.
+                """))
+                .font(.system(size: 12))
+                .foregroundStyle(SetupStyle.note)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)

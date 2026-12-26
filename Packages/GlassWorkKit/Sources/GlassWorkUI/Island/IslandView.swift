@@ -64,8 +64,13 @@ public struct IslandView: View {
         store.lifecycle.phase == .compact || store.lifecycle.phase == .expanded
     }
 
+    /// Something is being dragged to the notch, files or a window, and its card replaces everything else.
+    private var isDropping: Bool {
+        store.dropPreview != nil || store.windowDrop != nil
+    }
+
     private var surfaceKind: IslandSurfaceKind {
-        if store.dropPreview != nil { return .drop }
+        if isDropping { return .drop }
         return switch store.lifecycle.phase {
         case .idle: .idle
         case .peek: .peek
@@ -108,6 +113,10 @@ public struct IslandView: View {
                         dropZone(preview)
                             .fixedSize()
                             .transition(contentTransition)
+                    } else if let drop = store.windowDrop {
+                        windowZone(drop)
+                            .fixedSize()
+                            .transition(contentTransition)
                     } else {
                         phaseSurface(now: now, height: frame.height)
                     }
@@ -117,7 +126,7 @@ public struct IslandView: View {
                 .clipShape(IslandShape(radius: radius))
             }
             .offset(x: frame.midX - geometry.notch.midX)
-            .opacity(geometry.hasNotch || needsClock || store.dropPreview != nil ? 1 : 0)
+            .opacity(geometry.hasNotch || needsClock || isDropping ? 1 : 0)
     }
 
     private var contentTransition: AnyTransition {
@@ -326,6 +335,9 @@ public struct IslandView: View {
                 width: expandedWidth, height: geometry.notch.height + 12 + IslandShelfDropZone.height + 16
             ))
         }
+        if store.windowDrop != nil {
+            return geometry.expandedFrame(size: TileDropGrid.cardSize(notchHeight: geometry.notch.height))
+        }
         return switch store.lifecycle.phase {
         case .idle: geometry.notch
         case .peek: geometry.peekFrame
@@ -342,7 +354,7 @@ public struct IslandView: View {
     /// Uses the same curved outline as the visible surface, including its ears at the screen edge.
     public func contains(_ point: CGPoint, in frame: CGRect) -> Bool {
         let radius: CGFloat = switch store.lifecycle.phase {
-        case _ where store.dropPreview != nil: 28
+        case _ where isDropping: 28
         case .idle, .peek: 14
         case .compact: 16
         case .expanded: store.queue.events.isEmpty && !showsMiniWidgets ? 14 : 28
@@ -425,5 +437,16 @@ public struct IslandView: View {
 
     private func wingWidth(_ label: String, detail: CGFloat) -> CGFloat {
         min(max(textWidth(label) + detail + 52, 80), 220)
+    }
+}
+
+private extension IslandView {
+    func windowZone(_ drop: IslandWindowDrop) -> some View {
+        IslandWindowDropZone(drop: drop)
+            .padding(.horizontal, TileDropGrid.margin)
+            .padding(.top, geometry.notch.height + TileDropGrid.topPadding)
+            .padding(.bottom, TileDropGrid.margin)
+            .frame(width: TileDropGrid.cardWidth)
+            .accessibilityLabel(loc("GlassWork Island, \(loc("Drop on a layout"))"))
     }
 }

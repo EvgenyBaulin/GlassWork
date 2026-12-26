@@ -11981,6 +11981,96 @@
         }
       }
     },
+    "Drag a window by its title bar to the top middle of the screen and drop it on a layout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме"
+          }
+        }
+      }
+    },
+    "Drag a window by its title bar to the top middle of the screen and drop it on a layout in the island. The Island has to be on." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме в острове. Остров должен быть включён."
+          }
+        }
+      }
+    },
+    "Drag windows to the island" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетаскивать окна на остров"
+          }
+        }
+      }
+    },
+    "Drop on a layout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпустите на нужной схеме"
+          }
+        }
+      }
+    },
+    "Release elsewhere or press Esc to cancel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы отменить, отпустите мимо или нажмите Esc"
+          }
+        }
+      }
+    },
+    "Turn on the Island to use this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы пользоваться этим, включите остров"
+          }
+        }
+      }
+    },
+    "Turn on Window Tiles to use this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы пользоваться этим, включите расположение окон"
+          }
+        }
+      }
+    },
+    "Windows" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окна"
+          }
+        }
+      }
+    },
+    "Keyboard shortcuts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сочетания клавиш"
+          }
+        }
+      }
+    },
     "Drop files here" : {
       "localizations" : {
         "en" : {

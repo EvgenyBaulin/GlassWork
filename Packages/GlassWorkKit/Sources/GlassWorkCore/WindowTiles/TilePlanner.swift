@@ -50,6 +50,12 @@ public struct TilePlanner: Sendable {
         }
     }
 
+    /// A layout chosen for one display by dropping a window on its picture: always the first step, never a cycle.
+    public func drop(_ layout: TileLayout, on display: TileDisplay) -> TilePlan {
+        let tile = TileTarget(layout)
+        return TilePlan(frame: tile.frame(in: display.visibleFrame), display: display, tile: tile)
+    }
+
     /// The display with the largest part of the window. A window on none of them counts as on the primary.
     public func display(of window: CGRect) -> TileDisplay? {
         let best = displays.max { area(of: window, on: $0) < area(of: window, on: $1) }

@@ -448,6 +448,10 @@ extension SettingsIndex {
             page("widgets.endpoints", "Endpoints", "Адреса", .widgets, ["Widgets"], keywords: ["URL", "сайты"]),
             page("tiles.use", "Use Window Tiles", "Включить расположение окон", .windowTiles, ["Window Tiles"]),
             page(
+                "tiles.drag", "Drag windows to the island", "Перетаскивать окна на остров", .windowTiles,
+                ["Window Tiles"]
+            ),
+            page(
                 "tiles.preview",
                 "Show a short preview",
                 "Показывать, куда встанет окно",
