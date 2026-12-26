@@ -9,15 +9,17 @@ public struct IslandSettingsContent: View {
     private var calendarAccess = DataAccess.notAsked
     private var places: [WeatherPlace] = []
     private var devices: [String] = []
+    private var windows: IslandWindowsControls?
     @State private var showsSources = false
     @State private var showsAdvanced = false
 
     public init(
         settings: Binding<IslandSettings>, shelfIsOn: Bool,
         calendars: [CalendarChoice] = [], calendarAccess: DataAccess = .notAsked,
-        places: [WeatherPlace] = [], devices: [String] = []
+        places: [WeatherPlace] = [], devices: [String] = [], windows: IslandWindowsControls? = nil
     ) {
         _settings = settings
+        self.windows = windows
         self.shelfIsOn = shelfIsOn
         self.calendars = calendars
         self.calendarAccess = calendarAccess
@@ -52,6 +54,10 @@ public struct IslandSettingsContent: View {
                     loc("Island"), caption: loc("Shows what is happening around the camera notch"),
                     isOn: $settings.isEnabled
                 )
+            }
+            // Outside the group below: Window Tiles has keyboard shortcuts that work without the island.
+            if let windows {
+                IslandWindowsSettings(controls: windows, islandIsOn: settings.isEnabled)
             }
             Group {
                 IslandBehaviourSettings(settings: $settings)

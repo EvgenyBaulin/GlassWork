@@ -20,6 +20,7 @@ final class WindowTilesController {
     private static let previewLead = Duration.milliseconds(200)
     /// The zone stays a moment after the window arrives.
     private static let previewLinger = Duration.milliseconds(150)
+    private static let releaseDelay = Duration.milliseconds(150)
 
     private unowned let model: AppModel
     private var isRunning = false
@@ -51,6 +52,48 @@ final class WindowTilesController {
         }
     }
 
+    var offersDragToIsland: Bool {
+        model.store.settings.windowTiles.offersDragToIsland
+    }
+
+    /// Shows where a window dropped on this layout would land, on the screen that holds `point`.
+    func previewDrop(_ layout: TileLayout, at point: CGPoint) {
+        closePreview()
+        guard model.store.settings.windowTiles.showsPreview, let display = display(at: point) else { return }
+        let plan = TilePlanner(displays: [display]).drop(layout, on: display)
+        let action = ShortcutAction.tile(.place(layout))
+        showPreview(
+            title: layout.title, shortcut: model.store.settings.shortcuts.shortcut(for: action)?.label ?? "",
+            frame: plan.frame
+        )
+    }
+
+    func endDropPreview() {
+        closePreview()
+    }
+
+    /// Places the window that was dragged to the island. It queues behind any move from the keyboard.
+    func drop(_ layout: TileLayout, at point: CGPoint) {
+        commandRevision &+= 1
+        let revision = commandRevision
+        let previous = commandTask
+        commandTask = Task {
+            await previous?.value
+            await finishPendingMove()
+            // macOS is still letting go of the window it was dragging.
+            try? await Task.sleep(for: Self.releaseDelay)
+            guard revision == commandRevision, !Task.isCancelled,
+                  let window = await movableWindow(revision: revision),
+                  let display = display(at: point) else { return }
+            await finish(PendingMove(window: window, plan: TilePlanner(displays: [display]).drop(layout, on: display)))
+        }
+    }
+
+    private func display(at point: CGPoint) -> TileDisplay? {
+        let index = NSScreen.screens.firstIndex { $0.frame.contains(point) }
+        return index.map { displays[$0] }
+    }
+
     private func stop() {
         commandRevision &+= 1
         commandTask?.cancel()
@@ -78,23 +121,7 @@ final class WindowTilesController {
             show(.needsAccessibility)
             return
         }
-        let height = primaryHeight
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
-        let found = await WindowAccessibility.shared.current(pid: pid, primaryHeight: height)
-        guard revision == commandRevision, !Task.isCancelled,
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
-        guard let window = found else {
-            show(.noWindow)
-            return
-        }
-        guard !window.isFullScreen else {
-            show(.fullScreen)
-            return
-        }
-        guard window.canMove, let frame = window.frame else {
-            show(.cannotMove)
-            return
-        }
+        guard let window = await movableWindow(revision: revision), let frame = window.frame else { return }
         guard let plan = TilePlanner(displays: displays).plan(
             command,
             window: frame,
@@ -105,6 +132,28 @@ final class WindowTilesController {
             return
         }
         await run(PendingMove(window: window, plan: plan), command: command)
+    }
+
+    /// The front app's window, or a message saying why none can be moved.
+    private func movableWindow(revision: UInt64) async -> WindowAccessibility.Window? {
+        let height = primaryHeight
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        let found = await WindowAccessibility.shared.current(pid: pid, primaryHeight: height)
+        guard revision == commandRevision, !Task.isCancelled,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return nil }
+        guard let window = found else {
+            show(.noWindow)
+            return nil
+        }
+        guard !window.isFullScreen else {
+            show(.fullScreen)
+            return nil
+        }
+        guard window.canMove, window.frame != nil else {
+            show(.cannotMove)
+            return nil
+        }
+        return window
     }
 
     private func run(_ move: PendingMove, command: TileCommand) async {
@@ -142,7 +191,7 @@ final class WindowTilesController {
     }
 
     /// The display with the menu bar: the "main" screen follows the keyboard focus and is not the origin.
-    private var primaryHeight: Double {
+    var primaryHeight: Double {
         NSScreen.screens.first.map { Double($0.frame.height) } ?? 0
     }
 

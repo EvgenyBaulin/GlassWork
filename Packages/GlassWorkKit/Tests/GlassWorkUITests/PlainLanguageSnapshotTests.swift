@@ -136,6 +136,7 @@ struct PlainLanguageSnapshotTests {
             WindowTilesPane(
                 isEnabled: .constant(true),
                 showsPreview: .constant(true),
+                dragsToIsland: .constant(true),
                 isTrusted: true,
                 takenShortcuts: [],
                 openAccessibilitySettings: {}

@@ -14,7 +14,10 @@ struct IslandPresentation {
     /// pulls them far apart.
     func design(ofValue value: String) -> Font.Design {
         // "Join" and "in 4 min" are words about a meeting, not a running figure: in code type they looked like errors.
-        if case .meeting = event.detail { return .default }
+        switch event.detail {
+        case .meeting, .inProgress: return .default
+        default: break
+        }
         return value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
     }
 
@@ -76,8 +79,8 @@ struct IslandPresentation {
 
     var compactLabel: String {
         switch event.detail {
-        case let .meeting(meeting): minutes(meeting.start.timeIntervalSince(now))
-        case let .inProgress(meeting): meeting.title
+        case .meeting: value
+        case let .inProgress(meeting): timeLeft(meeting.end.timeIntervalSince(now))
         case let .timers(timers): soonest(timers)?.title ?? loc("Timers")
         case .systemAlert:
             if event.context.isOverheated {
@@ -178,6 +181,7 @@ struct IslandPresentation {
     var compactValue: String {
         switch event.detail {
         case let .meeting(meeting): return meeting.callURL == nil ? value : loc("Join")
+        case .inProgress: return compactLabel
         case let .devServers(.containerExited(container)):
             if let code = exitCode(container) {
                 return loc("exit \(code)")

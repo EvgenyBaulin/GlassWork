@@ -43,11 +43,14 @@ final class IslandController {
     /// session started, so files left there by an earlier drag never open the drop zone.
     private var pressChangeCount = NSPasteboard(name: .drag).changeCount
     private var isDraggingOverPanel = false
+    private let windowDrag: IslandWindowDrag
 
     init(
-        store: IslandStore, actions: IslandActions, statusItemsMinX: @escaping (NSScreen) -> CGFloat?,
+        store: IslandStore, actions: IslandActions, windowTiles: WindowTilesController,
+        statusItemsMinX: @escaping (NSScreen) -> CGFloat?,
         shelfItemCount: @escaping () -> Int, dropOnShelf: @escaping ([URL]) -> Void
     ) {
+        windowDrag = IslandWindowDrag(store: store, tiles: windowTiles)
         self.store = store
         self.actions = actions
         self.statusItemsMinX = statusItemsMinX
@@ -111,6 +114,7 @@ final class IslandController {
         surfaceFrame = .zero
         pointerInside = false
         isDraggingOverPanel = false
+        windowDrag.reset()
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }
@@ -254,6 +258,7 @@ final class IslandController {
         if type == .leftMouseDown {
             pressChangeCount = NSPasteboard(name: .drag).changeCount
         }
+        windowDrag.handle(type, geometry: currentGeometry, pressChangeCount: pressChangeCount)
         updatePointer()
     }
 
@@ -309,12 +314,13 @@ final class IslandController {
         let inside = surface.contains(NSEvent.mouseLocation, in: surfaceFrame)
         // Every pointer move lands here; setting the window property each time costs a round trip to the window
         // server, so it is set only when it changes.
-        let ignores = !(inside || isDraggingOverPanel)
+        // The window card belongs to the other app's drag: it is read from the pointer and takes no events.
+        let ignores = store.windowDrop != nil || !(inside || isDraggingOverPanel)
         if panel.ignoresMouseEvents != ignores {
             panel.ignoresMouseEvents = ignores
         }
-        // While files are dragged over, the drop zone alone decides what shows.
-        guard store.dropPreview == nil, !usesKeyboard else { return }
+        // While files or a window are dragged over, the drop card alone decides what shows.
+        guard store.dropPreview == nil, store.windowDrop == nil, !usesKeyboard else { return }
         if !inside, store.lifecycle.openMode.allowsHover,
            store.lifecycle.phase == .expanded, store.lifecycle.nextDeadline == nil
         {

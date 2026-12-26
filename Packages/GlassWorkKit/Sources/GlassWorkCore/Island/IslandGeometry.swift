@@ -73,17 +73,20 @@ public struct IslandGeometry: Sendable, Equatable {
     }
 
     // Keep the collision inputs together so both wings use the same menu bar bounds.
+    // `minimumRight` is what the right wing needs for its icon and a short value. It gets that much even where
+    // a status item sits closer to the notch: the island covers the item for a while instead of losing its own.
     // swiftlint:disable:next function_parameter_count
     public static func wings(
         appMenuMaxX: CGFloat, statusItemsMinX: CGFloat, notch: CGRect,
-        wanted left: CGFloat, wanted right: CGFloat, iconOnly: CGFloat
+        wanted left: CGFloat, wanted right: CGFloat, iconOnly: CGFloat, minimumRight: CGFloat = 0
     ) -> IslandWings {
         let availableLeft = max(notch.minX - appMenuMaxX, 0)
         let movesLabel = max(left, 0) > availableLeft
         let iconWidth = min(max(iconOnly, 0), max(left, 0))
         let actualLeft = movesLabel ? (iconWidth <= availableLeft ? iconWidth : 0) : max(left, 0)
+        let free = max(statusItemsMinX - notch.maxX, 0)
         return IslandWings(
-            left: actualLeft, right: min(max(right, 0), max(statusItemsMinX - notch.maxX, 0)),
+            left: actualLeft, right: min(max(right, 0), max(free, minimumRight)),
             isLeftIconOnly: movesLabel && actualLeft > 0, movesLabelRight: movesLabel
         )
     }

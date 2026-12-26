@@ -18,11 +18,11 @@ struct IslandLayoutTests {
         store.update(input: input, now: now)
         let view = IslandView(
             store: store, geometry: geometry,
-            appMenuMaxX: geometry.notch.minX - 10, statusItemsMinX: geometry.notch.maxX + 40
+            appMenuMaxX: geometry.notch.minX - 10, statusItemsMinX: geometry.notch.maxX + 70
         )
         let frame = view.surfaceFrame(now: now)
         #expect(frame.minX == geometry.notch.minX)
-        #expect(frame.maxX == geometry.notch.maxX + 40)
+        #expect(frame.maxX == geometry.notch.maxX + 70)
         #expect(frame.maxY == geometry.notch.maxY)
         #expect(view.contains(CGPoint(x: frame.midX, y: frame.midY), in: frame))
         #expect(!view.contains(CGPoint(x: frame.minX + 1, y: frame.minY + 1), in: frame))

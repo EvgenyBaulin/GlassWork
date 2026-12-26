@@ -44,6 +44,13 @@ public func loc(_ key: String.LocalizationValue) -> String {
     return String(localized: key, bundle: current.bundle, locale: current.locale)
 }
 
+/// For a text whose English words are already a key with another translation. The English is given here, so a
+/// build without the compiled catalog still shows it rather than the key.
+func loc(_ key: StaticString, english: String.LocalizationValue) -> String {
+    let current = AppLocalization.current
+    return String(localized: key, defaultValue: english, bundle: current.bundle, locale: current.locale)
+}
+
 public extension ModuleID {
     var title: String {
         switch self {

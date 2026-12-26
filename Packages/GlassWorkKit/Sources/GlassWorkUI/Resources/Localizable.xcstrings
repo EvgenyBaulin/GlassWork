@@ -12002,6 +12002,96 @@
         }
       }
     },
+    "Drag a window by its title bar to the top middle of the screen and drop it on a layout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме"
+          }
+        }
+      }
+    },
+    "Drag a window by its title bar to the top middle of the screen and drop it on a layout in the island. The Island has to be on." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потяните окно за заголовок к середине верхнего края экрана и отпустите на нужной схеме в островке. Островок должен быть включён."
+          }
+        }
+      }
+    },
+    "Drag windows to the island" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетаскивать окна на островок"
+          }
+        }
+      }
+    },
+    "Drop on a layout" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпустите на нужной схеме"
+          }
+        }
+      }
+    },
+    "Release elsewhere or press Esc to cancel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы отменить, отпустите мимо или нажмите Esc"
+          }
+        }
+      }
+    },
+    "Turn on the Island to use this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы пользоваться этим, включите островок"
+          }
+        }
+      }
+    },
+    "Turn on Window Tiles to use this" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы пользоваться этим, включите расположение окон"
+          }
+        }
+      }
+    },
+    "Windows" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окна"
+          }
+        }
+      }
+    },
+    "Keyboard shortcuts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сочетания клавиш"
+          }
+        }
+      }
+    },
     "Drop files here" : {
       "localizations" : {
         "en" : {
@@ -16529,6 +16619,22 @@
         }
       }
     },
+    "island.left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ещё %@"
+          }
+        }
+      }
+    },
     "Install the fan service in GlassWork Settings. Readings work without it." : {
       "localizations" : {
         "en" : {
@@ -19742,16 +19848,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вверх"
-          }
-        }
-      }
-    },
-    "Move windows from the keyboard" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Двигайте окна с клавиатуры"
           }
         }
       }
@@ -25633,6 +25729,16 @@
         }
       }
     },
+    "Puts a window where you want it — by shortcut or by dragging it to the island." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ставит окно в нужное место экрана — сочетанием клавиш или перетаскиванием на островок."
+          }
+        }
+      }
+    },
     "QR Code" : {
       "localizations" : {
         "ru" : {
@@ -28667,16 +28773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отправить разработчику…"
-          }
-        }
-      }
-    },
-    "Sends the front window to a place on the screen. Needs Accessibility." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ставит переднее окно в нужное место экрана. Нужен Универсальный доступ."
           }
         }
       }

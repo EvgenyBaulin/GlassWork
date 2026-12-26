@@ -63,6 +63,33 @@ struct IslandGeometryTests {
         #expect(wings.movesLabelRight == movesLabel)
     }
 
+    /// A status item beside the notch, or even behind it, must not squeeze out the right wing's content, and
+    /// neither wing may reach into the notch.
+    @Test(arguments: [700.0, 848, 870, 893, 1000])
+    func rightWingKeepsItsMinimumOutsideTheNotch(statusMinX: Double) {
+        let geometry = IslandGeometry(screen: IslandScreen(
+            frame: CGRect(x: 0, y: 0, width: 1512, height: 982), safeAreaTop: 32,
+            auxiliaryLeftWidth: 663.5, auxiliaryRightWidth: 663.5, menuBarHeight: 32
+        ))
+        let notch = geometry.notch
+        let wings = IslandGeometry.wings(
+            appMenuMaxX: 0, statusItemsMinX: statusMinX, notch: notch,
+            wanted: 220, wanted: 100, iconOnly: 44, minimumRight: 70
+        )
+        #expect(wings.right == min(100, max(CGFloat(statusMinX) - notch.maxX, 70)))
+        let frame = geometry.compactFrame(leftWing: wings.left, rightWing: wings.right)
+        #expect(frame.minX + wings.left == notch.minX)
+        #expect(frame.maxX - wings.right == notch.maxX)
+    }
+
+    @Test func minimumNeverWidensAWingPastWhatItWants() {
+        let wings = IslandGeometry.wings(
+            appMenuMaxX: 0, statusItemsMinX: 848, notch: CGRect(x: 664, y: 950, width: 184, height: 32),
+            wanted: 100, wanted: 40, iconOnly: 44, minimumRight: 70
+        )
+        #expect(wings.right == 40)
+    }
+
     @Test func clampsWingsAtExactBoundaries() {
         let notch = CGRect(x: 664, y: 950, width: 184, height: 32)
         let wings = IslandGeometry.wings(
