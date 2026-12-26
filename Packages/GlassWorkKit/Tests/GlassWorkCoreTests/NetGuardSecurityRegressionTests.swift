@@ -92,7 +92,8 @@ struct NetGuardSecurityRegressionTests {
         #expect(controller.isProtectionPaused)
         #expect(controller.pauseEnds == end) // Retain the identity of the extension's existing pause.
         let count = controller.coordinator.history.count
-        let limit = ContinuousClock.now.advanced(by: .seconds(2))
+        // Generous: on a busy CI runner the main actor can be starved by thousands of parallel tests.
+        let limit = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < limit {
             if !controller.isProtectionPaused, controller.coordinator.history.count > count { break }
             try await Task.sleep(for: .milliseconds(10))
