@@ -36,7 +36,7 @@ enum StackedBarLayout {
         return ChartTooltip.Row(
             id: part.title,
             title: part.title,
-            value: "\(Format.bytes(Double(part.bytes), style: .precise)) · \(Format.percent(share, style: .precise))",
+            value: "\(LocalizedFormat.bytes(Double(part.bytes), style: .precise)) · \(Format.percent(share, style: .precise))",
             color: part.tint
         )
     }

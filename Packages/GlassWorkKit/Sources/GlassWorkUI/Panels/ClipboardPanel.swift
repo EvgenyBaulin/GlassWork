@@ -110,7 +110,7 @@ extension Color {
 func clipboardCaption(_ entry: ClipboardEntry, now: Date) -> String {
     var parts = [entry.appName, LocalizedFormat.relative(entry.date, to: now)].compactMap(\.self)
     if entry.kind == .image {
-        parts.append(Format.bytes(Double(entry.byteCount), style: .precise))
+        parts.append(LocalizedFormat.bytes(Double(entry.byteCount), style: .precise))
     }
     return parts.joined(separator: " · ")
 }

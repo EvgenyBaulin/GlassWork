@@ -39,7 +39,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The unfinished Unlock section is hidden.
 - Menu bar panels follow the design more closely; memory is shown in binary units.
 - The Permissions page updates by itself and can ask macOS again when a grant made for an earlier build no longer applies.
-- Hiding menu bar icons is a beta feature, off by default; it is switched off once on update.
+- Hiding menu bar icons is marked beta while it is being improved; new installs start with it off.
 - Plain wording across the app: one name for each thing, no jargon in everyday screens, expert options moved under Advanced.
 - The compact island keeps a build's icon and time visible and shows how long a meeting has left.
 - Network protection stays off until the first allowed country is added.

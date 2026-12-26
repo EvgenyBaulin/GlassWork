@@ -102,7 +102,7 @@ enum MemoryText {
 
     static func bytes(_ bytes: UInt64) -> String {
         let (number, unit) = parts(bytes)
-        return "\(number) \(unit)"
+        return LocalizedFormat.localizedUnit("\(number) \(unit)")
     }
 
     /// "19.8 of 32 GB", with the unit once when both share it.
@@ -110,7 +110,7 @@ enum MemoryText {
         let used = parts(memory.used)
         let total = parts(memory.total)
         return used.unit == total.unit
-            ? loc("\(used.number) of \(bytes(memory.total))")
+            ? loc("\(LocalizedFormat.localizedUnit(used.number)) of \(bytes(memory.total))")
             : loc("\(bytes(memory.used)) of \(bytes(memory.total))")
     }
 }

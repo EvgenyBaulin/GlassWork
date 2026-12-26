@@ -69,21 +69,21 @@ extension ItemContent {
             ItemContent(
                 figure: sample.map {
                     loc(
-                        "\(Format.percent($0.usedShare, style: style)) · swap \(Format.bytes(Double($0.swapUsed), style: style))"
+                        "\(Format.percent($0.usedShare, style: style)) · swap \(LocalizedFormat.bytes(Double($0.swapUsed), style: style))"
                     )
                 } ?? "—",
                 metric: .memory,
                 domain: 0 ... 1,
                 template: loc(
-                    "\(style == .compact ? "100%" : "100.0%") · swap \(style == .compact ? "999G" : "999.9 GB")"
+                    "\(style == .compact ? "100%" : "100.0%") · swap \(sizeTemplate(style))"
                 )
             )
         case .gigabytes:
             ItemContent(
-                figure: sample.map { Format.bytes(Double($0.used), style: style) } ?? "—",
+                figure: sample.map { LocalizedFormat.bytes(Double($0.used), style: style) } ?? "—",
                 metric: .memory,
                 domain: 0 ... 1,
-                template: style == .compact ? "999G" : "999.9 GB"
+                template: sizeTemplate(style)
             )
         case .pressure:
             ItemContent(
@@ -103,6 +103,11 @@ extension ItemContent {
         return item
     }
 
+    /// The widest size figure, which reserves the room in the menu bar.
+    private static func sizeTemplate(_ style: NumberStyle) -> String {
+        LocalizedFormat.localizedUnit(style == .compact ? "999G" : "999.9 GB")
+    }
+
     private static func pressureTitle(_ pressure: MemoryPressure) -> String {
         switch pressure {
         case .normal: loc("Low")
@@ -117,7 +122,7 @@ extension ItemContent {
         style: NumberStyle,
         options: [String: String]
     ) -> ItemContent {
-        let free = volume.map { Format.bytes(Double($0.free), style: style) } ?? "—"
+        let free = volume.map { LocalizedFormat.bytes(Double($0.free), style: style) } ?? "—"
         let read = "↓ \(LocalizedFormat.rate(activity?.read ?? 0, style: style))"
         let written = "↑ \(LocalizedFormat.rate(activity?.write ?? 0, style: style))"
         let wide = "↓ \(LocalizedFormat.localizedUnit(style == .compact ? "999M/s" : "999.9 MB/s"))"
@@ -135,7 +140,7 @@ extension ItemContent {
                 figure: free,
                 metric: .diskRead,
                 alert: isLow ? Palette.orange : nil,
-                template: style == .compact ? "999G" : "999.9 GB"
+                template: sizeTemplate(style)
             )
         case .activity:
             ItemContent(figure: read, secondLine: written, metric: .diskRead, template: wide)
@@ -145,7 +150,7 @@ extension ItemContent {
                 secondLine: written,
                 metric: .diskRead,
                 alert: isLow ? Palette.orange : nil,
-                template: "999.9 GB \(wide)"
+                template: "\(sizeTemplate(.precise)) \(wide)"
             )
         }
     }

@@ -16,6 +16,11 @@ public enum LocalizedFormat {
         localizedUnit(Format.size(value))
     }
 
+    /// `12G` or `12Г`, precise `1.25 GB` or `1,25 ГБ`: the figure of `Format.bytes` in the app's language.
+    public static func bytes(_ value: Double, style: NumberStyle) -> String {
+        localizedUnit(Format.bytes(value, style: style))
+    }
+
     /// `4.2 MB/s` or `4.2 МБ/с`: the speed of `Format.rate` with its unit in the app's language.
     public static func rate(_ bytesPerSecond: Double, style: NumberStyle = .compact) -> String {
         localizedUnit(Format.rate(bytesPerSecond, style: style))
@@ -27,13 +32,17 @@ public enum LocalizedFormat {
 
     public static func rateParts(_ bytesPerSecond: Double, bits: Bool = false) -> (value: String, unit: String) {
         let parts = Format.rateParts(bytesPerSecond, bits: bits)
-        return (parts.value, localizedUnit(parts.unit))
+        return (localizedUnit(parts.value), localizedUnit(parts.unit))
     }
 
-    /// Translates the unit that ends a figure such as `4.2 MB/s`, `999M/s` or `GB`, from the catalog.
+    /// Translates the unit that ends a figure such as `4.2 MB/s`, `999M/s` or `GB`, from the catalog, and writes
+    /// the figure before it with the decimal separator of the app's language.
     public static func localizedUnit(_ text: String) -> String {
-        guard let start = text.firstIndex(where: \.isLetter) else { return text }
-        return text[..<start] + loc(String.LocalizationValue(String(text[start...])))
+        let start = text.firstIndex(where: \.isLetter) ?? text.endIndex
+        let separator = AppLocalization.numberLocale.decimalSeparator ?? "."
+        let figure = text[..<start].replacingOccurrences(of: ".", with: separator)
+        guard start < text.endIndex else { return figure }
+        return figure + loc(String.LocalizationValue(String(text[start...])))
     }
 
     /// `3d 4h` or `3 д 4 ч`: the two largest units, from the catalog.

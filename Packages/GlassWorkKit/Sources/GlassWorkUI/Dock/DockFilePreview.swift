@@ -46,7 +46,7 @@ private struct DockFilePreviewCard: View {
                     fact(loc("Items"), "\(folder.count)")
                     fact(
                         loc("Size"),
-                        Format.bytes(Double(folder.bytes), style: .precise) + (folder.isPartial ? "+" : "")
+                        LocalizedFormat.bytes(Double(folder.bytes), style: .precise) + (folder.isPartial ? "+" : "")
                     )
                 }
             } else {
@@ -54,7 +54,7 @@ private struct DockFilePreviewCard: View {
                     .frame(width: 300, height: 220)
                     .clipShape(.rect(cornerRadius: 8))
                 Text(file.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                fact(loc("Size"), Format.bytes(Double(file.size), style: .precise))
+                fact(loc("Size"), LocalizedFormat.bytes(Double(file.size), style: .precise))
             }
             fact(loc("Added"), file.added.dateTimeText)
         }
