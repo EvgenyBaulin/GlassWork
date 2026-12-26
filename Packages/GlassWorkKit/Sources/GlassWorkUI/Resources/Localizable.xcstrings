@@ -16555,6 +16555,22 @@
         }
       }
     },
+    "island.left %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ещё %@"
+          }
+        }
+      }
+    },
     "Install the fan service in GlassWork Settings. Readings work without it." : {
       "localizations" : {
         "en" : {

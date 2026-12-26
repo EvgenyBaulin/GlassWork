@@ -167,7 +167,8 @@ public struct IslandView: View {
         let rightWidth = layout.right
         return HStack(spacing: 0) {
             if let left {
-                compactLeading(left, iconOnly: layout.isLeftIconOnly).frame(width: leftWidth).clipped()
+                compactLeading(left, iconOnly: layout.isLeftIconOnly, isAlone: right == nil)
+                    .frame(width: leftWidth, alignment: .leading).clipped()
             }
             Color.clear.frame(width: geometry.notch.width)
             if let item = right ?? left {
@@ -176,8 +177,11 @@ public struct IslandView: View {
                     if right != nil {
                         Image(systemName: item.symbol).foregroundStyle(item.tint)
                     }
-                    if store.showsCompactLabels, layout.movesLabelRight, let left, !left.compactLabel.isEmpty {
-                        Text(left.compactLabel).lineLimit(1)
+                    if store.showsCompactLabels, layout.movesLabelRight, let left {
+                        let moved = left.compactLeadingText(isAlone: right == nil).text
+                        if !moved.isEmpty {
+                            Text(moved).lineLimit(1)
+                        }
                     }
                     Text(item.compactValue)
                         .font(.system(
@@ -186,9 +190,10 @@ public struct IslandView: View {
                             design: item.design(ofValue: item.compactValue)
                         ))
                         .foregroundStyle(item.tint).lineLimit(1)
+                        .layoutPriority(1)
                 }
                 .padding(.trailing, 15)
-                .frame(width: rightWidth, height: geometry.notch.height)
+                .frame(width: rightWidth, height: geometry.notch.height, alignment: .leading)
                 .clipped()
                 .overlay(alignment: .bottom) {
                     if wings.hasMore {
@@ -211,19 +216,34 @@ public struct IslandView: View {
         .accessibilityAction { store.lifecycle.clicked() }
     }
 
-    private func compactLeading(_ item: IslandPresentation, iconOnly: Bool) -> some View {
+    private func compactLeading(_ item: IslandPresentation, iconOnly: Bool, isAlone: Bool) -> some View {
+        let words = item.compactLeadingText(isAlone: isAlone)
+        let text = store.showsCompactLabels && !iconOnly ? words.text : ""
+        return ViewThatFits(in: .horizontal) {
+            // The title is the first to go: it never pushes the time out.
+            if !text.isEmpty, let detail = words.detail {
+                leadingRow(item, text: text, detail: detail)
+            }
+            leadingRow(item, text: text, detail: nil)
+        }
+        .padding(.leading, 15)
+    }
+
+    private func leadingRow(_ item: IslandPresentation, text: String, detail: String?) -> some View {
         HStack(spacing: 6) {
             if item.event.kind == .nowPlaying {
                 IslandLevelBars(tint: item.tint)
             } else {
                 Image(systemName: item.symbol).foregroundStyle(item.tint)
             }
-            if store.showsCompactLabels, !iconOnly, !item.compactLabel.isEmpty {
-                Text(item.compactLabel).lineLimit(1)
+            if !text.isEmpty {
+                Text(text).lineLimit(1)
+            }
+            if let detail {
+                Text(detail).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, 15)
     }
 
     @ViewBuilder
@@ -369,22 +389,43 @@ public struct IslandView: View {
         let occupants = store.queue.wings
         let left = occupants.left.map { presentation($0, now: now) }
         let right = occupants.right.map { presentation($0, now: now) }
-        let wantedLeft = store.showsCompactLabels ? wingWidth(left?.compactLabel ?? "") : 44
+        let words = left?.compactLeadingText(isAlone: right == nil)
+        let detail = words?.detail.map { textWidth($0) + 6 } ?? 0
+        let wantedLeft = store.showsCompactLabels ? wingWidth(words?.text ?? "", detail: detail) : 44
         let menuMaxX = appMenuMaxX ?? geometry.notch.minX - wantedLeft
         let movesLabel = geometry.notch.minX - menuMaxX < wantedLeft
-        let wantedRight = max(80, textWidth((right ?? left)?.compactValue ?? "") + (right == nil ? 30 : 52))
-            + (store.showsCompactLabels && movesLabel ? textWidth(left?.compactLabel ?? "") + 6 : 0)
+        let item = right ?? left
+        // The gap at the notch, the icon, a short value and the margin at the edge. The value is measured in the
+        // font it is drawn with: figures in code type are wider than the same figures in text.
+        let value = item
+            .map { textWidth($0.compactValue, weight: .medium, design: $0.design(ofValue: $0.compactValue)) }
+            ?? 0
+        let icon = right.map { symbolWidth($0.symbol) + 6 } ?? 0
+        let minimumRight = right == nil && value == 0 ? 0 : (6 + icon + min(value, 110) + 15).rounded(.up)
+        let wantedRight = max(80, textWidth(item?.compactValue ?? "") + (right == nil ? 30 : 52), minimumRight)
+            + (store.showsCompactLabels && movesLabel ? textWidth(words?.text ?? "") + 6 : 0)
         return IslandGeometry.wings(
             appMenuMaxX: menuMaxX, statusItemsMinX: statusItemsMinX ?? geometry.notch.maxX + wantedRight,
-            notch: geometry.notch, wanted: wantedLeft, wanted: wantedRight, iconOnly: 44
+            notch: geometry.notch, wanted: wantedLeft, wanted: wantedRight, iconOnly: 44, minimumRight: minimumRight
         )
     }
 
-    private func textWidth(_ text: String) -> CGFloat {
-        (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
+    private func textWidth(
+        _ text: String, weight: NSFont.Weight = .regular, design: Font.Design = .default
+    ) -> CGFloat {
+        let font = design == .monospaced
+            ? NSFont.monospacedSystemFont(ofSize: 13, weight: weight)
+            : NSFont.systemFont(ofSize: 13, weight: weight)
+        return (text as NSString).size(withAttributes: [.font: font]).width
     }
 
-    private func wingWidth(_ label: String) -> CGFloat {
-        min(max(textWidth(label) + 52, 80), 220)
+    private func symbolWidth(_ name: String) -> CGFloat {
+        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .regular))
+        return symbol?.size.width.rounded(.up) ?? 20
+    }
+
+    private func wingWidth(_ label: String, detail: CGFloat) -> CGFloat {
+        min(max(textWidth(label) + detail + 52, 80), 220)
     }
 }

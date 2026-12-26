@@ -14,7 +14,10 @@ struct IslandPresentation {
     /// pulls them far apart.
     func design(ofValue value: String) -> Font.Design {
         // "Join" and "in 4 min" are words about a meeting, not a running figure: in code type they looked like errors.
-        if case .meeting = event.detail { return .default }
+        switch event.detail {
+        case .meeting, .inProgress: return .default
+        default: break
+        }
         return value.contains(" ") && !value.contains(where: \.isNumber) ? .default : .monospaced
     }
 
@@ -76,8 +79,8 @@ struct IslandPresentation {
 
     var compactLabel: String {
         switch event.detail {
-        case let .meeting(meeting): minutes(meeting.start.timeIntervalSince(now))
-        case let .inProgress(meeting): meeting.title
+        case .meeting: value
+        case let .inProgress(meeting): timeLeft(meeting.end.timeIntervalSince(now))
         case let .timers(timers): soonest(timers)?.title ?? loc("Timers")
         case .systemAlert:
             if event.context.isOverheated {
@@ -178,6 +181,7 @@ struct IslandPresentation {
     var compactValue: String {
         switch event.detail {
         case let .meeting(meeting): return meeting.callURL == nil ? value : loc("Join")
+        case .inProgress: return compactLabel
         case let .devServers(.containerExited(container)):
             if let code = exitCode(container) {
                 return loc("exit \(code)")
@@ -186,6 +190,50 @@ struct IslandPresentation {
         case let .build(.finished(result)): return buildCompactOutcome(result)
         default: return value
         }
+    }
+
+    /// The left wing's words: the main text, which is kept whole, and a title shown only where there is room.
+    /// A calendar event alone already has its time on the right, so its title stands on the left instead. A
+    /// meeting still to come shows no title beside its time.
+    func compactLeadingText(isAlone: Bool) -> (text: String, detail: String?) {
+        let meeting: AgendaEvent
+        let isRunning: Bool
+        switch event.detail {
+        case let .meeting(next): (meeting, isRunning) = (next, false)
+        case let .inProgress(current): (meeting, isRunning) = (current, true)
+        default: return (compactLabel, nil)
+        }
+        let title = Self.short(meeting.title)
+        guard !title.isEmpty else { return (compactLabel, nil) }
+        if isAlone, compactValue == compactLabel {
+            return (title, nil)
+        }
+        return (compactLabel, isRunning ? title : nil)
+    }
+
+    /// The first whole words of a title, with "…" when some are left out.
+    static func short(_ title: String, limit: Int = 16) -> String {
+        guard title.count > limit else { return title }
+        var words = ""
+        for word in title.split(separator: " ") {
+            let next = words.isEmpty ? String(word) : "\(words) \(word)"
+            guard next.count < limit else { break }
+            words = next
+        }
+        return (words.isEmpty ? String(title.prefix(limit - 1)) : words) + "…"
+    }
+
+    /// Minutes until the end, counted up so that the last one never reads as zero.
+    private func timeLeft(_ seconds: TimeInterval) -> String {
+        let total = max(Int((seconds / 60).rounded(.up)), 1)
+        let duration = if total < 60 {
+            loc("\(total) min")
+        } else if total % 60 == 0 {
+            loc("\(total / 60) h")
+        } else {
+            loc("\(total / 60) h \(total % 60) min")
+        }
+        return loc("island.left \(duration)")
     }
 
     var subtitle: String {
