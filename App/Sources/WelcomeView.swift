@@ -8,15 +8,22 @@ import SwiftUI
 struct WelcomeView: View {
     let store: SettingsStore
     let monitor: SystemMonitor
+    let close: () -> Void
     let leave: (MainSection) -> Void
     @State private var flow: WelcomeFlow
     @State private var granted: Set<Permission> = []
     /// Set once Screen Recording was asked for here: macOS applies it only after a restart.
     @State private var askedForScreenRecording = false
 
-    init(store: SettingsStore, monitor: SystemMonitor, leave: @escaping (MainSection) -> Void) {
+    init(
+        store: SettingsStore,
+        monitor: SystemMonitor,
+        close: @escaping () -> Void,
+        leave: @escaping (MainSection) -> Void
+    ) {
         self.store = store
         self.monitor = monitor
+        self.close = close
         self.leave = leave
         _flow = State(initialValue: WelcomeFlow(
             store: store,
@@ -39,6 +46,7 @@ struct WelcomeView: View {
             needsRestart: askedForScreenRecording && !granted.contains(.screenRecording),
             allow: allow,
             restart: AppRelauncher.relaunch,
+            close: close,
             leave: leave
         )
         // The answer comes from System Settings or a macOS prompt, so the window looks again on its own.

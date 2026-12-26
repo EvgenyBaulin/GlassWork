@@ -257,9 +257,29 @@ struct ClipboardBanners: View {
             tint: Palette.teal,
             title: loc("History is off"),
             message: loc("macOS will ask to allow pasteboard access. Passwords are never saved."),
-            actionTitle: loc("Start"),
+            actionTitle: loc("Turn on history"),
             action: { actions.updateSettings { $0.clipboard.isRecording = true } }
         )
+    }
+}
+
+/// History off and nothing kept: the one thing to say, with the way to turn it on. Nothing here may promise
+/// that copies will show up.
+struct ClipboardOffState: View {
+    @Environment(\.panelActions) private var actions
+
+    var body: some View {
+        PanelEmptyState(
+            symbol: "pause.circle",
+            title: loc("Clipboard history is off"),
+            message: loc("""
+            Turn it on and everything you copy will appear here. Passwords are never saved. \
+            macOS will ask to allow pasteboard access.
+            """)
+        ) {
+            Button(loc("Turn on history")) { actions.updateSettings { $0.clipboard.isRecording = true } }
+                .buttonStyle(.borderedProminent)
+        }
     }
 }
 
@@ -301,13 +321,17 @@ struct ClipboardPanel: View {
             footerTitle: store.searchResult.recent.isEmpty ? nil : loc("Clear all"),
             footerAction: { isConfirmingClear = true }
         ) {
-            ClipboardBanners(store: store)
-            if store.history.entries.isEmpty {
-                empty
+            if isOffAndEmpty {
+                ClipboardOffState()
             } else {
-                filters
-                list
-                Text(hint).font(.system(size: 11)).foregroundStyle(EverydayInk(scheme: scheme).caption)
+                ClipboardBanners(store: store)
+                if store.history.entries.isEmpty {
+                    empty
+                } else {
+                    filters
+                    list
+                    Text(hint).font(.system(size: 11)).foregroundStyle(EverydayInk(scheme: scheme).caption)
+                }
             }
         }
         .onAppear {
@@ -336,7 +360,12 @@ struct ClipboardPanel: View {
         }
     }
 
+    private var isOffAndEmpty: Bool {
+        !store.settings.isRecording && store.history.entries.isEmpty
+    }
+
     private var subtitle: String {
+        if isOffAndEmpty { return "" }
         let total = store.history.entries.count
         return isFiltering ? loc("\(matches.count) of \(total)") : loc("\(total) items")
     }

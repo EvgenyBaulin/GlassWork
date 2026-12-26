@@ -87,8 +87,9 @@ struct ClipboardSettingsContent: View {
 
     var body: some View {
         SettingsStack {
-            show
+            // First: nothing else on the page matters while the history is off.
             data
+            show
             appearance
             apps
             advanced

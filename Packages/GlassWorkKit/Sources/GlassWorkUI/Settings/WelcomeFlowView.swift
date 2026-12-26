@@ -10,6 +10,8 @@ public struct WelcomeFlowView: View {
     private let needsRestart: Bool
     private let allow: (Permission) -> Void
     private let restart: () -> Void
+    /// "Done": closes the window and opens nothing.
+    private let close: () -> Void
     /// Closes the window and shows this section of the main window.
     private let leave: (MainSection) -> Void
     var now: Date?
@@ -23,6 +25,7 @@ public struct WelcomeFlowView: View {
         needsRestart: Bool = false,
         allow: @escaping (Permission) -> Void,
         restart: @escaping () -> Void = {},
+        close: @escaping () -> Void = {},
         leave: @escaping (MainSection) -> Void
     ) {
         self.flow = flow
@@ -32,6 +35,7 @@ public struct WelcomeFlowView: View {
         self.needsRestart = needsRestart
         self.allow = allow
         self.restart = restart
+        self.close = close
         self.leave = leave
     }
 
@@ -40,11 +44,12 @@ public struct WelcomeFlowView: View {
             Text(loc("Step \(flow.step.rawValue) of \(WelcomeFlow.Step.allCases.count)"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            // Centred while it fits; larger text scrolls instead of being cut off.
+            // The title stays at one height on every step; larger text scrolls instead of being cut off.
             GeometryReader { space in
                 ScrollView {
                     VStack(spacing: 16) { content }
-                        .frame(maxWidth: .infinity, minHeight: space.size.height)
+                        .padding(.top, 24)
+                        .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .top)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
@@ -59,19 +64,16 @@ public struct WelcomeFlowView: View {
         switch flow.step {
         case .welcome:
             title(loc("Welcome to GlassWork"))
-            text(loc("""
-            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load, memory, \
-            battery. Click the GlassWork icon to open the list with everything else.
-            """))
+            text(introduction)
             preview
-            Text(loc("Nothing can break: any change can be undone with ⌘Z or reset."))
+            Text(loc("Nothing can break: any change can be undone with Command-Z or reset."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         case .sets:
             title(loc("What to show"))
-            text(loc("Tick what you care about. You can change everything later."))
+            text(loc("Pick one or more. You can change this later."))
             OnboardingSetPicker(selected: Binding(get: { flow.sets }, set: { flow.sets = $0 }))
         case .access:
             title(loc("Allow access"))
@@ -81,7 +83,8 @@ public struct WelcomeFlowView: View {
             """))
             OnboardingPermissionsView(
                 rows: permissionRows,
-                needsRestart: needsRestart,
+                // Only while the row it belongs to is here: the step may no longer ask for the screen.
+                needsRestart: needsRestart && flow.permissions.contains(.screenRecording),
                 open: allow,
                 restart: restart
             )
@@ -95,6 +98,19 @@ public struct WelcomeFlowView: View {
                 tryDock: { finish(.dock) }
             )
         }
+    }
+
+    /// A Mac without a battery hears nothing about one.
+    private var introduction: String {
+        hardware.hasBattery
+            ? loc("""
+            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load, memory, \
+            battery. Click the GlassWork icon to open the list with everything else.
+            """)
+            : loc("""
+            GlassWork shows how your Mac is doing right in the menu bar at the top of the screen: load and memory. \
+            Click the GlassWork icon to open the list with everything else.
+            """)
     }
 
     private func title(_ string: String) -> some View {
@@ -111,18 +127,32 @@ public struct WelcomeFlowView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The menu bar as it is now, with the GlassWork icon circled. Only a few items: the strip is narrow.
+    /// An example of the menu bar, with the GlassWork icon circled and named. The figures are made up: the
+    /// picture must look the same before the first reading has arrived.
     private var preview: some View {
-        let available = store.settings.modules.filter { $0.id.isAvailable(on: hardware) }
-        let shown = available.filter { $0.mode == .menuBar }.prefix(4)
-        return MenuBarBanner(
+        MenuBarBanner(
             store: store,
             monitor: monitor,
-            modules: Array(shown) + available.filter { $0.mode == .hubOnly },
+            modules: [],
             now: now,
-            highlightsGlassWork: true
+            highlightsGlassWork: true,
+            samples: sampleItems,
+            caption: loc("This is the GlassWork icon — click it")
         )
         .allowsHitTesting(false)
+    }
+
+    private var sampleItems: [MenuBarSample] {
+        var items = [
+            MenuBarSample(.cpu, ItemContent(figure: Format.percent(0.42), template: Format.percent(1))),
+            MenuBarSample(.memory, ItemContent(figure: Format.percent(0.63), template: Format.percent(1))),
+        ]
+        if hardware.hasBattery {
+            var battery = ItemContent(figure: Format.percent(0.82), template: Format.percent(1))
+            battery.glyph = .battery(level: 0.82, state: .discharging)
+            items.append(MenuBarSample(.battery, battery))
+        }
+        return items
     }
 
     /// Only what the ticked cards need, including the permissions already given.
@@ -136,7 +166,7 @@ public struct WelcomeFlowView: View {
         }
     }
 
-    /// The last step has its own main button, and nothing left to skip.
+    /// The last step has nothing left to skip, and ends with Done.
     private var bottomBar: some View {
         HStack(spacing: 8) {
             if flow.step != .done {
@@ -154,6 +184,12 @@ public struct WelcomeFlowView: View {
             if flow.step != .done {
                 Button(loc("Continue")) { flow.next() }
                     .keyboardShortcut(.defaultAction)
+            } else {
+                Button(loc("Done")) {
+                    flow.finish()
+                    close()
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .frame(minHeight: 24)

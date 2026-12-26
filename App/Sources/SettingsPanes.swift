@@ -246,7 +246,9 @@ private extension DockPane {
                 }
             }
             Menu(loc("Add Widget")) {
-                ForEach(ModuleID.dockWidgets.filter { !widgets.contains($0) }) { module in
+                ForEach(ModuleID.dockWidgets.filter {
+                    !widgets.contains($0) && ($0 != .battery || HardwareAvailability.current.hasBattery)
+                }) { module in
                     Button(module.title) { setWidgets(widgets + [module]) }
                 }
             }
