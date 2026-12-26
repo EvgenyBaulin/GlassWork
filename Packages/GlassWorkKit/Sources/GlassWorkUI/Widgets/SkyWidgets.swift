@@ -141,10 +141,14 @@ struct SkyClockWidget: View {
                         ClockFigure(place: .local, now: now, size: 34)
                         countdown(sky).font(.system(size: 12, weight: .medium))
                         Spacer(minLength: 0)
-                        Text(verbatim: "\(shortDate) · \(daylightText(sky))")
-                            .font(.system(size: 10))
-                            .opacity(0.8)
-                            .lineLimit(1)
+                        // Two lines: in Russian the date and the daylight do not fit on one.
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(shortDate)
+                            Text(daylightText(sky))
+                        }
+                        .font(.system(size: 10))
+                        .opacity(0.8)
+                        .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(spacing: 4) {
@@ -209,7 +213,7 @@ struct SkyClockWidget: View {
     }
 
     private var shortDate: String {
-        now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().inAppLanguage)
     }
 
     private func daylightText(_ state: SkyState) -> String {

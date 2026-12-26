@@ -12,8 +12,8 @@ enum TodoLabels {
         case 0: return loc("Today")
         case 1: return loc("Tomorrow")
         case -1: return loc("Yesterday")
-        case 2 ... 6: return due.formatted(.dateTime.weekday(.abbreviated))
-        default: return due.formatted(.dateTime.month(.abbreviated).day())
+        case 2 ... 6: return due.formatted(.dateTime.weekday(.abbreviated).inAppLanguage)
+        default: return due.formatted(.dateTime.month(.abbreviated).day().inAppLanguage)
         }
     }
 

@@ -32,12 +32,10 @@ struct WidgetLongTextTests {
 
     /// Widgets that do cut something off today, as `kind-size`. The test fails once one of them fits again, so the
     /// entry cannot outlive the fault.
-    static let knownLongTextFaults: Set<String> = [
-        "github-large", "github-extraLarge", "modularClock-large", "wordOfDay-large",
-    ]
+    static let knownLongTextFaults: Set<String> = []
 
     /// The same with the ordinary sample: the layout is measured in Russian, whose words are longer.
-    static let knownRussianFaults: Set<String> = ["modularClock-large"]
+    static let knownRussianFaults: Set<String> = []
 
     @Test(arguments: kinds)
     func nothingIsCutOff(kind: WidgetKind) throws {

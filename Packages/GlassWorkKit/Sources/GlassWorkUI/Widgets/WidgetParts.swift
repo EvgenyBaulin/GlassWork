@@ -299,7 +299,7 @@ enum WidgetDuration {
     }
 
     static func weekday(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated))
+        date.formatted(.dateTime.weekday(.abbreviated).inAppLanguage)
     }
 }
 

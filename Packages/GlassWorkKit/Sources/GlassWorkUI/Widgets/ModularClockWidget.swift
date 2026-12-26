@@ -149,7 +149,11 @@ struct ModularClockWidget: View {
                 color: PeriodProgress.Period.day.textTint, tracking: 0.44
             )
             timeLine(60, periodSize: 14, x: 16, y: 32)
-            text(weekDay, size: 12, 240 + shift.wide, 62)
+            // Ends at the edge of the cards: the Russian line is longer than the room after x 240.
+            FrameText(
+                text: weekDay, x: 196 + shift.wide, y: 62, size: 12, color: ink.normal, width: 152,
+                alignment: .trailing
+            )
             ForEach(
                 Array([PeriodProgress.Period.day, .week, .month, .year].enumerated()),
                 id: \.offset
