@@ -36147,16 +36147,6 @@
       }
     },
     "What to show" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Что показывать"
-          }
-        }
-      }
-    },
-    "What to show" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
