@@ -179,7 +179,7 @@ struct HiddenBarSnapshotTests {
     }
 
     private func lists(_ model: HiddenBarModel) -> some View {
-        HiddenBarListsView(model: model)
+        HiddenBarListsView(model: model, isHidingOn: .constant(true))
             .frame(width: 632, height: 568, alignment: .top)
             .padding(20)
     }

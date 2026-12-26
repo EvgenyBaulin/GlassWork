@@ -68,7 +68,15 @@ public struct MenuBarSetupSection: View {
         }
         .onChange(of: hiddenBar.wantsSettings) { showHiddenBarTabIfAsked() }
         .onChange(of: tab) { _, new in
-            if new == .hiddenBar {
+            if new == .hiddenBar, store.settings.hiding.isEnabled {
+                hiddenBar.actions.refresh()
+            }
+        }
+        .onChange(of: store.settings.hiding.isEnabled) { _, isOn in
+            guard isOn, tab == .hiddenBar else { return }
+            Task {
+                // The separators are added to the menu bar after the setting changes.
+                try? await Task.sleep(for: .seconds(1))
                 hiddenBar.actions.refresh()
             }
         }
@@ -97,7 +105,10 @@ public struct MenuBarSetupSection: View {
                 didMove: didMove
             )
         case .hiddenBar:
-            HiddenBarListsView(model: hiddenBar)
+            HiddenBarListsView(model: hiddenBar, isHidingOn: Binding(
+                get: { store.settings.hiding.isEnabled },
+                set: { isOn in store.update { $0.hiding.isEnabled = isOn } }
+            ))
         case .options:
             MenuBarOptionsView(
                 store: store, monitor: monitor, now: now,
