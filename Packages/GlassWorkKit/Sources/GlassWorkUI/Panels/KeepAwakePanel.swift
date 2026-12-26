@@ -225,10 +225,12 @@ struct KeepAwakePanelContent: View {
         .fixedSize()
         .environment(\.timeZone, timeZone)
         if let end = clockEnd {
-            Text(calendar.isDate(end, inSameDayAs: now)
-                ? loc("Until \(clock(end)) today") : loc("Until \(clock(end)) tomorrow"))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Text(
+                calendar.isDate(end, inSameDayAs: now)
+                    ? loc("Until \(clock(end)) today") : loc("Until \(clock(end)) tomorrow")
+            )
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
     }
 
@@ -325,14 +327,14 @@ struct KeepAwakePanelContent: View {
         let week = [2, 3, 4, 5, 6, 7, 1]
         let symbols = calendar.shortStandaloneWeekdaySymbols
         let chosen = week.filter(schedule.days.contains)
-        let days: String
-        if chosen.count == week.count {
-            days = loc("Every day")
+        let days: String = if chosen.count == week.count {
+            loc("Every day")
         } else if chosen.count > 2, let first = chosen.first, let start = week.firstIndex(of: first),
-                  Array(week.dropFirst(start).prefix(chosen.count)) == chosen, let last = chosen.last {
-            days = "\(symbols[first - 1])–\(symbols[last - 1])"
+                  Array(week.dropFirst(start).prefix(chosen.count)) == chosen, let last = chosen.last
+        {
+            "\(symbols[first - 1])–\(symbols[last - 1])"
         } else {
-            days = chosen.map { symbols[$0 - 1] }.joined(separator: ", ")
+            chosen.map { symbols[$0 - 1] }.joined(separator: ", ")
         }
         let hours = schedule.startHour == schedule.endHour
             ? loc("All day")
