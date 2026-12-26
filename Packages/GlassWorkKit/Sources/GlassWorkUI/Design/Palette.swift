@@ -244,7 +244,7 @@ public extension ModuleID {
 
     /// Modules where a click does the job, so they have no panel.
     var isClickAction: Bool {
-        self == .keepAwake || self == .stopwatch || self == .appearance
+        self == .stopwatch || self == .appearance
     }
 
     /// Modules that already have a collector and a panel.

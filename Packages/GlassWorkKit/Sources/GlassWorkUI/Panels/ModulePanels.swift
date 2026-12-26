@@ -25,6 +25,7 @@ public struct ModulePanel: View {
         case .fans: FansPanel(monitor: monitor)
         case .uptime: UptimePanel(monitor: monitor)
         case .timers: TimersPanel(monitor: monitor)
+        case .keepAwake: KeepAwakePanel(monitor: monitor)
         case .deviceBatteries: DeviceBatteriesPanel(monitor: monitor)
         case .calendar: CalendarPanel(monitor: monitor)
         case .endsIn: EndsInPanel(monitor: monitor)
