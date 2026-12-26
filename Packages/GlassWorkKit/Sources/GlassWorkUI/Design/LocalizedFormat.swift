@@ -5,7 +5,7 @@ import GlassWorkCore
 /// language of the process, which is not the app's: a widget extension is started by macOS in the system language.
 public enum LocalizedFormat {
     /// `1.2 GB` or `1,2 ГБ`. Zero is a number too, not the word "Zero".
-    public static func bytes(_ count: Double, locale: Locale = AppLocalization.locale) -> String {
+    public static func bytes(_ count: Double, locale: Locale = AppLocalization.numberLocale) -> String {
         let value = Int64(max(count, 0).rounded())
         let style = ByteCountFormatStyle(style: .file, allowedUnits: value == 0 ? .kb : .all, spellsOutZero: false)
         return value.formatted(style.locale(locale))

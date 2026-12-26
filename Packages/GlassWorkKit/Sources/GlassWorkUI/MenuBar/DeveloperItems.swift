@@ -183,9 +183,18 @@ enum DeveloperText {
         loc("\(Int(value.rounded())) ms")
     }
 
-    /// `25 minutes ago`, measured from `now` so a panel and its tests agree.
-    static func relative(_ date: Date, to now: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
+    /// `25 minutes ago` in the app's language, measured from `now` so a panel and its tests agree. The last
+    /// minute, and a time ahead of the clock, read `just now`.
+    static func relative(
+        _ date: Date,
+        to now: Date,
+        style: RelativeDateTimeFormatter.UnitsStyle = .full
+    ) -> String {
+        guard now.timeIntervalSince(date) >= 60 else { return loc("just now") }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = AppLocalization.locale
+        formatter.unitsStyle = style
+        return formatter.localizedString(for: date, relativeTo: now)
     }
 
     /// `25 min ago`, `2 h ago`, then `3 days ago` and longer in full words, as the panels write it.

@@ -288,7 +288,7 @@ struct AppListTests {
         #expect(first.id == second.id)
     }
 
-    @Test
+    @Test @MainActor
     func coreShareFormats() {
         #expect(Format.corePercent(0) == "0%")
         #expect(Format.corePercent(0.4) == "0.4%")
@@ -296,7 +296,7 @@ struct AppListTests {
         #expect(Format.corePercent(180) == "180%")
     }
 
-    @Test
+    @Test @MainActor
     func sizesInListsStayShort() {
         #expect(Format.size(6_200_000_000) == "6.2 GB")
         #expect(Format.size(620_000_000) == "620 MB")

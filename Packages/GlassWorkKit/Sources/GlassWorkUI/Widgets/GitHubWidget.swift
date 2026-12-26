@@ -45,38 +45,63 @@ struct GitHubWidget: View {
                 }
             }
         case .large:
-            VStack(alignment: .leading, spacing: 8) {
-                title
-                WidgetSection(title: "\(loc("Review requested")) · \(requested.count)")
-                ForEach(requested.prefix(2)) { requestRow($0, showsSize: true) }
-                Divider()
-                WidgetSection(title: "\(loc("Your pull requests")) · \(mine.count)")
-                ForEach(mine.prefix(2)) { mineRow($0, showsStatus: true) }
-                Spacer(minLength: 0)
-                footnote(loc("Click a pull request to open it on GitHub"))
+            // Long titles give up their second line, then a row, so the header and the footnote stay on screen.
+            ViewThatFits(in: .vertical) {
+                lists(titleLines: 2, rows: 2)
+                lists(titleLines: 1, rows: 2)
+                lists(titleLines: 1, rows: 1)
             }
         case .extraLarge:
             HStack(spacing: 18) {
-                VStack(alignment: .leading, spacing: 8) {
-                    WidgetHeader(title: loc("GitHub"), symbol: symbol, tint: Palette.purple)
-                    count(figure: 36)
-                    WidgetSection(title: loc("Review requested"))
-                    ForEach(requested.prefix(4)) { requestRow($0, showsSize: true) }
-                    Spacer(minLength: 0)
-                    footnote(loc("Requested of you or your teams"))
+                ViewThatFits(in: .vertical) {
+                    reviews(titleLines: 2, rows: 4)
+                    reviews(titleLines: 1, rows: 4)
+                    reviews(titleLines: 1, rows: 3)
                 }
                 Divider()
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        WidgetSection(title: loc("Your pull requests"))
-                        Spacer(minLength: 6)
-                        footnote(updated)
-                    }
-                    ForEach(mine.prefix(4)) { detailedRow($0) }
-                    Spacer(minLength: 0)
+                ViewThatFits(in: .vertical) {
+                    own(titleLines: 2, rows: 4)
+                    own(titleLines: 1, rows: 4)
+                    own(titleLines: 1, rows: 3)
                 }
                 .frame(width: 368)
             }
+        }
+    }
+
+    private func lists(titleLines: Int, rows: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            title
+            WidgetSection(title: "\(loc("Review requested")) · \(requested.count)")
+            ForEach(requested.prefix(rows)) { requestRow($0, showsSize: true, titleLines: titleLines) }
+            Divider()
+            WidgetSection(title: "\(loc("Your pull requests")) · \(mine.count)")
+            ForEach(mine.prefix(rows)) { mineRow($0, showsStatus: true, titleLines: titleLines) }
+            Spacer(minLength: 0)
+            footnote(loc("Click a pull request to open it on GitHub"))
+        }
+    }
+
+    private func reviews(titleLines: Int, rows: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            WidgetHeader(title: loc("GitHub"), symbol: symbol, tint: Palette.purple)
+            count(figure: 36)
+            WidgetSection(title: loc("Review requested"))
+            ForEach(requested.prefix(rows)) { requestRow($0, showsSize: true, titleLines: titleLines) }
+            Spacer(minLength: 0)
+            footnote(loc("Requested of you or your teams"))
+        }
+    }
+
+    private func own(titleLines: Int, rows: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                WidgetSection(title: loc("Your pull requests"))
+                Spacer(minLength: 6)
+                footnote(updated)
+            }
+            ForEach(mine.prefix(rows)) { detailedRow($0, titleLines: titleLines) }
+            Spacer(minLength: 0)
         }
     }
 
@@ -90,13 +115,7 @@ struct GitHubWidget: View {
 
     private var updated: String {
         guard let date = data?.updatedAt else { return "" }
-        return loc("Updated \(age(date))")
-    }
-
-    private func age(_ date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: context.now)
+        return loc("Updated \(DeveloperText.relative(date, to: context.now, style: .short))")
     }
 
     private func footnote(_ text: String) -> some View {
@@ -158,7 +177,9 @@ struct GitHubWidget: View {
 
     private func place(_ pull: PullRequestSummary) -> String {
         let name = pull.repository.split(separator: "/").last.map(String.init) ?? pull.repository
-        return "\(age(pull.updatedAt)) · \(name)#\(pull.number)"
+        // Not `.abbreviated`: in Russian it writes `-12 мин`.
+        let age = DeveloperText.relative(pull.updatedAt, to: context.now, style: .short)
+        return "\(age) · \(name)#\(pull.number)"
     }
 
     @ViewBuilder
@@ -170,13 +191,13 @@ struct GitHubWidget: View {
         }
     }
 
-    private func requestRow(_ pull: PullRequestSummary, showsSize: Bool) -> some View {
+    private func requestRow(_ pull: PullRequestSummary, showsSize: Bool, titleLines: Int = 1) -> some View {
         link(pull) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.purple).widgetAccentable()
                         .frame(width: Self.rowIconWidth)
-                    rowText(pull)
+                    rowText(pull, titleLines: titleLines)
                 }
                 if showsSize {
                     HStack(spacing: 8) {
@@ -191,32 +212,32 @@ struct GitHubWidget: View {
         }
     }
 
-    private func rowText(_ pull: PullRequestSummary) -> some View {
+    private func rowText(_ pull: PullRequestSummary, titleLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(pull.title)
                 .font(.system(size: 13, weight: .semibold))
-                .lineLimit(context.size == .large || context.size == .extraLarge ? 2 : 1)
+                .lineLimit(titleLines)
                 .fixedSize(horizontal: false, vertical: true)
             Text(place(pull)).font(.system(size: 11, weight: .regular)).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func mineRow(_ pull: PullRequestSummary, showsStatus: Bool) -> some View {
+    private func mineRow(_ pull: PullRequestSummary, showsStatus: Bool, titleLines: Int = 1) -> some View {
         link(pull) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .top, spacing: 8) {
                     checkMark(pull.checks)
-                    rowText(pull)
+                    rowText(pull, titleLines: titleLines)
                 }
                 if showsStatus { status(pull).padding(.leading, Self.rowTextInset) }
             }
         }
     }
 
-    private func detailedRow(_ pull: PullRequestSummary) -> some View {
+    private func detailedRow(_ pull: PullRequestSummary, titleLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            mineRow(pull, showsStatus: true)
+            mineRow(pull, showsStatus: true, titleLines: titleLines)
             let total = pull.checksTotal
             ThinBar(value: total == 0 ? 0 : Double(pull.checksPassed) / Double(total), tint: tint(pull.checks))
             Text(loc("Checks \(pull.checksPassed) of \(total)"))

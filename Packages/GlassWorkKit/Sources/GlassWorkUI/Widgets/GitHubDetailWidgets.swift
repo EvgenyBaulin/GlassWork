@@ -199,6 +199,8 @@ struct ActionsWidget: View {
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    // The branch gives way first: it is cut anyway, the time is what the column is for.
+                    .layoutPriority(1)
             }
         }
     }

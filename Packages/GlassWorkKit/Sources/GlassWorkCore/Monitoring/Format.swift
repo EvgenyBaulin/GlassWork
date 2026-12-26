@@ -19,13 +19,21 @@ public enum Format {
     public static func percent(_ share: Double, style: NumberStyle = .compact) -> String {
         switch style {
         case .compact: "\(Int((share * 100).rounded()))%"
-        case .precise: String(format: "%.1f%%", share * 100)
+        case .precise: localized("%.1f%%", share * 100)
         }
+    }
+
+    /// `String(format:)` with the decimal separator of the language and region the app shows.
+    private static func localized(_ format: String, _ arguments: CVarArg...) -> String {
+        // Not `String(format:locale:)`, which would also group thousands: `1,000.0 PB/s`.
+        let text = String(format: format, arguments: arguments)
+        let separator = RegionalFormat.numberLocale.decimalSeparator ?? "."
+        return separator == "." ? text : text.replacingOccurrences(of: ".", with: separator)
     }
 
     /// A share of one core, so it can pass 100%. Small figures keep a decimal: 0.4% is not nothing.
     public static func corePercent(_ percent: Double) -> String {
-        percent < 0.95 && percent > 0 ? String(format: "%.1f%%", percent) : "\(Int(percent.rounded()))%"
+        percent < 0.95 && percent > 0 ? localized("%.1f%%", percent) : "\(Int(percent.rounded()))%"
     }
 
     public static func bytes(_ value: Double, style: NumberStyle = .compact) -> String {
@@ -34,14 +42,14 @@ public enum Format {
         case .compact:
             return "\(number(scaled))\(unit.prefix(1))"
         case .precise:
-            return String(format: scaled < 10 ? "%.2f %@" : "%.1f %@", scaled, unit)
+            return localized(scaled < 10 ? "%.2f %@" : "%.1f %@", scaled, unit)
         }
     }
 
     /// For lists of apps: 6.2 GB, 620 MB. A second decimal would only flicker there.
     public static func size(_ value: Double) -> String {
         let (scaled, unit) = scale(value)
-        return String(format: scaled < 100 ? "%.1f %@" : "%.0f %@", scaled, unit)
+        return localized(scaled < 100 ? "%.1f %@" : "%.0f %@", scaled, unit)
     }
 
     public static func rate(_ bytesPerSecond: Double, style: NumberStyle = .compact) -> String {
@@ -50,7 +58,7 @@ public enum Format {
         case .compact:
             return "\(number(scaled))\(unit.prefix(1))/s"
         case .precise:
-            return String(format: "%.1f %@/s", scaled, unit)
+            return localized("%.1f %@/s", scaled, unit)
         }
     }
 
@@ -58,7 +66,7 @@ public enum Format {
     /// `("4.2", "MB/s")` or, in bits, `("33.6", "Mbit/s")`.
     public static func rateParts(_ bytesPerSecond: Double, bits: Bool = false) -> (value: String, unit: String) {
         let (scaled, unit) = scale(bits ? bytesPerSecond * 8 : bytesPerSecond)
-        let value = String(format: scaled < 100 ? "%.1f" : "%.0f", scaled)
+        let value = localized(scaled < 100 ? "%.1f" : "%.0f", scaled)
         return (value, bits ? "\(unit.dropLast())bit/s" : "\(unit)/s")
     }
 
@@ -70,7 +78,7 @@ public enum Format {
         case .compact:
             return "\(number(scaled))\(prefix)b/s"
         case .precise:
-            return String(format: "%.1f %@bit/s", scaled, String(prefix))
+            return localized("%.1f %@bit/s", scaled, String(prefix))
         }
     }
 
@@ -86,7 +94,7 @@ public enum Format {
             width: unit == .system ? .narrow : .abbreviated,
             usage: unit == .system ? .weather : .asProvided,
             numberFormatStyle: .number.precision(.fractionLength(0))
-        ))
+        ).locale(RegionalFormat.locale))
     }
 
     public static func rpm(_ value: Double) -> String {
@@ -95,11 +103,11 @@ public enum Format {
 
     /// With a thousands separator, for the large figure in a panel.
     public static func groupedRPM(_ value: Double) -> String {
-        Int(value.rounded()).formatted(.number.grouping(.automatic))
+        Int(value.rounded()).formatted(.number.grouping(.automatic).locale(RegionalFormat.numberLocale))
     }
 
     private static func number(_ value: Double) -> String {
-        value < 10 && value != value.rounded() ? String(format: "%.1f", value) : "\(Int(value.rounded()))"
+        value < 10 && value != value.rounded() ? localized("%.1f", value) : "\(Int(value.rounded()))"
     }
 
     /// Decimal units, matching Finder and Activity Monitor.

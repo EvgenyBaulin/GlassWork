@@ -34,6 +34,7 @@ struct CategoriesWidget: View {
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .medium:
@@ -145,7 +146,7 @@ struct CategoriesWidget: View {
             InteractiveChart(
                 series: series,
                 height: 240,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                 style: .stackedBars(unit: .day),
                 initialHover: chartHover
             )

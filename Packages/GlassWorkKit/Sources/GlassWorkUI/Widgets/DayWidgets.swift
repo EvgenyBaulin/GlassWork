@@ -41,6 +41,13 @@ struct CalendarMonthWidget: View {
     }
 }
 
+extension WidgetSnapshot {
+    /// Without it the events are empty, which must not read as a free day.
+    var hasCalendarAccess: Bool {
+        (eventsAccess ?? .granted) == .granted
+    }
+}
+
 struct EndsInWidget: View {
     let size: WidgetSize
     let snapshot: WidgetSnapshot
@@ -60,7 +67,10 @@ struct EndsInWidget: View {
         }
         VStack(alignment: .leading, spacing: 8) {
             WidgetHeader(title: loc("Ends In"), symbol: "timer.circle", tint: Palette.red)
-            if state.current.isEmpty {
+            if !snapshot.hasCalendarAccess {
+                // No events is not the same as a free day.
+                WidgetEmptyState(symbol: "lock.fill", title: loc("Allow Calendar access in GlassWork."))
+            } else if state.current.isEmpty {
                 Text(
                     state.next.map { loc("Free until \($0.start.timeText)") }
                         ?? loc("Free all day")
@@ -159,6 +169,7 @@ struct TodoWidget: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 ThinBar(value: Double(summary.done) / Double(max(summary.total, 1)), tint: Palette.blue)
             }
         } else {
@@ -365,6 +376,8 @@ struct DaylightWidget: View {
             Spacer()
             Text(times.daylight.map(CompactDuration.localized) ?? "—")
                 .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             InfoRow(title: loc("Sunrise"), value: times.sunrise?.timeText ?? "—")
             InfoRow(title: loc("Sunset"), value: times.sunset?.timeText ?? "—")
         }

@@ -30,9 +30,12 @@ struct WordOfDayWidget: View {
                     Spacer(minLength: 0)
                 }
             case .large:
-                VStack(alignment: .leading, spacing: 8) {
-                    entry(today, lines: 5)
-                    Spacer(minLength: 0)
+                // Long definitions give up lines, then an earlier word, so the header stays on screen.
+                ViewThatFits(in: .vertical) {
+                    largeEntry(today, lines: 5, exampleLines: 3, earlier: 3)
+                    largeEntry(today, lines: 3, exampleLines: 2, earlier: 3)
+                    largeEntry(today, lines: 3, exampleLines: 2, earlier: 2)
+                    largeEntry(today, lines: 2, exampleLines: 1, earlier: 1)
                 }
             case .extraLarge:
                 HStack(spacing: 18) {
@@ -57,7 +60,7 @@ struct WordOfDayWidget: View {
     }
 
     private var dateText: String {
-        context.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        context.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().inAppLanguage)
     }
 
     private var header: some View {
@@ -68,14 +71,22 @@ struct WordOfDayWidget: View {
         }
     }
 
+    private func largeEntry(_ word: WordOfDay, lines: Int, exampleLines: Int, earlier: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            entry(word, lines: lines, exampleLines: exampleLines, earlierLimit: earlier)
+            Spacer(minLength: 0)
+        }
+    }
+
     @ViewBuilder
-    private func entry(_ word: WordOfDay, lines: Int) -> some View {
+    private func entry(_ word: WordOfDay, lines: Int, exampleLines: Int = 3, earlierLimit: Int = 3) -> some View {
         header
         title(word, size: 30)
         details(word)
         meaning(word, lines: lines)
         if word.definition != nil, let example = word.example {
-            Text(verbatim: "“\(example)”").font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(3)
+            Text(verbatim: "“\(example)”").font(.system(size: 13)).foregroundStyle(.secondary)
+                .lineLimit(exampleLines)
         }
         if !word.synonyms.isEmpty {
             Divider().padding(.vertical, 2)
@@ -93,7 +104,7 @@ struct WordOfDayWidget: View {
         }
         if context.size == .large {
             Divider().padding(.vertical, 2)
-            earlier(limit: 3)
+            earlier(limit: earlierLimit)
         }
     }
 

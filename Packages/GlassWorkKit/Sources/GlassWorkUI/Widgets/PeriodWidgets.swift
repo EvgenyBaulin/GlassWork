@@ -235,7 +235,7 @@ struct WeekendWidget: View {
     private func caption(_ state: WeekendCountdown) -> String {
         let time = CompactDuration.localized(state.remaining)
         guard !state.isWeekend else { return loc("\(time) left") }
-        return loc("\(time) · until \(state.weekend.start.formatted(.dateTime.weekday(.abbreviated)))")
+        return loc("\(time) · until \(state.weekend.start.formatted(.dateTime.weekday(.abbreviated).inAppLanguage))")
     }
 
     /// One dot per day of this week: today ringed, weekend days filled.
@@ -246,7 +246,7 @@ struct WeekendWidget: View {
             ForEach(0 ..< 7, id: \.self) { offset in
                 let day = calendar.date(byAdding: .day, value: offset, to: week) ?? week
                 let isToday = calendar.isDate(day, inSameDayAs: context.now)
-                Text(day.formatted(.dateTime.weekday(.narrow)))
+                Text(day.formatted(.dateTime.weekday(.narrow).inAppLanguage))
                     .font(.system(size: 8, weight: .semibold))
                     .frame(width: 16, height: 16)
                     .background(
@@ -279,7 +279,7 @@ struct WeekendWidget: View {
 
     private func range(_ interval: DateInterval) -> String {
         let last = interval.end.addingTimeInterval(-1)
-        let style = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
+        let style = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated).inAppLanguage
         return "\(interval.start.formatted(style)) – \(last.formatted(style))"
     }
 
@@ -289,14 +289,19 @@ struct WeekendWidget: View {
         return VStack(alignment: .leading, spacing: 8) {
             WidgetSection(title: loc("This weekend"))
             if events.isEmpty {
-                Text(loc("No events yet")).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(
+                    context.snapshot.hasCalendarAccess
+                        ? loc("No events yet") : loc("Allow Calendar access in GlassWork.")
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
             }
             ForEach(events.prefix(limit)) { event in
                 HStack(spacing: 8) {
                     Capsule().fill(tint).frame(width: 3, height: 30)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(event.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(event.start.formatted(.dateTime.weekday(.abbreviated).hour().minute().regional))
+                        Text(event.start.formatted(.dateTime.weekday(.abbreviated).hour().minute().inAppLanguage))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -319,10 +324,10 @@ struct WeekendWidget: View {
                 let day = calendar.date(byAdding: .day, value: offset, to: today) ?? today
                 let isWeekend = calendar.isDateInWeekend(day)
                 VStack(spacing: 4) {
-                    Text(day.formatted(.dateTime.weekday(.narrow)))
+                    Text(day.formatted(.dateTime.weekday(.narrow).inAppLanguage))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
-                    Text(day.formatted(.dateTime.day()))
+                    Text(day.formatted(.dateTime.day().inAppLanguage))
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .frame(width: 30, height: 30)

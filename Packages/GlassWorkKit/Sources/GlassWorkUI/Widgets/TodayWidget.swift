@@ -143,9 +143,19 @@ struct TodayWidget: View {
                     }
                 }
             }
-        } else {
+        } else if context.snapshot.hasCalendarAccess {
             Text(loc("No more events today")).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+        } else {
+            calendarAccessNote(size: detail ? 13 : 11)
         }
+    }
+
+    private func calendarAccessNote(size: CGFloat) -> some View {
+        Text(loc("Allow Calendar access in GlassWork."))
+            .font(.system(size: size))
+            .foregroundStyle(.secondary)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var dayBar: some View {
@@ -245,16 +255,20 @@ struct TodayWidget: View {
     private var agenda: some View {
         VStack(alignment: .leading, spacing: 9) {
             WidgetSection(title: loc("Today"))
-            if today.isEmpty {
-                Text(loc("No more events today")).font(.system(size: 12)).foregroundStyle(.secondary)
+            if !context.snapshot.hasCalendarAccess {
+                calendarAccessNote(size: 12)
+            } else {
+                if today.isEmpty {
+                    Text(loc("No more events today")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                ForEach(today.prefix(3)) { agendaRow($0, showsTime: true) }
+                Divider()
+                WidgetSection(title: loc("Tomorrow"))
+                if tomorrow.isEmpty {
+                    Text(loc("No events tomorrow")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                ForEach(tomorrow.prefix(3)) { agendaRow($0, showsTime: true) }
             }
-            ForEach(today.prefix(3)) { agendaRow($0, showsTime: true) }
-            Divider()
-            WidgetSection(title: loc("Tomorrow"))
-            if tomorrow.isEmpty {
-                Text(loc("No events tomorrow")).font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            ForEach(tomorrow.prefix(3)) { agendaRow($0, showsTime: true) }
             Spacer(minLength: 0)
         }
     }
