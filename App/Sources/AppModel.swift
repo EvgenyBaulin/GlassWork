@@ -183,7 +183,7 @@ final class AppModel {
         panels.toggle(module, from: button)
     }
 
-    /// Keep Awake, Stopwatch and Appearance act on the click itself.
+    /// Stopwatch and Appearance act on the click itself, Keep Awake on an Option-click.
     func performClickAction(_ module: ModuleID) {
         panels.closeTransient()
         let store = monitor.everyday
@@ -560,6 +560,10 @@ extension AppModel {
         panels.closeTransient()
         if module == .updates {
             mainWindow.show(.updates)
+        } else if module == .keepAwake {
+            // Its own page has the schedule and the apps, which the panel points to.
+            settingsNavigation.selection = .keepAwake
+            mainWindow.show(.settings)
         } else if let module, module.isDockOnly {
             showSettingsForDockOnly(module)
         } else if let module {

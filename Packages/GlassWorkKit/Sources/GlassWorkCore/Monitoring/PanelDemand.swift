@@ -32,7 +32,7 @@ public struct PanelDemand: Equatable, Sendable {
             demand.sensors = true
             demand.sensorDetail = .live
         case .counter, .breathe, .qrCode, .generator, .textTools, .shortcuts, .calculator, .emoji, .dictionary,
-             .timestamp, .mirror, .colours:
+             .timestamp, .mirror, .colours, .keepAwake:
             // Panels that show nothing from the monitor.
             break
         default:
