@@ -6,34 +6,45 @@ import SwiftUI
 /// menu, moves the item in the real menu bar, macOS items and other apps' items too.
 public struct HiddenBarListsView: View {
     @Bindable private var model: HiddenBarModel
+    @Binding private var isHidingOn: Bool
 
-    public init(model: HiddenBarModel) {
+    public init(model: HiddenBarModel, isHidingOn: Binding<Bool>) {
         self.model = model
+        _isHidingOn = isHidingOn
     }
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(loc("""
-                Drag items between lists, or right-click an item in the Hidden Bar. \
-                This covers macOS items and other apps too.
-                """))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                if !model.hasAccessibility || !model.hasScreenRecording {
-                    permissions
+                HidingSwitchCard(isOn: $isHidingOn)
+                // Off, there is nothing to list or to allow.
+                if isHidingOn {
+                    lists
                 }
-                HStack(alignment: .top, spacing: 10) {
-                    list(.visible, title: loc("Menu bar"))
-                    list(.hidden, title: loc("Hidden Bar"))
-                    list(.alwaysHidden, title: loc("Always hidden items"))
-                }
-                .disabled(!model.hasAccessibility)
-                footer
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+    }
+
+    @ViewBuilder
+    private var lists: some View {
+        Text(loc("""
+        Drag items between lists, or right-click an item in the Hidden Bar. \
+        This covers macOS items and other apps too.
+        """))
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        if !model.hasAccessibility || !model.hasScreenRecording {
+            permissions
+        }
+        HStack(alignment: .top, spacing: 10) {
+            list(.visible, title: loc("Menu bar"))
+            list(.hidden, title: loc("Hidden Bar"))
+            list(.alwaysHidden, title: loc("Always hidden items"))
+        }
+        .disabled(!model.hasAccessibility)
+        footer
     }
 
     // MARK: Lists

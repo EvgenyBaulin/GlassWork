@@ -78,7 +78,7 @@ enum SettingsPageSamples {
                     store: store, monitor: monitor, selection: .constant(.cpu), now: Coverage.now, openOptions: { _ in }
                 )
             case "hidden-bar":
-                HiddenBarListsView(model: HiddenBarModel())
+                HiddenBarListsView(model: HiddenBarModel(), isHidingOn: .constant(true))
             default:
                 MenuBarOptionsView(store: store, monitor: monitor, now: Coverage.now, openShortcuts: {})
             }

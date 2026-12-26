@@ -50,6 +50,9 @@ public final class MenuBarSearchState {
         }
     }
 
+    /// With hiding off no item is hidden: every item is searched and there is nothing to switch between.
+    public let isHidingOn: Bool
+
     public private(set) var phase: Phase
     public private(set) var selection: String?
     private var entries: [MenuBarEntry] = []
@@ -65,13 +68,15 @@ public final class MenuBarSearchState {
         phase: Phase = .loading,
         query: String = "",
         showsAll: Bool = false,
+        isHidingOn: Bool = true,
         icon: @escaping (MenuBarEntry) -> NSImage? = { _ in nil },
         onActivate: @escaping (MenuBarEntry) -> Void,
         onOpenSettings: @escaping () -> Void
     ) {
         self.phase = phase
         self.query = query
-        self.showsAll = showsAll
+        self.isHidingOn = isHidingOn
+        self.showsAll = showsAll || !isHidingOn
         self.icon = icon
         self.onActivate = onActivate
         self.onOpenSettings = onOpenSettings
@@ -205,10 +210,12 @@ public struct MenuBarSearchView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Spacer()
-            Toggle(loc("Show all"), isOn: $state.showsAll)
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .font(.system(size: 11))
+            if state.isHidingOn {
+                Toggle(loc("Show all"), isOn: $state.showsAll)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .font(.system(size: 11))
+            }
         }
         .padding(.top, 2)
     }

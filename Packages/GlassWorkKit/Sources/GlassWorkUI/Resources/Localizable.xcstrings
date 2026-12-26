@@ -6962,6 +6962,16 @@
         }
       }
     },
+    "Beta" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бета"
+          }
+        }
+      }
+    },
     "Birthdays" : {
       "localizations" : {
         "ru" : {
@@ -15415,6 +15425,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрывать отключённые аксессуары"
+          }
+        }
+      }
+    },
+    "Hide icons" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать значки"
+          }
+        }
+      }
+    },
+    "Hides icons left of the ‹ mark. Still in the works and may lag." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прячет значки левее метки ‹. Функция ещё дорабатывается и может подтормаживать."
           }
         }
       }

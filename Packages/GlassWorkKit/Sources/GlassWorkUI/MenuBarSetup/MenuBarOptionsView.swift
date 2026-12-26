@@ -44,44 +44,31 @@ public struct MenuBarOptionsView: View {
                     restore: nil,
                     toggleMark: toggleMark
                 )
+                HidingSwitchCard(isOn: hiding.isEnabled)
                 Text(loc("Opening the list")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
                 VStack(spacing: 0) {
-                    row(loc("Open with")) {
+                    needsHiding(row(loc("Open with")) {
                         SetupChip(title: hiding.wrappedValue.showsOnHover ? loc("Hover") : loc("Click")) {
                             Button(loc("Click")) { hiding.wrappedValue.showsOnHover = false }
                             Button(loc("Hover")) { hiding.wrappedValue.showsOnHover = true }
                         }
-                    }
-                    row(loc("Shortcut")) { shortcutChip(.hiddenBar) }
+                    })
+                    needsHiding(row(loc("Shortcut")) { shortcutChip(.hiddenBar) })
+                    // The search works without hiding, over every item of the menu bar.
                     row(loc("Find an item"), note: loc("Opens the list with search ready")) {
                         shortcutChip(.searchMenuBar)
                     }
-                    row(loc("Close after"), note: loc("The list stays while your pointer is on it")) {
+                    needsHiding(row(loc("Close after"), note: loc("The list stays while your pointer is on it")) {
                         closeAfter
-                    }
-                    row(loc("Count on the icon"), note: loc("How many items are hidden")) {
+                    })
+                    needsHiding(row(loc("Count on the icon"), note: loc("How many items are hidden")) {
                         SetupSwitch(isOn: hiding.showsHiddenCount)
-                    }
+                    })
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 3)
                 .setupCard()
-                Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
-                VStack(spacing: 0) {
-                    if hardware.hasBattery {
-                        row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
-                    }
-                    row(loc("VPN"), note: loc("When it connects")) { SetupSwitch(isOn: hiding.peeksOnVPN) }
-                    row(loc("Calendar"), note: loc("10 minutes before an event")) {
-                        SetupSwitch(isOn: hiding.peeksBeforeEvents)
-                    }
-                    row(loc("Any item"), note: loc("For 5 seconds when its status changes")) {
-                        SetupSwitch(isOn: hiding.peeksOnItemChange)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 3)
-                .setupCard()
+                needsHiding(peeks)
                 Button(action: openMore) {
                     Text(loc("Hiding and list settings…"))
                         .font(.system(size: 12, weight: .medium))
@@ -90,6 +77,33 @@ public struct MenuBarOptionsView: View {
                 .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+
+    /// What has no effect while hiding is off is greyed out.
+    private func needsHiding(_ content: some View) -> some View {
+        let isOn = store.settings.hiding.isEnabled
+        return content.disabled(!isOn).opacity(isOn ? 1 : 0.45)
+    }
+
+    private var peeks: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(loc("Show an item for a moment")).font(.system(size: 14, weight: .semibold)).padding(.leading, 14)
+            VStack(spacing: 0) {
+                if hardware.hasBattery {
+                    row(loc("Battery"), note: loc("When unplugged")) { SetupSwitch(isOn: hiding.peeksOnBattery) }
+                }
+                row(loc("VPN"), note: loc("When it connects")) { SetupSwitch(isOn: hiding.peeksOnVPN) }
+                row(loc("Calendar"), note: loc("10 minutes before an event")) {
+                    SetupSwitch(isOn: hiding.peeksBeforeEvents)
+                }
+                row(loc("Any item"), note: loc("For 5 seconds when its status changes")) {
+                    SetupSwitch(isOn: hiding.peeksOnItemChange)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 3)
+            .setupCard()
         }
     }
 

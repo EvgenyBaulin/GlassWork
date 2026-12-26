@@ -208,8 +208,9 @@ struct HiddenBarItemsTests {
         #expect(machine.nextDeadline == nil)
     }
 
-    @Test func newInstallsHideByDefaultAndOlderSettingsKeepHidingOff() throws {
-        #expect(HidingSettings().isEnabled)
+    @Test func hidingIsOffForNewInstallsAndOlderSettingsWithoutTheKey() throws {
+        #expect(!HidingSettings().isEnabled)
+        #expect(!AppSettings().hiding.isEnabled)
         let old = try JSONDecoder().decode(HidingSettings.self, from: Data(#"{"autoHideSeconds": 5}"#.utf8))
         #expect(!old.isEnabled)
     }
