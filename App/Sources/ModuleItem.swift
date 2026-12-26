@@ -176,7 +176,8 @@ final class ModuleItem: NSObject {
             }
             return
         }
-        if module.isClickAction {
+        // Option-click turns Keep Awake on or off without opening its panel.
+        if module.isClickAction || module == .keepAwake && NSEvent.modifierFlags.contains(.option) {
             model.performClickAction(module)
             refresh()
         } else if module == .overview, options.choice(ItemOption.overviewClick, default: OverviewClick.panel) == .hub {

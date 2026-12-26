@@ -11,6 +11,9 @@ public final class EverydayStore {
     public internal(set) var isKeepingAwake = false
     /// When Keep Awake stops by itself. Nil keeps it on until it is turned off.
     public private(set) var keepAwakeEnds: Date?
+    /// The length the user picked, in minutes; zero is until it is turned off. Nil while it is off, on by itself,
+    /// or running on a time no button stands for (extended, or restored after a restart).
+    public private(set) var keepAwakeLength: Int?
     /// Keeps the Mac running with the screen off. Applies from the next time Keep Awake is turned on.
     @ObservationIgnored public var letsDisplaySleep = false
     /// Applies from the next time Keep Awake is turned on, except for the battery and the triggers, which apply at
@@ -59,6 +62,7 @@ public final class EverydayStore {
             let remaining = state.keepAwakeEnds?.timeIntervalSince(date) ?? 0
             isManualKeepAwake = startAssertion(seconds: remaining)
             keepAwakeEnds = isManualKeepAwake ? state.keepAwakeEnds : nil
+            keepAwakeLength = isManualKeepAwake && state.keepAwakeEnds == nil ? 0 : nil
         }
         evaluateKeepAwake()
         onSessionChange?()
@@ -157,6 +161,7 @@ public final class EverydayStore {
         )
         if status == kIOReturnSuccess {
             keepAwakeEnds = extended
+            keepAwakeLength = nil
             onSessionChange?()
         }
     }
@@ -164,6 +169,7 @@ public final class EverydayStore {
     private func startManualKeepAwake(minutes: Int, at date: Date) {
         isManualKeepAwake = startAssertion(seconds: TimeInterval(minutes) * 60)
         keepAwakeEnds = isManualKeepAwake && minutes > 0 ? date.addingTimeInterval(TimeInterval(minutes) * 60) : nil
+        keepAwakeLength = isManualKeepAwake ? minutes : nil
         keepAwakeReason = nil
         onSessionChange?()
     }
@@ -175,6 +181,7 @@ public final class EverydayStore {
         isKeepingAwake = false
         isManualKeepAwake = false
         keepAwakeEnds = nil
+        keepAwakeLength = nil
         keepAwakeReason = nil
         onSessionChange?()
     }
