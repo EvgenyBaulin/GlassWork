@@ -25,6 +25,16 @@ struct KeepAwakeOptionsTests {
         #expect(options[ItemOption.letsDisplaySleep] == nil)
     }
 
+    @Test(arguments: KeepAwakeTrigger.allCases)
+    func aTriggerSwitchWritesOnlyItsOwnOption(trigger: KeepAwakeTrigger) {
+        var options = ["presets": "15"]
+        options.setTrigger(trigger, isOn: true)
+        #expect(options == ["presets": "15", trigger.optionKey: "true"])
+        #expect(KeepAwakeTriggers(options: options).enabled == [trigger])
+        options.setTrigger(trigger, isOn: false)
+        #expect(options == ["presets": "15"])
+    }
+
     @Test func theDefaultsAreAmongTheChoices() {
         let rule = KeepAwakeRule()
         #expect(rule.durationChoices.contains(rule.minutes))

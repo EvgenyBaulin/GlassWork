@@ -9,6 +9,11 @@ public extension [String: String] {
     mutating func setFlag(_ key: String, to value: Bool, default fallback: Bool) {
         setOption(key, to: String(value), default: String(fallback))
     }
+
+    /// Every trigger is off until switched on.
+    mutating func setTrigger(_ trigger: KeepAwakeTrigger, isOn: Bool) {
+        setFlag(trigger.optionKey, to: isOn, default: false)
+    }
 }
 
 public extension KeepAwakeRule {
