@@ -40,6 +40,11 @@ public enum AppLocalization {
         return settings.locale()
     }
 
+    /// `locale` for figures: see `RegionalFormat.numberLocale(for:base:)`.
+    public static var numberLocale: Locale {
+        RegionalFormat.numberLocale(for: locale)
+    }
+
     /// The catalog's languages, without `Base`.
     static let available = Bundle.module.localizations.filter { $0 != "Base" }
 

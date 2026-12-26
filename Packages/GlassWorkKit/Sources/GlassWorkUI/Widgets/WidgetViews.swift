@@ -157,6 +157,7 @@ public struct WidgetFace: View {
         // What the system offers decides the layout. It is read once and handed down as the difference from the
         // design size (see `WidgetSlack`).
         face.measuringSlack(for: size)
+            .keepsTooltipsInside()
     }
 
     private var face: some View {
@@ -339,7 +340,9 @@ struct TopProcessRows: View {
     }
 
     private func text(_ process: ProcessUsage) -> String {
-        ranking == .cpu ? String(format: "%.1f%%", process.cpu) : LocalizedFormat.bytes(Double(process.memory))
+        ranking == .cpu
+            ? Format.percent(process.cpu / 100, style: .precise)
+            : LocalizedFormat.bytes(Double(process.memory))
     }
 }
 

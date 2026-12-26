@@ -77,6 +77,7 @@ struct ColourFormatTests {
     }
 }
 
+@MainActor
 struct BitRateFormatTests {
     @Test func compactBits() {
         #expect(Format.bitRate(1_000_000) == "8Mb/s")

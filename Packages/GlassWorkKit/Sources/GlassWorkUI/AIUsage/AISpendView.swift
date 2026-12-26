@@ -9,7 +9,7 @@ enum AISpendText {
     }
 
     static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0 ... 1)))
+        value.formatted(.number.precision(.fractionLength(0 ... 1)).locale(AppLocalization.numberLocale))
     }
 
     static func today(_ spend: AISpend) -> String {

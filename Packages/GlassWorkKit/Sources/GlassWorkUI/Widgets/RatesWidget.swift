@@ -143,7 +143,7 @@ struct RatesWidget: View {
             series: [series(quote)],
             domain: ItemContent.padded(settings.history(of: quote).map(\.value)),
             height: height,
-            tooltipDate: .dateTime.day().month(),
+            tooltipDate: .dateTime.day().month().inAppLanguage,
             initialHover: chartHover
         )
     }

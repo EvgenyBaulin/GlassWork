@@ -75,6 +75,23 @@ struct HoverReadoutTests {
         #expect(TooltipPlacement.top(cursorY: 90, height: 30, container: 100) == 46)
     }
 
+    @Test func theTooltipStaysInsideTheWidget() {
+        // A dot near the right edge: centered on the dot the tooltip would run past the widget.
+        let bounds = CGRect(x: -130, y: -40, width: 138, height: 138)
+        let dot = TooltipPlacement.origin(
+            cursor: CGPoint(x: 4, y: 4), tip: CGSize(width: 120, height: 30),
+            container: CGSize(width: 8, height: 8), bounds: bounds
+        )
+        #expect(dot.x == bounds.maxX - 120)
+        #expect(dot.y == -40)
+        // A bar with rows under it: above, where it covers none of them.
+        let bar = TooltipPlacement.origin(
+            cursor: CGPoint(x: 100, y: 4), tip: CGSize(width: 150, height: 40),
+            container: CGSize(width: 332, height: 8), bounds: CGRect(x: 0, y: -170, width: 332, height: 350)
+        )
+        #expect(bar.y == -50)
+    }
+
     @Test func reduceMotionDropsTheHoverAnimation() {
         #expect(HoverMotion.animation(reduceMotion: true) == nil)
         #expect(HoverMotion.animation(reduceMotion: false) != nil)
