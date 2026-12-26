@@ -19,8 +19,10 @@ enum PanelCoverage: Equatable {
     // swiftlint:disable:next function_body_length
     static func of(_ module: ModuleID) -> PanelCoverage {
         switch module {
-        case .keepAwake, .stopwatch, .appearance:
+        case .stopwatch, .appearance:
             .clickAction
+        case .keepAwake:
+            .elsewhere(["KeepAwakePanelSnapshotTests/panel.keepawake-panel-off-en"])
         case .overview, .cpu, .memory, .disk, .network, .battery, .gpu, .sensors, .fans, .aiUsage, .git, .devServers,
              .docker, .ping, .vpn, .wifi, .timers, .nowPlaying, .notes, .todos, .colours, .deviceBatteries,
              .clipboard, .weather, .rates, .shelf:
