@@ -72,9 +72,9 @@ public struct IslandGeometry: Sendable, Equatable {
         )
     }
 
-    /// `minimumRight` is what the right wing needs for its icon and a short value. It gets that much even where
-    /// a status item sits closer to the notch: the island covers the item for a while instead of losing its own.
     // Keep the collision inputs together so both wings use the same menu bar bounds.
+    // `minimumRight` is what the right wing needs for its icon and a short value. It gets that much even where
+    // a status item sits closer to the notch: the island covers the item for a while instead of losing its own.
     // swiftlint:disable:next function_parameter_count
     public static func wings(
         appMenuMaxX: CGFloat, statusItemsMinX: CGFloat, notch: CGRect,

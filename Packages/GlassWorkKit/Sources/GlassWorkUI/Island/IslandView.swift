@@ -163,43 +163,23 @@ public struct IslandView: View {
         let left = wings.left.map { presentation($0, now: now) }
         let right = wings.right.map { presentation($0, now: now) }
         let layout = compactWings(now: now)
-        let leftWidth = layout.left
-        let rightWidth = layout.right
         return HStack(spacing: 0) {
             if let left {
                 compactLeading(left, iconOnly: layout.isLeftIconOnly, isAlone: right == nil)
-                    .frame(width: leftWidth, alignment: .leading).clipped()
+                    .frame(width: layout.left, alignment: .leading).clipped()
             }
             Color.clear.frame(width: geometry.notch.width)
             if let item = right ?? left {
-                HStack(spacing: 6) {
-                    Spacer(minLength: 0)
-                    if right != nil {
-                        Image(systemName: item.symbol).foregroundStyle(item.tint)
-                    }
-                    if store.showsCompactLabels, layout.movesLabelRight, let left {
-                        let moved = left.compactLeadingText(isAlone: right == nil).text
-                        if !moved.isEmpty {
-                            Text(moved).lineLimit(1)
+                let moved = store.showsCompactLabels && layout.movesLabelRight
+                    ? left?.compactLeadingText(isAlone: right == nil).text : nil
+                compactTrailing(item, showsIcon: right != nil, moved: moved)
+                    .frame(width: layout.right, height: geometry.notch.height, alignment: .leading)
+                    .clipped()
+                    .overlay(alignment: .bottom) {
+                        if wings.hasMore {
+                            Circle().fill(.white.opacity(0.6)).frame(width: 4, height: 4).offset(y: -2)
                         }
                     }
-                    Text(item.compactValue)
-                        .font(.system(
-                            size: 13,
-                            weight: .medium,
-                            design: item.design(ofValue: item.compactValue)
-                        ))
-                        .foregroundStyle(item.tint).lineLimit(1)
-                        .layoutPriority(1)
-                }
-                .padding(.trailing, 15)
-                .frame(width: rightWidth, height: geometry.notch.height, alignment: .leading)
-                .clipped()
-                .overlay(alignment: .bottom) {
-                    if wings.hasMore {
-                        Circle().fill(.white.opacity(0.6)).frame(width: 4, height: 4).offset(y: -2)
-                    }
-                }
             }
         }
         .font(.system(size: 13))
@@ -214,6 +194,24 @@ public struct IslandView: View {
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { store.lifecycle.clicked() }
+    }
+
+    /// `moved` is the left wing's text when the menus leave it no room.
+    private func compactTrailing(_ item: IslandPresentation, showsIcon: Bool, moved: String?) -> some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            if showsIcon {
+                Image(systemName: item.symbol).foregroundStyle(item.tint)
+            }
+            if let moved, !moved.isEmpty {
+                Text(moved).lineLimit(1)
+            }
+            Text(item.compactValue)
+                .font(.system(size: 13, weight: .medium, design: item.design(ofValue: item.compactValue)))
+                .foregroundStyle(item.tint).lineLimit(1)
+                .layoutPriority(1)
+        }
+        .padding(.trailing, 15)
     }
 
     private func compactLeading(_ item: IslandPresentation, iconOnly: Bool, isAlone: Bool) -> some View {
