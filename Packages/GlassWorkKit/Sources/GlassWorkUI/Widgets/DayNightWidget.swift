@@ -227,7 +227,7 @@ struct DayAndNightWidget: View {
         return VStack(spacing: 7) {
             ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                 HStack(spacing: 10) {
-                    Text(index == 0 ? loc("Today") : day.date.formatted(.dateTime.weekday(.abbreviated)))
+                    Text(index == 0 ? loc("Today") : day.date.formatted(.dateTime.weekday(.abbreviated).inAppLanguage))
                         .font(.system(size: 12))
                         .frame(width: 58, alignment: .leading)
                         .lineLimit(1)
@@ -236,7 +236,9 @@ struct DayAndNightWidget: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
-                        .frame(width: 58, alignment: .trailing)
+                        // Wide enough for `8 ч 59 мин`.
+                        .lineLimit(1)
+                        .frame(width: 70, alignment: .trailing)
                 }
             }
         }
@@ -255,7 +257,7 @@ struct DayAndNightWidget: View {
             InteractiveChart(
                 series: [.daylight(days)],
                 height: 108,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted)
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage
             )
             HStack(spacing: 8) {
                 plate(loc("Sunrise"), sunTimeText(sun.sunrise))
@@ -276,6 +278,7 @@ struct DayAndNightWidget: View {
     private func plate(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title.uppercased()).font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(value).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -301,7 +304,8 @@ struct DayAndNightWidget: View {
     private func solstice(_ symbol: String, _ title: String, _ day: DaylightDay) -> some View {
         HStack(spacing: 7) {
             Image(systemName: symbol).foregroundStyle(Palette.orange).widgetAccentable()
-            Text(verbatim: "\(title) · \(day.date.formatted(.dateTime.day().month(.abbreviated)))").lineLimit(1)
+            Text(verbatim: "\(title) · \(day.date.formatted(.dateTime.day().month(.abbreviated).inAppLanguage))")
+                .lineLimit(1)
             Spacer(minLength: 4)
             Text(CompactDuration.localized(day.seconds)).foregroundStyle(.secondary).monospacedDigit()
         }

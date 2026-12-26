@@ -47,7 +47,7 @@ enum DotReadout {
     /// Date with weekday, then how far away it is.
     static func dayRow(_ date: Date, now: Date, tint: Color, calendar: Calendar = .current) -> HoverRow {
         HoverRow(
-            title: date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()),
+            title: date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().inAppLanguage),
             value: RelativeDay(of: date, now: now, calendar: calendar).text,
             color: tint
         )
@@ -72,7 +72,7 @@ enum DotReadout {
         tint: Color
     ) -> [HoverRow] {
         let slice = slice(index: index, count: count, range: range)
-        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).day().inAppLanguage
         // The range's end is the start of the next period, so its last day is the second before.
         let last = range.end.addingTimeInterval(-1)
         return [

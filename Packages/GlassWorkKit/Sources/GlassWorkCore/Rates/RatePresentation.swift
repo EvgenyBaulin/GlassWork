@@ -24,7 +24,7 @@ public extension RatesSettings {
         return quote.history.filter { $0.date >= end.addingTimeInterval(-seconds) }
     }
 
-    func changeText(_ quote: RateQuote, compact: Bool = true, locale: Locale = .current) -> String? {
+    func changeText(_ quote: RateQuote, compact: Bool = true, locale: Locale = RegionalFormat.numberLocale) -> String? {
         let amount = Format.exchangeRateChange(
             quote.change,
             of: quote.value,

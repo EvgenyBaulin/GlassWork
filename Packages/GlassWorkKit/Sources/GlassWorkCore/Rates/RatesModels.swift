@@ -295,7 +295,11 @@ public struct RatesSnapshot: Codable, Sendable, Equatable {
 
 public extension Format {
     /// Big numbers lose their decimals, small ones keep four: 68,420 · 81.42 · 1.1558.
-    static func exchangeRate(_ value: Double, digits: Int? = nil, locale: Locale = .current) -> String {
+    static func exchangeRate(
+        _ value: Double,
+        digits: Int? = nil,
+        locale: Locale = RegionalFormat.numberLocale
+    ) -> String {
         value.formatted(.number.precision(.fractionLength(digits ?? rateDigits(value))).locale(locale))
     }
 
@@ -304,12 +308,12 @@ public extension Format {
         _ change: Double,
         of value: Double,
         digits: Int? = nil,
-        locale: Locale = .current
+        locale: Locale = RegionalFormat.numberLocale
     ) -> String {
         abs(change).formatted(.number.precision(.fractionLength(digits ?? rateDigits(value))).locale(locale))
     }
 
-    static func signedPercent(_ share: Double, locale: Locale = .current) -> String {
+    static func signedPercent(_ share: Double, locale: Locale = RegionalFormat.numberLocale) -> String {
         let text = abs(share * 100).formatted(.number.precision(.fractionLength(1)).locale(locale))
         return "\(share < 0 ? "−" : "+")\(text)%"
     }

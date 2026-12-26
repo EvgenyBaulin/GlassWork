@@ -204,7 +204,7 @@ struct PomodoroWidget: View {
                 ) { "\(Int($0))" }],
                 domain: 0 ... max(Double(recent.map(\.count).max() ?? 0), 4),
                 height: height,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                 style: .bars(unit: .day, width: 18)
             )
         }
@@ -343,7 +343,7 @@ struct FocusTimeWidget: View {
                     values: stats.week.map { ($0.date, $0.seconds) }
                 ) { CompactDuration.localized($0) }],
                 height: 80,
-                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted),
+                tooltipDate: Date.FormatStyle(date: .abbreviated, time: .omitted).inAppLanguage,
                 style: .bars(unit: .day, width: 18)
             )
         }
