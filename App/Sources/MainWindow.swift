@@ -154,7 +154,7 @@ private struct MainWindowContent: View {
             )
         case .windowTiles: WindowTilesPage(store: model.store, shortcuts: model.shortcuts)
         case .networkProtection: NetworkProtectionPage(controller: model.monitor.netGuard, legacy: model.legacyFilter)
-        case .overview: OverviewSection(monitor: model.monitor)
+        case .overview: OverviewSection(monitor: model.monitor, settings: model.store)
         case .menuBar, .settings:
             SettingsRoot(
                 section: route.section,

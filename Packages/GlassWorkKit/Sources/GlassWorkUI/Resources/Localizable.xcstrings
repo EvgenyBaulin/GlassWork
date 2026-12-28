@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "30 min" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "30 min"}}, "ru": {"stringUnit": {"state": "translated", "value": "30 мин"}}}},
+    "12 h" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "12 h"}}, "ru": {"stringUnit": {"state": "translated", "value": "12 ч"}}}},
+    "Period" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Period"}}, "ru": {"stringUnit": {"state": "translated", "value": "Период"}}}},
+    "Over %@ — since GlassWork opened" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Over %@ — since GlassWork opened"}}, "ru": {"stringUnit": {"state": "translated", "value": "За %@ — столько GlassWork открыт"}}}},
     "Protection is off" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита выключена" } } } },
     "Protection is on" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита включена" } } } },
     "Protection is paused until %@" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Защита на паузе до %@" } } } },

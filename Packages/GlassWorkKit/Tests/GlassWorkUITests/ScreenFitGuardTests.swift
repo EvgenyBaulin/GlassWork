@@ -157,7 +157,7 @@ struct ScreenFitGuardTests {
         let store = SettingsStore(file: SettingsFile(url: folder.appending(path: "settings.json")))
         let monitor = SystemMonitor()
         return [
-            ("overview", AnyView(OverviewSection(monitor: monitor))),
+            ("overview", AnyView(OverviewSection(monitor: monitor, settings: store))),
             ("apps", AnyView(AppsSection(monitor: monitor) { _ in })),
             ("clipboard", AnyView(ClipboardSection(store: monitor.clipboard))),
             ("widgets", AnyView(WidgetsSetupSection(store: store, snapshot: { WidgetSnapshot(date: .now) }, options: {

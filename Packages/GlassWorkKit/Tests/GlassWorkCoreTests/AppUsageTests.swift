@@ -396,6 +396,28 @@ struct AppUsageReaderTests {
     }
 
     @Test
+    func exitedAndReusedProcessesDoNotCarryOldCPUIntoHistory() async throws {
+        let table = FakeTable()
+        let reader = AppUsageReader(table: table)
+        var history = AppLoadHistory()
+        table.counters = [ProcessCounters(pid: 200, start: 1, cpuNanoseconds: seconds(500), memory: 10)]
+        let baseline = await reader.read([slack], at: start)
+        history.record(baseline.apps, seconds: baseline.seconds, at: start)
+        table.counters = []
+        let exitedAt = start.addingTimeInterval(60)
+        let exited = await reader.read([slack], at: exitedAt)
+        history.record(exited.apps, seconds: exited.seconds, at: exitedAt)
+        table.counters = [ProcessCounters(pid: 200, start: 2, cpuNanoseconds: seconds(3), memory: 10)]
+        let reusedAt = start.addingTimeInterval(120)
+        let reused = await reader.read([slack], at: reusedAt)
+        history.record(reused.apps, seconds: reused.seconds, at: reusedAt)
+        let minute = try #require(history.result(over: .minute, at: reusedAt).apps.first).cpu
+        let day = try #require(history.result(over: .day, at: reusedAt).apps.first).cpu
+        #expect(abs(minute - 5) < 0.001)
+        #expect(abs(day - 2.5) < 0.001)
+    }
+
+    @Test
     func aNewAppClaimsProcessesAlreadySeen() async {
         let table = FakeTable()
         let reader = AppUsageReader(table: table)
@@ -413,9 +435,12 @@ struct AppUsageReaderTests {
 private extension AppUsageReader {
     /// The reads run back to back on the actor's current thread, so its CPU time is their cost and nothing else's.
     func costOfReads(_ reads: Int, of apps: [RunningAppInfo], from start: Date) -> Duration {
-        threadCPUTime {
+        var history = AppLoadHistory()
+        return threadCPUTime {
             for index in 1 ... reads {
-                _ = read(apps, at: start.addingTimeInterval(Double(index) * 60))
+                let date = start.addingTimeInterval(Double(index) * 60)
+                let reading = read(apps, at: date)
+                history.record(reading.apps, seconds: reading.seconds, at: date)
             }
         }
     }
@@ -442,7 +467,9 @@ struct AppUsageCostTests {
         let cost = await reader.costOfReads(reads, of: [thisTest], from: start)
         let perRead = cost / .seconds(1) / Double(reads)
         let share = perRead / AppUsageStore.backgroundInterval * 100
-        print("App usage read: \(perRead * 1000) ms of CPU, \(share)% of a core in the background")
+        print(
+            "App usage read including Overview history: \(perRead * 1000) ms of CPU, \(share)% of a core in the background"
+        )
         #expect(perRead > 0)
         #expect(perRead < 0.05)
     }

@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-26
+## [1.0.0] - 2026-12-29
 
 ### Added
 
@@ -28,6 +28,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A Show in Dock switch: GlassWork keeps running from the menu bar without its Dock icon.
 - A Keep Awake panel in the menu bar: a switch, quick and custom lengths (or until a time), and turning on by itself while charging, while AI agents work, during builds, downloads, chosen apps or a schedule.
 - Drag a window by its title bar to the island and drop it on a layout to place it; a Windows section on the Island settings page.
+- Overview lists every app that is using the processor, busiest first, with a period picker from 1 minute to 24 hours.
 - Network protection and update settings in detail: allowed countries, sites and lists, pausing, and update sources.
 - A first-run guide, a Permissions page in plain words and honest loading and empty states everywhere.
 - Updates from GitHub releases inside the app, checked daily and installed when you agree.

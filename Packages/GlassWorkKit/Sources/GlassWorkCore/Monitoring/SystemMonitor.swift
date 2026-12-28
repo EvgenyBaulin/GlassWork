@@ -272,6 +272,7 @@ public final class SystemMonitor {
         loop = nil
         powerWatcher = nil
         volumeWatcher = nil
+        apps.pause()
         nowPlaying.stop()
         keepAwakeWatcher.setPaused(true)
         wakeWhenStoresNeedTicks()
