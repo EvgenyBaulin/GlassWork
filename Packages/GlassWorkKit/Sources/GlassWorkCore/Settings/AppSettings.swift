@@ -174,6 +174,7 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var shortcuts = ShortcutSettings()
     public var regional = RegionalSettings()
     public var detachedPanels = DetachedPanelMemory()
+    public var overviewLoadPeriod = AppLoadPeriod.minute
 
     public init(modules: [ModuleSettings] = AppSettings.defaultModules) {
         self.modules = modules
@@ -225,7 +226,7 @@ extension AppSettings {
     private enum CodingKeys: String, CodingKey {
         case version, modules, numberStyle, hiding, alerts, widgets, dock, weather, rates, clipboard, welcomeCompleted
         case fans, windowTiles, personalWidgets, hub, keepsDiagnosticLog, showsInDock, shortcuts, island, regional
-        case detachedPanels, charging, sessionRestore, updates
+        case detachedPanels, charging, sessionRestore, updates, overviewLoadPeriod
     }
 
     /// Missing keys fall back to defaults so hand-edited files keep working.
@@ -262,6 +263,7 @@ extension AppSettings {
         detachedPanels = (try? container.decodeIfPresent(DetachedPanelMemory.self, forKey: .detachedPanels))
             ?? DetachedPanelMemory()
         sessionRestore = (try? container.decode(SessionRestoreBehavior.self, forKey: .sessionRestore)) ?? .withUndo
+        overviewLoadPeriod = (try? container.decode(AppLoadPeriod.self, forKey: .overviewLoadPeriod)) ?? .minute
         normalize()
     }
 

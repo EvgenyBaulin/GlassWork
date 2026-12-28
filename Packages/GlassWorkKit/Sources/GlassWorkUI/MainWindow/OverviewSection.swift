@@ -22,11 +22,12 @@ struct OverviewReadings {
     var uploadPoints: Points = []
     var temperaturePoints: Points = []
     var apps: [AppUsage] = []
+    var loadCoveredSeconds: Double?
 }
 
 extension OverviewReadings {
     @MainActor
-    init(monitor: SystemMonitor) {
+    init(monitor: SystemMonitor, period: AppLoadPeriod = .minute) {
         cpu = monitor.cpu?.total
         memoryUsed = monitor.memory.map { Double($0.used) }
         memoryTotal = monitor.memory.map { Double($0.total) }
@@ -42,7 +43,9 @@ extension OverviewReadings {
         downloadPoints = monitor.points(.download, in: .minute)
         uploadPoints = monitor.points(.upload, in: .minute)
         temperaturePoints = monitor.points(.temperature, in: .minute)
-        apps = monitor.apps.apps
+        let load = monitor.apps.loadHistory.result(over: period, at: Date())
+        apps = load.apps
+        loadCoveredSeconds = load.coveredSeconds
     }
 
     /// What stands in a card until the first reading arrives.
@@ -80,22 +83,29 @@ extension OverviewReadings {
 /// The first section of the main window: how the Mac is doing now and over the last minute.
 public struct OverviewSection: View {
     private let monitor: SystemMonitor
+    private let settings: SettingsStore
 
-    public init(monitor: SystemMonitor) {
+    public init(monitor: SystemMonitor, settings: SettingsStore) {
         self.monitor = monitor
+        self.settings = settings
     }
 
     public var body: some View {
-        OverviewPage(readings: OverviewReadings(monitor: monitor))
+        OverviewPage(
+            readings: OverviewReadings(monitor: monitor, period: settings.settings.overviewLoadPeriod),
+            loadPeriod: Binding(
+                get: { settings.settings.overviewLoadPeriod },
+                set: { value in settings.update(undoable: false) { $0.overviewLoadPeriod = value } }
+            )
+        )
     }
 }
 
 /// `chartHover` starts the charts as if the cursor were on them, for tests of the hover state.
 struct OverviewPage: View {
-    private static let topAppsLimit = 5
-
     let readings: OverviewReadings
     var chartHover: Date?
+    var loadPeriod: Binding<AppLoadPeriod> = .constant(.minute)
 
     var body: some View {
         MainSectionPage(
@@ -211,12 +221,9 @@ struct OverviewPage: View {
     }
 
     private var topApps: some View {
-        OverviewCard(title: loc("Using the most")) {
-            if readings.apps.isEmpty {
-                Text(loc("Reading what apps use…")).font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            TopApps(apps: readings.apps, sort: .cpu, limit: Self.topAppsLimit)
-        }
+        OverviewLoadCard(
+            apps: readings.apps, coveredSeconds: readings.loadCoveredSeconds, period: loadPeriod
+        )
     }
 }
 

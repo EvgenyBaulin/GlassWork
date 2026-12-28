@@ -9,6 +9,9 @@ import Observation
 public final class AppUsageStore {
     public private(set) var apps: [AppUsage] = []
     public private(set) var history = AppUsageHistory()
+    public private(set) var loadHistory = AppLoadHistory()
+    @ObservationIgnored private var needsBaseline = false
+    @ObservationIgnored private var readGeneration: UInt64 = 0
 
     /// The apps to report on. The list changes only when an app starts or quits, so the app keeps it here instead
     /// of asking the workspace on every read.
@@ -71,14 +74,18 @@ public final class AppUsageStore {
         isReading = true
         lastRead = date
         let running = running
+        let generation = readGeneration
         Task {
             let reading = await reader.read(running, at: date)
             isReading = false
+            guard generation == readGeneration else { return }
             apply(reading, at: date)
         }
     }
 
     func apply(_ reading: AppUsageReading, at date: Date) {
+        loadHistory.record(reading.apps, seconds: needsBaseline ? nil : reading.seconds, at: date)
+        needsBaseline = false
         hasCPU = reading.hasCPU
         // An app that quit during the read stays gone.
         let pids = Set(running.map(\.pid))
@@ -119,6 +126,11 @@ public final class AppUsageStore {
 
     public func averaged(over window: TopAppsAverage, at date: Date) -> [AppUsage] {
         averages.averaged(apps, over: window, at: date)
+    }
+
+    public func pause() {
+        readGeneration &+= 1
+        needsBaseline = true
     }
 
     /// Oldest first, thinned to what a chart can use.

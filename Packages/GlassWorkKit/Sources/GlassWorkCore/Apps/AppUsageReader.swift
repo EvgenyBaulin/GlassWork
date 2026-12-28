@@ -96,10 +96,12 @@ public struct AppUsageReading: Sendable, Equatable {
     public var apps: [AppUsage]
     /// False on the first read and after a long gap, when CPU could not be worked out.
     public var hasCPU: Bool
+    public var seconds: TimeInterval?
 
-    public init(apps: [AppUsage], hasCPU: Bool) {
+    public init(apps: [AppUsage], hasCPU: Bool, seconds: TimeInterval? = nil) {
         self.apps = apps
         self.hasCPU = hasCPU
+        self.seconds = seconds
     }
 }
 
@@ -133,7 +135,7 @@ public actor AppUsageReader {
         )
         previous = Dictionary(counters.map { ($0.pid, $0) }, uniquingKeysWith: { _, last in last })
         previousDate = date
-        return AppUsageReading(apps: usage, hasCPU: seconds != nil)
+        return AppUsageReading(apps: usage, hasCPU: seconds != nil, seconds: seconds)
     }
 
     /// Only processes that are new since the last read are looked at, unless the apps themselves changed.
