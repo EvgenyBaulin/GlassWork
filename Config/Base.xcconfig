@@ -3,7 +3,7 @@
 MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 // The public key from Sparkle's generate_keys; safe to commit. Local.xcconfig or a CI build setting overrides it.
-GW_SPARKLE_PUBLIC_KEY =
+GW_SPARKLE_PUBLIC_KEY = iZ+2n7KdcjNuMx0MFJMnP5DomunO5uR1o31Ri3JfwT4=
 BUNDLE_ID_PREFIX = io.github.evgenybaulin
 APP_GROUP_ID = $(TeamIdentifierPrefix)$(BUNDLE_ID_PREFIX).glasswork
 
