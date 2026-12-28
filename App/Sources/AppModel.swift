@@ -344,7 +344,8 @@ final class AppModel {
         if !(everything || isSettingsOpen) {
             demand.paces = SampleKind.menuBarPaces(for: Set(modes)).filter { kind, _ in !base.wants(kind) }
         }
-        demand.developerLive = everything || visibleSection != nil
+        // Menu Bar previews show developer readings; Overview only uses system metrics.
+        demand.developerLive = everything || visibleSection == .menuBar
         demand.developer = store.settings.developerDemand(panelOpen: everything)
             .union(placed.compactMap(\.developerModule))
             .union(store.settings.hiding.isEnabled && store.settings.hiding.peeksOnVPN ? [.vpn] : [])

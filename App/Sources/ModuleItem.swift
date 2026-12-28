@@ -14,6 +14,8 @@ final class ModuleItem: NSObject {
     private var options: [String: String]
     private let renderer: MenuBarItemRenderer
     private var width: CGFloat = 0
+    private var appliedImageData: Data?
+    private var appliedImageIsTemplate = false
     private var visibility: NSKeyValueObservation?
     /// When the mouse went down on the Stopwatch item.
     private var pressedAt: Date?
@@ -92,10 +94,20 @@ final class ModuleItem: NSObject {
         renderer.appearance = item.button?.effectiveAppearance
         let size = CGSize(width: width, height: NSStatusBar.system.thickness)
         if let image = renderer.image(size: size) {
-            item.button?.image = image
+            applyImage(image)
         }
         updateTooltip()
         updateAccessibility()
+    }
+
+    /// The renderer filters unchanged inputs first. Different inputs can still produce identical pixels
+    /// (rounded figures and tiny graph changes); do not ask AppKit to snapshot those again.
+    private func applyImage(_ image: NSImage) {
+        let data = image.tiffRepresentation
+        if let data, data == appliedImageData, image.isTemplate == appliedImageIsTemplate { return }
+        appliedImageData = data
+        appliedImageIsTemplate = image.isTemplate
+        item.button?.image = image
     }
 
     private func updateTooltip(force: Bool = false) {
@@ -131,7 +143,7 @@ final class ModuleItem: NSObject {
         renderer.appearance = item.button?.effectiveAppearance
         renderer.options = options
         let size = CGSize(width: width, height: NSStatusBar.system.thickness)
-        item.button?.image = renderer.image(size: size, force: true)
+        if let image = renderer.image(size: size, force: true) { applyImage(image) }
         updateTooltip(force: true)
         updateAccessibility(force: true)
     }

@@ -102,9 +102,15 @@ public final class MenuBarItemRenderer {
     }
 
     private func signature(_ content: ItemContent, size: CGSize) -> String {
-        var parts = [content.figure, content.secondLine ?? "", "\(style)", "\(size.width)", "\(content.alert != nil)"]
-        parts += [content.markedFigure ?? "", "\(spinAngle)"]
-        parts += [content.prefix ?? "", content.symbol ?? "", content.label ?? "", content.accent?.text ?? ""]
+        // Symbol and graph styles do not draw the figure. Rates can change every tick without changing
+        // their symbol or a single graph pixel, so those hidden strings must not invalidate the bitmap.
+        let showsFigure = style == .figure || style == .graphAndFigure || style == .labelled
+        var parts = ["\(style)", "\(size.width)", "\(size.height)", "\(content.alert != nil)", "\(spinAngle)"]
+        if showsFigure {
+            parts += [content.figure, content.secondLine ?? "", content.markedFigure ?? "", content.prefix ?? ""]
+            parts += [content.accent?.text ?? ""]
+        }
+        parts += [content.symbol ?? "", style == .labelled ? content.label ?? "" : ""]
         parts += ["\(content.isDimmed)", "\(content.accent?.color != nil)", appearance?.name.rawValue ?? ""]
         parts.append("\(content.symbolLevel ?? -1)")
         if case let .battery(level, state) = content.glyph {
