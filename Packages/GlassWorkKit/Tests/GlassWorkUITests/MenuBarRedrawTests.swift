@@ -1,9 +1,41 @@
+import AppKit
+import GlassWorkCore
 @testable import GlassWorkUI
 import Testing
 
 @MainActor
 struct MenuBarRedrawTests {
     private let percent = 0.0 ... 1.0
+
+    @Test(arguments: [DisplayStyle.symbol, .graph])
+    func hiddenFigureChangesDoNotRedraw(style: DisplayStyle) {
+        let renderer = MenuBarItemRenderer(module: .cpu, style: style, numbers: .compact, monitor: SystemMonitor())
+        let size = CGSize(width: 60, height: 24)
+        var content = ItemContent(figure: "10%", template: "100%")
+        content.values = [0.2, 0.3, 0.4]
+        #expect(renderer.image(content: content, size: size) != nil)
+        content.figure = "11%"
+        content.secondLine = "hidden"
+        #expect(renderer.image(content: content, size: size) == nil)
+        content.symbol = "network"
+        #expect(renderer.image(content: content, size: size) != nil)
+        renderer.appearance = NSAppearance(named: .darkAqua)
+        #expect(renderer.image(content: content, size: size) != nil)
+        #expect(renderer.image(content: content, size: size) == nil)
+        renderer.appearance = NSAppearance(named: .aqua)
+        #expect(renderer.image(content: content, size: size) != nil)
+    }
+
+    @Test func visibleFiguresAndItemHeightInvalidateTheImage() {
+        let renderer = MenuBarItemRenderer(module: .cpu, style: .figure, numbers: .compact, monitor: SystemMonitor())
+        let size = CGSize(width: 60, height: 24)
+        var content = ItemContent(figure: "10%", template: "100%")
+        #expect(renderer.image(content: content, size: size) != nil)
+        #expect(renderer.image(content: content, size: size) == nil)
+        content.figure = "11%"
+        #expect(renderer.image(content: content, size: size) != nil)
+        #expect(renderer.image(content: content, size: CGSize(width: 60, height: 25)) != nil)
+    }
 
     @Test
     func aChangeSmallerThanAPixelDrawsTheSameGraph() {

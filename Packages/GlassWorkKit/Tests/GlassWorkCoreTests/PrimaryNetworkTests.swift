@@ -6,6 +6,47 @@ struct PrimaryNetworkTests {
     private let wifi = NetworkServiceInterface(name: "en0", kind: .wifi, isActive: true, hasIPv4: true)
     private let ethernet = NetworkServiceInterface(name: "en42", kind: .ethernet, isActive: true, hasIPv4: true)
 
+    @Test func configurationCacheLoadsOnceUntilInvalidated() {
+        let cache = NetworkConfigurationCache<[String]>()
+        var loads = 0
+        func load() -> [String] {
+            loads += 1
+            return ["service-\(loads)"]
+        }
+        let first = cache.read(load: load)
+        #expect(cache.read(load: load).value == first.value)
+        #expect(loads == 1)
+        cache.invalidate()
+        let changed = cache.read(load: load)
+        #expect(changed.value == ["service-2"])
+        #expect(changed.generation != first.generation)
+        #expect(cache.read(load: load).value == changed.value)
+        #expect(loads == 2)
+    }
+
+    @Test func ethernetCacheSurvivesCollectorsAndReloadsAfterNetworkChange() async throws {
+        let text = try textFixture("ifconfig-en42.txt")
+        let runner = FakeRunner { _, _ in ProcessOutput(status: 0, stdout: text, stderr: "") }
+        let cache = EthernetLinkCache()
+        let original = PrimaryNetworkInventory(primary: "en42", services: [ethernet])
+        let changed = PrimaryNetworkInventory(primary: "en0", services: [wifi, ethernet], generation: 1)
+        let first = await EthernetCollector(runner: runner, inventory: { original }, linkCache: cache).read()
+        let repeated = await EthernetCollector(runner: runner, inventory: { original }, linkCache: cache).read()
+        #expect(first == repeated)
+        #expect(runner.calls.count == 1)
+        let updated = await EthernetCollector(runner: runner, inventory: { changed }, linkCache: cache).read()
+        #expect(updated?.isPrimary == false)
+        #expect(runner.calls.count == 2)
+    }
+
+    @Test func wifiOnlyNeverRunsIfconfigEvenWithUnknownActivity() async {
+        let runner = FakeRunner { _, _ in ProcessOutput(status: 1, stdout: "", stderr: "unexpected") }
+        let wifi = NetworkServiceInterface(name: "en0", kind: .wifi, isActive: nil, hasIPv4: true)
+        let inventory = PrimaryNetworkInventory(primary: "en0", services: [wifi])
+        #expect(await EthernetCollector(runner: runner, inventory: { inventory }).read() == nil)
+        #expect(runner.calls.isEmpty)
+    }
+
     @Test func physicalPrimaryWinsOverServiceOrder() {
         #expect(PrimaryNetworkParser.physical(primary: "en42", services: [wifi, ethernet]) == ethernet)
         #expect(PrimaryNetworkParser.physical(primary: "en0", services: [ethernet, wifi]) == wifi)

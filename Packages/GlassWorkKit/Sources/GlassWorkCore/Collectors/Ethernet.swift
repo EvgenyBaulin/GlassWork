@@ -79,13 +79,37 @@ public struct GatewayProbeLog: Sendable {
     }
 }
 
+/// Shared by the short-lived production collectors. Link notifications advance the inventory generation.
+actor EthernetLinkCache {
+    static let shared = EthernetLinkCache()
+    private var generation: UInt64?
+    private var links: [String: EthernetLink] = [:]
+
+    func read(
+        interface: String, generation: UInt64,
+        load: @Sendable () async -> EthernetLink?
+    ) async -> EthernetLink? {
+        if self.generation != generation {
+            links = [:]
+            self.generation = generation
+        }
+        if let link = links[interface] { return link }
+        let link = await load()
+        // A notification may have invalidated the cache while the command was in flight.
+        if self.generation == generation { links[interface] = link }
+        return link
+    }
+}
+
 public struct EthernetCollector: Sendable {
+    private let linkCache: EthernetLinkCache
     private let runner: ProcessRunning
     private let inventory: @Sendable () -> PrimaryNetworkInventory
     private let speed: @Sendable (String) -> Double?
 
     public init(runner: ProcessRunning) {
         self.runner = runner
+        linkCache = .shared
         inventory = { PrimaryNetworkReader.read() }
         speed = { Self.linkSpeed($0) }
     }
@@ -93,33 +117,50 @@ public struct EthernetCollector: Sendable {
     init(
         runner: ProcessRunning,
         inventory: @escaping @Sendable () -> PrimaryNetworkInventory,
-        speed: @escaping @Sendable (String) -> Double? = { _ in nil }
+        speed: @escaping @Sendable (String) -> Double? = { _ in nil },
+        linkCache: EthernetLinkCache = EthernetLinkCache()
     ) {
         self.runner = runner
+        self.linkCache = linkCache
         self.inventory = inventory
         self.speed = speed
     }
 
     public func read() async -> EthernetReading? {
         let inventory = inventory()
+        guard inventory.services.contains(where: { $0.kind == .ethernet && $0.isActive != false }) else {
+            return nil
+        }
         var candidates: [NetworkServiceInterface] = []
         var links: [String: EthernetLink] = [:]
         for var candidate in inventory.services {
             // Names come from the system store, but still pass the same command boundary as scoped ping.
             guard candidate.name.wholeMatch(of: /[a-zA-Z0-9]+/) != nil else { continue }
-            if candidate.isActive == false, candidate.name != inventory.primary {
+            if candidate.isActive == false {
+                if candidate.kind == .ethernet {
+                    links[candidate.name] = EthernetLink(
+                        interfaceName: candidate.name, isActive: false, speed: nil, duplex: nil
+                    )
+                }
                 candidates.append(candidate)
                 continue
             }
             if candidate.kind == .ethernet || candidate.isActive == nil {
-                let output = try? await runner.run("/sbin/ifconfig", arguments: [candidate.name], timeout: 3)
-                let link = output.flatMap { EthernetParser.link($0, interface: candidate.name) }
+                let name = candidate.name
+                let link = await linkCache.read(interface: name, generation: inventory.generation) {
+                    let output = try? await runner.run("/sbin/ifconfig", arguments: [name], timeout: 3)
+                    guard let link = output.flatMap({ EthernetParser.link($0, interface: name) }) else { return nil }
+                    return EthernetLink(
+                        interfaceName: name, isActive: link.isActive,
+                        speed: link.isActive ? speed(name) ?? link.speed : nil, duplex: link.duplex
+                    )
+                }
                 candidate.isActive = link?.isActive ?? candidate.isActive
                 if candidate.kind == .ethernet, let active = candidate.isActive {
                     links[candidate.name] = EthernetLink(
                         interfaceName: candidate.name,
                         isActive: active,
-                        speed: active ? speed(candidate.name) ?? link?.speed : nil,
+                        speed: active ? link?.speed ?? speed(candidate.name) : nil,
                         duplex: link?.duplex
                     )
                 }
