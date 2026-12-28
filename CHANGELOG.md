@@ -30,6 +30,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Drag a window by its title bar to the island and drop it on a layout to place it; a Windows section on the Island settings page.
 - Network protection and update settings in detail: allowed countries, sites and lists, pausing, and update sources.
 - A first-run guide, a Permissions page in plain words and honest loading and empty states everywhere.
+- Updates from GitHub releases inside the app, checked daily and installed when you agree.
 
 ### Changed
 

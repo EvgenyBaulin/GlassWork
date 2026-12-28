@@ -4,16 +4,14 @@ A Liquid Glass companion for macOS: live menu bar modules, desktop widgets and a
 
 > Status: early development. See the roadmap below.
 
-## Download
+## Install
 
-Get the [latest release](https://github.com/EvgenyBaulin/GlassWork/releases/latest) for macOS 26.0 or later.
-Release builds are signed with Developer ID and notarized by Apple.
-Download the DMG and its `.sha256` file into the same folder, then verify the checksum there:
+1. Download the DMG from the [latest release](https://github.com/EvgenyBaulin/GlassWork/releases/latest)
+   (macOS 26 or later), open it and drag GlassWork to Applications.
+2. Open GlassWork. The app is signed and notarized by Apple, so it opens like any other app.
+3. That is it. New versions arrive inside the app, which checks once a day and asks before installing them.
 
-```sh
-shasum -a 256 -c GlassWork-*.dmg.sha256
-```
-
+To check the download, put the `.sha256` file next to the DMG and run `shasum -a 256 -c GlassWork-*.dmg.sha256`.
 Release builds do not include network protection yet.
 
 ## What it does
