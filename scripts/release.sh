@@ -172,6 +172,12 @@ sign_code() {
     codesign --force --sign "$SIGNER" --options runtime "$@"
 }
 
+# Xcode resolves the app's packages (Sparkle among them) into the local package's lockfile, and the package's own
+# `swift test` writes it back. Keep the committed file so the second clean-tree check before publishing passes.
+restore_package_lockfile() {
+    git checkout --quiet -- Packages/GlassWorkKit/Package.resolved
+}
+
 # A free Personal Team: no archive export, no provisioning profile, no notarization.
 release_personal() {
     local derived="$OUT/DerivedData" details sparkle missing=""
@@ -182,6 +188,7 @@ release_personal() {
         MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
         GW_NETGUARD=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
         -allowProvisioningUpdates -quiet build
+    restore_package_lockfile
     mkdir -p "$EXPORT"
     ditto "$derived/Build/Products/Release/GlassWork.app" "$APP"
 
@@ -267,6 +274,7 @@ xcodebuild -project GlassWork.xcodeproj -scheme GlassWork -configuration Release
     MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
     GW_NETGUARD=NO \
     -allowProvisioningUpdates -quiet archive
+restore_package_lockfile
 
 cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
