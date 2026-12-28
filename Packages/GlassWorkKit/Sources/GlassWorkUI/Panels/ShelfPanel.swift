@@ -43,7 +43,7 @@ struct ShelfPanel: View {
     private var subtitle: String {
         guard !store.items.isEmpty else { return "" }
         let count = store.items.count == 1 ? loc("1 file") : loc("\(store.items.count) files")
-        return "\(count) · \(Format.bytes(Double(store.totalBytes), style: .precise))"
+        return "\(count) · \(LocalizedFormat.bytes(Double(store.totalBytes), style: .precise))"
     }
 
     private var border: some View {

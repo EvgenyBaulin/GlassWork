@@ -55,6 +55,30 @@ struct LocalizedFormatTests {
 
 /// Words from the string catalog: only where the toolchain compiles the catalog into languages.
 @Suite(.enabled(if: AppLocalization.available.contains("ru")))
+@MainActor
+struct LocalizedByteCountTests {
+    @Test func preciseSizesFollowTheLanguage() {
+        AppLocalization.$override.withValue(.russian) {
+            #expect(LocalizedFormat.bytes(512, style: .precise) == "512,0 Б")
+            #expect(LocalizedFormat.bytes(1500, style: .precise) == "1,50 КБ")
+            #expect(LocalizedFormat.bytes(48_300_000, style: .precise) == "48,3 МБ")
+            #expect(LocalizedFormat.bytes(1_250_000_000, style: .precise) == "1,25 ГБ")
+            #expect(LocalizedFormat.bytes(1_210_000_000_000, style: .precise) == "1,21 ТБ")
+            #expect(LocalizedFormat.bytes(4_200_000_000, style: .compact) == "4,2Г")
+            #expect(LocalizedFormat.size(6_200_000_000) == "6,2 ГБ")
+            // Memory stays in binary units.
+            #expect(MemoryText.bytes(3 * 1 << 29) == "1,5 ГБ")
+        }
+        AppLocalization.$override.withValue(.english) {
+            #expect(LocalizedFormat.bytes(1_250_000_000, style: .precise) == "1.25 GB")
+            #expect(LocalizedFormat.bytes(4_200_000_000, style: .compact) == "4.2G")
+            #expect(MemoryText.bytes(3 * 1 << 29) == "1.5 GB")
+        }
+    }
+}
+
+/// Words from the string catalog, as above.
+@Suite(.enabled(if: AppLocalization.available.contains("ru")))
 struct LocalizedDurationTests {
     @Test func durationsFollowTheLanguage() {
         let interval: TimeInterval = 86400 + 14 * 3600 + 5

@@ -250,7 +250,7 @@ struct ClipboardCard: View {
             let lineCount = CountedText.choose(lines, singular: loc("1 line"), plural: loc("\(lines) lines"))
             return wordCount + " · " + lineCount
         case .link: return entry.metadata.linkHost ?? entry.title
-        case .image: return Format.bytes(Double(entry.byteCount), style: .precise)
+        case .image: return LocalizedFormat.bytes(Double(entry.byteCount), style: .precise)
         case .file: return entry.title
         case .color: return entry.text.uppercased()
         }

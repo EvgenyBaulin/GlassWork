@@ -462,7 +462,7 @@ struct ContainersWidget: View {
                 WidgetFact(title: loc("Volumes"), value: inventory.volumes.map { String($0.count) } ?? "—")
                 WidgetFact(
                     title: loc("Listed image size"),
-                    value: inventory.totalImageBytes.map { Format.bytes(Double($0)) } ?? "—"
+                    value: inventory.totalImageBytes.map { LocalizedFormat.bytes(Double($0), style: .compact) } ?? "—"
                 )
             }
             Spacer(minLength: 0)

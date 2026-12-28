@@ -177,8 +177,8 @@ private struct AppsFigures: View {
 
     private var memory: String {
         guard let memory = monitor.memory else { return "–" }
-        let used = Format.bytes(Double(memory.used), style: .precise)
-        return loc("\(used) of \(Format.bytes(Double(memory.total), style: .precise))")
+        let used = LocalizedFormat.bytes(Double(memory.used), style: .precise)
+        return loc("\(used) of \(LocalizedFormat.bytes(Double(memory.total), style: .precise))")
     }
 }
 

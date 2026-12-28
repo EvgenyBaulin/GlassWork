@@ -154,6 +154,11 @@
     "MB" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "МБ" } } } },
     "TB" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "ТБ" } } } },
     "PB" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "ПБ" } } } },
+    "K" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "К" } } } },
+    "M" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "М" } } } },
+    "G" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Г" } } } },
+    "T" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "Т" } } } },
+    "P" : { "localizations" : { "ru" : { "stringUnit" : { "state" : "translated", "value" : "П" } } } },
     "% CPU" : {
       "localizations" : {
         "ru" : {

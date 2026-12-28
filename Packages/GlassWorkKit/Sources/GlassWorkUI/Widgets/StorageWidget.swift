@@ -17,7 +17,8 @@ struct StorageWidget: View {
             unit = next
         }
         let digits = unit == "TB" ? 2 : (value >= 10 ? 0 : 1)
-        return (String(format: "%.\(digits)f", locale: AppLocalization.numberLocale, value), unit)
+        let number = String(format: "%.\(digits)f", locale: AppLocalization.numberLocale, value)
+        return (number, LocalizedFormat.localizedUnit(unit))
     }
 
     private static func size(_ bytes: UInt64) -> String {
@@ -81,8 +82,9 @@ struct StorageWidget: View {
             readout: RingReadout(
                 usedTitle: loc("Free"),
                 freeTitle: loc("Used"),
-                usedValue: main.map { Format.bytes(Double($0.free)) },
-                freeValue: main.map { Format.bytes(Double($0.total - min($0.free, $0.total))) }
+                usedValue: main.map { LocalizedFormat.bytes(Double($0.free), style: .compact) },
+                freeValue: main
+                    .map { LocalizedFormat.bytes(Double($0.total - min($0.free, $0.total)), style: .compact) }
             )
         ) {
             VStack(spacing: 0) {

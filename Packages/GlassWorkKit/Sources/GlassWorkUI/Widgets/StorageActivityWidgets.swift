@@ -58,7 +58,7 @@ struct DiskActivityWidget: View {
                             HStack {
                                 Text(volume.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
                                 Spacer()
-                                Text(loc("\(Format.bytes(Double(volume.free), style: .precise)) free"))
+                                Text(loc("\(LocalizedFormat.bytes(Double(volume.free), style: .precise)) free"))
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
                             }

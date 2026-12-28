@@ -515,7 +515,7 @@ struct DownloadsCard: View {
     private func detail(_ file: DockFile) -> String {
         guard file.isDownloading else {
             let age = LocalizedFormat.relative(file.added, to: now, style: .full)
-            return file.isFolder ? age : "\(Format.bytes(Double(file.size), style: .precise)) · \(age)"
+            return file.isFolder ? age : "\(LocalizedFormat.bytes(Double(file.size), style: .precise)) · \(age)"
         }
         return file.progress.map { loc("Downloading: \(Format.percent($0))") } ?? loc("Downloading…")
     }

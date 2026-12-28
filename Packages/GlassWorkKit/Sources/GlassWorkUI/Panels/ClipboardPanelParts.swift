@@ -7,7 +7,7 @@ func clipboardPanelCaption(_ entry: ClipboardEntry, now: Date) -> String {
     let when = entry.isPinned ? loc("pinned") : LocalizedFormat.relative(entry.date, to: now)
     var parts = [entry.appName, when].compactMap(\.self)
     if entry.kind == .image || entry.kind == .file, entry.byteCount > 0 {
-        parts.append(Format.bytes(Double(entry.byteCount), style: .precise))
+        parts.append(LocalizedFormat.bytes(Double(entry.byteCount), style: .precise))
     }
     return parts.joined(separator: " · ")
 }
