@@ -2,7 +2,7 @@ import Foundation
 @testable import GlassWorkCore
 import Testing
 
-/// Hiding is a beta feature: off for new installs, and whatever the user chose is kept.
+/// Hiding became a beta feature: off for everyone once, then whatever the user chooses.
 @MainActor
 struct HidingBetaTests {
     private func file() throws -> SettingsFile {
@@ -23,7 +23,7 @@ struct HidingBetaTests {
     }
 
     @Test(arguments: [#""version": 1, "#, ""])
-    func olderSettingsWithHidingOnStayOn(version: String) throws {
+    func olderSettingsWithHidingOnAreTurnedOff(version: String) throws {
         let file = try file()
         defer { remove(file) }
         let json = "{\(version)\"futureKey\": 1, "
@@ -31,20 +31,21 @@ struct HidingBetaTests {
         try Data(json.utf8).write(to: file.url)
 
         let settings = try #require(try file.load())
-        #expect(settings.hiding.isEnabled)
+        #expect(!settings.hiding.isEnabled)
         #expect(settings.hiding.autoHideSeconds == 30)
 
         try file.save(settings)
         let saved = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file.url)) as? [String: Any])
-        #expect(saved["version"] as? Int == 1)
+        #expect(saved["version"] as? Int == 2)
         #expect(saved["futureKey"] as? Int == 1)
         let hiding = try #require(saved["hiding"] as? [String: Any])
         #expect(hiding["futureNested"] as? Bool == true)
     }
 
-    @Test func turningHidingOnSurvivesARestart() async throws {
+    @Test func turningHidingOnAgainSurvivesARestart() async throws {
         let file = try file()
         defer { remove(file) }
+        try Data(#"{"version": 1, "hiding": {"isEnabled": true}}"#.utf8).write(to: file.url)
         let store = SettingsStore(file: file)
         #expect(!store.settings.hiding.isEnabled)
 
