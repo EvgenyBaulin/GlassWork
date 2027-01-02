@@ -90,6 +90,8 @@ run() {
     pkill -x GlassWork || true
     rm -rf /Applications/GlassWork.app
     cp -R "$SRC_DIR/build/DerivedData/Build/Products/Release/GlassWork.app" /Applications/
+    "$SRC_DIR/scripts/register-app.sh" /Applications/GlassWork.app \
+        "$SRC_DIR/build/DerivedData/Build/Products/Release/GlassWork.app" >> "$LOG" 2>&1 || true
     # The old process cannot draw from a replaced bundle: widgets turn into grey placeholders.
     pkill -x GlassWorkWidgets || true
     touch "$STAMP"

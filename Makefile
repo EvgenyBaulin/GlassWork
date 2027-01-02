@@ -33,9 +33,10 @@ TEST_LOCK := /tmp/glasswork-package-tests.lock
 test-core: ## Fast package tests (core logic and UI snapshots)
 	cd $(PACKAGE) && lockf -k $(TEST_LOCK) $(SWIFT) test --quiet
 
-test-scripts: ## Offline version, changelog and release script tests
+test-scripts: ## Offline version, changelog, release and app registration script tests
 	sh scripts/tests/version-test.sh
 	scripts/tests/release-test.sh
+	scripts/tests/register-app-test.sh
 
 test: test-scripts test-core build-unsigned ## Script and package tests plus a full app build
 
@@ -55,6 +56,7 @@ install: generate ## Release build for this Mac's processor, copy to /Applicatio
 	-pkill -x GlassWork
 	rm -rf /Applications/GlassWork.app
 	cp -R $(APP) /Applications/
+	scripts/register-app.sh /Applications/GlassWork.app $(APP)
 	-pkill -x GlassWorkWidgets # the old process cannot draw from a replaced bundle
 	open /Applications/GlassWork.app
 
